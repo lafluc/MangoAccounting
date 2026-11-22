@@ -113,9 +113,17 @@ struct InvoiceIssuer: Hashable, Codable {
     var vatNumber: String
     var vatRegistered: Bool
     var iban: String
+    /// The bank-assigned customer prefix of QR references for a QR-IBAN,
+    /// snapshotted with the IBAN: re-rendering an old invoice after a change
+    /// of bank must pair the old QR-IBAN with the old prefix. Empty for none.
+    var qrrPrefix: String
     var email: String
     var phone: String
     var website: String
+    /// The free-text address exactly as a schema-1 sidecar stored it, kept
+    /// because the parse into `address` drops lines it has no field for (see
+    /// `SwissAddress.partsNotRepresented(inLegacy:)`). Nil for schema 2.
+    var legacyAddress: String?
 
     init(
         name: String = "",
@@ -125,9 +133,11 @@ struct InvoiceIssuer: Hashable, Codable {
         vatNumber: String = "",
         vatRegistered: Bool = false,
         iban: String = "",
+        qrrPrefix: String = "",
         email: String = "",
         phone: String = "",
-        website: String = ""
+        website: String = "",
+        legacyAddress: String? = nil
     ) {
         self.name = name
         self.firmName = firmName
@@ -136,9 +146,11 @@ struct InvoiceIssuer: Hashable, Codable {
         self.vatNumber = vatNumber
         self.vatRegistered = vatRegistered
         self.iban = iban
+        self.qrrPrefix = qrrPrefix
         self.email = email
         self.phone = phone
         self.website = website
+        self.legacyAddress = legacyAddress
     }
 
     /// Schema-1 shape: a free-text address, parsed into the structured one.
@@ -160,6 +172,7 @@ struct InvoiceIssuer: Hashable, Codable {
             vatNumber: settings.vatNumber,
             vatRegistered: settings.vatRegistered,
             iban: settings.iban,
+            qrrPrefix: settings.qrrPrefix,
             email: settings.email,
             phone: settings.phone,
             website: settings.website
@@ -171,11 +184,18 @@ struct InvoiceIssuer: Hashable, Codable {
         firmName.trimmingCharacters(in: .whitespaces).isEmpty ? name : firmName
     }
 
+    /// Parts of the schema-1 address text that `address` lost in the parse;
+    /// empty when nothing was lost or there is no schema-1 text.
+    var legacyAddressPartsDropped: [String] {
+        legacyAddress.map { address.partsNotRepresented(inLegacy: $0) } ?? []
+    }
+
     private enum CodingKeys: String, CodingKey {
         case name, firmName
         case address            // schema 1: free text; still written for 1.x readers
         case structuredAddress  // schema 2
-        case uid, vatNumber, vatRegistered, iban, email, phone, website
+        case uid, vatNumber, vatRegistered, iban, qrrPrefix, email, phone, website
+        case legacyAddress
     }
 
     init(from decoder: Decoder) throws {
@@ -184,14 +204,17 @@ struct InvoiceIssuer: Hashable, Codable {
         firmName = try container.decodeIfPresent(String.self, forKey: .firmName) ?? ""
         if let structured = try container.decodeIfPresent(SwissAddress.self, forKey: .structuredAddress) {
             address = structured
+            legacyAddress = try container.decodeIfPresent(String.self, forKey: .legacyAddress)
         } else {
             let legacy = try container.decodeIfPresent(String.self, forKey: .address) ?? ""
             address = SwissAddress(parsingLegacy: name, address: legacy)
+            legacyAddress = legacy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : legacy
         }
         uid = try container.decodeIfPresent(String.self, forKey: .uid) ?? ""
         vatNumber = try container.decodeIfPresent(String.self, forKey: .vatNumber) ?? ""
         vatRegistered = try container.decodeIfPresent(Bool.self, forKey: .vatRegistered) ?? false
         iban = try container.decodeIfPresent(String.self, forKey: .iban) ?? ""
+        qrrPrefix = try container.decodeIfPresent(String.self, forKey: .qrrPrefix) ?? ""
         email = try container.decodeIfPresent(String.self, forKey: .email) ?? ""
         phone = try container.decodeIfPresent(String.self, forKey: .phone) ?? ""
         website = try container.decodeIfPresent(String.self, forKey: .website) ?? ""
@@ -207,9 +230,11 @@ struct InvoiceIssuer: Hashable, Codable {
         try container.encode(vatNumber, forKey: .vatNumber)
         try container.encode(vatRegistered, forKey: .vatRegistered)
         try container.encode(iban, forKey: .iban)
+        try container.encode(qrrPrefix, forKey: .qrrPrefix)
         try container.encode(email, forKey: .email)
         try container.encode(phone, forKey: .phone)
         try container.encode(website, forKey: .website)
+        try container.encodeIfPresent(legacyAddress, forKey: .legacyAddress)
     }
 }
 
@@ -256,6 +281,13 @@ struct InvoiceDraft: Hashable, Codable {
     var referenceMode: String
     var lineItems: [InvoiceLineItem]
     var issuer: InvoiceIssuer
+    /// The client address text exactly as a schema-1 sidecar stored it. The
+    /// parse into `client` drops what a structured address has no field for
+    /// (a contact line such as "z.Hd. Frau Muster", a post box next to a
+    /// street), so the text is kept and written back unchanged until the user
+    /// confirms the structured address (`confirmClientAddress()`). Nil for an
+    /// invoice written by 2.0.
+    var legacyClientAddress: String?
 
     /// Schema-1 initialiser: the client is given as name plus free text, which
     /// is parsed into the structured address.
@@ -337,6 +369,68 @@ struct InvoiceDraft: Hashable, Codable {
         client.addressLines.joined(separator: ", ")
     }
 
+    /// Parts of the schema-1 client address that the structured address lost
+    /// in the parse; empty when nothing was lost or there is no schema-1 text.
+    /// An editor shows them next to the structured fields for confirmation.
+    var legacyClientAddressPartsDropped: [String] {
+        legacyClientAddress.map { client.partsNotRepresented(inLegacy: $0) } ?? []
+    }
+
+    /// Marks the structured client address as checked by the user: the
+    /// schema-1 text is no longer kept.
+    mutating func confirmClientAddress() {
+        legacyClientAddress = nil
+    }
+
+    // MARK: - Starting a new invoice
+
+    /// A new invoice as the form starts one, from the settings: issuer
+    /// snapshot (including the QR-reference prefix), language, payment term,
+    /// VAT registration, reference mode and the "not VAT-registered" note.
+    static func newInvoice(number: String = "", invoiceDate: Date = .now, settings: UserSettings) -> InvoiceDraft {
+        newInvoice(
+            number: number,
+            invoiceDate: invoiceDate,
+            issuer: InvoiceIssuer(settings: settings),
+            language: settings.defaultInvoiceLanguage,
+            paymentTermDays: settings.paymentTermDays,
+            showNotVATRegisteredNote: settings.showNotVATRegisteredNote,
+            referenceMode: settings.referenceMode
+        )
+    }
+
+    /// A new invoice from explicit values. VAT follows the issuer's
+    /// registration. `isVATExempt` — the schema-1 name of the flag that prints
+    /// the "not subject to VAT" note — is set only for an issuer that is not
+    /// registered and wants the note.
+    static func newInvoice(
+        number: String = "",
+        invoiceDate: Date = .now,
+        issuer: InvoiceIssuer,
+        language: String = "de",
+        paymentTermDays: Int = InvoiceDraft.defaultPaymentTermDays,
+        showNotVATRegisteredNote: Bool = true,
+        referenceMode: QRReferenceMode = .none
+    ) -> InvoiceDraft {
+        InvoiceDraft(
+            number: number,
+            invoiceDate: invoiceDate,
+            language: language,
+            client: SwissAddress(),
+            paymentTermDays: paymentTermDays,
+            vatRegistered: issuer.vatRegistered,
+            isVATExempt: !issuer.vatRegistered && showNotVATRegisteredNote,
+            referenceMode: referenceMode.rawValue,
+            issuer: issuer
+        )
+    }
+
+    /// Whether the PDF prints the "not subject to VAT" note: only for an
+    /// issuer that is not VAT-registered (a registered one shows VAT instead).
+    var showsNotVATRegisteredNote: Bool {
+        !vatRegistered && isVATExempt
+    }
+
     // MARK: - Totals
 
     /// Sum of the rounded line amounts (net of VAT when VAT-registered).
@@ -403,6 +497,7 @@ struct InvoiceDraft: Hashable, Codable {
         case language, servicePeriodStart, servicePeriodEnd, introText
         case customMessage, paymentTermDays, vatRegistered, isVATExempt, referenceMode
         case lineItems, issuer
+        case legacyClientAddress
     }
 
     init(from decoder: Decoder) throws {
@@ -413,11 +508,14 @@ struct InvoiceDraft: Hashable, Codable {
         dueDate = try container.decode(Date.self, forKey: .dueDate)
         if let structured = try container.decodeIfPresent(SwissAddress.self, forKey: .client) {
             client = structured
+            legacyClientAddress = try container.decodeIfPresent(String.self, forKey: .legacyClientAddress)
         } else {
+            let legacy = try container.decodeIfPresent(String.self, forKey: .clientAddress) ?? ""
             client = SwissAddress(
                 parsingLegacy: try container.decodeIfPresent(String.self, forKey: .clientName) ?? "",
-                address: try container.decodeIfPresent(String.self, forKey: .clientAddress) ?? ""
+                address: legacy
             )
+            legacyClientAddress = legacy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : legacy
         }
         language = try container.decodeIfPresent(String.self, forKey: .language) ?? "de"
         servicePeriodStart = try container.decodeIfPresent(Date.self, forKey: .servicePeriodStart)
@@ -454,5 +552,6 @@ struct InvoiceDraft: Hashable, Codable {
         try container.encode(referenceMode, forKey: .referenceMode)
         try container.encode(lineItems, forKey: .lineItems)
         try container.encode(issuer, forKey: .issuer)
+        try container.encodeIfPresent(legacyClientAddress, forKey: .legacyClientAddress)
     }
 }

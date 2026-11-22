@@ -238,3 +238,97 @@ struct InvoiceSchemaTests {
         #expect(InvoiceDraft().paymentTermDays == InvoiceDraft.defaultPaymentTermDays)
     }
 }
+
+@Suite("Invoice sidecar: what schema 1 cannot express")
+struct InvoiceLegacyTextTests {
+
+    /// A 1.2 sidecar whose client address has a contact line and whose issuer
+    /// address has a post box beside the street.
+    private let v1JSON = """
+    {
+      "schemaVersion" : 1,
+      "number" : "RE-7",
+      "invoiceDate" : "2025-05-02T08:00:00Z",
+      "dueDate" : "2025-06-01T08:00:00Z",
+      "clientName" : "Acme AG",
+      "clientAddress" : "z.Hd. Frau Muster\\nBahnhofstrasse 1\\n8001 Zürich",
+      "customMessage" : "",
+      "isVATExempt" : false,
+      "lineItems" : [ { "id" : "6B7C3E1A-0000-4000-8000-000000000001", "description" : "Work", "amount" : 100 } ],
+      "issuer" : { "name" : "Luc", "address" : "Musterweg 2, Postfach, 8000 Zürich", "uid" : "", "iban" : "" }
+    }
+    """
+
+    @Test("the original address texts survive decoding and re-saving, and the lost parts are named")
+    func keepsLegacyText() throws {
+        let draft = try decoder.decode(InvoiceDraft.self, from: Data(v1JSON.utf8))
+        #expect(draft.client.street == "Bahnhofstrasse")
+        #expect(draft.legacyClientAddress == "z.Hd. Frau Muster\nBahnhofstrasse 1\n8001 Zürich")
+        #expect(draft.legacyClientAddressPartsDropped == ["z.Hd. Frau Muster"])
+        #expect(draft.issuer.address.street == "Musterweg")
+        #expect(draft.issuer.legacyAddressPartsDropped == ["Postfach"])
+
+        // Re-saved by 2.0 (schema 2) and read again: still there.
+        let resaved = try decoder.decode(InvoiceDraft.self, from: try encoder.encode(draft))
+        #expect(resaved.schemaVersion == 2)
+        #expect(resaved.legacyClientAddress == draft.legacyClientAddress)
+        #expect(resaved.issuer.legacyAddress == "Musterweg 2, Postfach, 8000 Zürich")
+        var expected = draft
+        expected.schemaVersion = InvoiceDraft.currentSchemaVersion
+        #expect(resaved == expected)
+
+        // Once the user confirms the structured address, the old text goes.
+        var confirmed = resaved
+        confirmed.confirmClientAddress()
+        let final = try decoder.decode(InvoiceDraft.self, from: try encoder.encode(confirmed))
+        #expect(final.legacyClientAddress == nil)
+        #expect(final.legacyClientAddressPartsDropped.isEmpty)
+    }
+
+    @Test("an invoice written by 2.0 has no legacy text")
+    func noLegacyTextForSchema2() throws {
+        let draft = InvoiceDraft(client: SwissAddress(name: "Client", postalCode: "8000", town: "Zürich"))
+        let restored = try decoder.decode(InvoiceDraft.self, from: try encoder.encode(draft))
+        #expect(restored.legacyClientAddress == nil)
+        #expect(restored.issuer.legacyAddress == nil)
+        let json = String(decoding: try encoder.encode(draft), as: UTF8.self)
+        #expect(!json.contains("legacyClientAddress"))
+    }
+
+    @Test("the QR-reference prefix travels with the issuer's IBAN")
+    func qrrPrefixSnapshot() throws {
+        let issuer = InvoiceIssuer(name: "Luc", iban: "CH4431999123000889012", qrrPrefix: "210000")
+        let restored = try decoder.decode(InvoiceIssuer.self, from: try encoder.encode(issuer))
+        #expect(restored.qrrPrefix == "210000")
+        #expect(restored == issuer)
+
+        let v1 = try decoder.decode(InvoiceDraft.self, from: Data(v1JSON.utf8))
+        #expect(v1.issuer.qrrPrefix == "", "a 1.x invoice had none")
+    }
+
+    @Test("a new invoice takes VAT, the note, terms and reference mode from the settings values")
+    func newInvoice() {
+        let unregistered = InvoiceDraft.newInvoice(
+            number: "RE-1", issuer: InvoiceIssuer(name: "Luc", vatRegistered: false),
+            language: "fr", paymentTermDays: 10, showNotVATRegisteredNote: true, referenceMode: .scor
+        )
+        #expect(!unregistered.vatRegistered)
+        #expect(unregistered.isVATExempt)
+        #expect(unregistered.showsNotVATRegisteredNote)
+        #expect(unregistered.language == "fr")
+        #expect(unregistered.paymentTermDays == 10)
+        #expect(InvoiceDraft.days(from: unregistered.invoiceDate, to: unregistered.dueDate) == 10)
+        #expect(unregistered.referenceMode == "scor")
+        #expect(unregistered.schemaVersion == InvoiceDraft.currentSchemaVersion)
+
+        let withoutNote = InvoiceDraft.newInvoice(issuer: InvoiceIssuer(name: "Luc"), showNotVATRegisteredNote: false)
+        #expect(!withoutNote.showsNotVATRegisteredNote)
+
+        let registered = InvoiceDraft.newInvoice(
+            issuer: InvoiceIssuer(name: "Luc", vatRegistered: true), showNotVATRegisteredNote: true
+        )
+        #expect(registered.vatRegistered)
+        #expect(!registered.isVATExempt, "a registered issuer never prints the note")
+        #expect(!registered.showsNotVATRegisteredNote)
+    }
+}
