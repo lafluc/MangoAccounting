@@ -72,35 +72,46 @@ private struct DataSettingsSection: View {
     @EnvironmentObject private var tabManager: TabSelectionManager
     @ObservedObject private var lock = FiscalYearLock.shared
 
-    @State private var exportDocument: ExportFolderDocument?
-    @State private var exportName = ""
-    @State private var exportSummary: ExportSummary?
-    @State private var isExporting = false
+    @State private var isChoosingFolder = false
+    /// (files done, files expected) while an export runs.
+    @State private var exportProgress: (done: Int, total: Int)?
     @State private var alert: AlertRequest?
 
     var body: some View {
         Section {
-            Button("Export All Data…") { prepareExport() }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
+            if let exportProgress {
+                LabeledContent("Exporting…") {
+                    ProgressView(value: Double(exportProgress.done), total: Double(max(exportProgress.total, 1)))
+                        .frame(width: 160)
+                }
+            } else {
+                Button("Export All Data…") { isChoosingFolder = true }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
             NavigationLink("Change Log") { AuditLogView() }
             closedYears
-            locationRow("Database", url: storeFolderURL)
-            locationRow("Archive", url: archiveURL)
+            locationRow("Database", url: storeFolderURL, reveal: storeFileURL)
+            locationRow("Archive", url: archiveURL, reveal: archiveURL)
         } header: {
             Text("Data")
         } footer: {
             Text("The export is a folder with every booking, asset, receipt, archived document and the change log, readable without this app.")
         }
-        .fileExporter(
-            isPresented: $isExporting,
-            document: exportDocument,
-            contentType: .folder,
-            defaultFilename: exportName
-        ) { result in
-            finishExport(result)
+        // The destination is chosen first; the export folder is then written
+        // inside it, in the background, so a cancelled dialog costs nothing.
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            switch result {
+            case .success(let parent): runExport(into: parent)
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError {
+                    alert = .error("Could Not Export", error.localizedDescription)
+                }
+            }
         }
         .appAlert($alert)
-        .modifier(ExportCommandHandler(enabled: handlesMenuCommands, manager: tabManager, action: prepareExport))
+        .modifier(ExportCommandHandler(enabled: handlesMenuCommands, manager: tabManager) {
+            if exportProgress == nil { isChoosingFolder = true }
+        })
     }
 
     // MARK: Closed years
@@ -142,21 +153,23 @@ private struct DataSettingsSection: View {
 
     // MARK: Location
 
+    private var storeFileURL: URL? {
+        viewContext.persistentStoreCoordinator?.persistentStores.first?.url?.nonDevNull
+    }
+
     private var storeFolderURL: URL? {
-        viewContext.persistentStoreCoordinator?.persistentStores.first?.url?
-            .deletingLastPathComponent()
-            .nonDevNull
+        storeFileURL?.deletingLastPathComponent()
     }
 
     private var archiveURL: URL? {
         try? DocumentStore.shared.archiveDirectoryURL()
     }
 
-    @ViewBuilder private func locationRow(_ title: LocalizedStringKey, url: URL?) -> some View {
+    @ViewBuilder private func locationRow(_ title: LocalizedStringKey, url: URL?, reveal: URL?) -> some View {
         LabeledContent(title) {
             if let url {
                 HStack(spacing: 8) {
-                    Text(verbatim: (url.path as NSString).abbreviatingWithTildeInPath)
+                    Text(verbatim: Self.abbreviatedPath(url))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -164,7 +177,7 @@ private struct DataSettingsSection: View {
                         .textSelection(.enabled)
                     #if os(macOS)
                     Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                        NSWorkspace.shared.activateFileViewerSelecting([reveal ?? url])
                     }
                     .buttonStyle(.borderless)
                     #endif
@@ -175,41 +188,77 @@ private struct DataSettingsSection: View {
         }
     }
 
+    /// The path with the real home folder shown as "~". `abbreviatingWithTildeInPath`
+    /// would abbreviate against the sandbox container's home and show
+    /// "~/Documents/…" for a folder that is really inside the container.
+    static func abbreviatedPath(_ url: URL) -> String {
+        let path = url.path
+        guard let entry = getpwuid(getuid()), let home = entry.pointee.pw_dir.map({ String(cString: $0) }),
+              path == home || path.hasPrefix(home + "/")
+        else { return path }
+        return "~" + path.dropFirst(home.count)
+    }
+
     // MARK: Export
 
-    private func prepareExport() {
-        do {
-            let built = try DataExport.build(context: viewContext)
-            exportDocument = ExportFolderDocument(entries: built.entries)
-            exportSummary = built.summary
-            exportName = DataExport.folderName(on: .now)
-            isExporting = true
-        } catch {
-            alert = .error("Could Not Export", error.localizedDescription)
+    /// Writes the export folder inside `parent` on a background context, with
+    /// progress, so a large archive neither freezes the window nor sits in memory.
+    private func runExport(into parent: URL) {
+        guard let coordinator = viewContext.persistentStoreCoordinator else { return }
+        let archive = try? DocumentStore.shared.archiveDirectoryURL()
+        let scoped = parent.startAccessingSecurityScopedResource()
+        exportProgress = (0, 1)
+        Task.detached(priority: .userInitiated) {
+            defer { if scoped { parent.stopAccessingSecurityScopedResource() } }
+            let background = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            background.persistentStoreCoordinator = coordinator
+            let outcome = Result {
+                try DataExport.exportFolder(in: parent, context: background, archiveDirectory: archive) { done, total in
+                    Task { @MainActor in exportProgress = (done, total) }
+                }
+            }
+            await MainActor.run {
+                exportProgress = nil
+                finishExport(outcome)
+            }
         }
     }
 
-    private func finishExport(_ result: Result<URL, Error>) {
-        exportDocument = nil
+    private func finishExport(_ result: Result<(folder: URL, summary: ExportSummary), Error>) {
         switch result {
-        case .success:
-            let summary = exportSummary ?? ExportSummary()
+        case .success(let exported):
+            let summary = exported.summary
+            // A permanent record, so it is in German like the other fixed audit texts.
+            let details = (try? JSONSerialization.data(withJSONObject: [
+                "bookings": summary.transactionCount, "assets": summary.assetCount,
+                "receipts": summary.receiptCount, "archiveFiles": summary.archiveFileCount,
+                "skipped": summary.skipped.count,
+            ], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) }
             AuditTrail.record(
                 action: .exportData, entityKind: .app,
-                summary: "Full data export: \(summary.transactionCount) bookings, \(summary.assetCount) assets, \(summary.archiveFileCount) archive files",
+                summary: "Datenexport: \(summary.transactionCount) Buchungen, \(summary.assetCount) Anlagen, \(summary.receiptCount) Belege, \(summary.archiveFileCount) Archivdateien",
+                details: details,
                 in: viewContext
             )
-            alert = .info(
-                "Export Complete",
-                String(
-                    format: AppLanguage.localized("%lld bookings, %lld assets, %lld receipts and %lld archive files were exported."),
-                    summary.transactionCount, summary.assetCount, summary.receiptCount, summary.archiveFileCount
+            if summary.skipped.isEmpty {
+                alert = .info(
+                    "Export Complete",
+                    String(
+                        format: AppLanguage.localized("%lld bookings, %lld assets, %lld receipts and %lld archive files were exported."),
+                        summary.transactionCount, summary.assetCount, summary.receiptCount, summary.archiveFileCount
+                    )
                 )
-            )
-        case .failure(let error):
-            if (error as NSError).code != NSUserCancelledError {
-                alert = .error("Could Not Export", error.localizedDescription)
+            } else {
+                alert = .error(
+                    "Export Incomplete",
+                    String(
+                        format: AppLanguage.localized("%lld files could not be read and are missing from the export. They are listed in README.txt: %@"),
+                        summary.skipped.count, summary.skipped.prefix(3).joined(separator: "; ")
+                    )
+                )
             }
+        case .failure(let error):
+            alert = .error("Could Not Export", error.localizedDescription)
         }
     }
 }
