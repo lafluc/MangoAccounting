@@ -231,6 +231,18 @@
     "de": "Erfasse den Bank- und Kassenbestand per 31. Dezember; ohne ihn ist die Bilanz unvollständig.",
     "frk": "Gib den Bank- und Kassnbestand zum 31. Dezember ei; ohne den is die Bilanz unvollständich."
   },
+  "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance.": {
+    "de": "Erfasse zuerst die flüssigen Mittel per 31. Dezember: Ohne sie ist die Differenz der fehlende Bankbestand.",
+    "frk": "Gib zerst die flüssigen Mittel zum 31. Dezember ei: Ohne die is die Differenz bloss der fehlende Bankbestand."
+  },
+  "Enter the opening values on 1 January first.": {
+    "de": "Erfasse zuerst die Eröffnungswerte per 1. Januar.",
+    "frk": "Gib zerst die Eröffnungswerte zum 1. Januar ei."
+  },
+  "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none).": {
+    "de": "Erfasse zuerst die unbezahlten Lieferantenrechnungen und Darlehen per 31. Dezember (0, wenn es keine gibt).",
+    "frk": "Gib zerst die unzahltn Lieferantnrechnunga und Darlehn zum 31. Dezember ei (0, wenn's kaane gibt)."
+  },
   "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only, and each change is logged.": {
     "de": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@, und jede Änderung wird protokolliert.",
     "frk": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@, und jede Änderung wird protokolliert."

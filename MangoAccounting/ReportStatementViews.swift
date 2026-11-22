@@ -428,13 +428,14 @@ struct ReportCheckText {
 
 struct ReportEquityCard: View {
     let report: AnnualReport
+    /// The choice as it applies: off while a figure it depends on is missing.
     @Binding var treatsDifferenceAsPrivate: Bool
     /// A closed year's choice is shown but cannot change.
     var isLocked = false
 
     private var equity: EquityReconciliation { report.equity }
     private var yearText: String { FiscalCalendar.yearText(report.year) }
-    private var canChooseTreatment: Bool { !isLocked }
+    private var canChooseTreatment: Bool { !isLocked && equity.privateBalancingBlocker == nil }
 
     var body: some View {
         SectionCard {
@@ -490,7 +491,16 @@ struct ReportEquityCard: View {
     /// Why the choice is unavailable, or what it prints.
     private var caption: LocalizedStringKey {
         if isLocked { return "\(yearText) is closed. Reopen the year to change this." }
-        return differenceExplanation
+        switch equity.privateBalancingBlocker {
+        case .liquidAssetsMissing:
+            return "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance."
+        case .debtsMissing:
+            return "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none)."
+        case .openingBalanceMissing:
+            return "Enter the opening values on 1 January first."
+        case nil:
+            return differenceExplanation
+        }
     }
 
     private var differenceExplanation: LocalizedStringKey {

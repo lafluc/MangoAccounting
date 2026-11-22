@@ -355,6 +355,20 @@ struct PrivateStatement: Hashable {
     var totalContributions: Double { Money.sumOfRounded(contributions.map(\.amount)) }
 }
 
+/// Why an unexplained equity difference may not be shown as private: while a
+/// balance-sheet figure is missing, the difference is that gap, not money the
+/// owner took out or put in.
+enum PrivateBalancingBlocker: Hashable {
+    /// The bank and cash balance on 31 December is not entered.
+    case liquidAssetsMissing
+    /// Unpaid supplier invoices or loans on 31 December are not entered
+    /// (0 is an entry).
+    case debtsMissing
+    /// The year starts from opening values, none are entered, and the
+    /// business existed before.
+    case openingBalanceMissing
+}
+
 /// Eigenkapitalnachweis: opening equity plus the year's result and private
 /// movements, compared with the equity of the balance sheet.
 struct EquityReconciliation: Hashable {
@@ -367,7 +381,12 @@ struct EquityReconciliation: Hashable {
     /// Balance-sheet equity minus the equity the year's figures explain,
     /// before any of it is shown as private.
     let unexplainedDifference: Double
+    /// Whether the difference is shown as private: chosen by the user and not
+    /// blocked.
     let isDifferenceTreatedAsPrivate: Bool
+    /// Set while the difference cannot be shown as private; the user's choice
+    /// is then ignored.
+    var privateBalancingBlocker: PrivateBalancingBlocker? = nil
 
     var closingCalculated: Double {
         Money.roundToCents(openingEquity + result + contributions - withdrawals)

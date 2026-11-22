@@ -87,7 +87,11 @@ struct AnnualReportBuilder {
                 + Money.sumOfRounded(contributions.map(\.amount)) - Money.sumOfRounded(withdrawals.map(\.amount))
         )
         let unexplained = Money.roundToCents(balance.equity - explained)
-        if inputs.treatDifferenceAsPrivate, unexplained != 0 {
+        // A difference that comes from a missing figure is never booked as
+        // private money; the stored choice waits until the figures are in.
+        let blocker = privateBalancingBlocker(balance: balance, opening: opening)
+        let treatsDifferenceAsPrivate = inputs.treatDifferenceAsPrivate && blocker == nil
+        if treatsDifferenceAsPrivate, unexplained != 0 {
             let isWithdrawal = unexplained < 0
             let entry = PrivateEntry(
                 id: "balancingDifference", source: .balancingDifference(isWithdrawal: isWithdrawal),
@@ -103,7 +107,8 @@ struct AnnualReportBuilder {
             withdrawals: privateStatement.totalWithdrawals,
             closingPerBalanceSheet: balance.equity,
             unexplainedDifference: unexplained,
-            isDifferenceTreatedAsPrivate: inputs.treatDifferenceAsPrivate
+            isDifferenceTreatedAsPrivate: treatsDifferenceAsPrivate,
+            privateBalancingBlocker: blocker
         )
 
         let schedule = assets
@@ -352,6 +357,29 @@ struct AnnualReportBuilder {
             }
     }
 
+    // MARK: - Equity difference
+
+    /// Whether the business has a past before `year` that its opening balance
+    /// should show: earlier bookings, or assets or invoices still on the books.
+    private func existedBefore(opening: BalanceSheet) -> Bool {
+        bookings.contains { $0.fiscalYear < year } || opening.fixedAssets != 0 || opening.invoiceReceivables != 0
+    }
+
+    /// Whether the year starts from opening values of which none are entered,
+    /// although the business existed before.
+    private func isOpeningBalanceMissing(_ opening: BalanceSheet) -> Bool {
+        opening.source == .openingInputs && !opening.hasEnteredValues && existedBefore(opening: opening)
+    }
+
+    /// What keeps the equity difference from being shown as private: a
+    /// missing bank balance, debts or opening balance, in that order.
+    private func privateBalancingBlocker(balance: BalanceSheet, opening: BalanceSheet) -> PrivateBalancingBlocker? {
+        if balance.liquidAssets == nil { return .liquidAssetsMissing }
+        if balance.payables == nil || balance.liabilities == nil { return .debtsMissing }
+        if isOpeningBalanceMissing(opening) { return .openingBalanceMissing }
+        return nil
+    }
+
     // MARK: - Checks
 
     private func makeChecks(
@@ -386,9 +414,7 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.debtsNotEntered, .info, action: .enterBalanceSheet))
         }
 
-        let existedBefore = bookings.contains { $0.fiscalYear < year }
-            || opening.fixedAssets != 0 || opening.invoiceReceivables != 0
-        if opening.source == .openingInputs, !opening.hasEnteredValues, existedBefore {
+        if isOpeningBalanceMissing(opening) {
             checks.append(ReportCheck(.openingBalanceMissing(previousYear: year - 1), .warning, action: .enterBalanceSheet))
         }
 

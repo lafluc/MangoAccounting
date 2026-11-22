@@ -263,6 +263,72 @@ struct AnnualReportDifferenceTests {
         #expect(report.equity.difference == 0)
     }
 
+    @Test("without the bank balance the difference is never shown as private, whatever was chosen")
+    func noBalancingWithoutLiquidAssets() {
+        let scenario = TwoYearScenario()
+        scenario.updateInputs(of: 2026) {
+            $0.liquidAssets = nil
+            $0.treatDifferenceAsPrivate = true
+        }
+        let report = scenario.report(2026)
+        #expect(report.equity.privateBalancingBlocker == .liquidAssetsMissing)
+        #expect(!report.equity.isDifferenceTreatedAsPrivate)
+        #expect(report.equity.unexplainedDifference != 0)
+        #expect(!report.equity.isReconciled)
+        #expect(!report.privateStatement.withdrawals.contains { $0.id == "balancingDifference" })
+        #expect(!report.privateStatement.contributions.contains { $0.id == "balancingDifference" })
+        #expect(report.privateStatement.totalWithdrawals == 9_940, "only the recorded withdrawals")
+        #expect(report.checks.contains { $0.kind == .liquidAssetsMissing })
+        #expect(!report.checks.contains { $0.kind == .equityReconciled })
+    }
+
+    @Test("an income year without any bank balance is not turned into a private withdrawal")
+    func noBalancingForAMissingBankBalance() {
+        let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(treatDifferenceAsPrivate: true), for: 2026)
+        let income = ReportTransaction(date: ReportTestSupport.day(2026, 4, 1), kind: .income, category: "Ertrag",
+                                       amount: 50_000)
+        let report = AnnualReportBuilder(
+            year: 2026, bookings: [income], assets: [], invoices: [], balanceStore: balance.store,
+            identity: ReportIdentity(ownerName: "Test")
+        ).build()
+        #expect(report.equity.unexplainedDifference == -50_000)
+        #expect(report.privateStatement.withdrawals.isEmpty)
+        #expect(report.equity.difference == -50_000)
+    }
+
+    @Test("with debts or the opening balance missing, the choice waits as well")
+    func otherBlockers() {
+        let debts = TwoYearScenario()
+        debts.bookings.removeAll { $0.text == "Privatbezug Dezember" }
+        debts.updateInputs(of: 2026) {
+            $0.payables = nil
+            $0.treatDifferenceAsPrivate = true
+        }
+        let withoutDebts = debts.report(2026)
+        #expect(withoutDebts.equity.privateBalancingBlocker == .debtsMissing)
+        #expect(!withoutDebts.equity.isDifferenceTreatedAsPrivate)
+        #expect(withoutDebts.checks.contains {
+            if case .equityDifference = $0.kind { return $0.action == .reviewEquity } else { return false }
+        })
+
+        // 2025's year-end figures gone: 2026 starts from opening values, and none are entered.
+        let opening = TwoYearScenario()
+        opening.store.set(nil, for: 2025)
+        opening.updateInputs(of: 2026) { $0.treatDifferenceAsPrivate = true }
+        let withoutOpening = opening.report(2026)
+        #expect(withoutOpening.openingBalance.source == .openingInputs)
+        #expect(withoutOpening.equity.privateBalancingBlocker == .openingBalanceMissing)
+        #expect(!withoutOpening.equity.isDifferenceTreatedAsPrivate)
+
+        // Every figure in: the choice applies.
+        let complete = TwoYearScenario()
+        complete.bookings.removeAll { $0.text == "Privatbezug Dezember" }
+        complete.updateInputs(of: 2026) { $0.treatDifferenceAsPrivate = true }
+        #expect(complete.report(2026).equity.privateBalancingBlocker == nil)
+        #expect(complete.report(2026).equity.isDifferenceTreatedAsPrivate)
+    }
+
     @Test("a wrong previous year carries into the opening equity, not into this year's difference")
     func previousYearOff() {
         let scenario = TwoYearScenario()
