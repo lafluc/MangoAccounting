@@ -344,9 +344,3 @@ struct ReportTotalRow: View {
         }
     }
 }
-
-/// The two figures the balance sheet cannot derive from the ledger.
-struct BalanceSheetInputs: Codable, Hashable {
-    var liquidAssets: Double?
-    var liabilities: Double?
-}
