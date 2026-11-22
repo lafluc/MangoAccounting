@@ -70,6 +70,18 @@ extension TabItem {
         return order
     }
 
+    /// `order` with `tab` moved `offset` places (negative = towards the front),
+    /// stopping at either end. Used by the up/down buttons of the tab-order editor.
+    static func moving(_ tab: TabItem, by offset: Int, in order: [TabItem]) -> [TabItem] {
+        guard let index = order.firstIndex(of: tab) else { return order }
+        let target = min(max(index + offset, 0), order.count - 1)
+        guard target != index else { return order }
+        var result = order
+        result.remove(at: index)
+        result.insert(tab, at: target)
+        return result
+    }
+
     /// Encodes in the same shape the app has always written, so an older build
     /// reading this order still understands it.
     static func encodeOrder(_ order: [TabItem]) -> Data? {

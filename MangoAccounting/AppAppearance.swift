@@ -4,10 +4,8 @@ import SwiftUI
 
 /// Which light/dark appearance the app uses.
 ///
-/// The app used to be pinned to dark with `.preferredColorScheme(.dark)`, because
-/// the palette was a set of fixed dark colours and light mode looked wrong. Now
-/// that the palette adapts, this becomes a choice — and it defaults to `.dark`, so
-/// nobody's app changes appearance on update unless they ask for it.
+/// The palette adapts to light and dark, so this is a choice. New installs follow
+/// the system setting; a choice stored by an earlier version is kept as it was.
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system
     case light
@@ -15,8 +13,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     static let storageKey = "appearance"
 
-    /// Existing installs have no stored value and must keep the look they know.
-    static let defaultValue = AppAppearance.dark
+    /// Used while nothing is stored: follow the system.
+    static let defaultValue = AppAppearance.system
 
     var id: String { rawValue }
 

@@ -7,15 +7,14 @@
 
 import SwiftUI
 
-struct MainView: View {
-    // Read straight from UserDefaults rather than through UserSettings.
-    //
-    // `@AppStorage` only publishes changes when it is installed on a View. Inside
-    // an ObservableObject it writes through but never notifies, and each screen
-    // held its own instance — which is why switching language did nothing until
-    // the app was relaunched. Declared here, these observe the same keys the
-    // Settings screen writes and update immediately.
-    @AppStorage("language") private var language: String = "en"
+/// The language, appearance and accent every window of the app shares.
+///
+/// Read straight from UserDefaults through `@AppStorage` on a View rather than
+/// through `UserSettings`: `@AppStorage` only publishes changes when it is
+/// installed on a View. Inside an ObservableObject it writes through but never
+/// notifies, which is why switching language did nothing until a relaunch.
+private struct AppEnvironmentModifier: ViewModifier {
+    @AppStorage(AppLanguage.storageKey) private var language: String = "en"
     @AppStorage(AppAppearance.storageKey) private var appearanceRaw: String =
         AppAppearance.defaultValue.rawValue
 
@@ -23,16 +22,31 @@ struct MainView: View {
         AppAppearance(rawValue: appearanceRaw) ?? .defaultValue
     }
 
-    var body: some View {
-        ContentView()
+    func body(content: Content) -> some View {
+        content
             // Deliberately the raw language, not a resolvable formatting locale:
             // SwiftUI looks up localized strings through this, and "frk"
             // (Oberfränkisch) has to stay here for its translations to resolve.
-            // Output where formatting conventions matter — the generated PDFs —
-            // passes a resolvable locale to its renderer explicitly.
+            // Money and dates are formatted by SwissFormat, and the generated
+            // PDFs pass a resolvable locale to their renderer explicitly.
             .environment(\.locale, Locale(identifier: language))
             .preferredColorScheme(appearance.colorScheme)
-            // Rebuilds the hierarchy so every localized string is re-read.
+            .tint(AppTheme.accent)
+            // Rebuilds the hierarchy so every localized string is re-read. The
+            // selected tab lives above this point and survives it.
             .id(language)
+    }
+}
+
+extension View {
+    func appEnvironment() -> some View {
+        modifier(AppEnvironmentModifier())
+    }
+}
+
+struct MainView: View {
+    var body: some View {
+        ContentView()
+            .appEnvironment()
     }
 }

@@ -3,10 +3,13 @@
 import SwiftUI
 
 struct ContentView: View {
-    
-    @StateObject private var userSettings = UserSettings()
-    @StateObject private var tabManager = TabSelectionManager()
-    @State private var tabOrder: [TabItem] = []
+
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    // Observed on the view (see MainView) so a new order from the tab-order
+    // editor applies at once; it used to be read once when the view appeared.
+    @AppStorage("tabOrder") private var tabOrderData: Data = Data()
+
+    private var tabOrder: [TabItem] { TabItem.decodeOrder(from: tabOrderData) }
 
     var body: some View {
         Group {
@@ -15,9 +18,13 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 CustomTabBar(selectedTab: $tabManager.selectedTab, tabs: tabOrder)
                 Divider()
-                    .background(Color.black.opacity(0.4))
-                
-                // Display the view for the currently selected tab
+
+                // Only the selected tab is built. SwiftUI offers no way to keep
+                // the other tabs alive without their toolbar items piling up in
+                // the window toolbar (tried: a ZStack of all tabs, a TabView,
+                // retained hosting controllers), so a tab starts afresh when
+                // revisited; what must survive, such as the invoice draft, is
+                // persisted by the screen that owns it.
                 tabManager.selectedTab.view
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -32,20 +39,7 @@ struct ContentView: View {
             }
             #endif
         }
-        .onAppear(perform: loadTabOrder)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.background)
-        .environmentObject(tabManager)
-    }
-    
-    private func loadTabOrder() {
-        self.tabOrder = TabItem.decodeOrder(from: userSettings.tabOrderData)
-
-        // Ensure the selected tab is valid, otherwise default to the first in the order
-        if !tabOrder.contains(tabManager.selectedTab) {
-            if let firstTab = tabOrder.first {
-                tabManager.selectedTab = firstTab
-            }
-        }
     }
 }
