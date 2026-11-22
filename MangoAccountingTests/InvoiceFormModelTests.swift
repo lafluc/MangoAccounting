@@ -86,20 +86,78 @@ struct InvoiceDraftFormTests {
         #expect(final.lineItems.map(\.amount) == [10, -5], "a row with an amount stays, even without text")
     }
 
-    @Test("a new invoice is pristine until something is typed")
-    func pristine() {
+    /// A new invoice as the form starts one.
+    private func newInvoice() -> InvoiceDraft {
         let l10n = InvoiceL10n(.de)
-        var draft = InvoiceDraft(language: "de", client: SwissAddress(), introText: l10n.defaultIntroduction,
-                                 customMessage: l10n.defaultClosing)
-        #expect(draft.isPristine)
+        return InvoiceDraft(number: "RE-20261122", invoiceDate: zurich(2026, 11, 22, hour: 9), language: "de",
+                            client: SwissAddress(), introText: l10n.defaultIntroduction,
+                            customMessage: l10n.defaultClosing, isVATExempt: true)
+    }
+
+    @Test("a new invoice has no entries of its own until something is typed")
+    func sameEntries() {
+        let baseline = newInvoice()
+        var draft = baseline
+        #expect(draft.hasSameEntries(as: baseline))
         draft.client.town = "Bern"
-        #expect(!draft.isPristine)
+        #expect(!draft.hasSameEntries(as: baseline))
         draft.client.town = ""
         draft.lineItems[0].unitPrice = 5
-        #expect(!draft.isPristine)
+        #expect(!draft.hasSameEntries(as: baseline))
         draft.lineItems[0].unitPrice = 0
+        draft.lineItems.append(InvoiceLineItem(quantity: 1, unitPrice: 0))
+        #expect(draft.hasSameEntries(as: baseline), "an added empty row is no entry")
         draft.customMessage = "Merci"
-        #expect(!draft.isPristine)
+        #expect(!draft.hasSameEntries(as: baseline))
+        draft.customMessage = ""
+        #expect(!draft.hasSameEntries(as: baseline), "clearing a text is an entry too")
+    }
+
+    @Test("changing only the number, a date, the term, the language or the VAT note is an entry worth keeping")
+    func detailsAreEntries() {
+        let baseline = newInvoice()
+        let changes: [(String, (inout InvoiceDraft) -> Void)] = [
+            ("number", { $0.number = "2026-042" }),
+            ("invoice date", { $0.invoiceDate = zurich(2026, 11, 15) }),
+            ("service date", { $0.servicePeriodStart = zurich(2026, 11, 1) }),
+            ("service period", { $0.servicePeriodStart = zurich(2026, 11, 1); $0.servicePeriodEnd = zurich(2026, 11, 7) }),
+            ("payment term", { $0.paymentTermDays = 10 }),
+            ("language", { $0.language = "fr" }),
+            ("VAT note", { $0.isVATExempt = false }),
+        ]
+        for (name, change) in changes {
+            var draft = baseline
+            change(&draft)
+            #expect(!draft.hasSameEntries(as: baseline), "a changed \(name) was not noticed")
+        }
+
+        var draft = baseline
+        draft.invoiceDate = zurich(2026, 11, 22, hour: 17)
+        draft.number = " re-20261122 "
+        draft.issuer.iban = SwissQRBuilderTests.iban
+        draft.vatRegistered = true
+        draft.updateDueDate()
+        #expect(draft.hasSameEntries(as: baseline),
+                "the time of day, the number's case and what comes from Settings are no entries")
+    }
+
+    @Test("a refresh moves an untouched number and date on, and keeps those the user chose")
+    func refreshUntouched() {
+        var baseline = newInvoice()
+        var draft = baseline
+        draft.client.name = "Acme AG"
+        draft.refreshUntouchedFields(baseline: &baseline, suggestedNumber: "RE-20261123", now: zurich(2026, 11, 23))
+        #expect(draft.number == "RE-20261123" && baseline.number == "RE-20261123")
+        #expect(SwissFormat.date(draft.invoiceDate) == "23.11.2026")
+        #expect(SwissFormat.date(draft.dueDate) == "23.12.2026", "the due date follows the date")
+        #expect(draft.client.name == "Acme AG")
+
+        draft.number = "2026-042"
+        draft.invoiceDate = zurich(2026, 11, 2)
+        draft.refreshUntouchedFields(baseline: &baseline, suggestedNumber: "RE-20261124", now: zurich(2026, 11, 24))
+        #expect(draft.number == "2026-042", "a typed number is kept")
+        #expect(SwissFormat.date(draft.invoiceDate) == "02.11.2026", "a chosen date is kept")
+        #expect(baseline.number == "RE-20261123")
     }
 
     @Test("a VAT-registered issuer gives rows without a rate the normal rate of the invoice date")

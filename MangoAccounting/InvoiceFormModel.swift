@@ -105,14 +105,54 @@ extension InvoiceDraft {
         return copy
     }
 
-    /// Nothing typed yet beyond what a new invoice starts with: no client,
-    /// only empty rows, and the default texts of its language (or none).
-    var isPristine: Bool {
-        let l10n = InvoiceL10n(code: language)
-        return client.isEmpty
+    /// Whether everything the form lets the user enter is still as in
+    /// `baseline`, the invoice the form started with: the same number,
+    /// invoice date (day), service date or period, payment term, language,
+    /// VAT note and texts, no client and only empty rows. The issuer, VAT
+    /// registration and reference mode come from the settings and do not
+    /// count; nor does the due date, which follows from date and term.
+    func hasSameEntries(as baseline: InvoiceDraft) -> Bool {
+        let calendar = FiscalCalendar.calendar
+        func sameDay(_ a: Date?, _ b: Date?) -> Bool {
+            switch (a, b) {
+            case (nil, nil): return true
+            case let (a?, b?): return calendar.isDate(a, inSameDayAs: b)
+            default: return false
+            }
+        }
+        return Self.numberKey(number) == Self.numberKey(baseline.number)
+            && sameDay(invoiceDate, baseline.invoiceDate)
+            && sameDay(servicePeriodStart, baseline.servicePeriodStart)
+            && sameDay(servicePeriodEnd, baseline.servicePeriodEnd)
+            && paymentTermDays == baseline.paymentTermDays
+            && language == baseline.language
+            && isVATExempt == baseline.isVATExempt
+            && introText == baseline.introText
+            && customMessage == baseline.customMessage
+            && client.isEmpty
             && lineItems.allSatisfy(\.isBlank)
-            && [l10n.defaultIntroduction, ""].contains(introText)
-            && [l10n.defaultClosing, ""].contains(customMessage)
+    }
+
+    /// Brings the fields that still hold the values the form started with up
+    /// to date: the number becomes `suggestedNumber`, the invoice date `now`
+    /// (with the due date following). A number or date the user changed is
+    /// kept. `baseline` is updated to the new starting values.
+    mutating func refreshUntouchedFields(baseline: inout InvoiceDraft, suggestedNumber: String, now: Date) {
+        if Self.numberKey(number) == Self.numberKey(baseline.number) {
+            number = suggestedNumber
+            baseline.number = suggestedNumber
+        }
+        if FiscalCalendar.calendar.isDate(invoiceDate, inSameDayAs: baseline.invoiceDate) {
+            invoiceDate = now
+            updateDueDate()
+            baseline.invoiceDate = now
+            baseline.updateDueDate()
+        }
+    }
+
+    /// An invoice number as the archive compares it: trimmed, any case.
+    static func numberKey(_ number: String) -> String {
+        number.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }
 
     /// Takes over the issuer's details, VAT registration and reference mode
@@ -346,6 +386,6 @@ struct InvoiceFormCheck: Hashable {
     }
 
     private static func key(_ number: String) -> String {
-        number.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        InvoiceDraft.numberKey(number)
     }
 }

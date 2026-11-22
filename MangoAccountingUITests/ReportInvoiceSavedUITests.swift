@@ -135,6 +135,23 @@ final class InvoiceUITests: UITestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Draft Client", "the invoice in progress was lost")
     }
+
+    /// A changed number alone is work in progress too, not a form to reset.
+    func testChangedNumberSurvivesLeavingTheTab() throws {
+        let number = formField("Invoice Number")
+        XCTAssertTrue(number.waitForExistence(timeout: 10))
+        number.click()
+        number.typeKey("a", modifierFlags: .command)
+        number.typeText("2026-042")
+        app.typeKey(.tab, modifierFlags: [])
+
+        openTab("Dashboard")
+        openTab("New Invoice")
+
+        let restored = formField("Invoice Number")
+        XCTAssertTrue(restored.waitForExistence(timeout: 5))
+        XCTAssertEqual(restored.value as? String, "2026-042", "the changed invoice number was replaced")
+    }
 }
 
 extension UITestCase {

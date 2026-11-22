@@ -23,6 +23,9 @@ struct InvoiceGeneratorView: View {
     var initialDraft: InvoiceDraft?
 
     @State private var draft = InvoiceDraft(client: SwissAddress())
+    /// The new invoice as the form started it (compose mode), to tell what
+    /// the user has changed; see `InvoiceDraft.hasSameEntries(as:)`.
+    @State private var baseline: InvoiceDraft?
     @State private var hasLoaded = false
     @State private var registry = InvoiceNumberRegistry()
     @State private var clients: [ClientDirectory.Entry] = []
@@ -37,6 +40,12 @@ struct InvoiceGeneratorView: View {
     private var mode: Mode {
         if editingDocument != nil { return .edit }
         return initialDraft == nil ? .compose : .duplicate
+    }
+
+    /// Nothing entered beyond what the new invoice started with.
+    private var isPristine: Bool {
+        guard let baseline else { return true }
+        return draft.hasSameEntries(as: baseline)
     }
 
     var body: some View {
@@ -255,7 +264,10 @@ struct InvoiceGeneratorView: View {
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                     Button {
-                        draft.number = suggestedNumber()
+                        let number = suggestedNumber()
+                        draft.number = number
+                        // A suggested number counts as untouched again.
+                        if mode == .compose { baseline?.number = number }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
@@ -602,7 +614,7 @@ struct InvoiceGeneratorView: View {
                 }
             }
             Spacer()
-            if mode == .compose, !draft.isPristine {
+            if mode == .compose, !isPristine {
                 Button("Start Over") { confirmStartOver() }
                     .help(Text("Discard this invoice and start a new one"))
             }
@@ -634,12 +646,16 @@ struct InvoiceGeneratorView: View {
 
         switch mode {
         case .compose:
-            if var saved = InvoiceFormAutosave.load(), !saved.isPristine {
+            // Only an invoice with entries of its own is autosaved, so a
+            // saved one is always the user's work in progress.
+            let fresh = newDraft()
+            baseline = fresh
+            if var saved = InvoiceFormAutosave.load() {
                 saved.applyCurrentSettings(settings)
-                if saved.number.isEmpty || isIssued(saved.number) { saved.number = suggestedNumber() }
+                if saved.number.isEmpty || isIssued(saved.number) { saved.number = fresh.number }
                 draft = saved
             } else {
-                draft = newDraft()
+                draft = fresh
             }
         case .edit:
             if let initialDraft { draft = initialDraft }
@@ -679,15 +695,16 @@ struct InvoiceGeneratorView: View {
     }
 
     /// Re-reads the archive when the tab is shown again: numbers issued and
-    /// clients added elsewhere in the meantime. A form nothing was typed into
-    /// gets today's date and the next free number.
+    /// clients added elsewhere in the meantime. A number or invoice date the
+    /// user has not changed becomes the next free number and today's date.
     private func refreshFromArchive() {
         registry = InvoiceNumberRegistry.load(from: .shared)
         clients = ClientDirectory.load(from: .shared)
-        guard hasLoaded, draft.isPristine else { return }
-        draft.invoiceDate = .now
-        draft.updateDueDate()
-        draft.number = suggestedNumber()
+        guard hasLoaded, mode == .compose, var start = baseline else { return }
+        var updated = draft
+        updated.refreshUntouchedFields(baseline: &start, suggestedNumber: suggestedNumber(), now: .now)
+        baseline = start
+        if updated != draft { draft = updated }
     }
 
     /// A new invoice (or a copy) follows the settings while it is written; an
@@ -706,8 +723,8 @@ struct InvoiceGeneratorView: View {
     }
 
     private func autosave(_ current: InvoiceDraft) {
-        guard hasLoaded, mode == .compose else { return }
-        if current.isPristine {
+        guard hasLoaded, mode == .compose, let baseline else { return }
+        if current.hasSameEntries(as: baseline) {
             InvoiceFormAutosave.clear()
         } else {
             InvoiceFormAutosave.save(current)
@@ -738,7 +755,9 @@ struct InvoiceGeneratorView: View {
         InvoiceFormAutosave.clear()
         registry = InvoiceNumberRegistry.load(from: .shared)
         clients = ClientDirectory.load(from: .shared)
-        draft = newDraft()
+        let fresh = newDraft()
+        baseline = fresh
+        draft = fresh
     }
 
     // MARK: - Generating and saving
