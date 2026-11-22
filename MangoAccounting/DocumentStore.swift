@@ -67,7 +67,16 @@ enum DocumentStoreError: LocalizedError {
 /// All mutations take a process-wide lock, because the index is maintained by a
 /// read-modify-write cycle and several views trigger saves from the main thread.
 final class DocumentStore {
-    static let shared = DocumentStore()
+    static let shared: DocumentStore = {
+        #if DEBUG
+        // UI tests get a disposable archive, so a test run can never delete or
+        // overwrite documents outside its own fixture.
+        if UITestSupport.isActive {
+            return DocumentStore(rootDirectory: UITestSupport.documentRoot)
+        }
+        #endif
+        return DocumentStore()
+    }()
 
     private let lock = NSLock()
     private let directoryName = "SavedDocuments"
