@@ -87,8 +87,10 @@ final class AnnualReportUITests: UITestCase {
 
         app.buttons["Close Year…"].firstMatch.click()
         waitForConfirmation("Close Year").click()
+        // A static text carries its string as label or, on macOS, as value.
+        let note = "Reopen the year to change these figures"
         XCTAssertTrue(
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Reopen the year to change these figures'"))
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", note, note))
                 .firstMatch.waitForExistence(timeout: 5),
             "a closed year does not say how to change its figures"
         )
