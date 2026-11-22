@@ -73,10 +73,16 @@ struct AnnualReportBuilder {
 
     func build() -> AnnualReport {
         let current = incomeFigures(for: year)
-        let previousFigures = incomeFigures(for: year - 1)
-        let previous = previousFigures.hasActivity ? previousFigures : nil
         let balance = closingBalance(of: year)
         let opening = openingBalance(of: year)
+        // Whether there is a comparison column depends on the previous year's
+        // own activity; its figures end on the balance this report shows for
+        // that 31 December, so both previous-year columns agree even when the
+        // previous year has no year-end figures and this year's opening
+        // values stand in for them.
+        let previous = incomeFigures(for: year - 1).hasActivity
+            ? incomeFigures(for: year - 1, endingWith: opening)
+            : nil
         let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
 
         // Private movements and the equity they explain.
@@ -132,7 +138,7 @@ struct AnnualReportBuilder {
         let previousRevenue = previous.map { figures in
             ThresholdRevenue.revenue(
                 incomeBookings: figures.incomeBookings,
-                receivablesAtEnd: closingBalance(of: year - 1).receivables,
+                receivablesAtEnd: opening.receivables,
                 receivablesAtStart: openingBalance(of: year - 1).receivables
             )
         }
@@ -176,7 +182,9 @@ struct AnnualReportBuilder {
         bookings.filter { $0.fiscalYear == year }.sorted(by: ReportTransaction.journalOrder)
     }
 
-    func incomeFigures(for year: Int) -> IncomeFigures {
+    /// The income statement of `year`. Its changes in receivables and payables
+    /// run up to `yearEnd`, by default the year's own 31 December figures.
+    func incomeFigures(for year: Int, endingWith yearEnd: BalanceSheet? = nil) -> IncomeFigures {
         var income: [String: [Double]] = [:]
         var expenses: [String: [Double]] = [:]
         // Private kinds never reach the income statement.
@@ -188,7 +196,7 @@ struct AnnualReportBuilder {
             }
         }
 
-        let closing = closingBalance(of: year)
+        let closing = yearEnd ?? closingBalance(of: year)
         let opening = openingBalance(of: year)
         let disposalResults = assets.map { $0.disposalGainOrLoss(forYear: year) }
 

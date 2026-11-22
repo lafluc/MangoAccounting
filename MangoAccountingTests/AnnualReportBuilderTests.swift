@@ -435,6 +435,39 @@ struct AnnualReportBuilderRuleTests {
         #expect(report.equity.openingEquity == 700)
     }
 
+    @Test("without year-end figures for the previous year, both previous-year columns use the opening values")
+    func previousYearEndsOnOpeningValues() throws {
+        let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(
+            liquidAssets: 9_000, liabilities: 0, payables: 0, otherReceivables: 0,
+            openingLiquidAssets: 1_350, openingLiabilities: 0, openingPayables: 400, openingOtherReceivables: 250
+        ), for: 2026)
+        let day = ReportTestSupport.day
+        let bookings = [
+            ReportTransaction(date: day(2025, 3, 1), kind: .income, category: "Ertrag", amount: 10_000),
+            ReportTransaction(date: day(2025, 4, 1), kind: .expense, category: "Miete", amount: 2_000),
+            income(8_000),
+        ]
+        let report = build(bookings: bookings, store: balance.store)
+        let previous = try #require(report.previous)
+
+        // The balance-sheet column for 31.12.2025 …
+        #expect(report.openingBalance.source == .openingInputs)
+        #expect(report.openingBalance.payables == 400)
+        #expect(report.openingBalance.receivables == 250)
+        // … is where the 2025 income statement ends.
+        #expect(previous.payablesChange == 400)
+        #expect(previous.receivablesChange == 250)
+        #expect(previous.result == 7_850)
+        #expect(report.revenueLines.first { $0.kind == .receivablesChange }?.previousAmount == 250)
+        #expect(report.expenseLines.first { $0.kind == .payablesChange }?.previousAmount == 400)
+        // Revenue per Form 15a for 2025: payments plus the receivables at its end.
+        #expect(report.previousRevenue == 10_250)
+        // This year's changes start from the same figures.
+        #expect(report.current.payablesChange == -400)
+        #expect(report.current.receivablesChange == -250)
+    }
+
     @Test("a year without a previous year has no comparison column")
     func noPreviousYear() {
         let balance = IsolatedBalanceStore()
