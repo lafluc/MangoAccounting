@@ -1,0 +1,250 @@
+{
+  "Enter a name for the asset.": {
+    "de": "Gib der Anlage einen Namen.",
+    "frk": "Gib dera Anlach an Nama."
+  },
+  "Enter the purchase price (more than 0).": {
+    "de": "Gib den Kaufpreis ein (mehr als 0).",
+    "frk": "Gib en Kaufpreis ei (mehr wie 0)."
+  },
+  "The exchange rate must be more than 0.": {
+    "de": "Der Wechselkurs muss grösser als 0 sein.",
+    "frk": "Der Wechselkurs muss größer wie 0 sei."
+  },
+  "Enter the yearly depreciation rate (more than 0).": {
+    "de": "Gib den jährlichen Abschreibungssatz ein (mehr als 0).",
+    "frk": "Gib den jährlichn Abschreibungssatz ei (mehr wie 0)."
+  },
+  "The yearly rate cannot be above 100 %.": {
+    "de": "Der Jahressatz darf nicht über 100 % liegen.",
+    "frk": "Der Jahressatz derf net über 100 % lieng."
+  },
+  "The disposal date is before the purchase date.": {
+    "de": "Das Abgangsdatum liegt vor dem Kaufdatum.",
+    "frk": "Des Abgangsdatum liegt vor'm Kaufdatum."
+  },
+  "Enter the sale price or market value.": {
+    "de": "Gib den Verkaufspreis oder Verkehrswert ein.",
+    "frk": "Gib den Verkaufspreis oder Verkehrswert ei."
+  },
+  "Serial number, supplier, …": {
+    "de": "Seriennummer, Lieferant, …",
+    "frk": "Seriennummer, Lieferant, …"
+  },
+  "Purchase": {
+    "de": "Kauf",
+    "frk": "Kauf"
+  },
+  "Total in CHF": {
+    "de": "Total in CHF",
+    "frk": "Total in CHF"
+  },
+  "For the private share the ESTV base is the purchase price excluding VAT. Enter the price excluding VAT.": {
+    "de": "Basis für den Privatanteil ist laut ESTV der Kaufpreis ohne MWST. Gib den Preis ohne MWST ein.",
+    "frk": "Basis für'n Privatanteil is laut ESTV der Kaufpreis ohne MWST. Gib den Preis ohne MWST ei."
+  },
+  "Don't also book the purchase as an expense — it is deducted through depreciation.": {
+    "de": "Den Kauf nicht zusätzlich als Aufwand buchen – er wird über die Abschreibung abgezogen.",
+    "frk": "Den Kauf net zusätzlich als Aufwand buchn – er werd über die Abschreibung abgezoong."
+  },
+  "Class inferred from the rate — please confirm. It is stored when you save.": {
+    "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen. Sie wird beim Speichern festgehalten.",
+    "frk": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie werd beim Speichern festgehaltn."
+  },
+  "Confirm Class": {
+    "de": "Klasse bestätigen",
+    "frk": "Klasse bestätign"
+  },
+  "Keep the class shown here": {
+    "de": "Die angezeigte Klasse beibehalten",
+    "frk": "Die angezeichte Klasse beibehaltn"
+  },
+  "This rate is above the ESTV standard rate for the class. The tax office may add the excess back.": {
+    "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerbehörde kann den Mehrbetrag aufrechnen.",
+    "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. Es Finanzamt kann den Mehrbetrag aufrechna."
+  },
+  "Changing the rule changes the figures of past years for this asset.": {
+    "de": "Eine andere Regel ändert die Zahlen vergangener Jahre dieser Anlage.",
+    "frk": "A andere Regel ändert die Zahln vergangener Johr von dera Anlach."
+  },
+  "Fiscal year(s) %@ are closed. Reopen them before changing the rule.": {
+    "de": "Geschäftsjahr(e) %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst.",
+    "frk": "Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
+  },
+  "Private use: flat rate 0.9 %/month (min. CHF 150)": {
+    "de": "Privatanteil: Pauschale 0.9 %/Monat (mind. CHF 150)",
+    "frk": "Privatanteil: Pauschale 0.9 %/Monat (mind. CHF 150)"
+  },
+  "For a business vehicle also used privately, the tax office accepts 0.9 % of the purchase price (excluding VAT) per month, at least CHF 150, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.": {
+    "de": "Bei einem privat mitbenutzten Geschäftsfahrzeug akzeptiert die Steuerbehörde 0.9 % des Kaufpreises (ohne MWST) pro Monat, mindestens CHF 150, als Privatanteil an den Fahrzeugkosten. Er wird als Kürzung der Fahrzeugkosten und als Privatentnahme ausgewiesen.",
+    "frk": "Bei am privat mitbenutztn Geschäftsfahrzeug akzeptiert es Finanzamt 0.9 % vom Kaufpreis (ohne MWST) pro Monat, mindestns CHF 150, als Privatanteil an die Fahrzeugkostn. Er werd als Kürzung der Fahrzeugkostn und als Privatentnahm ausgwiesn."
+  },
+  "Private share per month": {
+    "de": "Privatanteil pro Monat",
+    "frk": "Privatanteil pro Monat"
+  },
+  "Enter a purchase price and a rate to see the depreciation.": {
+    "de": "Gib Kaufpreis und Satz ein, um die Abschreibung zu sehen.",
+    "frk": "Gib Kaufpreis und Satz ei, um die Abschreibung z'sehn."
+  },
+  "Depreciation preview (CHF)": {
+    "de": "Vorschau Abschreibung (CHF)",
+    "frk": "Vorschau Abschreibung (CHF)"
+  },
+  "Status": {
+    "de": "Status",
+    "frk": "Status"
+  },
+  "In use": {
+    "de": "In Gebrauch",
+    "frk": "In Gebrauch"
+  },
+  "Disposal date": {
+    "de": "Abgangsdatum",
+    "frk": "Abgangsdatum"
+  },
+  "Sale price": {
+    "de": "Verkaufspreis",
+    "frk": "Verkaufspreis"
+  },
+  "Proceeds (optional)": {
+    "de": "Erlös (optional)",
+    "frk": "Erlös (optional)"
+  },
+  "Market value": {
+    "de": "Verkehrswert",
+    "frk": "Verkehrswert"
+  },
+  "Book value at disposal": {
+    "de": "Buchwert beim Abgang",
+    "frk": "Buchwert beim Abgang"
+  },
+  "Loss on disposal": {
+    "de": "Verlust beim Abgang",
+    "frk": "Verlust beim Abgang"
+  },
+  "Gain on disposal": {
+    "de": "Gewinn beim Abgang",
+    "frk": "Gewinn beim Abgang"
+  },
+  "A transfer into private use is booked at market value and counts as a private withdrawal.": {
+    "de": "Eine Überführung ins Privatvermögen wird zum Verkehrswert gebucht und gilt als Privatentnahme.",
+    "frk": "A Überführung ins Privatvermögn werd zum Verkehrswert bucht und gilt als Privatentnahm."
+  },
+  "Undo disposal": {
+    "de": "Abgang rückgängig machen",
+    "frk": "Abgang rückgängich machn"
+  },
+  "Return the asset to use; it is depreciated again": {
+    "de": "Die Anlage wieder in Gebrauch nehmen; sie wird wieder abgeschrieben",
+    "frk": "Die Anlach wieder in Gebrauch nehma; sie werd wieder abgschriebn"
+  },
+  "Mark the asset as sold, scrapped or taken into private use. It then leaves the balance sheet and the depreciation table.": {
+    "de": "Markiere die Anlage als verkauft, entsorgt oder ins Privatvermögen überführt. Sie verlässt dann die Bilanz und die Abschreibungstabelle.",
+    "frk": "Markier die Anlach als verkaaft, entsorcht oder ins Privatvermögn überführt. Sie verlässt dann die Bilanz und die Abschreibungstabelle."
+  },
+  "Saving changes the figures of the closed fiscal year(s) %@. You will be asked to confirm.": {
+    "de": "Speichern ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Du musst das bestätigen.",
+    "frk": "Speichern ändert die Zahln von die abgschlossna Gschäftsjohr %@. Du musst des bestätign."
+  },
+  "Linear: %@ of the purchase price every year.": {
+    "de": "Linear: %@ des Kaufpreises pro Jahr.",
+    "frk": "Linear: %@ vom Kaufpreis pro Johr."
+  },
+  "Declining balance: %@ of the remaining book value every year.": {
+    "de": "Degressiv: %@ des Restbuchwerts pro Jahr.",
+    "frk": "Degressiv: %@ vom Restbuchwert pro Johr."
+  },
+  "Change a Closed Year?": {
+    "de": "Abgeschlossenes Jahr ändern?",
+    "frk": "Abgschlossnes Johr ändern?"
+  },
+  "This changes the figures of the closed fiscal year(s) %@. The change is recorded in the change log.": {
+    "de": "Dies ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Des ändert die Zahln von die abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+  },
+  "Save Anyway": {
+    "de": "Trotzdem speichern",
+    "frk": "Trotzdem speichern"
+  },
+  "Opening": {
+    "de": "Anfang",
+    "frk": "Anfang"
+  },
+  "Addition": {
+    "de": "Zugang",
+    "frk": "Zugang"
+  },
+  "Depreciation": {
+    "de": "Abschreibung",
+    "frk": "Abschreibung"
+  },
+  "Closing": {
+    "de": "Ende",
+    "frk": "Ende"
+  },
+  "Add Asset": {
+    "de": "Anlage hinzufügen",
+    "frk": "Anlach hinzufüchn"
+  },
+  "Add an asset": {
+    "de": "Anlage hinzufügen",
+    "frk": "Anlach hinzufüchn"
+  },
+  "Closed": {
+    "de": "Abgeschlossen",
+    "frk": "Abgschlossn"
+  },
+  "Depreciation %@": {
+    "de": "Abschreibung %@",
+    "frk": "Abschreibung %@"
+  },
+  "Cost": {
+    "de": "Anschaffungswert",
+    "frk": "Anschaffungswert"
+  },
+  "Book value %@": {
+    "de": "Buchwert %@",
+    "frk": "Buchwert %@"
+  },
+  "Disposed": {
+    "de": "Abgegangen",
+    "frk": "Abgegangn"
+  },
+  "Mark as Disposed": {
+    "de": "Als abgegangen markieren",
+    "frk": "Als abgegangn markiern"
+  },
+  "No assets in %@.": {
+    "de": "Keine Anlagen in %@.",
+    "frk": "Kane Anlachn in %@."
+  },
+  "Class inferred from rate — please confirm": {
+    "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen",
+    "frk": "Klasse aus'm Satz abgleitet – bitte bestätign"
+  },
+  "bought": {
+    "de": "gekauft",
+    "frk": "kaaft"
+  },
+  "disposed": {
+    "de": "abgegangen",
+    "frk": "abgegangn"
+  },
+  "linear": {
+    "de": "linear",
+    "frk": "linear"
+  },
+  "This removes “%@” from every depreciation table. The deletion stays in the change log and cannot be undone.": {
+    "de": "Dies entfernt «%@» aus allen Abschreibungstabellen. Die Löschung bleibt im Änderungsprotokoll und kann nicht rückgängig gemacht werden.",
+    "frk": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn net rückgängich gmacht wern."
+  },
+  "The records of its purchase year must be kept until %@. If the asset was only sold or scrapped, mark it as disposed instead of deleting it.": {
+    "de": "Die Unterlagen des Kaufjahrs müssen bis %@ aufbewahrt werden. Wurde die Anlage nur verkauft oder entsorgt, markiere sie als abgegangen, statt sie zu löschen.",
+    "frk": "Die Unterlagn vom Kaufjohr müssn bis %@ aufghoom wern. Wurd die Anlach nur verkaaft oder entsorcht, markier sie als abgegangn, statt sie z'löschn."
+  },
+  "This changes the closed fiscal year(s) %@.": {
+    "de": "Dies ändert die abgeschlossenen Geschäftsjahre %@.",
+    "frk": "Des ändert die abgschlossna Gschäftsjohr %@."
+  }
+}

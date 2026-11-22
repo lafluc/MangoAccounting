@@ -19,7 +19,24 @@ final class AssetsUITests: UITestCase {
             "the seeded asset is not listed"
         )
         assertUsable(app.buttons["Add"].firstMatch, "the Add asset button")
+        XCTAssertTrue(app.staticTexts["In use"].firstMatch.exists, "the list has no In use section")
         attachScreenshot("assets-list")
+    }
+
+    func testMarkAsDisposedOpensTheDisposalSection() throws {
+        let row = rowButton(containing: UITestCase.seededAssetName)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.rightClick()
+
+        let mark = contextMenuItem("Mark as Disposed")
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), "no Mark as Disposed item in the asset context menu")
+        mark.click()
+
+        let sheet = sheet()
+        XCTAssertTrue(sheet.staticTexts["Book value at disposal"].waitForExistence(timeout: 5),
+                      "the editor did not open with a disposal")
+        attachScreenshot("asset-disposal")
+        dismissSheet()
     }
 
     /// Two `.sheet` modifiers were stacked here, so only one of Add and Edit
@@ -66,8 +83,8 @@ final class AssetsUITests: UITestCase {
         app.buttons["Update Asset"].firstMatch.click()
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
 
-        // The row's combined label carries "Degressive • 30.0%". Opening and
-        // saving used to rewrite that to 40% linear.
+        // The row's combined label carries "Degressive 30 %". Opening and
+        // saving used to rewrite that to 40 % linear.
         let unchanged = app.buttons.matching(
             NSPredicate(format: "label CONTAINS 'Degressive' AND label CONTAINS '30'")
         ).firstMatch
