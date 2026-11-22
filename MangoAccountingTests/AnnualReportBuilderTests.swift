@@ -595,8 +595,8 @@ struct AnnualReportBuilderRuleTests {
         ])
     }
 
-    @Test("the owner's details come from the settings, with the VAT number only when registered")
-    func identityFromSettings() {
+    @Test("the report heads with the firm name if there is one")
+    func displayName() {
         let identity = ReportIdentity(ownerName: "Anna", firmName: "", addressLines: ["Weg 1", "3000 Bern"], uid: "CHE-123.456.788")
         #expect(identity.displayName == "Anna")
         #expect(!identity.isVATRegistered)
@@ -681,4 +681,74 @@ struct AnnualReportBuilderRuleTests {
         }
     }
 
+    @Test("registered for VAT without a number entered: no reminder to register")
+    func registeredWithoutNumber() {
+        let balance = IsolatedBalanceStore()
+        let identity = ReportIdentity(ownerName: "Test", vatNumber: "", isVATRegistered: true)
+        let report = build(bookings: [income(120_000)], store: balance.store, identity: identity)
+        #expect(!report.checks.contains { $0.kind == .revenueThreshold(.vatLiability, revenue: 120_000) })
+    }
+}
+
+@Suite("Annual report: the owner's details from the settings")
+struct ReportIdentityTests {
+
+    private func identity(
+        name: String = " Anna Muster ",
+        firmName: String = "",
+        address: SwissAddress = SwissAddress(street: "Weg", buildingNumber: "1", postalCode: "3000", town: "Bern"),
+        legacyAddress: String = "",
+        uid: String = "",
+        vatNumber: String = "",
+        vatRegistered: Bool = false
+    ) -> ReportIdentity {
+        ReportIdentity.fromSettings(
+            name: name, firmName: firmName, address: address, legacyAddress: legacyAddress,
+            uid: uid, vatNumber: vatNumber, vatRegistered: vatRegistered
+        )
+    }
+
+    @Test("names are trimmed and the structured address gives the lines")
+    func structuredAddress() {
+        let result = identity(firmName: " Studio A ", legacyAddress: "Alte Strasse 9, 8000 Zürich")
+        #expect(result.ownerName == "Anna Muster")
+        #expect(result.firmName == "Studio A")
+        #expect(result.addressLines == ["Weg 1", "3000 Bern"])
+    }
+
+    @Test("without a structured address, the old free-text address is split into lines")
+    func legacyAddress() {
+        #expect(identity(address: SwissAddress(), legacyAddress: "Musterweg 2\n8000 Zürich").addressLines
+                == ["Musterweg 2", "8000 Zürich"])
+        #expect(identity(address: SwissAddress(), legacyAddress: " Musterweg 2 , 8000 Zürich ,").addressLines
+                == ["Musterweg 2", "8000 Zürich"])
+        #expect(identity(address: SwissAddress(), legacyAddress: "").addressLines.isEmpty)
+    }
+
+    @Test("the UID is printed in its standard form; text that is no UID stays as entered")
+    func uid() {
+        #expect(identity(uid: "CHE123456788").uid == "CHE-123.456.788")
+        #expect(identity(uid: " CHE-123.456.788 ").uid == "CHE-123.456.788")
+        #expect(identity(uid: "pending").uid == "pending")
+        #expect(identity().uid.isEmpty)
+    }
+
+    @Test("the VAT number only when registered; the UID stands in for a missing number")
+    func vatNumber() {
+        let notRegistered = identity(uid: "CHE-123.456.788", vatNumber: "CHE-123.456.788", vatRegistered: false)
+        #expect(notRegistered.vatNumber.isEmpty)
+        #expect(!notRegistered.isVATRegistered)
+
+        let registered = identity(vatNumber: "CHE123456788", vatRegistered: true)
+        #expect(registered.vatNumber == "CHE-123.456.788 MWST")
+        #expect(registered.isVATRegistered)
+
+        let fromUID = identity(uid: "CHE-123.456.788", vatRegistered: true)
+        #expect(fromUID.vatNumber == "CHE-123.456.788 MWST")
+
+        // Registered, but no number at all: registered still counts.
+        let withoutNumber = identity(vatRegistered: true)
+        #expect(withoutNumber.vatNumber.isEmpty)
+        #expect(withoutNumber.isVATRegistered)
+    }
 }

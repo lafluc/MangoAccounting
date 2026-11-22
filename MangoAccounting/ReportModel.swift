@@ -26,40 +26,72 @@ struct ReportIdentity: Hashable {
     var uid: String
     /// "CHE-123.456.789 MWST" when registered for VAT, otherwise empty.
     var vatNumber: String
+    /// Registered for VAT, as set in Settings — also when no number is
+    /// entered.
+    var isVATRegistered: Bool
 
+    /// `isVATRegistered` nil: registered when there is a VAT number.
     init(
         ownerName: String = "",
         firmName: String = "",
         addressLines: [String] = [],
         uid: String = "",
-        vatNumber: String = ""
+        vatNumber: String = "",
+        isVATRegistered: Bool? = nil
     ) {
         self.ownerName = ownerName
         self.firmName = firmName
         self.addressLines = addressLines
         self.uid = uid
         self.vatNumber = vatNumber
+        self.isVATRegistered = isVATRegistered ?? !vatNumber.isEmpty
     }
 
     /// The business details from Settings.
     init(settings: UserSettings) {
+        self = Self.fromSettings(
+            name: settings.name,
+            firmName: settings.firmName,
+            address: settings.issuerAddress,
+            legacyAddress: settings.address,
+            uid: settings.uid,
+            vatNumber: settings.vatNumber,
+            vatRegistered: settings.vatRegistered
+        )
+    }
+
+    /// The mapping behind `init(settings:)`, from plain values.
+    ///
+    /// Without a structured address the legacy free-text address is split into
+    /// lines; the UID is printed in its standard form; the VAT number only
+    /// when registered — the UID with "MWST" if no separate number is entered.
+    static func fromSettings(
+        name: String,
+        firmName: String,
+        address: SwissAddress,
+        legacyAddress: String,
+        uid: String,
+        vatNumber: String,
+        vatRegistered: Bool
+    ) -> ReportIdentity {
         let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        var lines = settings.issuerAddress.addressLines
+        var lines = address.addressLines
         if lines.isEmpty {
             // Before the address was split into fields it was one free text.
-            lines = settings.address
+            lines = legacyAddress
                 .components(separatedBy: CharacterSet(charactersIn: "\n,"))
                 .map(trimmed)
                 .filter { !$0.isEmpty }
         }
-        let uidText = trimmed(settings.uid)
-        let vatSource = trimmed(settings.vatNumber).isEmpty ? uidText : trimmed(settings.vatNumber)
-        self.init(
-            ownerName: trimmed(settings.name),
-            firmName: trimmed(settings.firmName),
+        let uidText = trimmed(uid)
+        let vatSource = trimmed(vatNumber).isEmpty ? uidText : trimmed(vatNumber)
+        return ReportIdentity(
+            ownerName: trimmed(name),
+            firmName: trimmed(firmName),
             addressLines: lines,
             uid: UIDTools.formatted(uidText) ?? uidText,
-            vatNumber: settings.vatRegistered ? (UIDTools.vatFormatted(vatSource, language: "de") ?? vatSource) : ""
+            vatNumber: vatRegistered ? (UIDTools.vatFormatted(vatSource, language: "de") ?? vatSource) : "",
+            isVATRegistered: vatRegistered
         )
     }
 
@@ -67,8 +99,6 @@ struct ReportIdentity: Hashable {
     var displayName: String {
         firmName.isEmpty ? ownerName : firmName
     }
-
-    var isVATRegistered: Bool { !vatNumber.isEmpty }
 }
 
 // MARK: - Bookings
