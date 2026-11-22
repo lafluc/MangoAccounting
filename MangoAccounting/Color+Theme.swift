@@ -64,6 +64,7 @@ enum AppTheme {
 
     static let cornerRadius: CGFloat = 10.0
     static let generalPadding: CGFloat = 16.0
+    static let sectionSpacing: CGFloat = 24.0
 
     static let shadow = Shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 2)
 }
@@ -178,5 +179,23 @@ struct AccentBarCardStyle: ViewModifier {
 extension View {
     func accentBarCard(color: Color) -> some View {
         modifier(AccentBarCardStyle(accentColor: color))
+    }
+}
+
+extension Color {
+    /// Builds a colour from a six-digit hex string, for one-off values. The theme's
+    /// own colours come from the asset catalog so they can adapt to the appearance.
+    init(hex: String) {
+        let scanner = Scanner(string: hex)
+        _ = scanner.scanString("#")
+        var rgb: UInt64 = 0
+        guard scanner.scanHexInt64(&rgb) else {
+            assertionFailure("Color(hex:) given a value it cannot parse: \(hex)")
+            self = .gray
+            return
+        }
+        self.init(red: Double((rgb >> 16) & 0xFF) / 255.0,
+                  green: Double((rgb >> 8) & 0xFF) / 255.0,
+                  blue: Double(rgb & 0xFF) / 255.0)
     }
 }
