@@ -185,4 +185,16 @@ struct PendingCommandTests {
         #expect(PendingCommand.newInvoice.targetTab == .newInvoice)
         #expect(PendingCommand.exportAllData.targetTab == .settings)
     }
+
+    @Test("a pending command is consumed once, and only by its own handler")
+    func consume() {
+        let manager = TabSelectionManager()
+        #expect(!manager.consume(.newAsset))
+        manager.send(.newAsset)
+        #expect(!manager.consume(.newTransaction))
+        #expect(manager.pendingCommand == .newAsset)
+        #expect(manager.consume(.newAsset))
+        #expect(manager.pendingCommand == nil)
+        #expect(!manager.consume(.newAsset))
+    }
 }
