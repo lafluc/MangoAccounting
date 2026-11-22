@@ -31,6 +31,11 @@ extension AssetItem {
     @NSManaged public var privateUseFlatRate: Bool
     @NSManaged public var notes: String?
     @NSManaged public var createdAt: Date?
+    /// Raw value of `FirstYearDepreciationRule` this asset is depreciated
+    /// under, fixed when the asset is recorded so a later change of the
+    /// setting cannot rewrite years already filed. Nil for assets recorded
+    /// before 2.0, which were all depreciated with the full-year rule.
+    @NSManaged public var firstYearRule: String?
 }
 
 extension AssetItem: Identifiable {}

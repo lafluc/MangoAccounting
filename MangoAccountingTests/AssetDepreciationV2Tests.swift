@@ -228,7 +228,7 @@ struct AssetDisposalTests {
 @MainActor
 struct AssetScheduleTests {
 
-    struct Case: CustomTestStringConvertible {
+    struct Case: CustomTestStringConvertible, Sendable {
         let rate: Double
         let linear: Bool
         let month: Int
@@ -238,7 +238,7 @@ struct AssetScheduleTests {
         }
     }
 
-    static let cases: [Case] = {
+    nonisolated static let cases: [Case] = {
         var all: [Case] = []
         for rate in [12.5, 25, 40, 45, 100] {
             for linear in [false, true] {
@@ -390,5 +390,129 @@ struct AssetClassTests {
         #expect(!AssetClass.it.exceedsNormalRate(40, isLinear: false))
         #expect(AssetClass.it.exceedsNormalRate(21, isLinear: true))
         #expect(!AssetClass.custom.exceedsNormalRate(99, isLinear: false))
+    }
+}
+
+@Suite("Each asset keeps its own first-year rule")
+@MainActor
+struct AssetOwnRuleTests {
+
+    /// Bought 1.7.2024 for CHF 10'000 at 40 % declining, the example of a user
+    /// who filed 2024 and 2025 under the full-year rule.
+    private func filedAsset(rule: FirstYearDepreciationRule?) -> AssetItem {
+        let asset = makeAsset(price: 10_000, rate: 40, purchased: zurichDate(2024, 7, 1))
+        asset.firstYearRule = rule?.rawValue
+        return asset
+    }
+
+    @Test("an asset recorded before 2.0 is depreciated with the full-year rule")
+    func legacyAssetsUseFullYear() {
+        let legacy = filedAsset(rule: nil)
+        #expect(legacy.depreciationRule == .fullYear)
+        // Filed: 6'000 at the end of 2024, 3'600 at the end of 2025.
+        #expect(legacy.bookValue(atEndOfYear: 2024) == 6_000)
+        #expect(legacy.bookValue(atEndOfYear: 2025) == 3_600)
+        #expect(legacy.depreciation(forYear: 2026) == 1_440)
+        #expect(legacy.openingBookValue(forYear: 2026) == 3_600, "2026 opens at the filed value")
+    }
+
+    @Test("the figures without a rule argument follow the asset's stored rule, never the setting")
+    func storedRuleWins() throws {
+        let proRata = filedAsset(rule: .proRataMonths)
+        // July to December: 6 months. 10'000 × 40 % × 6/12 = 2'000.
+        #expect(proRata.depreciation(forYear: 2024) == 2_000)
+        #expect(proRata.bookValue(atEndOfYear: 2024) == 8_000)
+        #expect(try #require(proRata.scheduleRow(forYear: 2024)).firstYearRule == .proRataMonths)
+
+        let full = filedAsset(rule: .fullYear)
+        #expect(full.depreciation(forYear: 2024) == 4_000)
+
+        // The explicit-rule figures stay available for a comparison.
+        #expect(full.depreciation(forYear: 2024, rule: .proRataMonths) == 2_000)
+
+        full.depreciationRule = .proRataMonths
+        #expect(full.firstYearRule == "proRataMonths")
+    }
+
+    @Test("schedule rows of one asset have a distinct id per year")
+    func rowIDsPerYear() throws {
+        let asset = filedAsset(rule: nil)
+        let rows = (2024...2027).compactMap { asset.scheduleRow(forYear: $0) }
+        #expect(rows.count == 4)
+        #expect(Set(rows.map(\.id)).count == 4)
+        let assetID = try #require(asset.id?.uuidString)
+        #expect(rows.allSatisfy { $0.assetID == assetID })
+        #expect(rows.first?.id == "\(assetID)#2024")
+    }
+
+    @Test("a class inferred from the rate is marked as a guess")
+    func inferredClassIsMarked() throws {
+        let legacy = makeAsset(price: 40_000, rate: 40, purchased: zurichDate(2024, 1, 1))
+        #expect(!legacy.hasStoredClass)
+        #expect(try #require(legacy.scheduleRow(forYear: 2024)).classIsInferred)
+
+        let stored = makeAsset(price: 40_000, rate: 40, purchased: zurichDate(2024, 1, 1), assetClass: .vehicle)
+        #expect(stored.hasStoredClass)
+        let storedRow = try #require(stored.scheduleRow(forYear: 2024))
+        #expect(!storedRow.classIsInferred)
+    }
+}
+
+@Suite("Disposal dated before the purchase")
+@MainActor
+struct DisposalBeforePurchaseTests {
+
+    @Test("counts as on the day of purchase, for the year and for the months")
+    func clampedToPurchase() throws {
+        // Bought 15.06.2026; the disposal was typed as 10.09.2025.
+        let car = makeAsset(price: 20_000, rate: 40, purchased: zurichDate(2026, 6, 15), assetClass: .vehicle,
+                            disposed: (zurichDate(2025, 9, 10), .sale, 18_000))
+        car.privateUseFlatRate = true
+        let figures = car.depreciable()
+        #expect(figures.hasDisposalBeforePurchase)
+        #expect(figures.effectiveDisposalDate == zurichDate(2026, 6, 15))
+        #expect(car.disposalYear == 2026)
+
+        // Disposed in its purchase month: no month of depreciation…
+        let row = try #require(car.scheduleRow(forYear: 2026, rule: .proRataMonths))
+        #expect(row.depreciation == 0)
+        #expect(row.disposal == 20_000)
+        #expect(row.gainOrLoss == -2_000)
+        #expect(row.disposalDate == zurichDate(2026, 6, 15))
+        #expect(row.disposalNote == "Verkauf am 15.06.2026 für CHF 18’000.00")
+        // …and one month of private use (June), not June to September.
+        #expect(car.vehiclePrivateShare(forYear: 2026) == 180)
+    }
+}
+
+@Suite("Depreciation of an asset that is not saved")
+struct DepreciableAssetTests {
+
+    @Test("plain values give the same figures as a stored asset")
+    @MainActor
+    func sameAsStored() throws {
+        let stored = makeAsset(price: 9_500, rate: 30, purchased: zurichDate(2026, 6, 4), assetClass: .camera,
+                               disposed: (zurichDate(2029, 3, 1), .privateWithdrawal, 2_000))
+        stored.firstYearRule = FirstYearDepreciationRule.proRataMonths.rawValue
+        let preview = DepreciableAsset(
+            id: try #require(stored.id?.uuidString), name: "Asset", purchaseDate: zurichDate(2026, 6, 4),
+            purchasePrice: 9_500, depreciationRate: 30, assetClass: .camera,
+            disposalDate: zurichDate(2029, 3, 1), disposalKind: .privateWithdrawal, disposalProceeds: 2_000,
+            rule: .proRataMonths
+        )
+        #expect(preview == stored.depreciable())
+        #expect(preview.schedule(years: 2025...2030) == (2025...2030).compactMap { stored.scheduleRow(forYear: $0) })
+        #expect(preview.schedule(years: 2025...2030).map(\.year) == [2026, 2027, 2028, 2029])
+        #expect(preview.bookValueAtDisposal() == stored.bookValueAtDisposal())
+        #expect(preview.disposalGainOrLoss(forYear: 2029) == stored.disposalGainOrLoss(forYear: 2029))
+    }
+
+    @Test("a half-entered asset yields no rows rather than failing")
+    func incomplete() {
+        let blank = DepreciableAsset(purchaseDate: nil, purchasePrice: 0, depreciationRate: 40, rule: .fullYear)
+        #expect(blank.scheduleRow(forYear: 2026) == nil)
+        #expect(blank.bookValue(atEndOfYear: 2026) == 0)
+        #expect(blank.effectiveClass == .it)
+        #expect(blank.isClassInferred)
     }
 }

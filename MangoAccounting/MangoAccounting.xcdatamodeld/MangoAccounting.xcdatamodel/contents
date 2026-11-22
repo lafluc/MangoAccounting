@@ -8,6 +8,7 @@
         <attribute name="disposalDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="disposalKind" optional="YES" attributeType="String"/>
         <attribute name="disposalProceeds" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="firstYearRule" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isLinear" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
         <attribute name="name" optional="YES" attributeType="String"/>

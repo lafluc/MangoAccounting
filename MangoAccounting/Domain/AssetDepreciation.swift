@@ -3,6 +3,10 @@
 // Depreciation, book values and the per-year row of the depreciation schedule
 // (Abschreibungstabelle) for one asset.
 //
+// The figures are computed by `DepreciableAsset`, a plain value, so an asset
+// that is still being edited can be previewed without Core Data; `AssetItem`
+// hands its stored values to it.
+//
 // Every value is computed in closed form from the purchase price and rounded
 // once; the yearly charge is then the drop in rounded book value. That keeps
 // the schedule identity  opening + addition − disposal − depreciation = closing
@@ -14,19 +18,30 @@ import Foundation
 
 /// One asset's line in the depreciation schedule of one fiscal year.
 struct AssetScheduleRow: Identifiable, Hashable {
+    /// Unique per asset *and* year ("<asset id>#2026"), so a list that shows
+    /// several years of one asset has distinct identities.
     let id: String
+    /// The asset the row belongs to.
+    let assetID: String
     let year: Int
     let name: String
     /// Short German class name (`AssetClass.germanLabel`).
     let classLabelGerman: String
     /// The ESTV Merkblatt A category the rate refers to.
     let estvCategoryGerman: String
+    /// True when the asset has no stored class and the class above was
+    /// inferred from its rate (assets recorded before 2.0). A 40 % vehicle
+    /// then reads as IT, so the printed class is a guess.
+    let classIsInferred: Bool
     let purchaseDate: Date
     let cost: Double
     let isLinear: Bool
     let ratePercent: Double
     /// "degressiv 40 %" / "linear 20 %".
     let methodText: String
+    /// How the year of purchase and the year of disposal are charged for this
+    /// asset.
+    let firstYearRule: FirstYearDepreciationRule
     /// Book value on 1 January (0 in the year of purchase).
     let opening: Double
     /// Cost added this year (the purchase price in the year of purchase).
@@ -36,6 +51,8 @@ struct AssetScheduleRow: Identifiable, Hashable {
     let depreciation: Double
     /// Book value on 31 December (0 from the year of disposal on).
     let closing: Double
+    /// The disposal date the figures use (see
+    /// `DepreciableAsset.effectiveDisposalDate`), in the year of disposal only.
     let disposalDate: Date?
     let disposalKind: AssetDisposalKind?
     /// Sale price or market value, in the year of disposal only.
@@ -72,7 +89,11 @@ struct AssetScheduleTotals: Hashable {
     }
 }
 
-extension AssetItem {
+/// Everything the depreciation of one asset depends on, as plain values.
+///
+/// Use it directly for an asset that is not saved yet (an editor's live
+/// preview), or get it from a stored asset with `AssetItem.depreciable()`.
+struct DepreciableAsset: Hashable {
 
     /// Residual value a declining-balance schedule stops at while the asset is
     /// owned (Erinnerungswert).
@@ -88,29 +109,90 @@ extension AssetItem {
     static let vehiclePrivateShareMonthlyRate = 0.009
     static let vehiclePrivateShareMonthlyMinimum = 150.0
 
-    // MARK: - Classification
+    /// Identity used for schedule rows; the asset's UUID for a stored asset.
+    var id: String
+    var name: String
+    var purchaseDate: Date?
+    /// In CHF.
+    var purchasePrice: Double
+    /// Percent per year.
+    var depreciationRate: Double
+    var isLinear: Bool
+    /// Nil for an asset recorded before 2.0; the class is then inferred from
+    /// the rate.
+    var assetClass: AssetClass?
+    var disposalDate: Date?
+    var disposalKind: AssetDisposalKind?
+    /// Sale price, or market value for a transfer into private use, in CHF.
+    var disposalProceeds: Double
+    /// Vehicles only: deduct the ESTV flat private share.
+    var privateUseFlatRate: Bool
+    /// How the year of purchase and the year of disposal are charged.
+    var rule: FirstYearDepreciationRule
+
+    /// `rule` defaults to the one a newly recorded asset gets (the setting).
+    init(
+        id: String = UUID().uuidString,
+        name: String = "",
+        purchaseDate: Date?,
+        purchasePrice: Double,
+        depreciationRate: Double,
+        isLinear: Bool = false,
+        assetClass: AssetClass? = nil,
+        disposalDate: Date? = nil,
+        disposalKind: AssetDisposalKind? = nil,
+        disposalProceeds: Double = 0,
+        privateUseFlatRate: Bool = false,
+        rule: FirstYearDepreciationRule = .current
+    ) {
+        self.id = id
+        self.name = name
+        self.purchaseDate = purchaseDate
+        self.purchasePrice = purchasePrice
+        self.depreciationRate = depreciationRate
+        self.isLinear = isLinear
+        self.assetClass = assetClass
+        self.disposalDate = disposalDate
+        self.disposalKind = disposalKind
+        self.disposalProceeds = disposalProceeds
+        self.privateUseFlatRate = privateUseFlatRate
+        self.rule = rule
+    }
+
+    // MARK: - Classification and dates
 
     /// The stored class, or for assets recorded before 2.0 the class inferred
     /// from their rate.
     var effectiveClass: AssetClass {
-        if let raw = assetClass, let stored = AssetClass(rawValue: raw) { return stored }
-        return AssetClass.inferLegacy(rate: depreciationRate, isLinear: isLinear)
+        assetClass ?? AssetClass.inferLegacy(rate: depreciationRate, isLinear: isLinear)
     }
 
-    var disposal: AssetDisposalKind? {
-        disposalKind.flatMap(AssetDisposalKind.init(rawValue:))
-    }
+    /// Whether `effectiveClass` is a guess from the rate.
+    var isClassInferred: Bool { assetClass == nil }
 
     /// Fiscal year of purchase.
     var purchaseYear: Int? {
         purchaseDate.map(FiscalCalendar.year(of:))
     }
 
+    /// The disposal date the figures use: never before the purchase date. A
+    /// disposal entered with an earlier date counts as on the day of purchase
+    /// (editors should reject such a date; see `hasDisposalBeforePurchase`).
+    var effectiveDisposalDate: Date? {
+        guard let disposalDate else { return nil }
+        guard let purchaseDate else { return disposalDate }
+        return max(disposalDate, purchaseDate)
+    }
+
+    /// True when the entered disposal date lies before the purchase date.
+    var hasDisposalBeforePurchase: Bool {
+        guard let disposalDate, let purchaseDate else { return false }
+        return disposalDate < purchaseDate
+    }
+
     /// Fiscal year the asset left the business; never before the purchase year.
     var disposalYear: Int? {
-        guard let disposalDate else { return nil }
-        let year = FiscalCalendar.year(of: disposalDate)
-        return max(year, purchaseYear ?? year)
+        effectiveDisposalDate.map(FiscalCalendar.year(of:))
     }
 
     /// Whether the asset had left the business by 31 December of `year`.
@@ -130,10 +212,10 @@ extension AssetItem {
     }
 
     /// Share of a full annual charge taken in `year`, before any rounding.
-    private func chargeFraction(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+    private func chargeFraction(forYear year: Int) -> Double {
         guard let purchaseDate, let firstYear = purchaseYear, year >= firstYear else { return 0 }
 
-        if let disposalYear, let disposalDate {
+        if let disposalYear, let disposalDate = effectiveDisposalDate {
             if year > disposalYear { return 0 }
             if year == disposalYear {
                 switch rule {
@@ -158,7 +240,7 @@ extension AssetItem {
     /// Book value after the charges of every year up to and including `year`,
     /// unrounded, as if the asset were still owned at the end of `year` (in
     /// the disposal year this is the value at disposal).
-    private func rawBookValue(throughYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+    private func rawBookValue(throughYear year: Int) -> Double {
         guard purchasePrice > 0, let firstYear = purchaseYear else { return 0 }
         guard year >= firstYear else { return purchasePrice }
 
@@ -166,7 +248,7 @@ extension AssetItem {
         guard rate > 0 else { return purchasePrice }
 
         let lastChargedYear = min(year, disposalYear ?? year)
-        let firstFraction = chargeFraction(forYear: firstYear, rule: rule)
+        let firstFraction = chargeFraction(forYear: firstYear)
 
         if isLinear {
             var units = 0.0
@@ -175,7 +257,7 @@ extension AssetItem {
                 let fullYears = max(0, min(lastChargedYear, (disposalYear ?? Int.max) - 1) - firstYear)
                 units += Double(fullYears)
                 if let disposalYear, disposalYear <= year, disposalYear > firstYear {
-                    units += chargeFraction(forYear: disposalYear, rule: rule)
+                    units += chargeFraction(forYear: disposalYear)
                 }
             }
             return max(0, purchasePrice * (1 - rate * units))
@@ -185,7 +267,7 @@ extension AssetItem {
         let fullYears = max(0, min(lastChargedYear, (disposalYear ?? Int.max) - 1) - firstYear)
         factor *= pow(1 - rate, Double(fullYears))
         if let disposalYear, disposalYear <= year, disposalYear > firstYear {
-            factor *= 1 - rate * chargeFraction(forYear: disposalYear, rule: rule)
+            factor *= 1 - rate * chargeFraction(forYear: disposalYear)
         }
         let floor = min(Self.degressiveResidual, purchasePrice)
         return max(floor, purchasePrice * factor)
@@ -195,35 +277,35 @@ extension AssetItem {
 
     /// Book value on 31 December; 0 before the purchase and from the year of
     /// disposal on.
-    func bookValue(atEndOfYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+    func bookValue(atEndOfYear year: Int) -> Double {
         guard purchasePrice > 0, let firstYear = purchaseYear, year >= firstYear else { return 0 }
         if isDisposed(byEndOf: year) { return 0 }
-        return Money.roundToCents(rawBookValue(throughYear: year, rule: rule))
+        return Money.roundToCents(rawBookValue(throughYear: year))
     }
 
     /// Book value on 1 January: 0 in the year of purchase (the asset arrives
     /// during the year as an addition) and after the year of disposal.
-    func openingBookValue(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+    func openingBookValue(forYear year: Int) -> Double {
         guard let firstYear = purchaseYear, year > firstYear else { return 0 }
-        return bookValue(atEndOfYear: year - 1, rule: rule)
+        return bookValue(atEndOfYear: year - 1)
     }
 
     /// Book value on the day of disposal, or nil when the asset is still owned.
-    func bookValueAtDisposal(rule: FirstYearDepreciationRule) -> Double? {
+    func bookValueAtDisposal() -> Double? {
         guard let disposalYear, purchaseYear != nil else { return nil }
         guard purchasePrice > 0 else { return 0 }
-        return Money.roundToCents(rawBookValue(throughYear: disposalYear, rule: rule))
+        return Money.roundToCents(rawBookValue(throughYear: disposalYear))
     }
 
     /// The year's depreciation charge — the same figure as the schedule row.
-    func depreciation(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
-        scheduleRow(forYear: year, rule: rule)?.depreciation ?? 0
+    func depreciation(forYear year: Int) -> Double {
+        scheduleRow(forYear: year)?.depreciation ?? 0
     }
 
     /// Proceeds (or market value) minus book value at disposal, in the year of
     /// disposal; 0 in every other year. Positive is a gain.
-    func disposalGainOrLoss(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
-        guard year == disposalYear, let atDisposal = bookValueAtDisposal(rule: rule) else { return 0 }
+    func disposalGainOrLoss(forYear year: Int) -> Double {
+        guard year == disposalYear, let atDisposal = bookValueAtDisposal() else { return 0 }
         return Money.roundToCents(disposalProceeds - atDisposal)
     }
 
@@ -242,7 +324,7 @@ extension AssetItem {
 
         let startMonth = year == firstYear ? Self.month(of: purchaseDate) : 1
         var endMonth = 12
-        if let disposalYear, let disposalDate {
+        if let disposalYear, let disposalDate = effectiveDisposalDate {
             if year > disposalYear { return 0 }
             if year == disposalYear { endMonth = Self.month(of: disposalDate) }
         }
@@ -256,17 +338,17 @@ extension AssetItem {
 
     /// The asset's row in the schedule of `year`, or nil when it did not exist
     /// in that year (bought later, or disposed of in an earlier year).
-    func scheduleRow(forYear year: Int, rule: FirstYearDepreciationRule) -> AssetScheduleRow? {
+    func scheduleRow(forYear year: Int) -> AssetScheduleRow? {
         guard purchasePrice > 0, let purchaseDate, let firstYear = purchaseYear,
               year >= firstYear
         else { return nil }
         if let disposalYear, year > disposalYear { return nil }
 
         let isDisposalYear = year == disposalYear
-        let opening = openingBookValue(forYear: year, rule: rule)
+        let opening = openingBookValue(forYear: year)
         let addition = year == firstYear ? Money.roundToCents(purchasePrice) : 0
-        let disposed = isDisposalYear ? (bookValueAtDisposal(rule: rule) ?? 0) : 0
-        let closing = bookValue(atEndOfYear: year, rule: rule)
+        let disposed = isDisposalYear ? (bookValueAtDisposal() ?? 0) : 0
+        let closing = bookValue(atEndOfYear: year)
         let depreciation = Money.roundToCents(opening + addition - disposed - closing)
 
         let assetClass = effectiveClass
@@ -275,38 +357,45 @@ extension AssetItem {
         var proceeds: Double?
         var gainOrLoss: Double?
         var note: String?
-        if isDisposalYear, let disposalDate {
+        let disposedOn = isDisposalYear ? effectiveDisposalDate : nil
+        if let disposedOn {
             proceeds = Money.roundToCents(disposalProceeds)
-            gainOrLoss = disposalGainOrLoss(forYear: year, rule: rule)
-            note = Self.germanDisposalNote(
-                kind: disposal, date: disposalDate, proceeds: disposalProceeds
-            )
+            gainOrLoss = disposalGainOrLoss(forYear: year)
+            note = Self.germanDisposalNote(kind: disposalKind, date: disposedOn, proceeds: disposalProceeds)
         }
 
         return AssetScheduleRow(
-            id: id?.uuidString ?? objectID.uriRepresentation().absoluteString,
+            id: "\(id)#\(year)",
+            assetID: id,
             year: year,
-            name: name ?? "",
+            name: name,
             classLabelGerman: assetClass.germanLabel,
             estvCategoryGerman: assetClass.estvCategoryGerman,
+            classIsInferred: isClassInferred,
             purchaseDate: purchaseDate,
             cost: Money.roundToCents(purchasePrice),
             isLinear: isLinear,
             ratePercent: depreciationRate,
             methodText: methodText,
+            firstYearRule: rule,
             opening: opening,
             addition: addition,
             disposal: disposed,
             depreciation: depreciation,
             closing: closing,
-            disposalDate: isDisposalYear ? disposalDate : nil,
-            disposalKind: isDisposalYear ? disposal : nil,
+            disposalDate: disposedOn,
+            disposalKind: isDisposalYear ? disposalKind : nil,
             disposalProceeds: proceeds,
             gainOrLoss: gainOrLoss,
             disposalNote: note,
             vehiclePrivateShare: vehiclePrivateShare(forYear: year),
             exceedsNormalRate: assetClass.exceedsNormalRate(depreciationRate, isLinear: isLinear)
         )
+    }
+
+    /// The rows of the years `years` in which the asset existed.
+    func schedule(years: ClosedRange<Int>) -> [AssetScheduleRow] {
+        years.compactMap(scheduleRow(forYear:))
     }
 
     static func germanDisposalNote(kind: AssetDisposalKind?, date: Date, proceeds: Double) -> String {
@@ -324,16 +413,128 @@ extension AssetItem {
             return "Abgang am \(day)"
         }
     }
+}
 
-    // MARK: - Default rule
+extension AssetItem {
 
-    /// This year's charge under the rule chosen in Settings.
-    func depreciation(forYear targetYear: Int) -> Double {
-        depreciation(forYear: targetYear, rule: .current)
+    // MARK: - Stored values
+
+    /// The stored class, or for assets recorded before 2.0 the class inferred
+    /// from their rate.
+    var effectiveClass: AssetClass {
+        depreciable().effectiveClass
     }
 
-    /// Book value on 31 December under the rule chosen in Settings.
-    func bookValue(atEndOfYear targetYear: Int) -> Double {
-        bookValue(atEndOfYear: targetYear, rule: .current)
+    /// Whether a class is stored. False for assets recorded before 2.0, whose
+    /// `effectiveClass` is only a guess from the rate.
+    var hasStoredClass: Bool {
+        assetClass.flatMap(AssetClass.init(rawValue:)) != nil
+    }
+
+    var disposal: AssetDisposalKind? {
+        disposalKind.flatMap(AssetDisposalKind.init(rawValue:))
+    }
+
+    /// The first-year rule this asset is depreciated under: the one stored
+    /// when it was recorded, or the full-year rule for an asset recorded
+    /// before 2.0 (the only rule earlier versions had). Changing the setting
+    /// does not change it, so filed years keep their figures.
+    var depreciationRule: FirstYearDepreciationRule {
+        get { firstYearRule.flatMap(FirstYearDepreciationRule.init(rawValue:)) ?? .fullYear }
+        set { firstYearRule = newValue.rawValue }
+    }
+
+    /// The asset's values for the depreciation figures, under its own rule
+    /// unless `rule` is given (for a what-if comparison).
+    func depreciable(rule: FirstYearDepreciationRule? = nil) -> DepreciableAsset {
+        DepreciableAsset(
+            id: id?.uuidString ?? objectID.uriRepresentation().absoluteString,
+            name: name ?? "",
+            purchaseDate: purchaseDate,
+            purchasePrice: purchasePrice,
+            depreciationRate: depreciationRate,
+            isLinear: isLinear,
+            assetClass: assetClass.flatMap(AssetClass.init(rawValue:)),
+            disposalDate: disposalDate,
+            disposalKind: disposal,
+            disposalProceeds: disposalProceeds,
+            privateUseFlatRate: privateUseFlatRate,
+            rule: rule ?? depreciationRule
+        )
+    }
+
+    /// Fiscal year of purchase.
+    var purchaseYear: Int? {
+        purchaseDate.map(FiscalCalendar.year(of:))
+    }
+
+    /// Fiscal year the asset left the business; never before the purchase year.
+    var disposalYear: Int? {
+        depreciable().disposalYear
+    }
+
+    /// Whether the asset had left the business by 31 December of `year`.
+    func isDisposed(byEndOf year: Int) -> Bool {
+        depreciable().isDisposed(byEndOf: year)
+    }
+
+    // MARK: - Figures under the asset's own rule
+
+    /// This year's charge under the asset's own first-year rule.
+    func depreciation(forYear year: Int) -> Double {
+        depreciable().depreciation(forYear: year)
+    }
+
+    /// Book value on 31 December under the asset's own first-year rule.
+    func bookValue(atEndOfYear year: Int) -> Double {
+        depreciable().bookValue(atEndOfYear: year)
+    }
+
+    func openingBookValue(forYear year: Int) -> Double {
+        depreciable().openingBookValue(forYear: year)
+    }
+
+    func bookValueAtDisposal() -> Double? {
+        depreciable().bookValueAtDisposal()
+    }
+
+    func disposalGainOrLoss(forYear year: Int) -> Double {
+        depreciable().disposalGainOrLoss(forYear: year)
+    }
+
+    func scheduleRow(forYear year: Int) -> AssetScheduleRow? {
+        depreciable().scheduleRow(forYear: year)
+    }
+
+    /// Flat private share of a business vehicle's costs for `year` (see
+    /// `DepreciableAsset.vehiclePrivateShare(forYear:)`).
+    func vehiclePrivateShare(forYear year: Int) -> Double {
+        depreciable().vehiclePrivateShare(forYear: year)
+    }
+
+    // MARK: - Figures under a given rule (what-if)
+
+    func bookValue(atEndOfYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+        depreciable(rule: rule).bookValue(atEndOfYear: year)
+    }
+
+    func openingBookValue(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+        depreciable(rule: rule).openingBookValue(forYear: year)
+    }
+
+    func bookValueAtDisposal(rule: FirstYearDepreciationRule) -> Double? {
+        depreciable(rule: rule).bookValueAtDisposal()
+    }
+
+    func depreciation(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+        depreciable(rule: rule).depreciation(forYear: year)
+    }
+
+    func disposalGainOrLoss(forYear year: Int, rule: FirstYearDepreciationRule) -> Double {
+        depreciable(rule: rule).disposalGainOrLoss(forYear: year)
+    }
+
+    func scheduleRow(forYear year: Int, rule: FirstYearDepreciationRule) -> AssetScheduleRow? {
+        depreciable(rule: rule).scheduleRow(forYear: year)
     }
 }

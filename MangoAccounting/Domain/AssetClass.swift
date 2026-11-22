@@ -135,6 +135,10 @@ enum AssetDisposalKind: String, CaseIterable, Identifiable, Codable {
 /// The Merkblatt does not say. Cantonal practice differs (some cantons require
 /// pro rata temporis, others accept a full first-year charge), so it is a
 /// setting; the default is the full year, which is what the app always did.
+///
+/// The setting only chooses the rule for assets recorded from then on: each
+/// asset stores its rule (`AssetItem.depreciationRule`) when it is first saved,
+/// so switching the setting never recomputes years that were already filed.
 enum FirstYearDepreciationRule: String, CaseIterable, Identifiable, Codable {
     /// Purchase year: full annual charge. Disposal year: no charge.
     case fullYear
@@ -147,7 +151,7 @@ enum FirstYearDepreciationRule: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    /// The rule chosen in Settings.
+    /// The rule chosen in Settings: the one a newly recorded asset gets.
     static var current: FirstYearDepreciationRule {
         UserDefaults.standard.string(forKey: storageKey)
             .flatMap(FirstYearDepreciationRule.init(rawValue:)) ?? defaultValue
