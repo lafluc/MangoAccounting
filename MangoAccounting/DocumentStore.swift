@@ -130,10 +130,26 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         return true
     }
 
-    /// End of the statutory retention period (31.12. of the tenth year after
-    /// the document's fiscal year).
+    /// The fiscal year the document belongs to: for an invoice the year of its
+    /// invoice date; for a report the year in its number ("2026", "2026-2"),
+    /// not the day it was archived, which is usually in the following year.
+    var fiscalYear: Int {
+        if type == .report, let year = Self.fiscalYear(fromReportNumber: number) { return year }
+        return FiscalCalendar.year(of: invoiceDate ?? date)
+    }
+
+    /// The leading four-digit year of a report number, or nil.
+    static func fiscalYear(fromReportNumber number: String) -> Int? {
+        let digits = number.trimmingCharacters(in: .whitespaces).prefix { $0.isASCII && $0.isNumber }
+        guard digits.count == 4, let year = Int(digits), year >= 1900 else { return nil }
+        return year
+    }
+
+    /// End of the statutory retention period: 31.12. of the tenth year after
+    /// the document's fiscal year (Art. 958f OR counts from the end of the
+    /// fiscal year the record belongs to).
     var retainUntil: Date {
-        Retention.retainUntil(date: invoiceDate ?? date)
+        Retention.retainUntil(fiscalYear: fiscalYear)
     }
 }
 
@@ -262,6 +278,9 @@ final class DocumentStore {
         try? fileURL(for: document)
     }
 
+    /// The longest file name the archive writes, extension included.
+    static let maxFileNameLength = 100
+
     /// Makes a string safe to use as one filename component.
     ///
     /// Invoice numbers are free text. Interpolated straight into a path, a "/"
@@ -275,31 +294,103 @@ final class DocumentStore {
         // A leading dot would hide the file, and "." / ".." are path traversal.
         while cleaned.hasPrefix(".") { cleaned.removeFirst() }
         cleaned = cleaned.trimmingCharacters(in: .whitespaces)
-        if cleaned.count > 100 { cleaned = String(cleaned.prefix(100)) }
+        if cleaned.count > maxFileNameLength { cleaned = String(cleaned.prefix(maxFileNameLength)) }
         return cleaned.isEmpty ? fallback : cleaned
     }
 
-    /// A file name for `preferred` that no *other* document in `index` uses.
+    /// A file name for `preferred` that no *other* document in `index` uses,
+    /// and that no file in the archive folder (`existingFiles`) has unless the
+    /// file belongs to one of `ids`.
     ///
     /// Different invoice numbers can sanitise to the same name ("RE/1" and
     /// "RE:1" both become "RE-1"), and the default file system ignores case, so
     /// two index rows used to share one PDF and saving or deleting one destroyed
-    /// the other. A clash now gets "-2", "-3", … before the extension.
-    static func uniqueFileName(_ preferred: String, for ids: Set<String>, in index: [SavedDocument]) -> String {
+    /// the other. A clash now gets "-2", "-3", … before the extension. Names
+    /// are compared by stem and ignoring case, because an invoice's PDF and its
+    /// sidecar share the stem; a file left behind without a row is never
+    /// overwritten either.
+    ///
+    /// The result is at most `maxFileNameLength` characters with its suffix
+    /// and extension intact, and `sanitizedFileComponent` returns it unchanged,
+    /// so the name stored in the index is exactly the name on disk.
+    static func uniqueFileName(
+        _ preferred: String,
+        for ids: Set<String>,
+        in index: [SavedDocument],
+        existingFiles: [String] = []
+    ) -> String {
         let safe = sanitizedFileComponent(preferred, fallback: "document.pdf")
-        let taken = Set(
-            index.filter { !ids.contains($0.id) }
-                .map { sanitizedFileComponent($0.fileName, fallback: "document.pdf").lowercased() }
-        )
-        guard taken.contains(safe.lowercased()) else { return safe }
+        let ownStems = Set(index.filter { ids.contains($0.id) }.map(stemKey(of:)))
+        var taken = Set(index.filter { !ids.contains($0.id) }.map(stemKey(of:)))
+        for name in existingFiles {
+            let stem = stemKey(ofFileName: name)
+            if !ownStems.contains(stem) { taken.insert(stem) }
+        }
 
         let stem = (safe as NSString).deletingPathExtension
         let pathExtension = (safe as NSString).pathExtension
-        var attempt = 2
+        var attempt = 1
         while true {
-            let candidate = pathExtension.isEmpty ? "\(stem)-\(attempt)" : "\(stem)-\(attempt).\(pathExtension)"
-            if !taken.contains(candidate.lowercased()) { return candidate }
+            let tail = (attempt == 1 ? "" : "-\(attempt)") + (pathExtension.isEmpty ? "" : ".\(pathExtension)")
+            let room = max(1, maxFileNameLength - tail.count)
+            let candidate = sanitizedFileComponent(String(stem.prefix(room)) + tail, fallback: "document.pdf")
+            if !taken.contains(stemKey(ofFileName: candidate)) { return candidate }
             attempt += 1
+        }
+    }
+
+    /// Lowercased stem of a file in the archive folder: "invoice-re-1" for
+    /// "Invoice-RE-1.pdf" and for its sidecar "Invoice-RE-1.invoice.json".
+    static func stemKey(ofFileName name: String) -> String {
+        let lower = name.lowercased()
+        if lower.hasSuffix(draftSuffix) { return String(lower.dropLast(draftSuffix.count)) }
+        return (lower as NSString).deletingPathExtension
+    }
+
+    /// Lowercased stem of the files a document uses on disk.
+    static func stemKey(of document: SavedDocument) -> String {
+        stemKey(ofFileName: sanitizedFileComponent(document.fileName, fallback: "document.pdf"))
+    }
+
+    /// Lowercased name of a document's PDF on disk (the file system ignores case).
+    static func fileKey(of document: SavedDocument) -> String {
+        sanitizedFileComponent(document.fileName, fallback: "document.pdf").lowercased()
+    }
+
+    /// Whether another row of `index` points at `document`'s PDF. Archives
+    /// written before 2.0 can hold two rows that share one file.
+    static func sharesPDF(_ document: SavedDocument, with index: [SavedDocument]) -> Bool {
+        let key = fileKey(of: document)
+        return index.contains { $0.id != document.id && fileKey(of: $0) == key }
+    }
+
+    /// Whether another invoice row of `index` reads `document`'s sidecar.
+    static func sharesSidecar(_ document: SavedDocument, with index: [SavedDocument]) -> Bool {
+        let key = stemKey(of: document)
+        return index.contains { $0.id != document.id && $0.type == .invoice && stemKey(of: $0) == key }
+    }
+
+    /// Names of the files in the archive folder; empty when it cannot be read.
+    private func existingFileNamesLocked() -> [String] {
+        guard let directory = try? directoryURL() else { return [] }
+        return (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    }
+
+    /// The bytes of a document's PDF and the text of its sidecar, for the
+    /// change log; nil for what does not exist.
+    private func storedFilesLocked(of document: SavedDocument) -> (pdf: Data?, source: String?) {
+        let pdf = (try? fileURL(for: document)).flatMap { try? Data(contentsOf: $0) }
+        guard document.type == .invoice else { return (pdf, nil) }
+        let source = (try? draftURL(for: document)).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        return (pdf, source)
+    }
+
+    /// Puts back what a failed save overwrote: `bytes`, or no file at all.
+    private static func restore(_ bytes: Data?, at url: URL) {
+        if let bytes {
+            try? bytes.write(to: url, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 
@@ -411,35 +502,41 @@ final class DocumentStore {
     /// The index is read *first*, so a corrupt index aborts before any file is
     /// written, and the caller is told rather than shown a success message.
     /// Saving under an existing id replaces that document's PDF; the change log
-    /// keeps the previous file's hash.
+    /// keeps the previous file (bytes and hash). If the index cannot be written,
+    /// the previous file is put back.
     ///
     /// - Returns: The document as stored — its file name may carry a suffix if
     ///   another document already used the requested one.
     @discardableResult
     func save(document: SavedDocument, data: Data) throws -> SavedDocument {
         lock.lock()
-        var index: [SavedDocument]
-        do {
-            index = try loadIndexLocked()
-        } catch {
-            lock.unlock()
-            throw error
-        }
-
-        let previous = index.first { $0.id == document.id }
         var stored = document
-        stored.fileName = Self.uniqueFileName(document.fileName, for: [document.id], in: index)
-        stored.sha256 = Self.sha256Hex(data)
-        stored.archivedAt = Date()
-        if let previous {
-            stored.paidDate = stored.paidDate ?? previous.paidDate
-            stored.paidAmount = stored.paidAmount ?? previous.paidAmount
-            stored.cancelledDate = stored.cancelledDate ?? previous.cancelledDate
-            stored.paymentStatusTracked = stored.paymentStatusTracked ?? previous.paymentStatusTracked
-        }
-
+        let previous: SavedDocument?
+        var previousPDF: Data?
         do {
+            var index = try loadIndexLocked()
+            previous = index.first { $0.id == document.id }
+            if document.type == .invoice { syncIssuedNumbersLocked(with: index) }
+
+            stored.fileName = Self.uniqueFileName(
+                document.fileName, for: [document.id], in: index, existingFiles: existingFileNamesLocked()
+            )
+            stored.sha256 = Self.sha256Hex(data)
+            stored.archivedAt = Date()
+            if let previous {
+                stored.paidDate = stored.paidDate ?? previous.paidDate
+                stored.paidAmount = stored.paidAmount ?? previous.paidAmount
+                stored.cancelledDate = stored.cancelledDate ?? previous.cancelledDate
+                stored.paymentStatusTracked = stored.paymentStatusTracked ?? previous.paymentStatusTracked
+            }
+
             let url = try fileURL(for: stored)
+            let bytesAtTarget = try? Data(contentsOf: url)
+            if let previous {
+                previousPDF = Self.fileKey(of: previous) == Self.fileKey(of: stored)
+                    ? bytesAtTarget
+                    : storedFilesLocked(of: previous).pdf
+            }
             do {
                 try data.write(to: url, options: .atomic)
             } catch {
@@ -448,7 +545,20 @@ final class DocumentStore {
             stored = Self.persisted(stored)
             index.removeAll { $0.id == stored.id }
             index.append(stored)
-            try writeIndexLocked(index)
+            do {
+                try writeIndexLocked(index)
+            } catch {
+                Self.restore(bytesAtTarget, at: url)
+                throw error
+            }
+            if stored.type == .invoice { syncIssuedNumbersLocked(with: index) }
+
+            // A replaced document under another file name: its old file goes
+            // once the index no longer points at it, unless a row still uses it.
+            if let previous, Self.fileKey(of: previous) != Self.fileKey(of: stored),
+               !Self.sharesPDF(previous, with: index), let oldURL = try? fileURL(for: previous) {
+                try? FileManager.default.removeItem(at: oldURL)
+            }
         } catch {
             lock.unlock()
             throw error
@@ -456,49 +566,83 @@ final class DocumentStore {
         lock.unlock()
 
         var details: [String: Any] = ["fileName": stored.fileName, "sha256": stored.sha256 ?? ""]
+        var attachment: (data: Data, name: String)?
         if let previous {
             details["replaced"] = true
             details["previousSha256"] = AuditTrail.orNull(previous.sha256)
+            if previous.fileName != stored.fileName { details["previousFileName"] = previous.fileName }
+            if let previousPDF, previousPDF != data { attachment = (previousPDF, previous.fileName) }
         }
-        audit(.archiveDocument, stored, details: details)
+        audit(.archiveDocument, stored, details: details, attachment: attachment)
         return stored
     }
 
+    /// Removes a document from the archive. The change log keeps its PDF (and
+    /// an invoice's editable source); an invoice number stays issued.
+    ///
+    /// The row is looked up by id in the current index, so a stale copy from
+    /// the caller cannot delete a file that now belongs to another document.
+    /// Files are removed only after the index no longer points at them, and a
+    /// file another row still uses is kept.
+    ///
+    /// - Throws: `DocumentStoreError.documentNotFound` when the document is no
+    ///   longer in the archive; nothing is removed then.
     func delete(document: SavedDocument) throws {
         lock.lock()
-        var removedPDF: Data?
+        var record: DocumentAuditRecord
         do {
             var index = try loadIndexLocked()
-            let url = try fileURL(for: document)
+            guard let entry = index.first(where: { $0.id == document.id }) else {
+                throw DocumentStoreError.documentNotFound
+            }
+            // Its number stays issued, also when this archive had no registry yet.
+            if entry.type == .invoice { syncIssuedNumbersLocked(with: index) }
+            let removed = storedFilesLocked(of: entry)
 
-            if FileManager.default.fileExists(atPath: url.path) {
-                removedPDF = try? Data(contentsOf: url)
+            index.removeAll { $0.id == entry.id }
+            try writeIndexLocked(index)
+
+            let keepsPDF = Self.sharesPDF(entry, with: index)
+            if !keepsPDF, let url = try? fileURL(for: entry), FileManager.default.fileExists(atPath: url.path) {
                 do {
                     try FileManager.default.removeItem(at: url)
                 } catch {
-                    throw DocumentStoreError.writeFailed(underlying: error)
+                    // The row is gone and the bytes are in the change log; a
+                    // leftover file is never reused for another document.
+                    NSLog("DocumentStore: %@ could not be removed: %@", entry.fileName, error.localizedDescription)
                 }
             }
-            removeDraftFileLocked(for: document)
+            // Only an invoice has a sidecar; a report never removes one.
+            let keepsSidecar = entry.type == .invoice && Self.sharesSidecar(entry, with: index)
+            if entry.type == .invoice, !keepsSidecar { removeDraftFileLocked(for: entry) }
 
-            index.removeAll { $0.id == document.id }
-            try writeIndexLocked(index)
+            var details: [String: Any] = ["fileName": entry.fileName, "sha256": AuditTrail.orNull(entry.sha256)]
+            if keepsPDF || keepsSidecar { details["sharedFileKept"] = true }
+            if let source = removed.source { details["source"] = source }
+            record = DocumentAuditRecord(
+                action: .deleteDocument, document: entry,
+                summary: Self.summary(of: entry), details: AuditTrail.json(details)
+            )
+            record.attachmentData = removed.pdf
+            record.attachmentFilename = removed.pdf == nil ? nil : entry.fileName
         } catch {
             lock.unlock()
             throw error
         }
         lock.unlock()
-
-        // The invoice number stays in the issued-number registry, so it is
-        // never offered again; the PDF is kept in the change log.
-        var record = DocumentAuditRecord(
-            action: .deleteDocument, document: document,
-            summary: Self.summary(of: document),
-            details: AuditTrail.json(["fileName": document.fileName, "sha256": AuditTrail.orNull(document.sha256)])
-        )
-        record.attachmentData = removedPDF
-        record.attachmentFilename = removedPDF == nil ? nil : document.fileName
         auditHandler?(record)
+    }
+
+    /// Groups of index rows that point at the same PDF file — possible in an
+    /// archive written before 2.0, where "RE/1" and "RE:1" (or "re-1" and
+    /// "RE-1") mapped to one file, which then holds only one of them. Each
+    /// group has at least two rows.
+    func documentsSharingFiles() -> [[SavedDocument]] {
+        Dictionary(grouping: listDocuments(), by: Self.fileKey(of:))
+            .values
+            .filter { $0.count > 1 }
+            .map { $0.sorted { $0.id < $1.id } }
+            .sorted { Self.fileKey(of: $0[0]) < Self.fileKey(of: $1[0]) }
     }
 
     // MARK: - Payment status
@@ -627,11 +771,15 @@ final class DocumentStore {
         return updated
     }
 
-    private func audit(_ action: AuditAction, _ document: SavedDocument, details: [String: Any]) {
+    private func audit(
+        _ action: AuditAction, _ document: SavedDocument, details: [String: Any],
+        attachment: (data: Data, name: String)? = nil
+    ) {
         guard let auditHandler else { return }
         auditHandler(DocumentAuditRecord(
             action: action, document: document,
-            summary: Self.summary(of: document), details: AuditTrail.json(details)
+            summary: Self.summary(of: document), details: AuditTrail.json(details),
+            attachmentData: attachment?.data, attachmentFilename: attachment?.name
         ))
     }
 
@@ -684,26 +832,95 @@ extension DocumentStore {
         try directoryURL().appendingPathComponent(issuedNumbersFileName)
     }
 
-    /// Every invoice number ever issued, including deleted invoices.
+    /// Every invoice number ever issued, including deleted invoices: the
+    /// registry file plus every invoice still in the index.
     ///
     /// Kept in the archive folder next to the index, so it travels with the
-    /// archive. Before the file exists it is seeded from the index.
+    /// archive. An archive written before 2.0 has no registry until
+    /// `seedIssuedNumberRegistry()` runs at launch.
     func issuedNumbers() -> [String] {
         lock.lock()
         defer { lock.unlock() }
         return loadIssuedNumbersLocked()
     }
 
-    private func loadIssuedNumbersLocked() -> [String] {
-        if let url = try? issuedNumbersURL(),
-           let data = try? Data(contentsOf: url),
+    /// Writes every invoice number of the archive into the registry if it is
+    /// not there yet, creating the file for an archive written by an earlier
+    /// version. Run at launch: until then, deleting or renumbering an old
+    /// invoice would forget its number.
+    func seedIssuedNumberRegistry() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let index = try? loadIndexLocked() else { return }
+        syncIssuedNumbersLocked(with: index)
+    }
+
+    /// The registry file as found.
+    private enum RegistryFile {
+        case missing
+        case stored([String])
+        /// Unreadable and could not be moved aside: left alone, not written.
+        case blocked
+    }
+
+    /// Reads the registry file. One that exists but cannot be decoded is moved
+    /// aside ("issued-invoice-numbers-unreadable-<time>.json") rather than
+    /// overwritten, and then reads as missing.
+    private func readIssuedNumbersFileLocked() -> RegistryFile {
+        guard let url = try? issuedNumbersURL() else { return .blocked }
+        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+        if let data = try? Data(contentsOf: url),
            let stored = try? JSONDecoder().decode([String].self, from: data) {
-            return stored
+            return .stored(stored)
         }
-        let fromIndex = ((try? loadIndexLocked()) ?? [])
-            .filter { $0.type == .invoice }
-            .map(\.number)
-        return Array(Set(fromIndex)).sorted()
+        let aside = url.deletingLastPathComponent()
+            .appendingPathComponent("issued-invoice-numbers-unreadable-\(Self.fileTimestamp()).json")
+        do {
+            try FileManager.default.moveItem(at: url, to: aside)
+            NSLog("DocumentStore: the issued-number registry could not be read and was moved to %@", aside.path)
+            return .missing
+        } catch {
+            return .blocked
+        }
+    }
+
+    private func loadIssuedNumbersLocked() -> [String] {
+        let fromIndex = ((try? loadIndexLocked()) ?? []).filter { $0.type == .invoice }.map(\.number)
+        if case .stored(let stored) = readIssuedNumbersFileLocked() {
+            return Self.mergedNumbers(stored, fromIndex)
+        }
+        return Self.mergedNumbers([], fromIndex)
+    }
+
+    /// Makes the registry file hold every invoice number of `index` and
+    /// `extra`; writes only when something is missing.
+    private func syncIssuedNumbersLocked(with index: [SavedDocument], adding extra: [String] = []) {
+        let file = readIssuedNumbersFileLocked()
+        let stored: [String]
+        switch file {
+        case .blocked: return
+        case .missing: stored = []
+        case .stored(let numbers): stored = numbers
+        }
+        let merged = Self.mergedNumbers(stored, index.filter { $0.type == .invoice }.map(\.number) + extra)
+        if case .missing = file {
+            writeIssuedNumbersLocked(merged)
+        } else if merged.count != stored.count {
+            writeIssuedNumbersLocked(merged)
+        }
+    }
+
+    /// Union of two lists, compared trimmed and case-insensitively (the first
+    /// spelling wins), without empty entries, sorted.
+    private static func mergedNumbers(_ base: [String], _ more: [String]) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for number in base + more {
+            let trimmed = number.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(registryKey(trimmed)).inserted else { continue }
+            result.append(trimmed)
+        }
+        return result.sorted()
     }
 
     /// Adds a number to the registry. Idempotent.
@@ -714,18 +931,17 @@ extension DocumentStore {
     }
 
     private func registerIssuedNumberLocked(_ number: String) {
-        let trimmed = number.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        var numbers = loadIssuedNumbersLocked()
-        guard !numbers.contains(where: { Self.registryKey($0) == Self.registryKey(trimmed) }) else {
-            // Make sure a seeded-but-unwritten registry reaches disk.
-            if let url = try? issuedNumbersURL(), !FileManager.default.fileExists(atPath: url.path) {
-                writeIssuedNumbersLocked(numbers)
-            }
-            return
-        }
-        numbers.append(trimmed)
-        writeIssuedNumbersLocked(numbers)
+        syncIssuedNumbersLocked(with: (try? loadIndexLocked()) ?? [], adding: [number])
+    }
+
+    /// "20261122-130500" in UTC, for names of files set aside.
+    private static func fileTimestamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return formatter.string(from: Date())
     }
 
     private func writeIssuedNumbersLocked(_ numbers: [String]) {
@@ -806,20 +1022,34 @@ extension DocumentStore {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    /// The archive filename for an invoice number.
+    /// The archive filename for an invoice number: "Invoice-<number>.pdf",
+    /// with the number shortened so the whole name fits
+    /// `maxFileNameLength` and keeps its extension.
     static func invoiceFileName(for number: String) -> String {
-        "Invoice-\(sanitizedFileComponent(number, fallback: "unnumbered")).pdf"
+        let prefix = "Invoice-"
+        let suffix = ".pdf"
+        let room = maxFileNameLength - prefix.count - suffix.count
+        let safeNumber = sanitizedFileComponent(number, fallback: "unnumbered")
+        return prefix + String(safeNumber.prefix(room)) + suffix
     }
 
     /// Writes an invoice's PDF and its editable source together.
     ///
-    /// If `replacing` is given and its number changed, the old PDF and sidecar are
-    /// removed so an edit renames rather than leaving a duplicate behind. A new
-    /// invoice is tracked for payment and its number is registered as issued; an
-    /// edit keeps the payment status it had.
+    /// `replacing` is the archived invoice being edited, if any. Its payment
+    /// status is kept — and only its: a new invoice starts tracked and unpaid,
+    /// even when saved over the number of another invoice (which the form asks
+    /// about first). Every PDF and source this save replaces or removes is kept
+    /// in the change log: the edited invoice's previous version on its event,
+    /// an overwritten other invoice on a "deleted" event of its own.
+    ///
+    /// If the number changed, the old PDF and sidecar are removed once the
+    /// index no longer points at them (unless another row still uses them), so
+    /// an edit renames rather than leaving a duplicate behind. All numbers
+    /// involved stay in the issued-number registry. If the index cannot be
+    /// written, the files this save overwrote are put back.
     @discardableResult
     func save(invoice draft: InvoiceDraft, pdf: Data, replacing previous: SavedDocument?) throws -> SavedDocument {
-        let target = SavedDocument(
+        var document = SavedDocument(
             number: draft.number,
             fileName: Self.invoiceFileName(for: draft.number),
             date: draft.invoiceDate,
@@ -827,86 +1057,131 @@ extension DocumentStore {
             clientName: draft.clientName
         )
 
+        let source: Data
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = .prettyPrinted
+            source = try encoder.encode(draft)
+        } catch {
+            throw DocumentStoreError.writeFailed(underlying: error)
+        }
+
+        var records: [DocumentAuditRecord] = []
         lock.lock()
-        var document = target
-        let existing: SavedDocument?
         do {
             var index = try loadIndexLocked()
-            existing = index.first { $0.id == target.id } ?? previous.flatMap { old in
-                index.first { $0.id == old.id }
-            }
+            // The invoice being edited as stored now; the caller's copy may be stale.
+            let edited = previous.flatMap { old in index.first { $0.id == old.id } }
+            // A different archived invoice that already has the new number.
+            let overwritten = index.first { $0.id == document.id && $0.id != edited?.id }
 
-            var ownIDs: Set<String> = [target.id]
-            if let previous { ownIDs.insert(previous.id) }
-            document.fileName = Self.uniqueFileName(target.fileName, for: ownIDs, in: index)
+            // Every number in the archive stays issued, including those replaced here.
+            syncIssuedNumbersLocked(with: index)
+
+            var ownIDs: Set<String> = [document.id]
+            if let edited { ownIDs.insert(edited.id) }
+            // An edit that keeps its number keeps its file.
+            let preferredName = edited.flatMap { $0.id == document.id ? $0.fileName : nil } ?? document.fileName
+            document.fileName = Self.uniqueFileName(
+                preferredName, for: ownIDs, in: index, existingFiles: existingFileNamesLocked()
+            )
             document.total = draft.total
             document.currency = "CHF"
             document.invoiceDate = draft.invoiceDate
             document.dueDate = draft.dueDate
             document.sha256 = Self.sha256Hex(pdf)
             document.archivedAt = Date()
-            if let existing {
-                document.paidDate = existing.paidDate
-                document.paidAmount = existing.paidAmount
-                document.cancelledDate = existing.cancelledDate
-                document.paymentStatusTracked = existing.paymentStatusTracked
+            if let edited {
+                document.paidDate = edited.paidDate
+                document.paidAmount = edited.paidAmount
+                document.cancelledDate = edited.cancelledDate
+                document.paymentStatusTracked = edited.paymentStatusTracked
             } else {
                 document.paymentStatusTracked = true
             }
 
             let pdfURL = try fileURL(for: document)
+            let sourceURL = try draftURL(for: document)
+            // What this save is about to replace: for the change log, and to
+            // put back if the index cannot be written.
+            let pdfAtTarget = try? Data(contentsOf: pdfURL)
+            let sourceAtTarget = try? Data(contentsOf: sourceURL)
+            let editedFiles = edited.map { storedFilesLocked(of: $0) }
+            let overwrittenFiles = overwritten.map { storedFilesLocked(of: $0) }
+
             do {
                 try pdf.write(to: pdfURL, options: .atomic)
             } catch {
                 throw DocumentStoreError.writeFailed(underlying: error)
             }
-
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            encoder.outputFormatting = .prettyPrinted
             do {
-                let data = try encoder.encode(draft)
-                try data.write(to: try draftURL(for: document), options: .atomic)
-            } catch let error as DocumentStoreError {
-                throw error
+                try source.write(to: sourceURL, options: .atomic)
             } catch {
+                Self.restore(pdfAtTarget, at: pdfURL)
                 throw DocumentStoreError.writeFailed(underlying: error)
             }
 
-            // An edit that changed the invoice number leaves files under the old name.
-            // Unless both numbers map to the same file, which was just written.
-            if let previous, previous.id != document.id {
-                let oldEntry = index.first { $0.id == previous.id } ?? previous
-                let oldName = Self.sanitizedFileComponent(oldEntry.fileName, fallback: "document.pdf")
-                let newName = Self.sanitizedFileComponent(document.fileName, fallback: "document.pdf")
-                if oldName.lowercased() != newName.lowercased() {
-                    if let oldPDF = try? fileURL(for: oldEntry),
-                       FileManager.default.fileExists(atPath: oldPDF.path) {
-                        try? FileManager.default.removeItem(at: oldPDF)
-                    }
-                    removeDraftFileLocked(for: oldEntry)
+            document = Self.persisted(document)
+            index.removeAll { ownIDs.contains($0.id) }
+            index.append(document)
+            do {
+                try writeIndexLocked(index)
+            } catch {
+                Self.restore(pdfAtTarget, at: pdfURL)
+                Self.restore(sourceAtTarget, at: sourceURL)
+                throw error
+            }
+            syncIssuedNumbersLocked(with: index)
+
+            // Files of replaced rows under another name: removed now that the
+            // index no longer points at them, unless a row still uses them.
+            for replaced in [edited, overwritten].compactMap({ $0 })
+            where Self.stemKey(of: replaced) != Self.stemKey(of: document) {
+                if !Self.sharesPDF(replaced, with: index), let url = try? fileURL(for: replaced) {
+                    try? FileManager.default.removeItem(at: url)
                 }
-                index.removeAll { $0.id == previous.id }
+                if !Self.sharesSidecar(replaced, with: index) { removeDraftFileLocked(for: replaced) }
             }
 
-            document = Self.persisted(document)
-            index.removeAll { $0.id == document.id }
-            index.append(document)
-            try writeIndexLocked(index)
-            registerIssuedNumberLocked(draft.number)
+            if let overwritten, let files = overwrittenFiles {
+                var details: [String: Any] = [
+                    "fileName": overwritten.fileName, "sha256": AuditTrail.orNull(overwritten.sha256),
+                    "reason": "overwritten", "replacedBy": document.number,
+                ]
+                if let text = files.source { details["source"] = text }
+                records.append(DocumentAuditRecord(
+                    action: .deleteDocument, document: overwritten,
+                    summary: Self.summary(of: overwritten), details: AuditTrail.json(details),
+                    attachmentData: files.pdf, attachmentFilename: files.pdf == nil ? nil : overwritten.fileName
+                ))
+            }
+
+            var details: [String: Any] = ["fileName": document.fileName, "sha256": document.sha256 ?? ""]
+            var attachment: Data?
+            if let edited, let files = editedFiles {
+                details["replaced"] = true
+                details["previousSha256"] = AuditTrail.orNull(edited.sha256)
+                if edited.number != document.number { details["previousNumber"] = edited.number }
+                if edited.fileName != document.fileName { details["previousFileName"] = edited.fileName }
+                if let text = files.source, text != String(decoding: source, as: UTF8.self) {
+                    details["previousSource"] = text
+                }
+                if let old = files.pdf, old != pdf { attachment = old }
+            }
+            if let overwritten { details["overwrote"] = overwritten.number }
+            records.append(DocumentAuditRecord(
+                action: .archiveDocument, document: document,
+                summary: Self.summary(of: document), details: AuditTrail.json(details),
+                attachmentData: attachment, attachmentFilename: attachment == nil ? nil : edited?.fileName
+            ))
         } catch {
             lock.unlock()
             throw error
         }
         lock.unlock()
 
-        var details: [String: Any] = ["fileName": document.fileName, "sha256": document.sha256 ?? ""]
-        if let existing {
-            details["replaced"] = true
-            details["previousNumber"] = existing.number
-            details["previousSha256"] = AuditTrail.orNull(existing.sha256)
-        }
-        audit(.archiveDocument, document, details: details)
+        for record in records { auditHandler?(record) }
         return document
     }
 
