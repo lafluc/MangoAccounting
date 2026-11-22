@@ -343,6 +343,22 @@ struct InvoiceFormCheckTests {
         draft.issuer.vatNumber = "CHE-123.456.788 MWST"
         #expect(check(draft).warnings.isEmpty)
     }
+
+    @Test("reference problems belong to the number; the others name where the business details come from")
+    func problemPlacement() {
+        let numberProblems: [QRBillError] = [.invoiceNumberWithoutDigits, .invoiceNumberWithoutReferenceCharacters,
+                                             .referenceTooLong]
+        #expect(numberProblems.allSatisfy { $0.concernsInvoiceNumber })
+
+        let detailProblems: [QRBillError] = [.missingIBAN, .invalidIBAN, .creditorAddressIncomplete([.town]),
+                                             .invalidReferencePrefix]
+        #expect(!detailProblems.contains { $0.concernsInvoiceNumber })
+        for problem in detailProblems {
+            #expect(problem.message(for: .settings) != problem.message(for: .savedInvoice),
+                    "\(problem) points to Settings for an archived invoice")
+        }
+        #expect(QRBillError.ibanNotSwiss.message(for: .settings) == QRBillError.ibanNotSwiss.message(for: .savedInvoice))
+    }
 }
 
 @Suite("Client directory")

@@ -133,6 +133,14 @@
     "de": "Du bist MWST-pflichtig, aber in den Einstellungen fehlt eine gültige MWST-Nummer. Art. 26 MWSTG verlangt sie auf der Rechnung.",
     "frk": "Du bist MWST-pflichtich, aber in die Eistellunga fehlt a gültige MWST-Nummer. Art. 26 MWSTG will se auf der Rechnung ham."
   },
+  "This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.": {
+    "de": "Diese Rechnung wurde als MWST-pflichtig ohne gültige MWST-Nummer gespeichert. Art. 26 MWSTG verlangt sie auf der Rechnung.",
+    "frk": "Die Rechnung is als MWST-pflichtich ohne gültige MWST-Nummer gspeichert wordn. Art. 26 MWSTG will se auf der Rechnung ham."
+  },
+  "This invoice keeps the business details it was saved with. “Use Current Settings” replaces them with those in Settings.": {
+    "de": "Diese Rechnung behält die Geschäftsangaben, mit denen sie gespeichert wurde. «Aktuelle Einstellungen übernehmen» ersetzt sie durch die Angaben aus den Einstellungen.",
+    "frk": "Die Rechnung behält die Gschäftsangabn, mit dene se gspeichert wordn is. «Aktuelle Eistellunga nehma» ersetzt se durch die aus die Eistellunga."
+  },
   "Use Current Settings": { "de": "Aktuelle Einstellungen übernehmen", "frk": "Aktuelle Eistellunga nehma" },
   "Replace the business details this invoice was issued with by those in Settings": {
     "de": "Die Geschäftsangaben dieser Rechnung durch die aktuellen aus den Einstellungen ersetzen",
@@ -181,9 +189,17 @@
   },
 
   "Add your IBAN in Settings.": { "de": "Erfasse deine IBAN in den Einstellungen.", "frk": "Trach dei IBAN in die Eistellunga ei." },
+  "The business details saved with this invoice have no IBAN.": {
+    "de": "In den mit dieser Rechnung gespeicherten Geschäftsangaben fehlt die IBAN.",
+    "frk": "In die Gschäftsangabn vo dera Rechnung fehlt die IBAN."
+  },
   "The IBAN in Settings is not valid. Check it for typing errors.": {
     "de": "Die IBAN in den Einstellungen ist ungültig. Prüfe sie auf Tippfehler.",
     "frk": "Die IBAN in die Eistellunga basst ned. Schau, ob a Tippfehler drin is."
+  },
+  "The IBAN saved with this invoice is not valid.": {
+    "de": "Die mit dieser Rechnung gespeicherte IBAN ist ungültig.",
+    "frk": "Die IBAN, die mit dera Rechnung gspeichert is, basst ned."
   },
   "A QR-bill needs a Swiss or Liechtenstein account (an IBAN starting with CH or LI).": {
     "de": "Eine QR-Rechnung braucht ein Konto in der Schweiz oder in Liechtenstein (eine IBAN, die mit CH oder LI beginnt).",
@@ -192,6 +208,10 @@
   "Your business address in Settings is missing:": {
     "de": "In deiner Geschäftsadresse in den Einstellungen fehlt:",
     "frk": "In deiner Gschäftsadress in die Eistellunga fehlt:"
+  },
+  "The business address saved with this invoice is missing:": {
+    "de": "In der mit dieser Rechnung gespeicherten Geschäftsadresse fehlt:",
+    "frk": "In der Gschäftsadress, die mit dera Rechnung gspeichert is, fehlt:"
   },
   "With a QR-IBAN the payment reference is made from the digits of the invoice number, and this number has none.": {
     "de": "Mit einer QR-IBAN wird die Zahlungsreferenz aus den Ziffern der Rechnungsnummer gebildet, und diese Nummer enthält keine.",
@@ -204,6 +224,10 @@
   "The QR reference prefix in Settings may only contain digits.": {
     "de": "Das QR-Referenz-Präfix in den Einstellungen darf nur Ziffern enthalten.",
     "frk": "Des QR-Referenz-Präfix in die Eistellunga derf bloss Ziffern ham."
+  },
+  "The QR reference prefix saved with this invoice may only contain digits.": {
+    "de": "Das mit dieser Rechnung gespeicherte QR-Referenz-Präfix darf nur Ziffern enthalten.",
+    "frk": "Des QR-Referenz-Präfix, des mit dera Rechnung gspeichert is, derf bloss Ziffern ham."
   },
   "The invoice number is too long for a payment reference: a QR reference holds 26 digits including the prefix, a creditor reference 21 letters and digits.": {
     "de": "Die Rechnungsnummer ist zu lang für eine Zahlungsreferenz: Eine QR-Referenz fasst 26 Ziffern inklusive Präfix, eine Creditor Reference 21 Buchstaben und Ziffern.",

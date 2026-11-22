@@ -42,6 +42,12 @@ struct InvoiceGeneratorView: View {
         return initialDraft == nil ? .compose : .duplicate
     }
 
+    /// Where the business details come from: an archived invoice keeps those
+    /// it was saved with, a new invoice (or a copy) takes them from Settings.
+    private var issuerSource: IssuerDetailsSource {
+        mode == .edit ? .savedInvoice : .settings
+    }
+
     /// Nothing entered beyond what the new invoice started with.
     private var isPristine: Bool {
         guard let baseline else { return true }
@@ -341,6 +347,10 @@ struct InvoiceGeneratorView: View {
         if check.blockers.contains(.numberMissing) {
             FieldMessage("Enter an invoice number.", kind: .info)
         }
+        // The payment reference is made from the number, so these are fixed here.
+        ForEach(check.qrProblems.filter(\.concernsInvoiceNumber), id: \.self) { problem in
+            FieldMessage(problem.message(for: issuerSource), kind: .error)
+        }
         ForEach(check.warnings, id: \.self) { warning in
             switch warning {
             case .numberInArchive:
@@ -542,16 +552,27 @@ struct InvoiceGeneratorView: View {
 
             FieldMessage("On the QR-bill, \u{201C}Payable to\u{201D} shows this name. It must match the holder of the account, as your bank has it.",
                          kind: .info)
-            ForEach(check.qrProblems, id: \.self) { problem in
-                FieldMessage(problem.message, kind: .error)
+            let problems = check.qrProblems.filter { !$0.concernsInvoiceNumber }
+            ForEach(problems, id: \.self) { problem in
+                FieldMessage(problem.message(for: issuerSource), kind: .error)
             }
             if check.warnings.contains(.vatNumberMissing) {
-                FieldMessage("You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.",
-                             kind: .warning)
+                switch issuerSource {
+                case .settings:
+                    FieldMessage("You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                                 kind: .warning)
+                case .savedInvoice:
+                    FieldMessage("This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                                 kind: .warning)
+                }
             }
 
             switch mode {
             case .edit:
+                if !problems.isEmpty || check.warnings.contains(.vatNumberMissing) {
+                    FieldMessage("This invoice keeps the business details it was saved with. \u{201C}Use Current Settings\u{201D} replaces them with those in Settings.",
+                                 kind: .info)
+                }
                 HStack {
                     Spacer()
                     Button("Use Current Settings") { draft.applyCurrentSettings(settings) }
@@ -769,7 +790,7 @@ struct InvoiceGeneratorView: View {
         case .success(let data):
             preview = InvoicePreview(draft: invoice, data: data)
         case .failure(.qrBill(let problem)):
-            alert = AlertRequest(title: "Invoice", message: problem.message, confirm: nil)
+            alert = AlertRequest(title: "Invoice", message: problem.message(for: issuerSource), confirm: nil)
         case .failure:
             alert = .error("Invoice", AppLanguage.localized("The PDF could not be created. Please try again."))
         }
@@ -929,18 +950,46 @@ struct InvoiceLineItemRow: View {
 
 // MARK: - Messages
 
+/// Whose business details the form checks: those in Settings (a new invoice
+/// or a copy), or those an archived invoice was saved with (an edit).
+enum IssuerDetailsSource: Hashable {
+    case settings
+    case savedInvoice
+}
+
 extension QRBillError {
-    /// What the form shows, naming the setting to change.
-    var message: Text {
+
+    /// Caused by the invoice number, from which the payment reference is
+    /// made; shown under the number.
+    var concernsInvoiceNumber: Bool {
+        switch self {
+        case .invoiceNumberWithoutDigits, .invoiceNumberWithoutReferenceCharacters, .referenceTooLong:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// What the form shows, naming where to fix it: Settings, or the business
+    /// details saved with the invoice being edited.
+    func message(for source: IssuerDetailsSource) -> Text {
+        let saved = source == .savedInvoice
         switch self {
         case .missingIBAN:
-            return Text("Add your IBAN in Settings.")
+            return saved
+                ? Text("The business details saved with this invoice have no IBAN.")
+                : Text("Add your IBAN in Settings.")
         case .invalidIBAN:
-            return Text("The IBAN in Settings is not valid. Check it for typing errors.")
+            return saved
+                ? Text("The IBAN saved with this invoice is not valid.")
+                : Text("The IBAN in Settings is not valid. Check it for typing errors.")
         case .ibanNotSwiss:
             return Text("A QR-bill needs a Swiss or Liechtenstein account (an IBAN starting with CH or LI).")
         case .creditorAddressIncomplete(let fields):
-            return Text("Your business address in Settings is missing:") + Text(verbatim: " ") + Self.list(fields)
+            let lead = saved
+                ? Text("The business address saved with this invoice is missing:")
+                : Text("Your business address in Settings is missing:")
+            return lead + Text(verbatim: " ") + Self.list(fields)
         case .creditorFieldsTooLong(let fields):
             return Text("Too long for the QR-bill:") + Text(verbatim: " ") + Self.list(fields)
         case .invoiceNumberWithoutDigits:
@@ -948,7 +997,9 @@ extension QRBillError {
         case .invoiceNumberWithoutReferenceCharacters:
             return Text("The creditor reference is made from the letters and digits of the invoice number, and this number has none.")
         case .invalidReferencePrefix:
-            return Text("The QR reference prefix in Settings may only contain digits.")
+            return saved
+                ? Text("The QR reference prefix saved with this invoice may only contain digits.")
+                : Text("The QR reference prefix in Settings may only contain digits.")
         case .referenceTooLong:
             return Text("The invoice number is too long for a payment reference: a QR reference holds 26 digits including the prefix, a creditor reference 21 letters and digits.")
         case .invalidReference:
