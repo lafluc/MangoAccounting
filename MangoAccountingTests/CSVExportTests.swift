@@ -1,0 +1,137 @@
+//
+//  CSVExportTests.swift
+//  MangoAccountingTests
+//
+//  The CSV format shared by every export, and the journal and change-log
+//  rows written in it.
+//
+
+import CoreData
+import Foundation
+import Testing
+@testable import MangoAccounting
+
+private func zurichDate(_ year: Int, _ month: Int, _ day: Int, hour: Int = 10) -> Date {
+    var components = DateComponents()
+    components.year = year
+    components.month = month
+    components.day = day
+    components.hour = hour
+    return FiscalCalendar.calendar.date(from: components)!
+}
+
+@Suite("CSV format")
+struct CSVFormatTests {
+
+    @Test("fields are quoted only when needed, with quotes doubled")
+    func quoting() {
+        #expect(CSVFormat.field("plain") == "plain")
+        #expect(CSVFormat.field("a;b") == "\"a;b\"")
+        #expect(CSVFormat.field("say \"hi\"") == "\"say \"\"hi\"\"\"")
+        #expect(CSVFormat.field("two\nlines") == "\"two\nlines\"")
+        #expect(CSVFormat.field("crlf\r\nline") == "\"crlf\r\nline\"")
+        #expect(CSVFormat.field(" padded") == "\" padded\"")
+        #expect(CSVFormat.field("") == "")
+    }
+
+    @Test("a file starts with a byte-order mark and ends every line with CRLF")
+    func document() {
+        let text = CSVFormat.document(header: ["A", "B"], rows: [["1", "x;y"], ["2", ""]])
+        #expect(text == "\u{FEFF}A;B\r\n1;\"x;y\"\r\n2;\r\n")
+        #expect(CSVFormat.data(header: ["Ä"], rows: []).prefix(3) == Data([0xEF, 0xBB, 0xBF]))
+    }
+
+    @Test("amounts, numbers and dates in the fixed machine-readable forms")
+    func values() {
+        #expect(CSVFormat.amount(1_234.5) == "1234.50")
+        #expect(CSVFormat.amount(-12) == "-12.00")
+        #expect(CSVFormat.number(1.072_5) == "1.0725")
+        #expect(CSVFormat.number(240) == "240")
+        #expect(CSVFormat.number(-0.000_01) == "0")
+        #expect(CSVFormat.number(.nan) == "")
+        #expect(CSVFormat.date(zurichDate(2026, 11, 22)) == "22.11.2026")
+        // Half past midnight on New Year's Day in Zurich is still 31 December in UTC.
+        #expect(CSVFormat.date(zurichDate(2027, 1, 1, hour: 0).addingTimeInterval(1_800)) == "01.01.2027")
+        #expect(CSVFormat.timestamp(zurichDate(2026, 11, 22, hour: 13)) == "22.11.2026 13:00:00")
+    }
+}
+
+@Suite("Journal and change-log rows", .serialized)
+@MainActor
+struct JournalCSVTests {
+
+    @Test("a booking becomes one row with the journal's columns")
+    func journalRow() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let item = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: context) as! TransactionItem
+        item.id = UUID()
+        item.kind = .expense
+        item.details = "Hotel; 2 nights"
+        item.counterparty = "Hotel \"Alpenblick\""
+        item.category = CategoryDisplay.carExpensesKey
+        item.amount = 214.5
+        item.currencyCode = "EUR"
+        item.originalAmount = 200
+        item.carKilometers = 412.5
+        item.tripDetails = "Zürich – Chur"
+        item.billFilename = "hotel.pdf"
+        item.billType = "pdf"
+        item.date = zurichDate(2026, 3, 14)
+        try context.save()
+
+        #expect(JournalCSV.header.count == 14)
+        let row = JournalCSV.row(for: item)
+        #expect(row.count == JournalCSV.header.count)
+        #expect(row == [
+            "2026-001", "14.03.2026", "Ausgabe", "Hotel; 2 nights", "Hotel \"Alpenblick\"", "Fahrzeugaufwand",
+            "214.50", "EUR", "200.00", "1.0725", "412.5", "Zürich – Chur", "hotel.pdf",
+            CSVFormat.timestamp(try #require(item.createdAt)),
+        ])
+        #expect(JournalCSV.row(for: item, receiptFileName: "2026-001-hotel.pdf")[12] == "2026-001-hotel.pdf")
+
+        let line = CSVFormat.line(row)
+        #expect(line.hasPrefix("2026-001;14.03.2026;Ausgabe;\"Hotel; 2 nights\";\"Hotel \"\"Alpenblick\"\"\";"))
+
+        // A private withdrawal has no category; a CHF booking no rate.
+        let withdrawal = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: context) as! TransactionItem
+        withdrawal.id = UUID()
+        withdrawal.kind = .privateWithdrawal
+        withdrawal.details = "Own use"
+        withdrawal.amount = 500
+        withdrawal.currencyCode = "CHF"
+        withdrawal.originalAmount = 500
+        withdrawal.date = zurichDate(2026, 4, 1)
+        try context.save()
+        let privateRow = JournalCSV.row(for: withdrawal)
+        #expect(privateRow[2] == "Privatentnahme")
+        #expect(privateRow[5] == "")
+        #expect(privateRow[7] == "CHF")
+        #expect(privateRow[8] == "500.00")
+        #expect(privateRow[9] == "")
+        #expect(privateRow[12] == "", "no receipt")
+    }
+
+    @Test("a change-log event becomes one row with German labels")
+    func auditRow() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let event = try #require(AuditTrail.record(
+            action: .deleteDocument, entityKind: .invoice, entityID: "invoice:RE-1", reference: "RE-1",
+            summary: "RE-1 · Acme AG", details: AuditTrail.json(["fileName": "Invoice-RE-1.pdf"]),
+            attachmentData: Data("pdf".utf8), attachmentFilename: "Invoice-RE-1.pdf", in: context
+        ))
+        let row = AuditLogCSV.row(for: event)
+        #expect(row.count == AuditLogCSV.header.count)
+        #expect(row[1] == "Aus dem Archiv gelöscht")
+        #expect(row[2] == "Rechnung")
+        #expect(row[3] == "RE-1")
+        #expect(row[5] == #"{"fileName":"Invoice-RE-1.pdf"}"#)
+        #expect(row[6] == "Invoice-RE-1.pdf")
+        #expect(AuditLogCSV.row(for: event, attachmentFileName: "attachments/1.pdf")[6] == "attachments/1.pdf")
+    }
+}

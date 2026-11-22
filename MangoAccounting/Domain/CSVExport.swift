@@ -1,0 +1,159 @@
+// CSVExport.swift
+//
+// CSV files for Swiss spreadsheet programs, shared by every export so the
+// journal of the annual report, the full data export and the change-log export
+// write the same columns the same way: UTF-8 with a byte-order mark (without
+// it, Excel reads UTF-8 as a legacy encoding and garbles umlauts), semicolons
+// between fields (the list separator of Swiss Excel), CRLF line ends, dates as
+// dd.MM.yyyy in Swiss time, amounts with a dot and no grouping. Headers and
+// fixed texts are German, like the reports.
+
+import Foundation
+
+enum CSVFormat {
+
+    static let separator = ";"
+    static let lineEnding = "\r\n"
+    static let byteOrderMark = "\u{FEFF}"
+
+    /// One field. Quoted when it contains the separator, a quote or a line
+    /// break, or starts or ends with a space; quotes inside are doubled
+    /// (RFC 4180).
+    static func field(_ text: String) -> String {
+        let needsQuotes = text.contains { $0 == ";" || $0 == "\"" || $0.isNewline }
+            || text.hasPrefix(" ") || text.hasSuffix(" ")
+        guard needsQuotes else { return text }
+        return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    /// One line without its line end.
+    static func line(_ fields: [String]) -> String {
+        fields.map(field).joined(separator: separator)
+    }
+
+    /// A whole file: byte-order mark, then the header and every row, each
+    /// ended by CRLF.
+    static func document(header: [String], rows: [[String]]) -> String {
+        byteOrderMark + ([header] + rows).map { line($0) + lineEnding }.joined()
+    }
+
+    static func data(header: [String], rows: [[String]]) -> Data {
+        Data(document(header: header, rows: rows).utf8)
+    }
+
+    /// "1234.50", "-12.00": rounded to the rappen, a dot, no grouping.
+    static func amount(_ value: Double) -> String {
+        SwissFormat.plain(value)
+    }
+
+    /// A plain number with at most `maxFractionDigits` decimals and no
+    /// trailing zeros: "1.0725", "240". Empty for a value that is not finite.
+    static func number(_ value: Double, maxFractionDigits: Int = 4) -> String {
+        guard value.isFinite else { return "" }
+        var text = String(format: "%.\(max(0, min(8, maxFractionDigits)))f", value)
+        if text.contains(".") {
+            while text.hasSuffix("0") { text.removeLast() }
+            if text.hasSuffix(".") { text.removeLast() }
+        }
+        return text == "-0" ? "0" : text
+    }
+
+    /// "22.11.2026" in Swiss time.
+    static func date(_ date: Date) -> String {
+        SwissFormat.date(date)
+    }
+
+    /// "22.11.2026 13:05:07" in Swiss time.
+    static func timestamp(_ date: Date) -> String {
+        timestampFormatter.string(from: date)
+    }
+
+    private static let timestampFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = FiscalCalendar.timeZone
+        formatter.dateFormat = "dd.MM.yyyy HH:mm:ss"
+        return formatter
+    }()
+}
+
+/// The journal: one row per booking. Written by the annual report's journal
+/// export and by the full data export, so both have exactly these columns.
+enum JournalCSV {
+
+    static let header = [
+        "Beleg-Nr.", "Datum", "Art", "Text", "Gegenpartei", "Kategorie", "Betrag CHF",
+        "Originalwährung", "Originalbetrag", "Kurs", "Kilometer", "Fahrt", "Beleg-Datei", "Erfasst am",
+    ]
+
+    /// The row of one booking. Reads no receipt bytes.
+    ///
+    /// - Parameter receiptFileName: what "Beleg-Datei" shows; by default the
+    ///   receipt's original file name. An export that copies the receipts
+    ///   under other names passes the copy's name ("" for none).
+    static func row(for item: TransactionItem, receiptFileName: String? = nil) -> [String] {
+        let kind = item.kind
+        let code = item.currencyCode?.trimmingCharacters(in: .whitespaces).uppercased() ?? ""
+        let currency = code.isEmpty ? "CHF" : code
+        let isForeign = currency != "CHF"
+        let rate = isForeign && item.originalAmount != 0
+            ? CSVFormat.number(item.amount / item.originalAmount, maxFractionDigits: 6)
+            : ""
+        return [
+            item.voucherLabel ?? "",
+            item.date.map(CSVFormat.date) ?? "",
+            kind?.germanLabel ?? (item.type ?? ""),
+            item.details ?? "",
+            item.counterparty ?? "",
+            (kind?.usesCategory ?? true) ? CategoryDisplay.germanName(item.category, kind: kind) : "",
+            CSVFormat.amount(item.amount),
+            currency,
+            CSVFormat.amount(isForeign ? item.originalAmount : item.amount),
+            rate,
+            item.carKilometers > 0 ? CSVFormat.number(item.carKilometers, maxFractionDigits: 2) : "",
+            item.tripDetails ?? "",
+            receiptFileName ?? defaultReceiptName(of: item),
+            item.createdAt.map(CSVFormat.timestamp) ?? "",
+        ]
+    }
+
+    /// The journal of `items` in the order given.
+    static func data(for items: [TransactionItem]) -> Data {
+        CSVFormat.data(header: header, rows: items.map { row(for: $0) })
+    }
+
+    /// The receipt's file name, a placeholder for a receipt without one, or
+    /// "" when there is no receipt.
+    private static func defaultReceiptName(of item: TransactionItem) -> String {
+        if let name = item.billFilename, !name.isEmpty { return name }
+        return item.billType == nil ? "" : "(Beleg ohne Dateiname)"
+    }
+}
+
+/// The change log as CSV: one row per event, newest first as given.
+enum AuditLogCSV {
+
+    static let header = ["Zeitpunkt", "Aktion", "Bereich", "Referenz", "Beschreibung", "Details", "Anhang"]
+
+    /// The row of one event. Reads no attachment bytes.
+    ///
+    /// - Parameter attachmentFileName: what "Anhang" shows; by default the
+    ///   attachment's original file name. An export that writes attachments
+    ///   to files passes the written name.
+    static func row(for event: AuditEvent, attachmentFileName: String? = nil) -> [String] {
+        [
+            event.timestamp.map(CSVFormat.timestamp) ?? "",
+            event.auditAction?.germanLabel ?? "",
+            event.auditEntityKind?.germanLabel ?? "",
+            event.reference ?? "",
+            event.summary ?? "",
+            event.details ?? "",
+            attachmentFileName ?? event.attachmentFilename ?? "",
+        ]
+    }
+
+    static func data(for events: [AuditEvent]) -> Data {
+        CSVFormat.data(header: header, rows: events.map { row(for: $0) })
+    }
+}
