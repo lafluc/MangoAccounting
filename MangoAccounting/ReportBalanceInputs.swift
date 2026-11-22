@@ -259,6 +259,9 @@ extension ReportBalanceEditor {
 /// message when the text is not an amount.
 struct ReportAmountField: View {
     let title: LocalizedStringKey
+    /// The name VoiceOver reads and the help popover shows; differs from the
+    /// visible title where the group heading tells figures apart.
+    let accessibilityTitle: LocalizedStringKey
     let help: LocalizedStringKey
     @Binding var value: Double?
     /// Called with the value before the edit once it is committed.
@@ -275,11 +278,13 @@ struct ReportAmountField: View {
 
     init(
         _ title: LocalizedStringKey,
+        accessibilityTitle: LocalizedStringKey? = nil,
         help: LocalizedStringKey,
         value: Binding<Double?>,
         onCommit: @escaping (Double?) -> Void = { _ in }
     ) {
         self.title = title
+        self.accessibilityTitle = accessibilityTitle ?? title
         self.help = help
         self._value = value
         self.onCommit = onCommit
@@ -292,7 +297,7 @@ struct ReportAmountField: View {
         VStack(alignment: .trailing, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(title)
-                InfoHint(title: title, message: help)
+                InfoHint(title: accessibilityTitle, message: help)
                 Spacer(minLength: 12)
                 TextField(title, text: $text, prompt: Text("not entered"))
                     .labelsHidden()
@@ -321,7 +326,7 @@ struct ReportAmountField: View {
                         commit()
                     }
                     #endif
-                    .accessibilityLabel(Text(title))
+                    .accessibilityLabel(Text(accessibilityTitle))
             }
             switch reading {
             case .invalid:
@@ -417,18 +422,22 @@ struct ReportBalanceInputsCard: View {
                 }
                 figure(
                     .openingLiquidAssets, "Liquid assets (bank and cash)",
+                    accessibilityTitle: "Liquid assets on 1 January",
                     help: "The bank and cash balance on 1 January, as on the opening statements."
                 )
                 figure(
                     .openingOtherReceivables, "Other receivables",
+                    accessibilityTitle: "Other receivables on 1 January",
                     help: "Money customers owed you on 1 January for invoices not written in this app."
                 )
                 figure(
                     .openingPayables, "Unpaid supplier invoices",
+                    accessibilityTitle: "Unpaid supplier invoices on 1 January",
                     help: "Bills received but not yet paid on 1 January."
                 )
                 figure(
                     .openingLiabilities, "Loans and other liabilities",
+                    accessibilityTitle: "Loans and other liabilities on 1 January",
                     help: "Debts of the business on 1 January."
                 )
             } else {
@@ -468,13 +477,16 @@ struct ReportBalanceInputsCard: View {
     private func figure(
         _ field: ReportBalanceField,
         _ title: LocalizedStringKey,
+        accessibilityTitle: LocalizedStringKey? = nil,
         help: LocalizedStringKey
     ) -> some View {
         if editor.isLocked {
-            lockedRow(title, help: help, value: editor.value(of: field))
+            lockedRow(title, accessibilityTitle: accessibilityTitle ?? title, help: help, value: editor.value(of: field))
         } else {
             let editor = editor
-            ReportAmountField(title, help: help, value: binding(field)) { old in
+            ReportAmountField(
+                title, accessibilityTitle: accessibilityTitle, help: help, value: binding(field)
+            ) { old in
                 editor.commit(field, from: old)
             }
         }
@@ -482,12 +494,12 @@ struct ReportBalanceInputsCard: View {
 
     /// A figure of a closed year: title, help and the stored amount.
     private func lockedRow(
-        _ title: LocalizedStringKey, help: LocalizedStringKey, value: Double?
+        _ title: LocalizedStringKey, accessibilityTitle: LocalizedStringKey, help: LocalizedStringKey, value: Double?
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(title)
                 .accessibilityHidden(true)
-            InfoHint(title: title, message: help)
+            InfoHint(title: accessibilityTitle, message: help)
             Spacer(minLength: 12)
             Group {
                 if let value {
@@ -499,7 +511,7 @@ struct ReportBalanceInputsCard: View {
             }
             .frame(width: 150, alignment: .trailing)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(title))
+            .accessibilityLabel(Text(accessibilityTitle))
             .accessibilityValue(value.map { Text(verbatim: SwissFormat.chf($0)) } ?? Text("not entered"))
         }
         .padding(.vertical, 3)
