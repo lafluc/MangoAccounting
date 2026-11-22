@@ -113,7 +113,22 @@ struct AnnualReportView: View {
         }
         .background(AppTheme.background)
         .navigationTitle("Annual Report")
+        // The archive changes in other tabs and windows (payments, new or
+        // deleted invoices and reports). The tab stays alive while hidden, so
+        // it reads the archive again whenever it is shown or the app or a
+        // window comes to the front.
         .onAppear(perform: reloadDocuments)
+        .onChange(of: tabManager.selectedTab) { _, tab in
+            if tab == .annualReport { reloadDocuments() }
+        }
+        #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            reloadDocuments()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            reloadDocuments()
+        }
+        #endif
         .onChange(of: selectedYear) { _, year in Self.lastSelectedYear = year }
         .sheet(item: $preview) { item in
             ReportPreviewSheet(
@@ -203,7 +218,7 @@ struct AnnualReportView: View {
             .help(Text("Save the year's bookings as a CSV file for Excel or your tax adviser"))
 
             Button {
-                requestCloseOrReopen(report)
+                requestCloseOrReopen()
             } label: {
                 if report.closedOn == nil {
                     Label("Close Year…", systemImage: "lock")
@@ -244,7 +259,8 @@ struct AnnualReportView: View {
     }
 
     private func reloadDocuments() {
-        documents = documentStore.listDocuments()
+        let current = documentStore.listDocuments()
+        if current != documents { documents = current }
     }
 
     /// Writes the year's balance-sheet figures and logs each change; read-only
@@ -268,7 +284,7 @@ struct AnnualReportView: View {
         case .showTransactions: tabManager.selectedTab = .transactions
         case .showAssets: tabManager.selectedTab = .assets
         case .showArchive: tabManager.selectedTab = .saved
-        case .closeYear: requestCloseOrReopen(makeReport())
+        case .closeYear: requestCloseOrReopen()
         case .generatePDF: generatePDF()
         }
     }
@@ -294,10 +310,12 @@ struct AnnualReportView: View {
         isExportingJournal = true
     }
 
-    private func requestCloseOrReopen(_ report: AnnualReport) {
+    private func requestCloseOrReopen() {
         // A figure being typed is committed, and logged, before the year's
-        // state changes.
+        // state changes; then decide on the archive as it is now.
         endEditing()
+        reloadDocuments()
+        let report = makeReport()
         let year = report.year
         let yearText = FiscalCalendar.yearText(year)
         if let closedOn = report.closedOn {
