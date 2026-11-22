@@ -6,208 +6,203 @@ import CoreData
 struct CategoryManagementSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var categoryManager = CategoryManager.shared
-    
-    @State private var newIncomeCategory: String = ""
-    @State private var newExpenseCategory: String = ""
+    @ObservedObject private var categoryManager: CategoryManager
 
-    // NEW: Renaming State
-    @State private var categoryToRename: String?
-    @State private var newCategoryName: String = ""
-    @State private var renameErrorMessage: String?
-    @State private var isRenamingIncome: Bool = false
+    @State private var newName: [TransactionKind: String] = [:]
+    @State private var addError: [TransactionKind: CategoryNameError] = [:]
+    /// How many entries use each category, by `CategoryManager.usageKey`.
+    @State private var usage: [String: Int] = [:]
+
+    // Renaming
+    @State private var renaming: (kind: TransactionKind, name: String)?
+    @State private var renamedText = ""
     @State private var showRenameAlert = false
 
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    SectionView(title: "Income Categories") {
-                        VStack {
-                            ForEach(categoryManager.incomeCategories, id: \.self) { category in
-                                HStack {
-                                    Text(category)
-                                    Spacer()
-                                    
-                                    // NEW: Edit Button
-                                    Button {
-                                        categoryToRename = category
-                                        newCategoryName = category
-                                        isRenamingIncome = true
-                                        showRenameAlert = true
-                                    } label: {
-                                        Image(systemName: "pencil")
-                                            .help("Rename category")
-                                            .accessibilityLabel("Rename category")
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.trailing, 8)
-                                    .foregroundColor(AppTheme.accent)
+    @State private var alert: AlertRequest?
 
-                                    Button(role: .destructive) { deleteIncome(category: category) } label: { Image(systemName: "trash") }
-                                        .help("Delete category")
-                                        .accessibilityLabel("Delete category")
-                                        .buttonStyle(.plain)
-                                }
-                                if category != categoryManager.incomeCategories.last { Divider() }
-                            }
-                            Divider()
-                            HStack {
-                                TextField("New Income Category", text: $newIncomeCategory)
-                                Button("Add", action: addIncomeCategory).disabled(newIncomeCategory.isEmpty)
-                            }
-                        }
-                        .padding()
-                        .background(AppTheme.cardBackground)
-                        .cornerRadius(AppTheme.cornerRadius)
-                    }
-                    
-                    SectionView(title: "Expense Categories") {
-                        VStack {
-                            ForEach(categoryManager.expenseCategories, id: \.self) { category in
-                                HStack {
-                                    Text(category)
-                                    Spacer()
-                                    
-                                    // NEW: Edit Button
-                                    Button {
-                                        categoryToRename = category
-                                        newCategoryName = category
-                                        isRenamingIncome = false
-                                        showRenameAlert = true
-                                    } label: {
-                                        Image(systemName: "pencil")
-                                            .help("Rename category")
-                                            .accessibilityLabel("Rename category")
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.trailing, 8)
-                                    .foregroundColor(AppTheme.accent)
-                                    
-                                    Button(role: .destructive) { deleteExpense(category: category) } label: { Image(systemName: "trash") }
-                                        .help("Delete category")
-                                        .accessibilityLabel("Delete category")
-                                        .buttonStyle(.plain)
-                                }
-                                if category != categoryManager.expenseCategories.last { Divider() }
-                            }
-                            Divider()
-                            HStack {
-                                TextField("New Expense Category", text: $newExpenseCategory)
-                                Button("Add", action: addExpenseCategory).disabled(newExpenseCategory.isEmpty)
-                            }
-                        }
-                        .padding()
-                        .background(AppTheme.cardBackground)
-                        .cornerRadius(AppTheme.cornerRadius)
-                    }
+    private let kinds: [TransactionKind] = [.income, .expense]
+
+    init(categoryManager: CategoryManager = .shared) {
+        self.categoryManager = categoryManager
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(kinds) { kind in
+                    section(for: kind)
                 }
-                .padding()
             }
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
             .background(AppTheme.background.ignoresSafeArea())
             .navigationTitle("Manage Categories")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: addStandardCategories) {
+                        Label("Add Swiss Standard Categories", systemImage: "text.badge.plus")
+                    }
+                    .help("Add the Swiss standard categories that are not in your lists yet")
+                }
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .keyboardShortcut(.defaultAction)
                 }
             }
-            // NEW: Rename Alert
             .alert("Rename Category", isPresented: $showRenameAlert) {
-                TextField("New Category Name", text: $newCategoryName)
-                Button("Save") {
-                    if let oldName = categoryToRename, !newCategoryName.isEmpty, oldName != newCategoryName {
-                        renameCategory(oldName: oldName, newName: newCategoryName, isIncome: isRenamingIncome)
-                    }
-                }
-                Button("Cancel", role: .cancel) {
-                    categoryToRename = nil
-                }
+                TextField("New Category Name", text: $renamedText)
+                Button("Save") { commitRename() }
+                Button("Cancel", role: .cancel) { renaming = nil }
             } message: {
                 Text("This will also update all existing transactions that use this category.")
             }
         }
-        // Deliberately attached out here rather than beside the rename alert: two
-        // .alert modifiers on the *same* view conflict, but the rename alert
-        // contains a TextField and cannot fold into the shared slot, so this one
-        // lives a level up instead.
-        .alert(
-            "Could Not Rename",
-            isPresented: Binding(
-                get: { renameErrorMessage != nil },
-                set: { if !$0 { renameErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { renameErrorMessage = nil }
-        } message: {
-            Text(renameErrorMessage ?? "")
-        }
+        // Attached to the outer view: the rename alert holds a text field and has
+        // to keep its own slot, so results are reported through this one.
+        .appAlert($alert)
+        .task { loadUsage() }
         #if os(macOS)
-        .frame(minWidth: 400, idealWidth: 450, minHeight: 400)
+        .frame(minWidth: 460, idealWidth: 500, minHeight: 520, idealHeight: 620)
         #endif
     }
-    
-    // MARK: - Core Logic
-    
-    private func addIncomeCategory() {
-        guard !newIncomeCategory.isEmpty else { return }
-        withAnimation {
-            categoryManager.incomeCategories.append(newIncomeCategory)
-            newIncomeCategory = ""
-        }
-    }
-    
-    private func deleteIncome(category: String) {
-        if let index = categoryManager.incomeCategories.firstIndex(of: category) {
-            categoryManager.incomeCategories.remove(at: index)
-        }
-    }
-    
-    private func addExpenseCategory() {
-        guard !newExpenseCategory.isEmpty else { return }
-        withAnimation {
-            categoryManager.expenseCategories.append(newExpenseCategory)
-            newExpenseCategory = ""
-        }
-    }
-    
-    private func deleteExpense(category: String) {
-        if let index = categoryManager.expenseCategories.firstIndex(of: category) {
-            categoryManager.expenseCategories.remove(at: index)
-        }
-    }
-    
-    // NEW: Function to rename and cascade changes to old transactions
-    private func renameCategory(oldName: String, newName: String, isIncome: Bool) {
-        // 1. Update CategoryManager arrays
-        withAnimation {
-            if isIncome {
-                if let idx = categoryManager.incomeCategories.firstIndex(of: oldName) {
-                    categoryManager.incomeCategories[idx] = newName
-                }
-            } else {
-                if let idx = categoryManager.expenseCategories.firstIndex(of: oldName) {
-                    categoryManager.expenseCategories[idx] = newName
-                }
+
+    // MARK: - Sections
+
+    private func section(for kind: TransactionKind) -> some View {
+        let names = categoryManager.categories(for: kind)
+        return Section {
+            ForEach(names, id: \.self) { name in
+                row(name, kind: kind)
             }
-        }
-        
-        // 2. Cascade changes to Core Data transactions
-        let request: NSFetchRequest<TransactionItem> = TransactionItem.fetchRequest()
-        request.predicate = NSPredicate(format: "category == %@", oldName)
-        
-        do {
-            let transactionsToUpdate = try viewContext.fetch(request)
-            for transaction in transactionsToUpdate {
-                transaction.category = newName
+            .onMove { offsets, destination in
+                categoryManager.move(kind: kind, from: offsets, to: destination)
             }
-            if let message = viewContext.saveOrRollback() {
-                renameErrorMessage = message
-            }
-        } catch {
-            renameErrorMessage = (error as NSError).localizedDescription
+            addRow(kind)
+        } header: {
+            Text(kind == .income ? "Income Categories" : "Expense Categories")
+                .font(.headline)
         }
+    }
+
+    private func row(_ name: String, kind: TransactionKind) -> some View {
+        let reserved = CategoryDisplay.isReserved(name)
+        let uses = usage[CategoryManager.usageKey(kind: kind.rawValue, name: name)] ?? 0
+        return HStack(spacing: 10) {
+            CategoryDisplay.text(name)
+            if reserved {
+                Image(systemName: "lock.fill")
+                    .imageScale(.small)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .help("The car logbook depends on this category, so it cannot be renamed or deleted.")
+            }
+            Spacer()
+            if uses > 0 {
+                Text("\(uses)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .help("Entries using this category")
+            }
+            Button {
+                renaming = (kind, name)
+                renamedText = name
+                showRenameAlert = true
+            } label: { Image(systemName: "pencil") }
+                .buttonStyle(.borderless)
+                .disabled(reserved)
+                .help("Rename category")
+                .accessibilityLabel("Rename category")
+
+            Button { requestDelete(name, kind: kind, uses: uses) } label: { Image(systemName: "trash") }
+                .buttonStyle(.borderless)
+                .disabled(reserved)
+                .help("Delete category")
+                .accessibilityLabel("Delete category")
+        }
+    }
+
+    private func addRow(_ kind: TransactionKind) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                TextField(
+                    kind == .income ? "New Income Category" : "New Expense Category",
+                    text: Binding(get: { newName[kind] ?? "" }, set: { newName[kind] = $0; addError[kind] = nil })
+                )
+                .onSubmit { add(kind) }
+                Button("Add") { add(kind) }
+                    .disabled(CategoryRules.cleaned(newName[kind] ?? "").isEmpty)
+            }
+            if let error = addError[kind] { nameMessage(error) }
+        }
+    }
+
+    private func nameMessage(_ error: CategoryNameError) -> some View {
+        switch error {
+        case .empty: return FieldMessage("Enter a name.")
+        case .tooLong: return FieldMessage("The name is too long (60 characters at most).")
+        case .reserved: return FieldMessage("This name is used by the app itself. Choose another one.")
+        case .duplicate: return FieldMessage("There is already a category with this name.")
+        }
+    }
+
+    // MARK: - Actions
+
+    private func add(_ kind: TransactionKind) {
+        switch categoryManager.add(newName[kind] ?? "", kind: kind) {
+        case .success:
+            newName[kind] = ""
+            addError[kind] = nil
+        case .failure(let error):
+            addError[kind] = error
+        }
+    }
+
+    private func addStandardCategories() {
+        let added = categoryManager.addSwissStandardCategories()
+        alert = AlertRequest(
+            title: "Swiss Standard Categories",
+            message: added == 0
+                ? Text("All Swiss standard categories are already in your lists.")
+                : Text("\(added) categories were added."),
+            confirm: nil
+        )
+    }
+
+    private func commitRename() {
+        guard let target = renaming else { return }
+        renaming = nil
+        switch categoryManager.rename(target.name, to: renamedText, kind: target.kind, in: viewContext) {
+        case .success:
+            loadUsage()
+        case .failure(.name(let error)):
+            alert = .error("Could Not Rename", message(for: error))
+        case .failure(.saveFailed(let message)):
+            alert = .error("Could Not Rename", message)
+        }
+    }
+
+    private func message(for error: CategoryNameError) -> String {
+        switch error {
+        case .empty: return AppLanguage.localized("Enter a name.")
+        case .tooLong: return AppLanguage.localized("The name is too long (60 characters at most).")
+        case .reserved: return AppLanguage.localized("This name is used by the app itself. Choose another one.")
+        case .duplicate: return AppLanguage.localized("There is already a category with this name.")
+        }
+    }
+
+    private func requestDelete(_ name: String, kind: TransactionKind, uses: Int) {
+        alert = .confirm(
+            title: "Delete Category?",
+            message: uses == 0
+                ? Text("No entries use this category.")
+                : Text("Used by \(uses) entries. They keep this category name and still appear under it in reports, but it will no longer be offered for new entries."),
+            label: "Delete"
+        ) {
+            withAnimation { categoryManager.delete(name, kind: kind) }
+            loadUsage()
+        }
+    }
+
+    private func loadUsage() {
+        usage = CategoryManager.usageCounts(in: viewContext)
     }
 }
