@@ -1,0 +1,272 @@
+// InvoiceFormModel.swift
+//
+// What the invoice form decides without drawing anything: the next invoice
+// number, the autosaved invoice in progress, and what keeps an invoice from
+// being generated (or deserves a warning). Kept apart from the view so it can
+// be unit-tested.
+
+import Foundation
+
+// MARK: - Numbering
+
+/// Invoice numbers of the form "RE-yyyyMMdd", then "RE-yyyyMMdd-1", "-2", …
+/// for further invoices of the same day.
+enum InvoiceNumbering {
+
+    static let prefix = "RE-"
+
+    private static let dayFormatter: DateFormatter = {
+        // POSIX locale and the Gregorian calendar, so the digits and the year
+        // never depend on the machine's settings; Swiss time, so an invoice
+        // written abroad gets the Swiss date.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = FiscalCalendar.calendar
+        formatter.timeZone = FiscalCalendar.timeZone
+        formatter.dateFormat = "yyyyMMdd"
+        return formatter
+    }()
+
+    /// "RE-20261122".
+    static func dayStem(for date: Date) -> String {
+        prefix + dayFormatter.string(from: date)
+    }
+
+    /// The number for the next invoice written on `date`: the day's stem if
+    /// it was never issued, otherwise one more than the highest "-n" issued
+    /// that day. `issued` is every number ever issued — deleted invoices
+    /// included — so a number is never handed out twice. Compared trimmed and
+    /// case-insensitively, as the archive's registry does.
+    static func suggestedNumber(on date: Date, issued: [String]) -> String {
+        let stem = dayStem(for: date)
+        let key = stem.uppercased()
+        let used = issued.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
+        guard used.contains(key) || used.contains(where: { $0.hasPrefix(key + "-") }) else { return stem }
+
+        let highest = used.reduce(0) { highest, number in
+            guard number.hasPrefix(key + "-"), let n = Int(number.dropFirst(key.count + 1)), n > 0 else {
+                return highest
+            }
+            return max(highest, n)
+        }
+        return "\(stem)-\(highest + 1)"
+    }
+}
+
+// MARK: - Autosave
+
+/// The new invoice being written, kept in the defaults so it survives leaving
+/// the tab, quitting or a crash. Only the composer of new invoices uses it;
+/// edits and copies opened from the archive are not autosaved.
+enum InvoiceFormAutosave {
+
+    static let storageKey = "invoiceFormInProgress"
+
+    static func load(from defaults: UserDefaults = .standard) -> InvoiceDraft? {
+        guard let data = defaults.data(forKey: storageKey) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(InvoiceDraft.self, from: data)
+    }
+
+    static func save(_ draft: InvoiceDraft, to defaults: UserDefaults = .standard) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(draft) else { return }
+        defaults.set(data, forKey: storageKey)
+    }
+
+    static func clear(in defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: storageKey)
+    }
+}
+
+// MARK: - Drafts
+
+extension InvoiceLineItem {
+    /// A row of the form that holds nothing: not printed, not saved.
+    var isBlank: Bool {
+        description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && amount == 0
+    }
+}
+
+extension InvoiceDraft {
+
+    /// The invoice as it is printed and archived: number and texts trimmed,
+    /// empty rows dropped.
+    var finalized: InvoiceDraft {
+        var copy = self
+        copy.number = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.lineItems = lineItems.filter { !$0.isBlank }
+        copy.introText = introText.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.customMessage = customMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        return copy
+    }
+
+    /// Nothing typed yet beyond what a new invoice starts with: no client,
+    /// only empty rows, and the default texts of its language (or none).
+    var isPristine: Bool {
+        let l10n = InvoiceL10n(code: language)
+        return client.isEmpty
+            && lineItems.allSatisfy(\.isBlank)
+            && [l10n.defaultIntroduction, ""].contains(introText)
+            && [l10n.defaultClosing, ""].contains(customMessage)
+    }
+
+    /// Takes over the issuer's details, VAT registration and reference mode
+    /// from the settings, as a new invoice does.
+    mutating func applyCurrentSettings(_ settings: UserSettings) {
+        applyIssuer(InvoiceIssuer(settings: settings), referenceMode: settings.referenceMode)
+    }
+
+    /// Takes over `issuer` with its VAT registration, and the reference mode.
+    /// Rows without a VAT rate get the normal rate of the invoice date when
+    /// the issuer is VAT-registered.
+    mutating func applyIssuer(_ issuer: InvoiceIssuer, referenceMode: QRReferenceMode) {
+        self.issuer = issuer
+        vatRegistered = issuer.vatRegistered
+        self.referenceMode = referenceMode.rawValue
+        if vatRegistered {
+            let rate = VATRates.rate(.normal, on: invoiceDate)
+            for index in lineItems.indices where lineItems[index].vatRate == nil {
+                lineItems[index].vatRate = rate
+            }
+        }
+    }
+
+    /// The due date that follows from the invoice date and the payment term.
+    mutating func updateDueDate() {
+        dueDate = InvoiceDraft.dueDate(from: invoiceDate, termDays: max(0, paymentTermDays))
+    }
+}
+
+// MARK: - Checks
+
+/// What the archive knows about invoice numbers, read once per check.
+struct InvoiceNumberRegistry: Hashable {
+    /// Numbers of the invoices in the archive.
+    var archived: [String] = []
+    /// Every number ever issued, deleted invoices included.
+    var issued: [String] = []
+
+    static func load(from store: DocumentStore) -> InvoiceNumberRegistry {
+        InvoiceNumberRegistry(
+            archived: store.listDocuments().filter { $0.type == .invoice }.map(\.number),
+            issued: store.issuedNumbers()
+        )
+    }
+}
+
+/// What keeps an invoice from being generated, and what is worth a warning.
+struct InvoiceFormCheck: Hashable {
+
+    /// Prevents generating the PDF.
+    enum Blocker: Hashable {
+        case clientNameMissing
+        case numberMissing
+        case noLineItems
+        /// 1-based position of a row with an amount but no description.
+        case lineWithoutDescription(position: Int)
+        case totalNotPositive
+        case totalTooLarge
+        case servicePeriodReversed
+        /// The QR-bill cannot be built; see `qrProblems`.
+        case qrBill
+    }
+
+    /// Worth knowing; does not prevent generating.
+    enum Warning: Hashable {
+        /// Required for a debtor on the QR-bill; without them "Payable by" is
+        /// left blank for the client to fill in.
+        case clientAddressIncomplete([SwissAddress.Field])
+        /// Another archived invoice has exactly this number: saving asks
+        /// before replacing it.
+        case numberInArchive
+        /// The number was issued before (its invoice may have been deleted).
+        case numberIssuedBefore
+        /// These issued invoices get the same QR or creditor reference.
+        case referenceSharedWith([String])
+        /// VAT-registered without a valid VAT number (MWSTG Art. 26 Abs. 2
+        /// lit. a requires it on the invoice).
+        case vatNumberMissing
+    }
+
+    var blockers: [Blocker] = []
+    var warnings: [Warning] = []
+    /// Why the QR-bill cannot be built, in the order to fix them.
+    var qrProblems: [QRBillError] = []
+
+    var canGenerate: Bool { blockers.isEmpty }
+
+    /// Checks `draft` as it would be finalized. `ownNumber` is the number the
+    /// invoice had when the edit started (nil for a new one): it is not a
+    /// collision with itself.
+    init(draft: InvoiceDraft, registry: InvoiceNumberRegistry, ownNumber: String? = nil) {
+        let invoice = draft.finalized
+
+        if invoice.client.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(.clientNameMissing)
+        }
+        if invoice.number.isEmpty { blockers.append(.numberMissing) }
+        if invoice.lineItems.isEmpty { blockers.append(.noLineItems) }
+        for (offset, item) in invoice.lineItems.enumerated()
+        where item.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(.lineWithoutDescription(position: offset + 1))
+        }
+        let total = Money.roundToCents(invoice.total)
+        if !invoice.lineItems.isEmpty, total < SwissQRBuilder.amountRange.lowerBound {
+            blockers.append(.totalNotPositive)
+        }
+        if total > SwissQRBuilder.amountRange.upperBound { blockers.append(.totalTooLarge) }
+        if let start = invoice.servicePeriodStart, let end = invoice.servicePeriodEnd,
+           FiscalCalendar.calendar.startOfDay(for: end) < FiscalCalendar.calendar.startOfDay(for: start) {
+            blockers.append(.servicePeriodReversed)
+        }
+
+        // The amount has its own blockers above.
+        qrProblems = SwissQRBuilder.problems(for: invoice).filter { $0 != .amountOutOfRange }
+        if !qrProblems.isEmpty { blockers.append(.qrBill) }
+
+        let missing = invoice.client.missingFieldsForQR.filter { $0 != .name }
+        if !invoice.client.isEmpty, !missing.isEmpty {
+            warnings.append(.clientAddressIncomplete(missing))
+        }
+
+        let key = Self.key(invoice.number)
+        let isOwnNumber = ownNumber.map { Self.key($0) == key } ?? false
+        if !key.isEmpty, !isOwnNumber {
+            if registry.archived.contains(invoice.number) {
+                warnings.append(.numberInArchive)
+            } else if registry.issued.contains(where: { Self.key($0) == key })
+                        || registry.archived.contains(where: { Self.key($0) == key }) {
+                warnings.append(.numberIssuedBefore)
+            }
+        }
+
+        if !invoice.number.isEmpty {
+            let others = (registry.issued + registry.archived).filter { number in
+                ownNumber.map { Self.key($0) != Self.key(number) } ?? true
+            }
+            let shared = SwissQRBuilder.numbersSharingReference(
+                with: invoice.number,
+                among: Array(Set(others)).sorted(),
+                iban: invoice.issuer.iban,
+                mode: QRReferenceMode(rawValue: invoice.referenceMode) ?? .none,
+                prefix: invoice.issuer.qrrPrefix
+            )
+            if !shared.isEmpty { warnings.append(.referenceSharedWith(shared)) }
+        }
+
+        if invoice.vatRegistered {
+            let number = invoice.issuer.vatNumber.trimmingCharacters(in: .whitespaces).isEmpty
+                ? invoice.issuer.uid : invoice.issuer.vatNumber
+            if !UIDTools.isValid(number) { warnings.append(.vatNumberMissing) }
+        }
+    }
+
+    private static func key(_ number: String) -> String {
+        number.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+    }
+}
