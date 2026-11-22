@@ -35,8 +35,13 @@ struct ReportPreviewSheet: View {
         VStack(spacing: 0) {
             header
             Divider()
+            #if os(macOS)
+            ReportPDFView(data: preview.data)
+                .frame(minWidth: 640, minHeight: 640)
+            #else
             PDFKitView(data: preview.data)
                 .frame(minWidth: 640, minHeight: 640)
+            #endif
         }
         .frame(minWidth: 720, idealWidth: 880, maxWidth: .infinity,
                minHeight: 820, idealHeight: 960, maxHeight: .infinity)
@@ -149,3 +154,37 @@ struct ReportPreviewSheet: View {
     }
     #endif
 }
+
+#if os(macOS)
+/// The preview's PDF view. It keeps its document — and with it the page and
+/// zoom the reader is on — while the sheet's other state changes (an alert,
+/// the export panel), and loads a new one only when the PDF itself changes.
+private struct ReportPDFView: NSViewRepresentable {
+    let data: Data
+
+    final class Coordinator {
+        var loadedData: Data?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displaysPageBreaks = true
+        load(into: view, coordinator: context.coordinator)
+        return view
+    }
+
+    func updateNSView(_ view: PDFView, context: Context) {
+        load(into: view, coordinator: context.coordinator)
+    }
+
+    private func load(into view: PDFView, coordinator: Coordinator) {
+        guard coordinator.loadedData != data else { return }
+        coordinator.loadedData = data
+        view.document = PDFDocument(data: data)
+    }
+}
+#endif
