@@ -77,6 +77,11 @@ final class PersistenceController: ObservableObject {
     /// recovery screen can show the user where their old data went.
     @Published private(set) var lastBackupURL: URL?
 
+    /// Copy of the store taken on this launch before Core Data migrated it to
+    /// this build's model (see `copyStoreBeforeMigrationIfNeeded`); nil when
+    /// no migration was needed.
+    @Published private(set) var preUpgradeCopyURL: URL?
+
     private static let modelName = "MangoAccounting"
 
     /// Previews and snapshot tests use a store in memory, which must not take
@@ -146,7 +151,7 @@ final class PersistenceController: ObservableObject {
 
         self.container = container
         self.isInMemory = inMemory
-        self.loadFailure = Self.attachStores(to: container)
+        self.loadFailure = loadStores()
         if loadFailure == nil {
             storeDidLoad()
         }
@@ -171,9 +176,10 @@ final class PersistenceController: ObservableObject {
         AuditTrail.install(on: viewContext)
 
         // Entries recorded before 2.0 have no voucher number yet. A separate
-        // context keeps the batch work off the objects the UI will show.
+        // context keeps the batch work off the objects the UI will show; the
+        // numbers are merged into the view context afterwards.
         do {
-            try VoucherNumbering.backfill(in: container.newBackgroundContext())
+            try VoucherNumbering.backfill(in: container.newBackgroundContext(), mergingInto: [viewContext])
         } catch {
             NSLog("Voucher numbers could not be assigned: %@", error.localizedDescription)
         }
@@ -181,11 +187,36 @@ final class PersistenceController: ObservableObject {
         // The archive is a single shared folder; only the real store logs it.
         if !isInMemory {
             DocumentStore.shared.auditHandler = AuditTrail.documentAuditHandler(context: viewContext)
+            // Before anything can delete or renumber an invoice archived by an
+            // earlier version, its number is written to the issued-number
+            // registry, so it is never offered again.
+            DocumentStore.shared.seedIssuedNumberRegistry()
             DocumentStore.shared.backfillMissingInvoiceMetadata()
         }
     }
 
     // MARK: - Loading
+
+    /// Attaches the store, first copying it aside when this build is about to
+    /// migrate it. Migration rewrites the store in place, and version 1.x opens
+    /// a newer store by migrating it *down* (dropping every field it does not
+    /// know), so the copy is the only way back to the data as it was.
+    private func loadStores() -> StoreLoadFailure? {
+        if !isInMemory, preUpgradeCopyURL == nil, let url = container.persistentStoreDescriptions.first?.url {
+            do {
+                if let copy = try Self.copyStoreBeforeMigrationIfNeeded(at: url, model: container.managedObjectModel) {
+                    preUpgradeCopyURL = copy
+                    NSLog("MangoAccounting: copied the database to %@ before updating it for this version.", copy.path)
+                }
+            } catch {
+                // Nothing has been migrated yet; a retry (after freeing disk
+                // space, say) tries again.
+                return .unreadable(message: "Before the database is updated for this version, a copy of it is "
+                    + "made. The copy could not be written, so nothing was changed: \(error.localizedDescription)")
+            }
+        }
+        return Self.attachStores(to: container)
+    }
 
     /// Attaches the persistent stores, returning a failure description rather
     /// than trapping. Nothing on disk is modified here under any circumstances.
@@ -212,7 +243,7 @@ final class PersistenceController: ObservableObject {
         guard loadFailure != nil else { return }
         // Drop any half-attached stores so the retry starts clean.
         detachLoadedStores()
-        loadFailure = Self.attachStores(to: container)
+        loadFailure = loadStores()
         if loadFailure == nil {
             storeDidLoad()
         }
@@ -252,43 +283,109 @@ final class PersistenceController: ObservableObject {
 
     // MARK: - Backup
 
-    /// Renames the store and its write-ahead-log sidecars out of the way,
-    /// returning the new location of the main file.
-    private static func moveStoreAside(at storeURL: URL) throws -> URL {
-        let fileManager = FileManager.default
+    /// Every file that makes up the store at `storeURL`, paired with its
+    /// counterpart for a store whose file name stem is `otherStem`: the main
+    /// file, the write-ahead-log sidecars and the folder of external binary
+    /// data. Only the main file is guaranteed to exist.
+    ///
+    /// SQLite names its sidecars "MangoAccounting.sqlite-wal" and "-shm": a
+    /// suffix appended to the whole filename, not a second path extension.
+    /// Getting this wrong leaves a stale write-ahead log that can bleed rows
+    /// from the old database into the new one. Core Data keeps attributes
+    /// stored outside the database (the change log's attachments: deleted
+    /// receipts and archived PDFs) in ".MangoAccounting_SUPPORT" beside it;
+    /// a store separated from that folder reads those attachments as empty.
+    static func storeFiles(of storeURL: URL, pairedWithStem otherStem: String) -> [(own: URL, other: URL)] {
         let directory = storeURL.deletingLastPathComponent()
         let stem = storeURL.deletingPathExtension().lastPathComponent
         let extensionName = storeURL.pathExtension
-        let stamp = backupTimestamp()
-
-        var backupStem = "\(stem)-backup-\(stamp)"
-        var backupURL = directory.appendingPathComponent(
-            extensionName.isEmpty ? backupStem : "\(backupStem).\(extensionName)"
+        let otherMain = directory.appendingPathComponent(
+            extensionName.isEmpty ? otherStem : "\(otherStem).\(extensionName)"
         )
-        // Two recoveries within the same second must not collide.
+        var files: [(own: URL, other: URL)] = [(storeURL, otherMain)]
+        for suffix in ["-wal", "-shm"] {
+            files.append((
+                directory.appendingPathComponent(storeURL.lastPathComponent + suffix),
+                directory.appendingPathComponent(otherMain.lastPathComponent + suffix)
+            ))
+        }
+        files.append((
+            directory.appendingPathComponent(".\(stem)_SUPPORT", isDirectory: true),
+            directory.appendingPathComponent(".\(otherStem)_SUPPORT", isDirectory: true)
+        ))
+        return files
+    }
+
+    /// "<stem>-<label>-<timestamp>", with "-2", "-3" … appended until no file
+    /// of a store with that stem exists, so two copies within the same second
+    /// cannot collide.
+    private static func freeStem(besides storeURL: URL, label: String) -> String {
+        let fileManager = FileManager.default
+        let base = "\(storeURL.deletingPathExtension().lastPathComponent)-\(label)-\(backupTimestamp())"
+        var candidate = base
         var attempt = 2
-        while fileManager.fileExists(atPath: backupURL.path) {
-            backupStem = "\(stem)-backup-\(stamp)-\(attempt)"
-            backupURL = directory.appendingPathComponent(
-                extensionName.isEmpty ? backupStem : "\(backupStem).\(extensionName)"
-            )
+        while storeFiles(of: storeURL, pairedWithStem: candidate)
+            .contains(where: { fileManager.fileExists(atPath: $0.other.path) }) {
+            candidate = "\(base)-\(attempt)"
             attempt += 1
         }
+        return candidate
+    }
 
-        try fileManager.moveItem(at: storeURL, to: backupURL)
+    /// Renames the store, its write-ahead-log sidecars and its external-data
+    /// folder out of the way, returning the new location of the main file.
+    ///
+    /// All or nothing: if one rename fails, the ones already done are undone
+    /// and the error is rethrown, so a backup is never left half-moved.
+    static func moveStoreAside(at storeURL: URL) throws -> URL {
+        let fileManager = FileManager.default
+        let files = storeFiles(of: storeURL, pairedWithStem: freeStem(besides: storeURL, label: "backup"))
 
-        // SQLite names its sidecars "MangoAccounting.sqlite-wal" and "-shm": a
-        // suffix appended to the whole filename, not a second path extension.
-        // Getting this wrong leaves a stale write-ahead log that can bleed rows
-        // from the old database into the new one.
-        for suffix in ["-wal", "-shm"] {
-            let sidecar = directory.appendingPathComponent(storeURL.lastPathComponent + suffix)
-            guard fileManager.fileExists(atPath: sidecar.path) else { continue }
-            let sidecarBackup = directory.appendingPathComponent(backupURL.lastPathComponent + suffix)
-            try? fileManager.moveItem(at: sidecar, to: sidecarBackup)
+        var moved: [(own: URL, other: URL)] = []
+        do {
+            for file in files where file.own == storeURL || fileManager.fileExists(atPath: file.own.path) {
+                try fileManager.moveItem(at: file.own, to: file.other)
+                moved.append(file)
+            }
+        } catch {
+            for file in moved.reversed() {
+                try? fileManager.moveItem(at: file.other, to: file.own)
+            }
+            throw error
         }
+        return files[0].other
+    }
 
-        return backupURL
+    /// Copies the store before Core Data migrates it in place to `model`, and
+    /// returns the copy's main file; nil when the store does not exist, cannot
+    /// be read (the load then reports it) or already matches `model`.
+    ///
+    /// The store is not open yet, so copying its files gives a consistent
+    /// copy. The copy ("MangoAccounting-before-upgrade-<time>.sqlite" with its
+    /// sidecars and external-data folder) is never deleted automatically. A
+    /// failed copy removes what it wrote and rethrows.
+    static func copyStoreBeforeMigrationIfNeeded(at storeURL: URL, model: NSManagedObjectModel) throws -> URL? {
+        let fileManager = FileManager.default
+        guard storeURL.isFileURL, storeURL.path != "/dev/null",
+              fileManager.fileExists(atPath: storeURL.path),
+              let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(
+                  ofType: NSSQLiteStoreType, at: storeURL, options: nil
+              ),
+              !model.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata)
+        else { return nil }
+
+        let files = storeFiles(of: storeURL, pairedWithStem: freeStem(besides: storeURL, label: "before-upgrade"))
+        var written: [URL] = []
+        do {
+            for file in files where file.own == storeURL || fileManager.fileExists(atPath: file.own.path) {
+                try fileManager.copyItem(at: file.own, to: file.other)
+                written.append(file.other)
+            }
+        } catch {
+            for url in written { try? fileManager.removeItem(at: url) }
+            throw error
+        }
+        return files[0].other
     }
 
     private static func backupTimestamp() -> String {
