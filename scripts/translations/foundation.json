@@ -86,5 +86,8 @@
   "Closed on": { "de": "Abgeschlossen am", "frk": "Abgschlossn am" },
   "Closed fiscal year": { "de": "Abgeschlossenes Geschäftsjahr", "frk": "Abgschlossns Gschäftsjohr" },
   "Voucher numbers assigned": { "de": "Vergebene Belegnummern", "frk": "Vergebne Belegnummern" },
-  "Per year": { "de": "Pro Jahr", "frk": "Pro Johr" }
+  "Per year": { "de": "Pro Jahr", "frk": "Pro Johr" },
+  "VAT registration": { "de": "MWST-Pflicht", "frk": "MWST-Pflicht" },
+  "Commercial register entry": { "de": "Handelsregistereintrag", "frk": "Handelsregistereintrach" },
+  "Full bookkeeping": { "de": "Doppelte Buchhaltung", "frk": "Doppelte Buchhaltung" }
 }
