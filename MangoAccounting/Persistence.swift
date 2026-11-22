@@ -101,8 +101,26 @@ final class PersistenceController: ObservableObject {
         NSInferredMappingModelError,
     ]
 
+    /// The data model, loaded once per process and shared by every controller.
+    ///
+    /// Each container loading its own copy left two models claiming the
+    /// TransactionItem/AssetItem classes as soon as a second controller
+    /// existed (a preview or test store beside the real one): `+entity` then
+    /// failed and every `@FetchRequest` built from it threw "A fetch request
+    /// must have an entity".
+    private static let sharedModel: NSManagedObjectModel? = {
+        let bundle = Bundle(for: PersistenceController.self)
+        guard let url = bundle.url(forResource: modelName, withExtension: "momd") else { return nil }
+        return NSManagedObjectModel(contentsOf: url)
+    }()
+
     init(inMemory: Bool = false) {
-        let container = NSPersistentCloudKitContainer(name: Self.modelName)
+        let container: NSPersistentCloudKitContainer
+        if let model = Self.sharedModel {
+            container = NSPersistentCloudKitContainer(name: Self.modelName, managedObjectModel: model)
+        } else {
+            container = NSPersistentCloudKitContainer(name: Self.modelName)
+        }
 
         if let description = container.persistentStoreDescriptions.first {
             if inMemory {
