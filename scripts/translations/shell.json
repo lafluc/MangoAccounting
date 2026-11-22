@@ -71,10 +71,6 @@
     "de": "Optional, nur Ziffern",
     "frk": "Kann, nur Ziffern"
   },
-  "The prefix must be digits only and short enough to leave room for the invoice number.": {
-    "de": "Das Präfix darf nur Ziffern enthalten und muss Platz für die Rechnungsnummer lassen.",
-    "frk": "Des Präfix derf nur Ziffern hom und muss Platz für die Rechnungsnummer lassn."
-  },
   "None": {
     "de": "Keine",
     "frk": "Kane"
@@ -178,10 +174,6 @@
   "Enter a rate between 0 and 5 CHF per kilometre.": {
     "de": "Geben Sie einen Ansatz zwischen 0 und 5 CHF pro Kilometer ein.",
     "frk": "Gib an Ansatz zwischn 0 und 5 CHF pro Kilometer ein."
-  },
-  "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every edit.": {
-    "de": "Geschäftsbücher, Belege und Abschlüsse sind 10 Jahre ab Ende des Geschäftsjahres aufzubewahren (Art. 958f OR). Die App löscht archivierte Dateien nie von selbst, und das Änderungsprotokoll hält jede Änderung fest.",
-    "frk": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Jahr ab Ende vom Geschäftsjahr aufghobn wern (Art. 958f OR). Die App löscht archivierte Dateien nie vo selber, und s Änderungsprotokoll hält jede Änderung fest."
   },
   "Appearance & Language": {
     "de": "Darstellung und Sprache",
@@ -302,5 +294,25 @@
   "Export the entries shown as a CSV file": {
     "de": "Die angezeigten Einträge als CSV-Datei exportieren",
     "frk": "Die angezeigtn Einträge als CSV-Datei exportiern"
+  },
+  "The prefix must be digits only, at most 16, to leave room for the invoice number.": {
+    "de": "Das Präfix darf nur Ziffern enthalten, höchstens 16, damit Platz für die Rechnungsnummer bleibt.",
+    "frk": "Des Präfix derf nur Ziffern hom, höchstens 16, damit fei Platz für die Rechnungsnummer bleibt."
+  },
+  "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every change to bookings, assets, archived documents and closed years.": {
+    "de": "Geschäftsbücher, Belege und Abschlüsse sind 10 Jahre ab Ende des Geschäftsjahres aufzubewahren (Art. 958f OR). Die App löscht archivierte Dateien nie von selbst, und das Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren fest.",
+    "frk": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Jahr ab Ende vom Geschäftsjahr aufghobn wern (Art. 958f OR). Die App löscht archivierte Dateien nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgschlossna Jahrn fest."
+  },
+  "Exporting…": {
+    "de": "Exportiere …",
+    "frk": "Exportier …"
+  },
+  "Export Incomplete": {
+    "de": "Export unvollständig",
+    "frk": "Export net vollständig"
+  },
+  "%lld files could not be read and are missing from the export. They are listed in README.txt: %@": {
+    "de": "%lld Dateien konnten nicht gelesen werden und fehlen im Export. Sie sind in README.txt aufgeführt: %@",
+    "frk": "%lld Dateien hom ma net lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
   }
 }
