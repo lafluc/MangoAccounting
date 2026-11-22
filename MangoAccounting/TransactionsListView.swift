@@ -69,6 +69,11 @@ struct TransactionsListView: View {
         visibleTransactions.filter { selection.contains($0.objectID) }
     }
 
+    /// A search looks through every fiscal year, not only the selected one.
+    private var isSearching: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     private var hasActiveFilters: Bool {
         kindFilter != .all || categoryFilter != nil || !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
     }
@@ -98,7 +103,17 @@ struct TransactionsListView: View {
         } detail: {
             detailColumn
         }
-        .onPendingCommand(.newTransaction, in: tabManager) { activeSheet = .add }
+        .onPendingCommand(.newTransaction, in: tabManager) {
+            // Ignored while an editor is open: replacing it would drop unsaved work
+            // without the discard confirmation.
+            if activeSheet == nil {
+                activeSheet = .add
+            } else {
+                #if os(macOS)
+                NSSound.beep()
+                #endif
+            }
+        }
         .sheet(item: $activeSheet) { sheet in
             NavigationStack {
                 switch sheet {
@@ -119,6 +134,7 @@ struct TransactionsListView: View {
         .onChange(of: sortOption) { updateFetchRequest() }
         .onChange(of: kindFilter) { updateFetchRequest() }
         .onChange(of: categoryFilter) { updateFetchRequest() }
+        .onChange(of: isSearching) { updateFetchRequest() }
         .onChange(of: selectedYear) {
             updateFetchRequest()
             reloadLedgerFacts()
@@ -159,10 +175,30 @@ struct TransactionsListView: View {
 
     private var fiscalYearHeader: some View {
         HStack(spacing: 8) {
-            Text("Fiscal Year:")
+            Text(isSearching ? "All Fiscal Years" : "Fiscal Year:")
                 .font(.headline)
                 .foregroundStyle(AppTheme.textSecondary)
 
+            if !isSearching { yearMenu }
+            Spacer()
+            entryCount
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private var entryCount: some View {
+        let count = visibleTransactions.count
+        Group {
+            if count == 1 { Text("1 entry") } else { Text("\(count) entries") }
+        }
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(AppTheme.textSecondary)
+    }
+
+    private var yearMenu: some View {
+        HStack(spacing: 8) {
             Menu {
                 ForEach(availableYears, id: \.self) { year in
                     Button {
@@ -184,13 +220,7 @@ struct TransactionsListView: View {
             if fiscalYearLock.isClosed(selectedYear) {
                 StatusBadge("Closed", tone: .warning, systemImage: "lock.fill")
             }
-            Spacer()
-            Text("\(visibleTransactions.count) entries")
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(AppTheme.textSecondary)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 
     private var filterChips: some View {
@@ -209,7 +239,9 @@ struct TransactionsListView: View {
             }
             Spacer(minLength: 0)
             Button("Clear Filters", action: clearFilters)
+                #if os(macOS)
                 .buttonStyle(.link)
+                #endif
                 .font(.callout)
         }
         .padding(.horizontal, 16)
@@ -249,7 +281,9 @@ struct TransactionsListView: View {
                     activeSheet = .edit(ManagedObjectBox(item))
                 }
             }
+            #if os(macOS)
             .onDeleteCommand { requestDelete(selectedTransactions) }
+            #endif
             .overlay {
                 if visibleTransactions.isEmpty { ContentUnavailableView.search(text: searchQuery) }
             }
@@ -283,8 +317,8 @@ struct TransactionsListView: View {
         let totals = LedgerTotals(visibleTransactions)
         return VStack(spacing: 6) {
             HStack(alignment: .top, spacing: 12) {
-                totalColumn("Income", totals.income, style: .income)
-                totalColumn("Expenses", totals.expenses, style: .expense)
+                totalColumn("Total income", totals.income, style: .income)
+                totalColumn("Total expenses", totals.expenses, style: .expense)
                 totalColumn("Balance", totals.balance, style: .signed)
             }
             if totals.hasPrivate {
@@ -390,7 +424,8 @@ struct TransactionsListView: View {
 
     private func updateFetchRequest() {
         transactions.nsSortDescriptors = sortOption.sortDescriptors
-        transactions.nsPredicate = LedgerQuery.predicate(year: selectedYear, kind: kindFilter, category: categoryFilter)
+        transactions.nsPredicate = LedgerQuery.predicate(
+            year: isSearching ? nil : selectedYear, kind: kindFilter, category: categoryFilter)
     }
 
     private func reloadLedgerFacts() {

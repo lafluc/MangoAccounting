@@ -60,10 +60,15 @@ enum LedgerSortOption: String, CaseIterable, Identifiable {
 enum LedgerQuery {
 
     /// The fetch predicate for one fiscal year (Zurich calendar), an optional
-    /// kind and an optional category.
-    static func predicate(year: Int, kind: LedgerKindFilter, category: String?) -> NSPredicate {
-        let bounds = FiscalCalendar.yearBounds(year)
-        var parts = [NSPredicate(format: "date >= %@ AND date < %@", bounds.start as NSDate, bounds.end as NSDate)]
+    /// kind and an optional category. A nil `year` covers every year, which is
+    /// what a search needs: a voucher number or a date typed in is not limited to
+    /// the year on screen.
+    static func predicate(year: Int?, kind: LedgerKindFilter, category: String?) -> NSPredicate {
+        var parts: [NSPredicate] = []
+        if let year {
+            let bounds = FiscalCalendar.yearBounds(year)
+            parts.append(NSPredicate(format: "date >= %@ AND date < %@", bounds.start as NSDate, bounds.end as NSDate))
+        }
         if let rawKind = kind.kind?.rawValue {
             parts.append(NSPredicate(format: "type == %@", rawKind))
         }
@@ -88,14 +93,26 @@ enum LedgerQuery {
     /// counterparty, voucher number, amount (CHF or original, "88" and "88.00"
     /// alike) or date (as "01.03.2026").
     static func matches(_ item: TransactionItem, search: String) -> Bool {
-        let words = search
-            .replacingOccurrences(of: ",", with: ".")
-            .split(whereSeparator: \.isWhitespace)
-            .map(String.init)
+        let words = searchWords(search)
         guard !words.isEmpty else { return true }
         let haystack = searchableTexts(of: item)
         return words.allSatisfy { word in
             haystack.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+
+    /// The words of a search text. Words that look like numbers are normalised
+    /// to how amounts are matched: a decimal comma becomes a point and thousands
+    /// apostrophes (typed as ' or ’) are dropped, so "1'234,50" finds 1234.50.
+    /// Other words are left alone, so "Muster, Hans" keeps its comma.
+    static func searchWords(_ search: String) -> [String] {
+        search.split(whereSeparator: \.isWhitespace).map { word in
+            let text = String(word)
+            let isNumeric = text.allSatisfy { "0123456789.,'’".contains($0) }
+            guard isNumeric else { return text }
+            return text.replacingOccurrences(of: "'", with: "")
+                .replacingOccurrences(of: "’", with: "")
+                .replacingOccurrences(of: ",", with: ".")
         }
     }
 
@@ -109,7 +126,6 @@ enum LedgerQuery {
         texts.append(item.kind.map { $0.germanLabel } ?? "")
         for value in [item.amount, item.originalAmount] where value != 0 {
             texts.append(SwissFormat.plain(value))
-            texts.append(SwissFormat.amount(value))
         }
         if let code = item.currencyCode { texts.append(code) }
         if let date = item.date { texts.append(SwissFormat.date(date)) }
@@ -154,6 +170,19 @@ enum LedgerDeletion {
         items.compactMap(\.date).map(Retention.retainUntil(date:)).max()
     }
 
+    enum RetentionState: Equatable {
+        /// The obligation still applies until this date.
+        case until(Date)
+        /// The retention period ended on this date.
+        case ended(Date)
+    }
+
+    /// Whether the retention duty for `items` is still running at `now`.
+    static func retention(of items: [TransactionItem], now: Date = .now) -> RetentionState? {
+        guard let until = retainUntil(items) else { return nil }
+        return until < now ? .ended(until) : .until(until)
+    }
+
     /// The confirmation for deleting `items`.
     static func confirmation(for items: [TransactionItem], lock: FiscalYearLock = .shared,
                              onConfirm: @escaping () -> Void) -> AlertRequest {
@@ -163,9 +192,15 @@ enum LedgerDeletion {
         var message = items.count == 1
             ? Text("Delete this entry?")
             : Text("Delete these \(items.count) entries?")
-        if let until = retainUntil(items) {
+        switch retention(of: items) {
+        case .until(let date):
             message = message + Text(verbatim: " ")
-                + Text("Records must be kept until \(SwissFormat.date(until)) (Art. 958f OR). Delete only entries recorded in error. The deletion is logged and the receipt is kept in the change log.")
+                + Text("Records must be kept until \(SwissFormat.date(date)) (Art. 958f OR). Delete only entries recorded in error. The deletion is logged and the receipt is kept in the change log.")
+        case .ended(let date):
+            message = message + Text(verbatim: " ")
+                + Text("The 10-year retention period for these records ended on \(SwissFormat.date(date)). The deletion is logged and the receipt is kept in the change log.")
+        case nil:
+            break
         }
         if !closed.isEmpty {
             let years = closed.map(FiscalCalendar.yearText).joined(separator: ", ")
