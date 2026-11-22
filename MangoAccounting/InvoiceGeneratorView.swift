@@ -295,8 +295,8 @@ struct InvoiceGeneratorView: View {
             ScrollView([.horizontal, .vertical]) {
                 PDFKitView(data: item.data)
                     .frame(
-                        width: InvoicePagination.pageSize.width,
-                        height: InvoicePagination.pageSize.height * CGFloat(max(1, pageCount(of: item.data)))
+                        width: InvoiceMetrics.pageSize.width,
+                        height: InvoiceMetrics.pageSize.height * CGFloat(max(1, pageCount(of: item.data)))
                     )
             }
         }
@@ -405,30 +405,7 @@ struct InvoiceGeneratorView: View {
 
     @MainActor
     private func renderPDF() -> Data? {
-        // Fully blank rows are working scaffolding, not billable lines.
-        let printableItems = draft.lineItems.filter {
-            !($0.description.trimmingCharacters(in: .whitespaces).isEmpty && $0.amount == 0)
-        }
-        let pages = InvoicePagination.paginate(
-            printableItems,
-            messageLineCount: InvoicePagination.messageLineCount(for: draft.customMessage)
-        )
-
-        let mutableData = NSMutableData()
-        guard let consumer = CGDataConsumer(data: mutableData) else { return nil }
-        var mediaBox = CGRect(origin: .zero, size: InvoicePagination.pageSize)
-        guard let pdfContext = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else { return nil }
-
-        for page in pages {
-            let content = InvoiceView(draft: draft, page: page, locale: locale)
-            let renderer = ImageRenderer(content: content.environment(\.locale, locale))
-            pdfContext.beginPDFPage(nil)
-            renderer.render { _, renderInContext in renderInContext(pdfContext) }
-            pdfContext.endPDFPage()
-        }
-        pdfContext.closePDF()
-
-        return mutableData as Data
+        try? InvoicePDFRenderer.render(draft).get()
     }
 
     // MARK: - Numbering

@@ -207,14 +207,7 @@ final class ScreenSnapshotTests: XCTestCase {
                 AnyView(AddAssetView(assetToEdit: fixture.assets["VW Caddy"]))
             },
             Screen(name: "categories", size: sheetSize) { _ in AnyView(CategoryManagementSheet()) },
-            Screen(name: "invoice-pdf", isDocumentPage: true) { fixture in
-                let draft = fixture.sampleInvoice
-                let pages = InvoicePagination.paginate(
-                    draft.lineItems,
-                    messageLineCount: InvoicePagination.messageLineCount(for: draft.customMessage)
-                )
-                return AnyView(InvoiceView(draft: draft, page: pages[0], locale: Locale(identifier: "de_CH")))
-            },
+        ] + InvoiceSnapshots.screens + [
             Screen(name: "annual-report-pdf", isDocumentPage: true) { fixture in
                 let report = ReportGenerator(
                     transactions: Array(fixture.transactions.values),
