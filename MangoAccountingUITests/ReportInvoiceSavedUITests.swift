@@ -80,6 +80,30 @@ final class AnnualReportUITests: UITestCase {
         XCTAssertTrue(app.buttons["Close Year…"].firstMatch.waitForExistence(timeout: 3),
                       "cancelling still closed the year")
     }
+
+    func testAClosedYearsFiguresCannotBeTypedOver() throws {
+        let liquid = app.textFields["Liquid assets (bank and cash)"].firstMatch
+        XCTAssertTrue(liquid.waitForExistence(timeout: 5), "the liquid-assets field is missing")
+
+        app.buttons["Close Year…"].firstMatch.click()
+        waitForConfirmation("Close Year").click()
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Reopen the year to change these figures'"))
+                .firstMatch.waitForExistence(timeout: 5),
+            "a closed year does not say how to change its figures"
+        )
+        XCTAssertFalse(app.textFields["Liquid assets (bank and cash)"].exists,
+                       "a closed year's figure can still be typed over")
+        let differenceChoice = app.checkBoxes["Show the difference as private"].firstMatch
+        XCTAssertFalse(differenceChoice.exists && differenceChoice.isEnabled,
+                       "a closed year's private-difference choice can still change")
+
+        // Reopening (also confirmed and logged) makes the figures editable again.
+        app.buttons["Reopen Year…"].firstMatch.click()
+        waitForConfirmation("Reopen").click()
+        XCTAssertTrue(app.textFields["Liquid assets (bank and cash)"].firstMatch.waitForExistence(timeout: 5),
+                      "reopening did not make the figures editable")
+    }
 }
 
 final class InvoiceUITests: UITestCase {

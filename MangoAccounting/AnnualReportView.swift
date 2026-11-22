@@ -76,6 +76,7 @@ struct AnnualReportView: View {
         // Read so that every stored figure re-renders the screen.
         _ = balanceSheetData
         let report = makeReport()
+        let editor = balanceEditor(for: report)
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -84,13 +85,20 @@ struct AnnualReportView: View {
                     ReportKeyFigures(report: report)
                     ReportChecklistCard(report: report, perform: perform)
                     HStack(alignment: .top, spacing: 20) {
-                        ReportBalanceInputsCard(report: report, store: balanceStore)
-                            // A new year starts with fresh fields.
-                            .id(report.year)
+                        ReportBalanceInputsCard(report: report, editor: editor)
+                            // A new year, or closing and reopening, starts with fresh fields.
+                            .id(BalanceCardIdentity(year: report.year, isLocked: editor.isLocked))
                             .id(ScrollTarget.figures)
-                        ReportEquityCard(report: report, treatsDifferenceAsPrivate: treatsDifferenceAsPrivate)
-                            .frame(width: 380)
-                            .id(ScrollTarget.equity)
+                        ReportEquityCard(
+                            report: report,
+                            treatsDifferenceAsPrivate: Binding(
+                                get: { report.equity.isDifferenceTreatedAsPrivate },
+                                set: { editor.setTreatsDifferenceAsPrivate($0) }
+                            ),
+                            isLocked: editor.isLocked
+                        )
+                        .frame(width: 380)
+                        .id(ScrollTarget.equity)
                     }
                     ReportStatementSections(report: report, expanded: $expanded)
                 }
@@ -239,18 +247,16 @@ struct AnnualReportView: View {
         documents = documentStore.listDocuments()
     }
 
-    /// Whether the year's unexplained equity difference is shown as private.
-    private var treatsDifferenceAsPrivate: Binding<Bool> {
-        let year = selectedYear
-        let store = balanceStore
-        return Binding(
-            get: { store.inputs(for: year)?.treatDifferenceAsPrivate ?? false },
-            set: { isOn in
-                var inputs = store.inputs(for: year) ?? BalanceSheetInputs()
-                inputs.treatDifferenceAsPrivate = isOn
-                store.set(inputs, for: year)
-            }
-        )
+    /// Writes the year's balance-sheet figures and logs each change; read-only
+    /// once the year is closed.
+    private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
+        .logging(year: report.year, store: balanceStore, isLocked: report.closedOn != nil, context: viewContext)
+    }
+
+    /// Fresh fields per year and lock state.
+    private struct BalanceCardIdentity: Hashable {
+        let year: Int
+        let isLocked: Bool
     }
 
     // MARK: - Actions
@@ -289,6 +295,9 @@ struct AnnualReportView: View {
     }
 
     private func requestCloseOrReopen(_ report: AnnualReport) {
+        // A figure being typed is committed, and logged, before the year's
+        // state changes.
+        endEditing()
         let year = report.year
         let yearText = FiscalCalendar.yearText(year)
         if let closedOn = report.closedOn {
@@ -311,6 +320,13 @@ struct AnnualReportView: View {
         alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
             yearLock.close(year, context: viewContext)
         }
+    }
+
+    /// Ends the edit of a text field, so the field commits it.
+    private func endEditing() {
+        #if os(macOS)
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        #endif
     }
 
     private func showToast(_ title: LocalizedStringKey) {

@@ -15,6 +15,14 @@
     "de": "%@ hat keine Jahresendwerte. Erfasse die Eröffnungswerte per 1. Januar, damit sich das Eigenkapital abstimmen lässt.",
     "frk": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
   },
+  "%@ is closed. Reopen the year to change these figures.": {
+    "de": "%@ ist abgeschlossen. Öffne das Jahr wieder, um diese Werte zu ändern.",
+    "frk": "%@ is abgschlossn. Mach des Johr wieder auf, wennst die Werte ändern willst."
+  },
+  "%@ is closed. Reopen the year to change this.": {
+    "de": "%@ ist abgeschlossen. Öffne das Jahr wieder, um das zu ändern.",
+    "frk": "%@ is abgschlossn. Mach des Johr wieder auf, wennst des ändern willst."
+  },
   "%@ km in %lld trips": {
     "de": "%@ km in %lld Fahrten",
     "frk": "%@ km in %lld Fahrtn"
@@ -223,9 +231,9 @@
     "de": "Erfasse den Bank- und Kassenbestand per 31. Dezember; ohne ihn ist die Bilanz unvollständig.",
     "frk": "Gib den Bank- und Kassnbestand zum 31. Dezember ei; ohne den is die Bilanz unvollständich."
   },
-  "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only.": {
-    "de": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@.",
-    "frk": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@."
+  "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only, and each change is logged.": {
+    "de": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@, und jede Änderung wird protokolliert.",
+    "frk": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@, und jede Änderung wird protokolliert."
   },
   "Entries of unknown type: %lld": {
     "de": "Einträge unbekannter Art: %lld",

@@ -429,9 +429,12 @@ struct ReportCheckText {
 struct ReportEquityCard: View {
     let report: AnnualReport
     @Binding var treatsDifferenceAsPrivate: Bool
+    /// A closed year's choice is shown but cannot change.
+    var isLocked = false
 
     private var equity: EquityReconciliation { report.equity }
     private var yearText: String { FiscalCalendar.yearText(report.year) }
+    private var canChooseTreatment: Bool { !isLocked }
 
     var body: some View {
         SectionCard {
@@ -472,15 +475,22 @@ struct ReportEquityCard: View {
                 Toggle(isOn: $treatsDifferenceAsPrivate) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show the difference as private")
-                        Text(differenceExplanation)
+                        Text(caption)
                             .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .toggleStyle(.checkbox)
+                .disabled(!canChooseTreatment)
             }
         }
+    }
+
+    /// Why the choice is unavailable, or what it prints.
+    private var caption: LocalizedStringKey {
+        if isLocked { return "\(yearText) is closed. Reopen the year to change this." }
+        return differenceExplanation
     }
 
     private var differenceExplanation: LocalizedStringKey {
