@@ -358,10 +358,11 @@ struct InvoiceGeneratorView: View {
         }
 
         // A new invoice updates the stored business details for next time. An edit
-        // must not write a historical snapshot back over current settings.
+        // must not write a historical snapshot back over current settings. The
+        // structured address is not written back: it feeds the QR-bill, and a
+        // duplicated 1.x invoice carries a lossily parsed old address.
         if !isEditing {
             userSettings.name = draft.issuer.name
-            userSettings.issuerAddress = draft.issuer.address
             userSettings.uid = draft.issuer.uid
             userSettings.iban = draft.issuer.iban
         }
