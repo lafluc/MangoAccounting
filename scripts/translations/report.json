@@ -79,6 +79,10 @@
     "de": "Anlage ins Privatvermögen übernommen: %@ (Verkehrswert)",
     "frk": "Anlach ins Privatvermögn übernumma: %@ (Verkehrswert)"
   },
+  "Assets (balance sheet)": {
+    "de": "Aktiven",
+    "frk": "Aktivn"
+  },
   "Assets without a class: %lld": {
     "de": "Anlagen ohne Klasse: %lld",
     "frk": "Anlagn ohne Klass: %lld"

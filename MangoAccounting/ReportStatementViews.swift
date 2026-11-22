@@ -624,7 +624,8 @@ struct ReportStatementSections: View {
         }
 
         let rows = [
-            ReportStatementRow(id: "assets", label: Text("Assets"), style: .group),
+            // Its own key: "Assets" names the Assets tab (de "Inventar").
+            ReportStatementRow(id: "assets", label: Text("Assets (balance sheet)"), style: .group),
             ReportStatementRow(id: "liquid", label: Text("Liquid assets"), values: values { $0.liquidAssets }, indent: 12),
             ReportStatementRow(id: "receivables", label: Text("Trade receivables"), values: values { $0.receivables }, indent: 12),
             ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"), values: values { $0.fixedAssets }, indent: 12),
