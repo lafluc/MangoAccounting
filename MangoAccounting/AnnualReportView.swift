@@ -55,19 +55,21 @@ struct AnnualReportView: View {
         let title: LocalizedStringKey
     }
 
-    /// The defaults are the app's stores; tests and snapshots pass their own.
+    /// The defaults are the app's stores; tests and snapshots pass their own,
+    /// and may open the screen on a given year.
     init(
         balanceStore: BalanceSheetStore = BalanceSheetStore(),
         documentStore: DocumentStore = .shared,
         yearLock: FiscalYearLock = .shared,
-        expandedSections: Set<ReportSectionID> = [.incomeStatement, .balanceSheet]
+        expandedSections: Set<ReportSectionID> = [.incomeStatement, .balanceSheet],
+        selectedYear: Int? = nil
     ) {
         self.balanceStore = balanceStore
         self.documentStore = documentStore
         _yearLock = ObservedObject(wrappedValue: yearLock)
         _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
         _expanded = State(initialValue: expandedSections)
-        _selectedYear = State(initialValue: Self.lastSelectedYear ?? FiscalCalendar.year(of: .now))
+        _selectedYear = State(initialValue: selectedYear ?? Self.lastSelectedYear ?? FiscalCalendar.year(of: .now))
     }
 
     private var yearText: String { FiscalCalendar.yearText(selectedYear) }

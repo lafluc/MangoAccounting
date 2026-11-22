@@ -224,6 +224,12 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "annual-report-pdf-1", isDocumentPage: true) { fixture in
                 ReportSnapshots.printedPages(for: fixture, screenName: "annual-report-pdf-1")
             },
+            Screen(name: "annual-report-closed", size: CGSize(width: 1280, height: 1500)) { fixture in
+                ReportSnapshots.closedYearScreen(for: fixture)
+            },
+            Screen(name: "annual-report-equity-blocked", size: CGSize(width: 420, height: 420)) { fixture in
+                ReportSnapshots.blockedEquityCard(for: fixture)
+            },
         ]
         return list
     }()

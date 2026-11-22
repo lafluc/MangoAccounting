@@ -97,6 +97,42 @@ enum ReportSnapshots {
         })
     }
 
+    /// The previous year, closed and archived: its figures are read-only.
+    static func closedYearScreen(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        return AnyView(NavigationStack {
+            AnnualReportView(
+                balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
+                expandedSections: [], selectedYear: fixture.year - 1
+            )
+        })
+    }
+
+    /// The equity card while the bank balance is missing: the private-
+    /// difference choice is stored but cannot apply.
+    static func blockedEquityCard(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        var inputs = stores.balance.inputs(for: fixture.year) ?? BalanceSheetInputs()
+        inputs.liquidAssets = nil
+        inputs.treatDifferenceAsPrivate = true
+        stores.balance.set(inputs, for: fixture.year)
+        let report = AnnualReportBuilder(
+            year: fixture.year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+        return AnyView(
+            ReportEquityCard(report: report, treatsDifferenceAsPrivate: .constant(report.equity.isDifferenceTreatedAsPrivate))
+                .padding(20)
+                .frame(width: 420, alignment: .top)
+                .background(AppTheme.background)
+        )
+    }
+
     /// The PDF preview sheet.
     static func previewSheet(for fixture: SnapshotFixture) -> AnyView {
         let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
