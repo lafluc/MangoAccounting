@@ -21,10 +21,24 @@ enum CategoryRules {
 
     /// Names that would collide with something the app shows or keys on: the
     /// reserved car category and the labels of the report's catch-all lines.
-    static let reservedNames: Set<String> = [
-        CategoryDisplay.carExpensesKey, CategoryDisplay.uncategorizedKey,
-        "Fahrzeugaufwand", "Sonstige Einnahmen", "Sonstige Ausgaben",
-    ]
+    ///
+    /// The shown names of the car and the uncategorised labels are included in
+    /// every UI language, so a German user cannot add "Fahrkosten" next to the
+    /// reserved car category, which has no kilometre fields.
+    static var reservedNames: Set<String> {
+        var names: Set<String> = [
+            CategoryDisplay.carExpensesKey, CategoryDisplay.uncategorizedKey,
+            "Fahrzeugaufwand", "Sonstige Einnahmen", "Sonstige Ausgaben",
+            // Fixed lines of the annual report's profit and loss.
+            "Abschreibungen", "Privatanteil Fahrzeug",
+            "Gewinn/Verlust aus Abgang von Anlagevermögen",
+        ]
+        for language in ["en", "de", "frk"] {
+            names.insert(AppLanguage.localized(CategoryDisplay.carExpensesKey, language: language))
+            names.insert(AppLanguage.localized(CategoryDisplay.uncategorizedKey, language: language))
+        }
+        return names
+    }
 
     /// Trimmed, single-spaced name.
     static func cleaned(_ raw: String) -> String {
@@ -83,11 +97,42 @@ final class CategoryManager: ObservableObject {
         didSet { save(expenseCategories, key: Self.expenseStorageKey) }
     }
 
+    /// A rename done through `rename`, oldest first.
+    struct Rename: Equatable {
+        let kind: TransactionKind
+        let old: String
+        let new: String
+    }
+
+    /// Every rename this manager performed. An open editor holds a copy of its
+    /// entry's category; it reads the renames made meanwhile from here.
+    private(set) var renameLog: [Rename] = []
+
+    /// `category` after `renames` (applied in order) for entries of `kind`.
+    static func applying(_ renames: ArraySlice<Rename>, to category: String, kind: TransactionKind) -> String {
+        renames.reduce(category) { current, rename in
+            rename.kind == kind && rename.old == current ? rename.new : current
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        incomeCategories = Self.load(defaults.data(forKey: Self.incomeStorageKey))
-        expenseCategories = Self.load(defaults.data(forKey: Self.expenseStorageKey))
+        incomeCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.incomeStorageKey)))
+        expenseCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.expenseStorageKey)))
         ensureReservedCategories()
+        // Persist a de-duplicated list (assigning in `init` skips `didSet`).
+        for (key, list) in [(Self.incomeStorageKey, incomeCategories), (Self.expenseStorageKey, expenseCategories)] {
+            if let data = defaults.data(forKey: key), Self.load(data) != list { save(list, key: key) }
+        }
+    }
+
+    /// Drops repeated names, keeping the first. Lists saved by old builds could
+    /// hold the same name twice, which broke list identity and made a delete
+    /// remove both copies. Assigning in `init` does not fire `didSet`, so the
+    /// cleaned lists are written back explicitly when they changed.
+    private static func uniquePreservingOrder(_ names: [String]) -> [String] {
+        var seen = Set<String>()
+        return names.filter { seen.insert($0).inserted }
     }
 
     func categories(for kind: TransactionKind) -> [String] {
@@ -198,6 +243,7 @@ final class CategoryManager: ObservableObject {
             return .failure(.saveFailed((error as NSError).localizedDescription))
         }
         if let message = context.saveOrRollback() { return .failure(.saveFailed(message)) }
+        renameLog.append(Rename(kind: kind, old: old, new: name))
 
         switch kind {
         case .income: if let index = incomeCategories.firstIndex(of: old) { incomeCategories[index] = name }
@@ -205,6 +251,24 @@ final class CategoryManager: ObservableObject {
         case .privateWithdrawal, .privateContribution: break
         }
         return .success(name)
+    }
+
+    /// Entries of `kind` in `category` that lie in a closed fiscal year, counted
+    /// per year: what a rename would change in books that are already closed.
+    static func closedYearImpact(of category: String, kind: TransactionKind,
+                                 in context: NSManagedObjectContext,
+                                 lock: FiscalYearLock = .shared) -> [Int: Int] {
+        let request = NSFetchRequest<NSDictionary>(entityName: "TransactionItem")
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["date"]
+        request.predicate = NSPredicate(format: "category == %@ AND type == %@", category, kind.rawValue)
+        var result: [Int: Int] = [:]
+        for row in (try? context.fetch(request)) ?? [] {
+            guard let date = row["date"] as? Date else { continue }
+            let year = FiscalCalendar.year(of: date)
+            if lock.isClosed(year) { result[year, default: 0] += 1 }
+        }
+        return result
     }
 
     // MARK: - Usage

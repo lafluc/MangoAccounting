@@ -97,7 +97,7 @@ struct CategoryManagementSheet: View {
             }
             Spacer()
             if uses > 0 {
-                Text("\(uses)")
+                Text(uses, format: .number)
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textSecondary)
                     .help("Entries using this category")
@@ -127,6 +127,7 @@ struct CategoryManagementSheet: View {
                     kind == .income ? "New Income Category" : "New Expense Category",
                     text: Binding(get: { newName[kind] ?? "" }, set: { newName[kind] = $0; addError[kind] = nil })
                 )
+                .textFieldStyle(.roundedBorder)
                 .onSubmit { add(kind) }
                 Button("Add") { add(kind) }
                     .disabled(CategoryRules.cleaned(newName[kind] ?? "").isEmpty)
@@ -162,7 +163,7 @@ struct CategoryManagementSheet: View {
             title: "Swiss Standard Categories",
             message: added == 0
                 ? Text("All Swiss standard categories are already in your lists.")
-                : Text("\(added) categories were added."),
+                : added == 1 ? Text("1 category was added.") : Text("\(added) categories were added."),
             confirm: nil
         )
     }
@@ -170,6 +171,29 @@ struct CategoryManagementSheet: View {
     private func commitRename() {
         guard let target = renaming else { return }
         renaming = nil
+        // Renaming changes every entry that uses the category, closed fiscal
+        // years included; say so before touching books that are already closed.
+        let closed = CategoryManager.closedYearImpact(of: target.name, kind: target.kind, in: viewContext)
+        let newName = CategoryRules.cleaned(renamedText)
+        guard !closed.isEmpty, newName != target.name,
+              CategoryRules.validate(renamedText, existing: categoryManager.categories(for: target.kind),
+                                     renaming: target.name) == .success(newName) else {
+            performRename(target)
+            return
+        }
+        let count = closed.values.reduce(0, +)
+        let years = closed.keys.sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
+        alert = .confirm(
+            title: "Rename in a Closed Fiscal Year?",
+            message: count == 1
+                ? Text("Renames 1 entry in closed fiscal year \(years). The change is logged.")
+                : Text("Renames \(count) entries in closed fiscal year \(years). The change is logged."),
+            label: "Rename",
+            role: nil
+        ) { performRename(target) }
+    }
+
+    private func performRename(_ target: (kind: TransactionKind, name: String)) {
         switch categoryManager.rename(target.name, to: renamedText, kind: target.kind, in: viewContext) {
         case .success:
             loadUsage()
@@ -194,6 +218,8 @@ struct CategoryManagementSheet: View {
             title: "Delete Category?",
             message: uses == 0
                 ? Text("No entries use this category.")
+                : uses == 1
+                ? Text("Used by 1 entry. It keeps this category name and still appears under it in reports, but it will no longer be offered for new entries.")
                 : Text("Used by \(uses) entries. They keep this category name and still appear under it in reports, but it will no longer be offered for new entries."),
             label: "Delete"
         ) {
