@@ -1,0 +1,233 @@
+// SettingsSections.swift
+//
+// The business-related sections of the Settings form. Each reads its keys with
+// `@AppStorage` on the view itself, so what the user types is reflected at once
+// in the validation messages (an `@AppStorage` inside an ObservableObject
+// writes through but never refreshes a view).
+
+import SwiftUI
+
+// MARK: - Business
+
+struct BusinessSettingsSection: View {
+    @AppStorage("name") private var name = ""
+    @AppStorage("firmName") private var firmName = ""
+    @AppStorage("street") private var street = ""
+    @AppStorage("buildingNumber") private var buildingNumber = ""
+    @AppStorage("postalCode") private var postalCode = ""
+    @AppStorage("town") private var town = ""
+    @AppStorage("countryCode") private var countryCode = "CH"
+    @AppStorage("uid") private var uid = ""
+    @AppStorage("email") private var email = ""
+    @AppStorage("phone") private var phone = ""
+    @AppStorage("website") private var website = ""
+
+    private var address: Binding<SwissAddress> {
+        Binding(
+            get: {
+                SwissAddress(
+                    name: "", street: street, buildingNumber: buildingNumber,
+                    postalCode: postalCode, town: town, countryCode: countryCode
+                )
+            },
+            set: {
+                street = $0.street
+                buildingNumber = $0.buildingNumber
+                postalCode = $0.postalCode
+                town = $0.town
+                countryCode = $0.countryCode
+            }
+        )
+    }
+
+    private var hasNoName: Bool {
+        name.trimmingCharacters(in: .whitespaces).isEmpty
+            && firmName.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    var body: some View {
+        Section {
+            TextField("Name", text: $name, prompt: Text("Your full name"))
+            TextField("Company name", text: $firmName, prompt: Text("Only if in the commercial register"))
+            if hasNoName {
+                FieldMessage("The QR-bill needs your name or company name.", kind: .warning)
+            }
+            SwissAddressFields(address: address, includesName: false, includesCountry: true, showsQRValidation: true)
+
+            TextField("UID", text: $uid, prompt: Text(verbatim: "CHE-123.456.789"))
+            uidMessage
+            TextField("Email", text: $email)
+            TextField("Phone", text: $phone)
+            TextField("Website", text: $website)
+        } header: {
+            Text("Business")
+        } footer: {
+            Text("These details appear on invoices, the QR-bill and the annual report.")
+        }
+    }
+
+    @ViewBuilder private var uidMessage: some View {
+        switch SettingsValidation.uidStatus(uid) {
+        case .empty:
+            EmptyView()
+        case .invalid:
+            FieldMessage("This UID is not valid. Check the digits (the last one is a check digit).")
+        case .valid(let formatted):
+            FieldMessage(Text("Valid UID:") + Text(verbatim: " \(formatted)"), kind: .info)
+        }
+    }
+}
+
+// MARK: - Payment
+
+struct PaymentSettingsSection: View {
+    @AppStorage("iban") private var iban = ""
+    @AppStorage("qrReferenceMode") private var referenceModeRaw = QRReferenceMode.none.rawValue
+    @AppStorage("qrrPrefix") private var qrrPrefix = ""
+
+    private var status: IBANStatus { SettingsValidation.ibanStatus(iban) }
+
+    var body: some View {
+        Section {
+            TextField("IBAN", text: $iban, prompt: Text(verbatim: "CH93 0076 2011 6238 5295 7"))
+                .autocorrectionDisabled()
+            ibanMessage
+
+            if status == .qrIBAN {
+                LabeledContent("Reference type") { Text("QR reference (required)") }
+                TextField("QR reference prefix", text: $qrrPrefix, prompt: Text("Optional, digits only"))
+                if !SettingsValidation.isValidQRRPrefix(qrrPrefix) {
+                    FieldMessage("The prefix must be digits only and short enough to leave room for the invoice number.")
+                }
+            } else {
+                Picker("Reference type", selection: $referenceModeRaw) {
+                    Text("None").tag(QRReferenceMode.none.rawValue)
+                    Text("Creditor reference (RF)").tag(QRReferenceMode.scor.rawValue)
+                }
+            }
+        } header: {
+            Text("Payment")
+        } footer: {
+            Text("The IBAN is printed on invoices and in the QR-bill. An account with a QR-IBAN always uses a QR reference built from the invoice number.")
+        }
+    }
+
+    @ViewBuilder private var ibanMessage: some View {
+        switch status {
+        case .empty, .valid:
+            if status == .valid {
+                FieldMessage(verbatim: IBANTools.formatted(iban), kind: .info)
+            }
+        case .invalid:
+            FieldMessage("This IBAN is not valid. Check the digits.")
+        case .notSwissOrLiechtenstein:
+            FieldMessage("A QR-bill needs a Swiss or Liechtenstein IBAN.", kind: .warning)
+        case .qrIBAN:
+            FieldMessage(
+                Text("QR-IBAN detected:") + Text(verbatim: " \(IBANTools.formatted(iban)) ") + Text("Invoices use a QR reference."),
+                kind: .info
+            )
+        }
+    }
+}
+
+// MARK: - VAT
+
+struct VATSettingsSection: View {
+    @AppStorage("vatRegistered") private var vatRegistered = false
+    @AppStorage("vatNumber") private var vatNumber = ""
+
+    var body: some View {
+        Section {
+            Toggle("Registered for VAT (MWST)", isOn: $vatRegistered)
+            if vatRegistered {
+                TextField("VAT number", text: $vatNumber, prompt: Text(verbatim: "CHE-123.456.789"))
+                switch SettingsValidation.uidStatus(vatNumber) {
+                case .empty:
+                    FieldMessage("Invoices of a VAT-registered business must show the VAT number.", kind: .warning)
+                case .invalid:
+                    FieldMessage("This UID is not valid. Check the digits (the last one is a check digit).")
+                case .valid(let formatted):
+                    FieldMessage(Text("Printed as:") + Text(verbatim: " \(formatted) MWST"), kind: .info)
+                }
+            }
+        } header: {
+            Text("VAT")
+        } footer: {
+            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.")
+        }
+    }
+}
+
+// MARK: - Invoices
+
+struct InvoiceSettingsSection: View {
+    @AppStorage("defaultInvoiceLanguage") private var invoiceLanguage = "de"
+    @AppStorage("paymentTermDays") private var paymentTermDays = 30
+    @AppStorage("showNotVATRegisteredNote") private var showNote = true
+    @AppStorage("vatRegistered") private var vatRegistered = false
+
+    var body: some View {
+        Section {
+            Picker("Invoice language", selection: $invoiceLanguage) {
+                Text("German").tag("de")
+                Text("English").tag("en")
+                Text("French").tag("fr")
+                Text("Italian").tag("it")
+            }
+            LabeledContent("Payment term") {
+                HStack(spacing: 8) {
+                    Text("\(paymentTermDays) days").monospacedDigit()
+                    Stepper("Payment term", value: $paymentTermDays, in: SettingsValidation.paymentTermRange)
+                        .labelsHidden()
+                }
+            }
+            Toggle("Note \"not VAT-registered\" on invoices", isOn: $showNote)
+                .disabled(vatRegistered)
+        } header: {
+            Text("Invoices")
+        } footer: {
+            Text("The language and payment term are the defaults for a new invoice; each invoice can change them.")
+        }
+    }
+}
+
+// MARK: - Bookkeeping
+
+struct BookkeepingSettingsSection: View {
+    @AppStorage(FirstYearDepreciationRule.storageKey)
+    private var ruleRaw = FirstYearDepreciationRule.defaultValue.rawValue
+    @AppStorage("kilometreRate") private var kilometreRate = 0.75
+
+    var body: some View {
+        Section {
+            Picker("Depreciation in the purchase year", selection: $ruleRaw) {
+                ForEach(FirstYearDepreciationRule.allCases) { rule in
+                    Text(rule.label).tag(rule.rawValue)
+                }
+            }
+            Text("Cantons differ: some allow a full year's depreciation in the year of purchase, others require it pro rata for the months owned. Ask your cantonal tax office. A change applies to assets you record from now on; existing assets keep the rule they were recorded under.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LabeledContent("Rate per kilometre") {
+                HStack(spacing: 4) {
+                    Text(verbatim: "CHF")
+                    TextField("", value: $kilometreRate, format: .number.precision(.fractionLength(2)))
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .frame(width: 70)
+                        .labelsHidden()
+                }
+            }
+            if !SettingsValidation.isValidKilometreRate(kilometreRate) {
+                FieldMessage("Enter a rate between 0 and 5 CHF per kilometre.")
+            }
+        } header: {
+            Text("Bookkeeping")
+        } footer: {
+            Text("Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every edit.")
+        }
+    }
+}
