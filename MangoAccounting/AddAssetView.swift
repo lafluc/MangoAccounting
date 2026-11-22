@@ -1,25 +1,5 @@
 import SwiftUI
 
-enum AssetCategory: String, CaseIterable, Identifiable {
-    case it = "IT & Computer"
-    case camera = "Camera & Production Gear"
-    case vehicle = "Vehicles"
-    case furniture = "Office Furniture"
-    case custom = "Custom Rate"
-
-    var id: String { self.rawValue }
-
-    var defaultDegressiveRate: Double {
-        switch self {
-        case .it: return 40.0
-        case .camera: return 30.0
-        case .vehicle: return 40.0
-        case .furniture: return 25.0
-        case .custom: return 0.0
-        }
-    }
-}
-
 struct AddAssetView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss

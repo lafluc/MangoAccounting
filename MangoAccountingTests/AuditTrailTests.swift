@@ -1,0 +1,418 @@
+//
+//  AuditTrailTests.swift
+//  MangoAccountingTests
+//
+//  The change log written in the save hook, voucher numbering and the
+//  fiscal-year lock, against an in-memory SQLite store.
+//
+
+import CoreData
+import Foundation
+import Testing
+@testable import MangoAccounting
+
+/// A fresh in-memory SQLite store on the app's model with the change log
+/// installed. SQLite rather than the in-memory store type, because voucher
+/// numbering uses a dictionary fetch like the app's real store.
+@MainActor
+func makeAuditedContainer() throws -> NSPersistentContainer {
+    let model = PersistenceController.shared.container.managedObjectModel
+    let container = NSPersistentContainer(name: "MangoAccounting", managedObjectModel: model)
+    let description = NSPersistentStoreDescription(url: URL(fileURLWithPath: "/dev/null"))
+    description.type = NSSQLiteStoreType
+    container.persistentStoreDescriptions = [description]
+    var loadError: Error?
+    container.loadPersistentStores { _, error in loadError = error }
+    if let loadError { throw loadError }
+    AuditTrail.install(on: container.viewContext)
+    return container
+}
+
+private func zurichDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
+    var components = DateComponents()
+    components.year = year
+    components.month = month
+    components.day = day
+    components.hour = 10
+    return FiscalCalendar.calendar.date(from: components)!
+}
+
+@discardableResult
+private func insertTransaction(
+    _ details: String, amount: Double = 88, date: Date, in context: NSManagedObjectContext
+) -> TransactionItem {
+    let item = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: context) as! TransactionItem
+    item.id = UUID()
+    item.details = details
+    item.amount = amount
+    item.originalAmount = amount
+    item.currencyCode = "CHF"
+    item.kind = .expense
+    item.category = "Office"
+    item.date = date
+    return item
+}
+
+private func events(_ context: NSManagedObjectContext) -> [AuditEvent] {
+    AuditTrail.allEvents(in: context)
+}
+
+private func detailsObject(_ event: AuditEvent?) -> [String: Any] {
+    guard let text = event?.details, let data = text.data(using: .utf8),
+          let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return [:] }
+    return object
+}
+
+@Suite("Change log", .serialized)
+@MainActor
+struct AuditTrailTests {
+
+    @Test("a new entry is stamped, numbered and logged in the same save")
+    func create() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let item = insertTransaction("Train ticket", date: zurichDate(2026, 3, 1), in: context)
+        try context.save()
+
+        #expect(item.createdAt != nil)
+        #expect(item.modifiedAt != nil)
+        #expect(item.voucherYear == 2026)
+        #expect(item.voucherNumber == 1)
+        #expect(item.voucherLabel == "2026-001")
+
+        let logged = events(context)
+        #expect(logged.count == 1)
+        let event = try #require(logged.first)
+        #expect(event.auditAction == .create)
+        #expect(event.auditEntityKind == .transaction)
+        #expect(event.entityID == item.id?.uuidString)
+        #expect(event.reference == "2026-001")
+        #expect(event.summary == "Train ticket · CHF 88.00 · 01.03.2026")
+        let snapshot = detailsObject(event)["snapshot"] as? [String: Any]
+        #expect(snapshot?["details"] as? String == "Train ticket")
+        #expect(snapshot?["billImage"] == nil, "receipt bytes never go into the details")
+    }
+
+    @Test("entries saved together are numbered in date order, per fiscal year")
+    func numbering() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        insertTransaction("first", date: zurichDate(2026, 3, 1), in: context)
+        try context.save()
+
+        let late = insertTransaction("late", date: zurichDate(2026, 12, 31), in: context)
+        let early = insertTransaction("early", date: zurichDate(2026, 1, 5), in: context)
+        let lastYear = insertTransaction("last year", date: zurichDate(2025, 7, 1), in: context)
+        try context.save()
+
+        #expect(early.voucherLabel == "2026-002")
+        #expect(late.voucherLabel == "2026-003")
+        #expect(lastYear.voucherLabel == "2025-001")
+    }
+
+    @Test("a real change is logged with old and new values; an unchanged save is not")
+    func update() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let item = insertTransaction("Train ticket", amount: 88, date: zurichDate(2026, 3, 1), in: context)
+        try context.save()
+        let created = try #require(item.modifiedAt)
+
+        item.amount = 90
+        item.counterparty = "SBB"
+        try context.save()
+
+        let update = try #require(events(context).first)
+        #expect(update.auditAction == .update)
+        #expect(update.reference == "2026-001")
+        let changes = detailsObject(update)["changes"] as? [String: [String: Any]]
+        #expect((changes?["amount"]?["old"] as? NSNumber)?.doubleValue == 88)
+        #expect((changes?["amount"]?["new"] as? NSNumber)?.doubleValue == 90)
+        #expect(changes?["counterparty"]?["old"] is NSNull)
+        #expect(changes?["counterparty"]?["new"] as? String == "SBB")
+        #expect(changes?["modifiedAt"] == nil)
+        #expect((item.modifiedAt ?? .distantPast) >= created)
+
+        // Writing the same values again is not a change.
+        item.amount = 90
+        item.counterparty = "SBB"
+        try context.save()
+        #expect(events(context).count == 2)
+    }
+
+    @Test("moving an entry into another fiscal year gives it a number there")
+    func yearChangeRenumbers() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        insertTransaction("old", date: zurichDate(2025, 5, 1), in: context)
+        let item = insertTransaction("moved", date: zurichDate(2026, 3, 1), in: context)
+        try context.save()
+        #expect(item.voucherLabel == "2026-001")
+
+        item.date = zurichDate(2025, 12, 31)
+        try context.save()
+        #expect(item.voucherLabel == "2025-002")
+
+        let changes = detailsObject(events(context).first)["changes"] as? [String: [String: Any]]
+        #expect(changes?["voucherNumber"]?["old"] as? String == "2026-001")
+        #expect(changes?["voucherNumber"]?["new"] as? String == "2025-002")
+        #expect(changes?["date"] != nil)
+    }
+
+    @Test("a replaced or removed receipt is kept in the log")
+    func receiptChanges() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let first = Data("first receipt".utf8)
+        let second = Data("second receipt".utf8)
+        let item = insertTransaction("Lunch", date: zurichDate(2026, 3, 1), in: context)
+        item.billImage = first
+        item.billType = "pdf"
+        item.billFilename = "a.pdf"
+        try context.save()
+
+        item.billImage = second
+        item.billFilename = "b.pdf"
+        try context.save()
+
+        let replaced = try #require(events(context).first)
+        #expect(replaced.attachmentData == first)
+        #expect(replaced.attachmentFilename == "a.pdf")
+        let receipt = detailsObject(replaced)["receipt"] as? [String: Any]
+        #expect(receipt?["change"] as? String == "replaced")
+        #expect(receipt?["previousFilename"] as? String == "a.pdf")
+        #expect(receipt?["newFilename"] as? String == "b.pdf")
+        let changes = detailsObject(replaced)["changes"] as? [String: Any]
+        #expect(changes?["billImage"] == nil)
+
+        item.billImage = nil
+        item.billType = nil
+        item.billFilename = nil
+        try context.save()
+        let removed = try #require(events(context).first)
+        #expect(removed.attachmentData == second)
+        #expect(removed.attachmentFilename == "b.pdf")
+        #expect((detailsObject(removed)["receipt"] as? [String: Any])?["change"] as? String == "removed")
+    }
+
+    @Test("a deleted entry is kept as a snapshot with its receipt")
+    func delete() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let receipt = Data("scan".utf8)
+        let item = insertTransaction("Printer paper", amount: 12.5, date: zurichDate(2026, 4, 2), in: context)
+        item.billImage = receipt
+        item.billType = "image"
+        try context.save()
+        let entityID = try #require(item.id?.uuidString)
+
+        context.delete(item)
+        try context.save()
+
+        let deletion = try #require(events(context).first)
+        #expect(deletion.auditAction == .delete)
+        #expect(deletion.entityID == entityID)
+        #expect(deletion.reference == "2026-001")
+        #expect(deletion.summary == "Printer paper · CHF 12.50 · 02.04.2026")
+        #expect(deletion.attachmentData == receipt)
+        #expect(deletion.attachmentFilename == "receipt.jpg")
+        let snapshot = detailsObject(deletion)["snapshot"] as? [String: Any]
+        #expect(snapshot?["details"] as? String == "Printer paper")
+        #expect((snapshot?["amount"] as? NSNumber)?.doubleValue == 12.5)
+        #expect((snapshot?["voucherNumber"] as? NSNumber)?.intValue == 1)
+        #expect(snapshot?["billImage"] == nil)
+
+        let history = AuditTrail.events(for: entityID, in: context)
+        #expect(history.map(\.action) == ["delete", "create"])
+    }
+
+    @Test("assets are logged on create, change and delete")
+    func assets() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let asset = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: context) as! AssetItem
+        asset.id = UUID()
+        asset.name = "RED Komodo"
+        asset.purchasePrice = 9_500
+        asset.purchaseDate = zurichDate(2026, 6, 4)
+        try context.save()
+        #expect(asset.createdAt != nil)
+
+        asset.disposalDate = zurichDate(2027, 1, 10)
+        asset.disposalKind = AssetDisposalKind.sale.rawValue
+        try context.save()
+        context.delete(asset)
+        try context.save()
+
+        let logged = events(context)
+        #expect(logged.map(\.action) == ["delete", "update", "create"])
+        #expect(logged.allSatisfy { $0.auditEntityKind == .asset })
+        let changes = detailsObject(logged[1])["changes"] as? [String: Any]
+        #expect(Set(changes.map { Array($0.keys) } ?? []) == ["disposalDate", "disposalKind"])
+    }
+
+    @Test("while suspended nothing is stamped, numbered or logged")
+    func suspended() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        AuditTrail.isSuspended = true
+        defer { AuditTrail.isSuspended = false }
+        let item = insertTransaction("quiet", date: zurichDate(2026, 1, 1), in: context)
+        try context.save()
+        #expect(item.voucherNumber == 0)
+        #expect(item.createdAt == nil)
+        #expect(events(context).isEmpty)
+    }
+
+    @Test("a change in a closed fiscal year is flagged")
+    func closedYearFlag() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let original = AuditTrail.isYearClosed
+        AuditTrail.isYearClosed = { $0 == 2024 }
+        defer { AuditTrail.isYearClosed = original }
+
+        insertTransaction("late entry", date: zurichDate(2024, 11, 3), in: context)
+        insertTransaction("current", date: zurichDate(2026, 1, 3), in: context)
+        try context.save()
+
+        let flagged = events(context).filter { (detailsObject($0)["closedYear"] as? NSNumber)?.intValue == 2024 }
+        #expect(flagged.count == 1)
+        #expect(flagged.first?.summary?.hasPrefix("late entry") == true)
+    }
+
+    @Test("events from outside Core Data are recorded and saved")
+    func record() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let event = AuditTrail.record(
+            action: .archiveDocument, entityKind: .invoice, entityID: "invoice:RE-1",
+            reference: "RE-1", summary: "RE-1 · Acme AG", details: AuditTrail.json(["a": 1]), in: context
+        )
+        #expect(event != nil)
+        #expect(!context.hasChanges, "the event is saved right away")
+        #expect(AuditTrail.events(for: "invoice:RE-1", in: context).count == 1)
+        #expect(AuditAction.archiveDocument.labelKey == "Saved to archive")
+        #expect(AuditAction("somethingNew").labelKey == "somethingNew")
+    }
+}
+
+@Suite("Voucher numbering", .serialized)
+@MainActor
+struct VoucherNumberingTests {
+
+    @Test("labels are year and a number of at least three digits")
+    func labels() {
+        #expect(VoucherNumbering.label(year: 2026, number: 7) == "2026-007")
+        #expect(VoucherNumbering.label(year: 2026, number: 42) == "2026-042")
+        #expect(VoucherNumbering.label(year: 2026, number: 1234) == "2026-1234")
+        #expect(VoucherNumbering.label(year: 2026, number: 0) == nil)
+        #expect(VoucherNumbering.label(year: 0, number: 3) == nil)
+    }
+
+    @Test("unsaved entries count when choosing the next number")
+    func pendingObjectsCount() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        AuditTrail.uninstall(from: context)
+
+        let first = insertTransaction("a", date: zurichDate(2026, 1, 1), in: context)
+        VoucherNumbering.assign(to: first, in: context)
+        let second = insertTransaction("b", date: zurichDate(2026, 1, 2), in: context)
+        VoucherNumbering.assign(to: second, in: context)
+        #expect(first.voucherNumber == 1)
+        #expect(second.voucherNumber == 2)
+
+        // An entry that already has a number in its year keeps it.
+        VoucherNumbering.assign(to: first, in: context)
+        #expect(first.voucherNumber == 1)
+    }
+
+    @Test("the backfill numbers what has no number, after the numbers in use")
+    func backfill() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        AuditTrail.uninstall(from: context)
+
+        // Rows as an earlier version left them: no numbers.
+        let march = insertTransaction("march", date: zurichDate(2025, 3, 1), in: context)
+        let january = insertTransaction("january", date: zurichDate(2025, 1, 1), in: context)
+        let next = insertTransaction("next year", date: zurichDate(2026, 2, 1), in: context)
+        // One row already numbered 2025-005.
+        let numbered = insertTransaction("numbered", date: zurichDate(2025, 6, 1), in: context)
+        numbered.voucherYear = 2025
+        numbered.voucherNumber = 5
+        try context.save()
+
+        let assigned = try VoucherNumbering.backfill(in: context, batchSize: 1)
+        #expect(assigned == 3)
+        #expect(january.voucherLabel == "2025-006")
+        #expect(march.voucherLabel == "2025-007")
+        #expect(next.voucherLabel == "2026-001")
+        #expect(numbered.voucherLabel == "2025-005")
+
+        let logged = events(context)
+        #expect(logged.count == 1)
+        #expect(logged.first?.auditAction == .migration)
+        #expect((detailsObject(logged.first)["voucherNumbersAssigned"] as? NSNumber)?.intValue == 3)
+
+        #expect(try VoucherNumbering.backfill(in: context) == 0)
+    }
+}
+
+@Suite("Fiscal-year lock", .serialized)
+@MainActor
+struct FiscalYearLockTests {
+
+    @Test("closing and reopening are stored and logged")
+    func closeAndReopen() throws {
+        let suiteName = "MangoFiscalYearLockTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let lock = FiscalYearLock(defaults: defaults)
+        #expect(!lock.isClosed(2025))
+
+        let closedOn = Date(timeIntervalSince1970: 1_780_000_000)
+        lock.close(2025, context: context, now: closedOn)
+        #expect(lock.isClosed(2025))
+        #expect(lock.closedDate(2025) == closedOn)
+        #expect(lock.closedYears == [2025])
+        #expect(lock.isClosed(date: zurichDate(2025, 12, 31)))
+
+        // Another instance reads the same years.
+        #expect(FiscalYearLock(defaults: defaults).isClosed(2025))
+
+        lock.reopen(2025, context: context)
+        #expect(!lock.isClosed(2025))
+        #expect(!FiscalYearLock(defaults: defaults).isClosed(2025))
+
+        let logged = AuditTrail.events(for: "2025", in: context)
+        #expect(logged.map(\.action) == ["reopenYear", "closeYear"])
+        #expect(detailsObject(logged.first)["closedAt"] as? String == AuditTrail.timestampText(closedOn))
+    }
+}

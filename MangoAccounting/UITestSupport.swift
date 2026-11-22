@@ -58,7 +58,7 @@ enum UITestSupport {
         // VAT and invoicing
         "vatRegistered", "vatNumber", "qrReferenceMode", "qrrPrefix",
         "defaultInvoiceLanguage", "paymentTermDays", "showNotVATRegisteredNote",
-        "issuedInvoiceNumbers", "invoiceFormInProgress",
+        "invoiceFormInProgress",
         // Bookkeeping
         "balanceSheetInputs", "closedFiscalYears", "firstYearDepreciationRule",
         "kilometreRate",
@@ -96,7 +96,7 @@ enum UITestSupport {
 
         // Voucher numbers, timestamps and the "created" change-log entries are
         // filled in by AuditTrail when this save runs, exactly as for user input.
-        for (details, amount, type, category, date, kilometres, _) in rows {
+        for (details, amount, type, category, date, kilometres, counterparty) in rows {
             let item = TransactionItem(context: context)
             item.id = UUID()
             item.details = details
@@ -107,6 +107,7 @@ enum UITestSupport {
             item.category = category
             item.date = date
             item.carKilometers = kilometres
+            item.counterparty = counterparty
         }
 
         let asset = AssetItem(context: context)
@@ -117,6 +118,7 @@ enum UITestSupport {
         asset.currencyCode = "CHF"
         asset.depreciationRate = 30
         asset.isLinear = false
+        asset.assetClass = AssetClass.camera.rawValue
         asset.purchaseDate = day(6, 4)
 
         try? context.save()

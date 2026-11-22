@@ -124,12 +124,36 @@ final class PersistenceController: ObservableObject {
 
         self.container = container
         self.loadFailure = Self.attachStores(to: container)
+        if loadFailure == nil {
+            storeDidLoad()
+        }
 
         #if DEBUG
+        // Seeded after the change log is installed, so the seed rows get
+        // voucher numbers and timestamps exactly like rows a user enters.
         if !inMemory, UITestSupport.isActive, loadFailure == nil {
             UITestSupport.seed(into: container.viewContext)
         }
         #endif
+    }
+
+    // MARK: - After loading
+
+    /// Work that needs an open store. None of it may stop the app from
+    /// opening: a failure here is logged and the user's data stays as it was.
+    private func storeDidLoad() {
+        let viewContext = container.viewContext
+
+        // Every later save of the view context is stamped, numbered and logged.
+        AuditTrail.install(on: viewContext)
+
+        // Entries recorded before 2.0 have no voucher number yet. A separate
+        // context keeps the batch work off the objects the UI will show.
+        do {
+            try VoucherNumbering.backfill(in: container.newBackgroundContext())
+        } catch {
+            NSLog("Voucher numbers could not be assigned: %@", error.localizedDescription)
+        }
     }
 
     // MARK: - Loading
@@ -160,6 +184,9 @@ final class PersistenceController: ObservableObject {
         // Drop any half-attached stores so the retry starts clean.
         detachLoadedStores()
         loadFailure = Self.attachStores(to: container)
+        if loadFailure == nil {
+            storeDidLoad()
+        }
     }
 
     /// Moves the unreadable store aside — never deletes it — and creates a fresh
@@ -182,6 +209,9 @@ final class PersistenceController: ObservableObject {
         }
 
         loadFailure = Self.attachStores(to: container)
+        if loadFailure == nil {
+            storeDidLoad()
+        }
     }
 
     private func detachLoadedStores() {

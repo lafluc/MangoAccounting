@@ -2,9 +2,16 @@
 //  StoreMigrationTests.swift
 //  MangoAccountingTests
 //
-//  Proves that a database written by the shipped build opens in this build with
+//  Proves that a database written by a shipped build opens in this build with
 //  every row intact. This is the one guarantee that matters most on update: users
 //  replace the .app in place and keep their existing store.
+//
+//  The shipped models are built here explicitly, attribute by attribute, rather
+//  than derived from the current model — a derived "old" model changes along
+//  with the current one and so cannot detect a schema change. The entity version
+//  hashes below were read from each release's compiled model
+//  (MangoAccounting.momd/VersionInfo.plist); a test checks the code-built models
+//  against them, so these really are the schemas users have on disk.
 //
 
 import CoreData
@@ -12,138 +19,332 @@ import Foundation
 import Testing
 @testable import MangoAccounting
 
-@Suite("Store migration from the shipped model", .serialized)
+/// The data models as they shipped, rebuilt in code.
+enum ShippedModels {
+
+    /// Entity version hashes (base64) from the shipped bundles.
+    static let october2025TransactionHash = "6TLaI5lVyy9qj2TB6jaOKupiGPiMtsmBliIwPMkOcaY="
+    static let v12TransactionHash = "mpe1rnV07K2/0zTVxty3wHXhQLqjBGNO96uafcGY2EY="
+    static let v12AssetHash = "WlKuGbg3ytZW34gCyrussRaA1uVmSOjNQV8dZzHQgiY="
+
+    private static func attribute(
+        _ name: String, _ type: NSAttributeType, optional: Bool, default value: Any? = nil
+    ) -> NSAttributeDescription {
+        let attribute = NSAttributeDescription()
+        attribute.name = name
+        attribute.attributeType = type
+        attribute.isOptional = optional
+        attribute.defaultValue = value
+        return attribute
+    }
+
+    /// TransactionItem in the October 2025 build: no currency fields yet.
+    private static func october2025TransactionAttributes() -> [NSAttributeDescription] {
+        [
+            attribute("amount", .doubleAttributeType, optional: false, default: 0.0),
+            attribute("billFilename", .stringAttributeType, optional: true),
+            attribute("billImage", .binaryDataAttributeType, optional: true),
+            attribute("billType", .stringAttributeType, optional: true),
+            attribute("carKilometers", .doubleAttributeType, optional: true, default: 0.0),
+            attribute("category", .stringAttributeType, optional: true),
+            attribute("date", .dateAttributeType, optional: false),
+            attribute("details", .stringAttributeType, optional: false),
+            attribute("id", .UUIDAttributeType, optional: false),
+            attribute("tripDetails", .stringAttributeType, optional: true),
+            attribute("type", .stringAttributeType, optional: false),
+        ]
+    }
+
+    private static func entity(_ name: String, _ attributes: [NSAttributeDescription]) -> NSEntityDescription {
+        let entity = NSEntityDescription()
+        entity.name = name
+        // A plain class, so these models never compete with the app's model
+        // for the TransactionItem/AssetItem subclasses. The class name is not
+        // part of the version hash.
+        entity.managedObjectClassName = NSStringFromClass(NSManagedObject.self)
+        entity.properties = attributes
+        return entity
+    }
+
+    /// The model of the October 2025 build (TransactionItem only).
+    static func october2025() -> NSManagedObjectModel {
+        let model = NSManagedObjectModel()
+        model.entities = [entity("TransactionItem", october2025TransactionAttributes())]
+        return model
+    }
+
+    /// The model of version 1.2 (build 3): currency fields and AssetItem.
+    static func v12() -> NSManagedObjectModel {
+        let transaction = entity("TransactionItem", october2025TransactionAttributes() + [
+            attribute("currencyCode", .stringAttributeType, optional: true),
+            attribute("originalAmount", .doubleAttributeType, optional: true, default: 0.0),
+        ])
+        let asset = entity("AssetItem", [
+            attribute("currencyCode", .stringAttributeType, optional: true),
+            attribute("depreciationRate", .doubleAttributeType, optional: true, default: 0.0),
+            attribute("id", .UUIDAttributeType, optional: true),
+            attribute("isLinear", .booleanAttributeType, optional: true),
+            attribute("name", .stringAttributeType, optional: true),
+            attribute("originalPrice", .doubleAttributeType, optional: true, default: 0.0),
+            attribute("purchaseDate", .dateAttributeType, optional: true),
+            attribute("purchasePrice", .doubleAttributeType, optional: true, default: 0.0),
+        ])
+        let model = NSManagedObjectModel()
+        model.entities = [asset, transaction]
+        return model
+    }
+}
+
+/// A SQLite store on disk with `model`, migrating automatically like the app.
+func openStore(at url: URL, model: NSManagedObjectModel) throws -> NSPersistentContainer {
+    let container = NSPersistentContainer(name: "MangoAccounting", managedObjectModel: model)
+    let description = NSPersistentStoreDescription(url: url)
+    description.type = NSSQLiteStoreType
+    description.shouldMigrateStoreAutomatically = true
+    description.shouldInferMappingModelAutomatically = true
+    container.persistentStoreDescriptions = [description]
+
+    var loadError: Error?
+    container.loadPersistentStores { _, error in loadError = error }
+    if let loadError { throw loadError }
+    return container
+}
+
+/// Closes a store cleanly so the write-ahead log is checkpointed.
+func closeStore(_ container: NSPersistentContainer) throws {
+    for store in container.persistentStoreCoordinator.persistentStores {
+        try container.persistentStoreCoordinator.remove(store)
+    }
+}
+
+@Suite("Store migration from the shipped models", .serialized)
+@MainActor
 struct StoreMigrationTests {
 
-    /// The model as it shipped in the October 2025 build.
-    ///
-    /// Reconstructed by removing `AssetItem` from the current model: the shipped
-    /// bundle's VersionInfo.plist carries version hashes for `TransactionItem`
-    /// only, so the assets feature reached users for the first time after it.
-    /// Reconstructing rather than reading the old bundle keeps the test
-    /// self-contained.
-    private func shippedModel() throws -> NSManagedObjectModel {
-        let current = PersistenceController.shared.container.managedObjectModel
-        let old = try #require(current.copy() as? NSManagedObjectModel)
-        old.entities = old.entities.filter { $0.name != "AssetItem" }
-        #expect(old.entities.map(\.name) == ["TransactionItem"])
-        return old
+    /// The model this build loads. Reused rather than loaded a second time,
+    /// which would make Core Data warn on every insert.
+    private var currentModel: NSManagedObjectModel {
+        PersistenceController.shared.container.managedObjectModel
     }
 
-    private func store(at url: URL, model: NSManagedObjectModel) throws -> NSPersistentContainer {
-        let container = NSPersistentContainer(name: "MangoAccounting", managedObjectModel: model)
-        let description = NSPersistentStoreDescription(url: url)
-        description.type = NSSQLiteStoreType
-        description.shouldMigrateStoreAutomatically = true
-        description.shouldInferMappingModelAutomatically = true
-        container.persistentStoreDescriptions = [description]
-
-        var loadError: Error?
-        container.loadPersistentStores { _, error in loadError = error }
-        if let loadError { throw loadError }
-        return container
-    }
-
-    @Test("a store written by the shipped model opens here with every row intact")
-    func migratesFromShippedModel() throws {
+    private func withTemporaryStoreURL(_ body: (URL) throws -> Void) throws {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("MangoMigration-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
+        try body(directory.appendingPathComponent("MangoAccounting.sqlite"))
+    }
 
-        let storeURL = directory.appendingPathComponent("MangoAccounting.sqlite")
+    private let rows: [(details: String, amount: Double, type: String, year: Int, km: Double, trip: String?)] = [
+        ("Coffee with client", 42.50, "Expense", 2024, 0, nil),
+        ("Project A milestone", 4_800.00, "Income", 2024, 0, nil),
+        ("Train ticket", 88.00, "Expense", 2025, 240, "Zürich – Bern, client visit"),
+    ]
 
-        // ---- Write with the old model, as a user's existing install would ----
-        let expected: [(details: String, amount: Double, type: String, year: Int)] = [
-            ("Coffee with client", 42.50, "Expense", 2024),
-            ("Project A milestone", 4_800.00, "Income", 2024),
-            ("Train ticket", 88.00, "Expense", 2025),
-        ]
-        do {
-            let old = try store(at: storeURL, model: try shippedModel())
-            let context = old.viewContext
-            for row in expected {
-                let item = NSEntityDescription.insertNewObject(
-                    forEntityName: "TransactionItem", into: context
-                )
-                item.setValue(UUID(), forKey: "id")
-                item.setValue(row.details, forKey: "details")
-                item.setValue(row.amount, forKey: "amount")
-                item.setValue(row.type, forKey: "type")
-                item.setValue("CHF", forKey: "currencyCode")
-                item.setValue(row.amount, forKey: "originalAmount")
-                item.setValue(FiscalCalendar.yearBounds(row.year).start, forKey: "date")
-            }
-            try context.save()
-
-            // Close cleanly so the write-ahead log is checkpointed.
-            for persistent in old.persistentStoreCoordinator.persistentStores {
-                try old.persistentStoreCoordinator.remove(persistent)
+    private func insertTransactions(into context: NSManagedObjectContext, withCurrency: Bool) {
+        for row in rows {
+            let item = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: context)
+            item.setValue(UUID(), forKey: "id")
+            item.setValue(row.details, forKey: "details")
+            item.setValue(row.amount, forKey: "amount")
+            item.setValue(row.type, forKey: "type")
+            item.setValue("Car Expenses", forKey: "category")
+            item.setValue(row.km, forKey: "carKilometers")
+            item.setValue(row.trip, forKey: "tripDetails")
+            item.setValue(Data([0x25, 0x50, 0x44, 0x46]), forKey: "billImage")
+            item.setValue("pdf", forKey: "billType")
+            item.setValue("\(row.details).pdf", forKey: "billFilename")
+            item.setValue(FiscalCalendar.yearBounds(row.year).start.addingTimeInterval(86_400 * 40), forKey: "date")
+            if withCurrency {
+                item.setValue("EUR", forKey: "currencyCode")
+                item.setValue(row.amount * 1.1, forKey: "originalAmount")
             }
         }
-        #expect(FileManager.default.fileExists(atPath: storeURL.path))
+    }
 
-        // ---- Reopen with the current model, which is what the update does ----
-        let current = try store(
-            at: storeURL, model: PersistenceController.shared.container.managedObjectModel
-        )
-        let context = current.viewContext
+    /// Reads the migrated transactions back and checks every shipped field
+    /// plus the defaults of the fields added since.
+    private func verifyTransactions(in context: NSManagedObjectContext, withCurrency: Bool) throws {
+        let migrated = try context.fetch(NSFetchRequest<TransactionItem>(entityName: "TransactionItem"))
+        #expect(migrated.count == rows.count, "no transaction may be lost on update")
 
-        let request = NSFetchRequest<NSManagedObject>(entityName: "TransactionItem")
-        request.sortDescriptors = [NSSortDescriptor(key: "amount", ascending: true)]
-        let migrated = try context.fetch(request)
-
-        #expect(migrated.count == expected.count, "no transaction may be lost on update")
-
-        let byDetails = Dictionary(
-            uniqueKeysWithValues: migrated.map { ($0.value(forKey: "details") as! String, $0) }
-        )
-        for row in expected {
+        let byDetails = Dictionary(uniqueKeysWithValues: migrated.map { ($0.details ?? "", $0) })
+        for row in rows {
             let item = try #require(byDetails[row.details], "\(row.details) went missing")
-            #expect(item.value(forKey: "amount") as? Double == row.amount)
-            #expect(item.value(forKey: "type") as? String == row.type)
-            #expect(item.value(forKey: "currencyCode") as? String == "CHF")
-            let date = try #require(item.value(forKey: "date") as? Date)
+            #expect(item.amount == row.amount)
+            #expect(item.type == row.type)
+            #expect(item.kind?.rawValue == row.type)
+            #expect(item.category == "Car Expenses")
+            #expect(item.carKilometers == row.km)
+            #expect(item.tripDetails == row.trip)
+            #expect(item.billImage == Data([0x25, 0x50, 0x44, 0x46]))
+            #expect(item.billFilename == "\(row.details).pdf")
+            let date = try #require(item.date)
             #expect(FiscalCalendar.year(of: date) == row.year, "the fiscal year must not shift")
+            if withCurrency {
+                #expect(item.currencyCode == "EUR")
+                #expect(abs(item.originalAmount - row.amount * 1.1) < 0.000_001)
+            } else {
+                #expect(item.currencyCode == nil)
+                #expect(item.originalAmount == 0)
+            }
+
+            // Added in 2.0: present, at their defaults.
+            #expect(item.voucherNumber == 0)
+            #expect(item.voucherYear == 0)
+            #expect(item.counterparty == nil)
+            #expect(item.createdAt == nil)
+            #expect(item.modifiedAt == nil)
+            #expect(item.linkedInvoiceNumber == nil)
         }
+    }
 
-        // The entity added after the shipped build is present and usable, and
-        // starts empty rather than erroring.
-        let assets = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: "AssetItem"))
-        #expect(assets.isEmpty)
+    @Test("the code-built shipped models have exactly the shipped schemas")
+    func shippedModelsMatchTheReleases() {
+        let october = ShippedModels.october2025().entitiesByName
+        #expect(october.keys.sorted() == ["TransactionItem"])
+        #expect(october["TransactionItem"]?.versionHash.base64EncodedString()
+                == ShippedModels.october2025TransactionHash)
 
-        let asset = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: context)
-        asset.setValue(UUID(), forKey: "id")
-        asset.setValue("RED Komodo", forKey: "name")
-        asset.setValue(10_000.0, forKey: "purchasePrice")
-        asset.setValue(40.0, forKey: "depreciationRate")
-        asset.setValue(false, forKey: "isLinear")
-        asset.setValue(FiscalCalendar.yearBounds(2025).start, forKey: "purchaseDate")
-        try context.save()
+        let v12 = ShippedModels.v12().entitiesByName
+        #expect(v12.keys.sorted() == ["AssetItem", "TransactionItem"])
+        #expect(v12["TransactionItem"]?.versionHash.base64EncodedString() == ShippedModels.v12TransactionHash)
+        #expect(v12["AssetItem"]?.versionHash.base64EncodedString() == ShippedModels.v12AssetHash)
+    }
 
-        #expect(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "AssetItem")) == 1)
+    @Test("the current model changes the shipped entities, so migration really runs")
+    func currentModelDiffersFromShipped() {
+        let current = currentModel.entitiesByName
+        #expect(current["TransactionItem"]?.versionHash.base64EncodedString() != ShippedModels.v12TransactionHash)
+        #expect(current["AssetItem"]?.versionHash.base64EncodedString() != ShippedModels.v12AssetHash)
+        #expect(current["AuditEvent"] != nil)
+    }
+
+    @Test("a store written by the October 2025 build opens here with every row intact")
+    func migratesFromOctober2025() throws {
+        try withTemporaryStoreURL { url in
+            let old = try openStore(at: url, model: ShippedModels.october2025())
+            insertTransactions(into: old.viewContext, withCurrency: false)
+            try old.viewContext.save()
+            try closeStore(old)
+
+            let current = try openStore(at: url, model: currentModel)
+            defer { try? closeStore(current) }
+            let context = current.viewContext
+            try verifyTransactions(in: context, withCurrency: false)
+
+            // Entities added since then are present, empty and usable.
+            #expect(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "AssetItem")) == 0)
+            #expect(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "AuditEvent")) == 0)
+            let asset = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: context)
+            asset.setValue(UUID(), forKey: "id")
+            asset.setValue("RED Komodo", forKey: "name")
+            asset.setValue(10_000.0, forKey: "purchasePrice")
+            asset.setValue(FiscalCalendar.yearBounds(2025).start, forKey: "purchaseDate")
+            try context.save()
+            #expect(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "AssetItem")) == 1)
+        }
+    }
+
+    @Test("a store written by version 1.2 opens here with every row intact")
+    func migratesFromV12() throws {
+        try withTemporaryStoreURL { url in
+            let old = try openStore(at: url, model: ShippedModels.v12())
+            let oldContext = old.viewContext
+            insertTransactions(into: oldContext, withCurrency: true)
+            let asset = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: oldContext)
+            let assetID = UUID()
+            asset.setValue(assetID, forKey: "id")
+            asset.setValue("MacBook Pro", forKey: "name")
+            asset.setValue(3_200.0, forKey: "purchasePrice")
+            asset.setValue(2_900.0, forKey: "originalPrice")
+            asset.setValue("EUR", forKey: "currencyCode")
+            asset.setValue(20.0, forKey: "depreciationRate")
+            asset.setValue(true, forKey: "isLinear")
+            asset.setValue(FiscalCalendar.yearBounds(2024).start, forKey: "purchaseDate")
+            try oldContext.save()
+            try closeStore(old)
+
+            let current = try openStore(at: url, model: currentModel)
+            defer { try? closeStore(current) }
+            let context = current.viewContext
+            try verifyTransactions(in: context, withCurrency: true)
+
+            let assets = try context.fetch(NSFetchRequest<AssetItem>(entityName: "AssetItem"))
+            let migrated = try #require(assets.first)
+            #expect(assets.count == 1)
+            #expect(migrated.id == assetID)
+            #expect(migrated.name == "MacBook Pro")
+            #expect(migrated.purchasePrice == 3_200)
+            #expect(migrated.originalPrice == 2_900)
+            #expect(migrated.currencyCode == "EUR")
+            #expect(migrated.depreciationRate == 20)
+            #expect(migrated.isLinear)
+            #expect(migrated.purchaseDate == FiscalCalendar.yearBounds(2024).start)
+
+            // Added in 2.0, at their defaults; the class is inferred from the rate.
+            #expect(migrated.assetClass == nil)
+            #expect(migrated.effectiveClass == .it, "20 % linear is half of the 40 % IT rate")
+            #expect(migrated.disposalDate == nil)
+            #expect(migrated.disposalKind == nil)
+            #expect(migrated.disposalProceeds == 0)
+            #expect(migrated.privateUseFlatRate == false)
+            #expect(migrated.notes == nil)
+            #expect(migrated.createdAt == nil)
+
+            // Depreciation reads the migrated row exactly as before.
+            #expect(migrated.bookValue(atEndOfYear: 2024, rule: .fullYear) == 2_560)
+        }
+    }
+
+    @Test("after the update, existing entries get voucher numbers per year in date order")
+    func backfillAfterMigration() throws {
+        try withTemporaryStoreURL { url in
+            let old = try openStore(at: url, model: ShippedModels.v12())
+            insertTransactions(into: old.viewContext, withCurrency: true)
+            try old.viewContext.save()
+            try closeStore(old)
+
+            let current = try openStore(at: url, model: currentModel)
+            defer { try? closeStore(current) }
+            let context = current.viewContext
+
+            let assigned = try VoucherNumbering.backfill(in: context, batchSize: 2)
+            #expect(assigned == rows.count)
+
+            let items = try context.fetch(NSFetchRequest<TransactionItem>(entityName: "TransactionItem"))
+            let labels = Dictionary(uniqueKeysWithValues: items.map { ($0.details ?? "", $0.voucherLabel) })
+            // The two 2024 rows share a date; their order is fixed by id, so only
+            // the set of numbers is predictable.
+            #expect(Set([labels["Coffee with client"], labels["Project A milestone"]]) == ["2024-001", "2024-002"])
+            #expect(labels["Train ticket"] == "2025-001")
+
+            // One change-log entry for the whole run, none per row.
+            let events = AuditTrail.allEvents(in: context)
+            #expect(events.count == 1)
+            #expect(events.first?.auditAction == .migration)
+
+            // Idempotent: a second launch finds nothing to do.
+            #expect(try VoucherNumbering.backfill(in: context) == 0)
+            #expect(AuditTrail.allEvents(in: context).count == 1)
+        }
     }
 
     @Test("the recovery path is not reachable for a store that only needs migration")
     func migrationDoesNotTriggerRecovery() throws {
         // The old code treated any NSCocoaErrorDomain error as grounds to delete
         // the store. A routine model addition must not look like a failure at all.
-        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("MangoMigration-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        for model in [ShippedModels.october2025(), ShippedModels.v12()] {
+            try withTemporaryStoreURL { url in
+                let old = try openStore(at: url, model: model)
+                try closeStore(old)
 
-        let storeURL = directory.appendingPathComponent("MangoAccounting.sqlite")
-        let old = try store(at: storeURL, model: try shippedModel())
-        for persistent in old.persistentStoreCoordinator.persistentStores {
-            try old.persistentStoreCoordinator.remove(persistent)
+                // Opening with the current model must simply succeed.
+                let reopened = try openStore(at: url, model: currentModel)
+                #expect(reopened.persistentStoreCoordinator.persistentStores.count == 1)
+                #expect(FileManager.default.fileExists(atPath: url.path))
+                try closeStore(reopened)
+            }
         }
-
-        // Opening with the current model must simply succeed.
-        let reopened = try store(
-            at: storeURL, model: PersistenceController.shared.container.managedObjectModel
-        )
-        #expect(reopened.persistentStoreCoordinator.persistentStores.count == 1)
-        #expect(FileManager.default.fileExists(atPath: storeURL.path))
     }
 }
