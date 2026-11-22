@@ -33,6 +33,11 @@ struct InvoiceGeneratorView: View {
     @State private var previewAlert: AlertRequest?
     @State private var alert: AlertRequest?
     @State private var showsSavedToast = false
+    /// Where the form's rows and the action bar lie across the window, so the
+    /// bar can line its contents up with the rows. Measured from a row in
+    /// each section, as rows scrolled out of view are not laid out.
+    @State private var rowSpan: ClosedRange<CGFloat>?
+    @State private var barSpan: ClosedRange<CGFloat>?
     @FocusState private var clientNameFocused: Bool
 
     private enum Mode { case compose, edit, duplicate }
@@ -120,6 +125,7 @@ struct InvoiceGeneratorView: View {
         Section {
             TextField(SwissAddress.Field.name.label, text: $draft.client.name, prompt: Text("Required"))
                 .focused($clientNameFocused)
+                .reportsHorizontalSpan(to: $rowSpan)
             TextField(SwissAddress.Field.street.label, text: $draft.client.street, prompt: Text("Optional"))
             TextField(SwissAddress.Field.buildingNumber.label, text: $draft.client.buildingNumber,
                       prompt: Text("Optional"))
@@ -282,6 +288,7 @@ struct InvoiceGeneratorView: View {
                     .accessibilityLabel(Text("Suggest the next free number"))
                 }
             }
+            .reportsHorizontalSpan(to: $rowSpan)
             numberMessages(check)
 
             LabeledContent("Invoice Date") { swissDatePicker("Invoice Date", selection: invoiceDate) }
@@ -404,6 +411,7 @@ struct InvoiceGeneratorView: View {
                     canMoveDown: index < draft.lineItems.count - 1,
                     action: { lineAction($0, on: item.id) }
                 )
+                .reportsHorizontalSpan(to: $rowSpan)
             }
             HStack {
                 Button {
@@ -432,6 +440,7 @@ struct InvoiceGeneratorView: View {
             } label: {
                 Text("Total").fontWeight(.semibold)
             }
+            .reportsHorizontalSpan(to: $rowSpan)
         }
     }
 
@@ -519,6 +528,7 @@ struct InvoiceGeneratorView: View {
                 .disabled(draft.introText == l10n.defaultIntroduction && draft.customMessage == l10n.defaultClosing)
                 .help(Text("Replace both texts with the standard wording in the invoice language"))
             }
+            .reportsHorizontalSpan(to: $rowSpan)
         }
     }
 
@@ -541,6 +551,7 @@ struct InvoiceGeneratorView: View {
             KeyValueRow("Name") {
                 Text(verbatim: issuer.displayName.isEmpty ? "—" : issuer.displayName)
             }
+            .reportsHorizontalSpan(to: $rowSpan)
             KeyValueRow("Address") {
                 Text(verbatim: issuer.address.addressLines.isEmpty ? "—" : issuer.address.addressLines.joined(separator: ", "))
             }
@@ -649,13 +660,27 @@ struct InvoiceGeneratorView: View {
             .disabled(!check.canGenerate)
             .help(check.canGenerate ? Text("Create the PDF with its QR-bill (⌘↩)") : Text("Complete the points marked above first"))
         }
-        // As wide as the form's sections, so the total sits under them.
-        .frame(maxWidth: 720)
-        .padding(.horizontal, 20)
+        // Lined up with the rows of the form: the total under their labels,
+        // the button's edge under their values.
+        .padding(.leading, barInsets.leading)
+        .padding(.trailing, barInsets.trailing)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
+        .reportsHorizontalSpan(to: $barSpan)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    /// The bar's insets that put its contents under the rows of the form,
+    /// from where both were last laid out. Before that, or if the two do not
+    /// line up, 20 pt on either side.
+    private var barInsets: (leading: CGFloat, trailing: CGFloat) {
+        let fallback: (leading: CGFloat, trailing: CGFloat) = (20, 20)
+        guard let rowSpan, let barSpan,
+              rowSpan.lowerBound >= barSpan.lowerBound, rowSpan.upperBound <= barSpan.upperBound,
+              rowSpan.upperBound - rowSpan.lowerBound > 200
+        else { return fallback }
+        return (rowSpan.lowerBound - barSpan.lowerBound, barSpan.upperBound - rowSpan.upperBound)
     }
 
     // MARK: - Loading and refreshing
@@ -839,6 +864,18 @@ struct InvoiceGeneratorView: View {
         Task {
             try? await Task.sleep(for: .seconds(2))
             withAnimation { showsSavedToast = false }
+        }
+    }
+}
+
+private extension View {
+    /// Reports where this view lies across the window whenever that changes.
+    func reportsHorizontalSpan(to span: Binding<ClosedRange<CGFloat>?>) -> some View {
+        onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minX...frame.maxX
+        } action: { newSpan in
+            span.wrappedValue = newSpan
         }
     }
 }
