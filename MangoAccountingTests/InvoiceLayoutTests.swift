@@ -355,6 +355,32 @@ struct InvoiceContentTests {
         #expect(content.footer == "Mango Studio · Musterweg 2, 8000 Zürich · IBAN CH44 3199 9123 0008 8901 2")
     }
 
+    @Test("the return address has a shorter form without the street")
+    func senderLines() {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        #expect(InvoiceContent(draft: draft).senderLines
+                == ["Mango Studio · Musterweg 2 · 8000 Zürich", "Mango Studio · 8000 Zürich"])
+        draft.issuer.address.street = ""
+        draft.issuer.address.buildingNumber = ""
+        #expect(InvoiceContent(draft: draft).senderLines == ["Mango Studio · 8000 Zürich"])
+    }
+
+    @Test("the unit column is as wide as its widest unit, within bounds")
+    func unitColumn() {
+        var draft = InvoiceRenderingTests.invoice(lines: 2)
+        let narrow = InvoiceContent(draft: draft).columns
+        #expect(narrow.unit == InvoiceMetrics.unitWidthRange.lowerBound, "\"h\" needs no more than the minimum")
+
+        draft.lineItems[1].unit = "Personentage"
+        let wide = InvoiceContent(draft: draft).columns
+        #expect(wide.unit > InvoiceTextFit.width(of: "Personentage", size: InvoiceType.tableSize))
+        #expect(wide.unit <= InvoiceMetrics.unitWidthRange.upperBound)
+        #expect(wide.description == narrow.description - (wide.unit - narrow.unit), "the room comes from the description")
+
+        draft.lineItems[1].unit = "Jahreslizenz für Unternehmenskunden"
+        #expect(InvoiceContent(draft: draft).columns.unit == InvoiceMetrics.unitWidthRange.upperBound)
+    }
+
     @Test("empty rows of the form are not printed")
     func blankRows() {
         var draft = InvoiceRenderingTests.invoice(lines: 2)
@@ -370,5 +396,166 @@ struct InvoiceContentTests {
         #expect(content.header.description == "Description")
         #expect(content.total.label == "Total CHF")
         #expect(content.vatNote == "Not liable for Swiss VAT (Art. 10 para. 2 VAT Act).")
+    }
+}
+
+// MARK: - Text that must not be cut
+
+@Suite("Invoice text fit")
+@MainActor
+struct InvoiceTextFitTests {
+
+    /// The PDF's text on `page` (optionally only inside `rect`, in PDF
+    /// coordinates), whitespace collapsed to single spaces.
+    private static func text(of data: Data, page index: Int = 0, in rect: CGRect? = nil) throws -> String {
+        let document = try #require(PDFDocument(data: data))
+        let page = try #require(document.page(at: index))
+        let raw = rect.map { page.selection(for: $0)?.string ?? "" } ?? (page.string ?? "")
+        return raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The envelope window on page 1, in PDF coordinates (origin bottom left).
+    private static var windowRect: CGRect {
+        let top = InvoiceMetrics.windowOrigin.y
+        return CGRect(x: InvoiceMetrics.windowOrigin.x,
+                      y: InvoiceMetrics.pageSize.height - InvoiceMetrics.firstPageBodyTop,
+                      width: InvoiceMetrics.windowWidth,
+                      height: InvoiceMetrics.firstPageBodyTop - top)
+    }
+
+    private func render(_ draft: InvoiceDraft) throws -> Data {
+        try InvoicePDFRenderer.render(draft).get()
+    }
+
+    @Test("a long client name is printed whole in the envelope window",
+          arguments: ["Universitätsspital Zürich, Klinik für Dermatologie und Allergologie AG",
+                      "Eidgenössische Technische Hochschule Zürich",
+                      "Stiftung für Kinder und Jugendliche Region Bern"])
+    func longRecipient(name: String) throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 2)
+        draft.client.name = name
+        #expect(InvoiceFormCheck.cutTexts(in: draft).isEmpty)
+
+        let window = try Self.text(of: render(draft), in: Self.windowRect)
+        #expect(window.contains(name), "the window shows \"\(window)\"")
+        #expect(!window.contains("…"))
+    }
+
+    @Test("the longest name the QR-bill takes fits the window")
+    func seventyCharacters() throws {
+        let name = "Universitätsspital Zürich, Klinik für Dermatologie und Allergologie AG"
+        #expect(name.count == SwissAddress.Field.name.maxLength)
+        let content = InvoiceContent(draft: { var d = InvoiceRenderingTests.invoice(lines: 1); d.client.name = name; return d }())
+        #expect(InvoiceTextFit.fits(content.recipientName, size: InvoiceType.recipientSize,
+                                    width: InvoiceMetrics.windowWidth, lineLimit: 2))
+    }
+
+    @Test("whatever the address, the header ends above the body of page 1")
+    func headerStaysAboveBody() throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        // Every line longer than its limit: the window is as tall as it gets.
+        draft.client = SwissAddress(name: String(repeating: "Wolkenkratzer ", count: 12),
+                                    street: String(repeating: "Hauptstrasse ", count: 12), buildingNumber: "12a",
+                                    postalCode: "8000", town: String(repeating: "Zürich ", count: 12))
+        draft.number = "RE-" + String(repeating: "W", count: 60)
+        let calendar = FiscalCalendar.calendar
+        draft.servicePeriodStart = calendar.date(byAdding: .day, value: -30, to: draft.invoiceDate)
+        draft.servicePeriodEnd = calendar.date(byAdding: .day, value: -1, to: draft.invoiceDate)
+        draft.issuer.firmName = String(repeating: "Mango Studio ", count: 6)
+        let content = InvoiceContent(draft: draft)
+
+        let window = InvoiceLayout.measuredHeight(of: InvoiceAddressWindow(content: content))
+        let title = InvoiceLayout.measuredHeight(of: InvoiceTitleBlock(content: content))
+        #expect(InvoiceMetrics.windowOrigin.y + window <= InvoiceMetrics.firstPageBodyTop,
+                "the window ends at \(InvoiceMetrics.windowOrigin.y + window) pt")
+        #expect(InvoiceMetrics.detailsOrigin.y + title <= InvoiceMetrics.firstPageBodyTop,
+                "the title block ends at \(InvoiceMetrics.detailsOrigin.y + title) pt")
+        // Three name lines, two lines each for street and town: taller than the usual three lines.
+        #expect(window > 80)
+    }
+
+    @Test("a return address too wide for the window drops the street rather than being cut")
+    func longSender() throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        draft.issuer.firmName = "Mango Studio Fotografie und Gestaltung GmbH"
+        draft.issuer.address.street = "Bahnhofstrasse"
+        draft.issuer.address.buildingNumber = "123a"
+        let content = InvoiceContent(draft: draft)
+        #expect(InvoiceTextFit.width(of: content.senderLine, size: 7) > InvoiceMetrics.windowWidth)
+
+        let window = try Self.text(of: render(draft), in: Self.windowRect)
+        #expect(window.contains("Mango Studio Fotografie und Gestaltung GmbH · 8000 Zürich"), "the window shows \"\(window)\"")
+        #expect(!window.contains("…"))
+    }
+
+    @Test("common units are printed whole", arguments: ["Pauschale", "Exemplare", "exemplaires", "Abonnement", "Personentage"])
+    func units(unit: String) throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        draft.lineItems = [InvoiceLineItem(description: "Konzept", quantity: 1, unit: unit, unitPrice: 1_200)]
+        #expect(InvoiceFormCheck.cutTexts(in: draft).isEmpty)
+
+        let page = try Self.text(of: render(draft))
+        #expect(page.contains("1 \(unit) 1’200.00 1’200.00"), "the row reads \"\(page)\"")
+        #expect(!page.contains("…"))
+    }
+
+    @Test("a unit wider than its column shrinks rather than being cut")
+    func shrunkUnit() throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        draft.lineItems = [InvoiceLineItem(description: "Begleitung", quantity: 2, unit: "Personenstunden", unitPrice: 150)]
+        #expect(InvoiceTextFit.width(of: "Personenstunden", size: InvoiceType.tableSize) > InvoiceMetrics.unitWidthRange.upperBound)
+        #expect(InvoiceFormCheck.cutTexts(in: draft).isEmpty)
+        let page = try Self.text(of: render(draft))
+        #expect(page.contains("Personenstunden") && !page.contains("…"))
+    }
+
+    @Test("a description of more than ten lines is printed whole")
+    func longDescription() throws {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        let sentences = (1...30).map { "Arbeitsschritt \($0) abgeschlossen." }
+        draft.lineItems = [InvoiceLineItem(description: sentences.joined(separator: " "), quantity: 1, unit: "h", unitPrice: 120)]
+        let content = InvoiceContent(draft: draft)
+        let lines = InvoiceTextFit.lineCount(of: content.rows[0].description, size: InvoiceType.tableSize,
+                                             width: content.columns.description)
+        #expect(lines > 10 && lines <= InvoiceTextFit.descriptionLineLimit)
+        #expect(InvoiceFormCheck.cutTexts(in: draft).isEmpty)
+
+        let page = try Self.text(of: render(draft))
+        #expect(page.contains("Arbeitsschritt 30 abgeschlossen."))
+        #expect(!page.contains("…"))
+    }
+
+    /// Lines SwiftUI draws `text` on at `width`, from the height of the
+    /// drawing and the height of a single line.
+    private static func drawnLines(_ text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> Int {
+        func height(_ text: String) -> CGFloat {
+            InvoiceLayout.measuredHeight(of: Text(verbatim: text)
+                .font(InvoiceType.font(size, bold: bold))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: width, alignment: .leading))
+        }
+        return Int((height(text) / height("X")).rounded())
+    }
+
+    @Test("Core Text counts the lines SwiftUI draws, so the form warns exactly when the PDF cuts")
+    func lineCountsAgree() {
+        let texts = [
+            "Konzept und Art Direction für die Frühlingskampagne, inklusive zwei Korrekturrunden und der Schlusspräsentation vor der Geschäftsleitung",
+            "Retouching and colour grading of the week's selection, delivered as print-ready TIFF and web JPEG files",
+            "Conception graphique de l'affiche, déclinaisons pour les réseaux sociaux et préparation des fichiers d'impression",
+            "Donaudampfschifffahrtsgesellschaftskapitänsmützenherstellungsbetrieb und weitere sehr lange Wörter",
+            "Erste Zeile\nZweite Zeile, die etwas länger ist und deshalb umbricht\n\nNach einer Leerzeile",
+            (1...40).map { "Arbeitsschritt \($0) abgeschlossen." }.joined(separator: " "),
+        ]
+        let narrow = InvoiceColumns(showsVATRate: true, unitHeader: "Einheit", units: ["Personentage"]).description
+        let wide = InvoiceColumns(showsVATRate: false, unitHeader: "Einheit", units: ["h"]).description
+        for text in texts {
+            for (size, width) in [(InvoiceType.tableSize, narrow), (InvoiceType.tableSize, wide),
+                                  (InvoiceType.recipientSize, InvoiceMetrics.windowWidth),
+                                  (InvoiceType.paragraphSize, InvoiceMetrics.contentWidth)] {
+                #expect(InvoiceTextFit.lineCount(of: text, size: size, width: width) == Self.drawnLines(text, size: size, width: width),
+                        "\(size) pt at \(width) pt: \"\(text.prefix(40))…\"")
+            }
+        }
     }
 }

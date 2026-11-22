@@ -71,13 +71,15 @@ enum InvoiceMetrics {
     static let columnGap: CGFloat = 6
     static let positionWidth: CGFloat = 20
     static let quantityWidth: CGFloat = 42
-    static let unitWidth: CGFloat = 40
+    /// The unit column is as wide as its widest entry, within these bounds
+    /// ("Personentage" needs 56 pt at 9 pt); see `InvoiceColumns`.
+    static let unitWidthRange: ClosedRange<CGFloat> = 40...60
     static let unitPriceWidth: CGFloat = 60
     static let vatRateWidth: CGFloat = 36
     static let amountWidth: CGFloat = 66
 
-    /// What is left for the description after the fixed columns.
-    static func descriptionWidth(showsVATColumn: Bool) -> CGFloat {
+    /// What is left for the description after the other columns.
+    static func descriptionWidth(showsVATColumn: Bool, unitWidth: CGFloat) -> CGFloat {
         var fixed = positionWidth + quantityWidth + unitWidth + unitPriceWidth + amountWidth
         var gaps = 5
         if showsVATColumn {

@@ -210,6 +210,29 @@ struct InvoiceFormCheckTests {
         #expect(check(draft).canGenerate)
     }
 
+    @Test("texts the PDF would cut off are named, by the row number the form shows")
+    func cutTexts() {
+        var draft = completeInvoice()
+        let sentences = (1...70).map { "Arbeitsschritt \($0) erledigt." }.joined(separator: " ")
+        draft.lineItems = [
+            InvoiceLineItem(),
+            InvoiceLineItem(description: "Konzept", quantity: 1, unit: "Pauschale", unitPrice: 1_200),
+            InvoiceLineItem(description: "Begleitung", quantity: 3, unit: "Personentage", unitPrice: 900),
+            InvoiceLineItem(description: "Lizenz", quantity: 1, unit: "Jahreslizenz für Unternehmenskunden", unitPrice: 300),
+            InvoiceLineItem(description: sentences, quantity: 1, unitPrice: 100),
+        ]
+        let warnings = check(draft).warnings
+        #expect(warnings == [.textCut(.unit(position: 4)), .textCut(.description(position: 5))],
+                "Pauschale and Personentage fit; a long unit and a description over the limit do not: \(warnings)")
+
+        draft = completeInvoice()
+        draft.introText = Array(repeating: "Eine Zeile.", count: InvoiceTextFit.paragraphLineLimit + 1).joined(separator: "\n")
+        draft.customMessage = "Vielen Dank."
+        draft.client.name = String(repeating: "Wolkenkratzer ", count: 20)
+        draft.number = "RE-" + String(repeating: "W", count: 60)
+        #expect(Set(InvoiceFormCheck.cutTexts(in: draft)) == [.recipient, .title, .introduction])
+    }
+
     @Test("reusing a number is a warning; the invoice's own number is not")
     func numberReuse() {
         let draft = completeInvoice(number: "RE-20261122")

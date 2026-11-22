@@ -51,7 +51,7 @@ struct InvoiceGeneratorView: View {
             clientSection(check)
             detailsSection(check)
             lineItemsSection(check)
-            textsSection
+            textsSection(check)
             issuerSection(check)
         }
         .formStyle(.grouped)
@@ -120,6 +120,10 @@ struct InvoiceGeneratorView: View {
             }
             if check.warnings.contains(where: { if case .clientAddressIncomplete = $0 { return true }; return false }) {
                 FieldMessage("The address is incomplete, so the QR-bill leaves \u{201C}Payable by\u{201D} blank for the client to fill in.",
+                             kind: .warning)
+            }
+            if check.warnings.contains(.textCut(.recipient)) {
+                FieldMessage("The client's name or address is too long for the envelope window and would be cut off on the PDF.",
                              kind: .warning)
             }
             if !draft.legacyClientAddressPartsDropped.isEmpty {
@@ -314,7 +318,10 @@ struct InvoiceGeneratorView: View {
                     Text("Its payment reference would be the same as for invoice \(numbers.prefix(3).joined(separator: ", ")), so payments could not be told apart. Choose a different number."),
                     kind: .warning
                 )
-            case .clientAddressIncomplete, .vatNumberMissing:
+            case .textCut(.title):
+                FieldMessage("The invoice number is too long for the title of the PDF and would be cut off.",
+                             kind: .warning)
+            default:
                 EmptyView()
             }
         }
@@ -398,6 +405,20 @@ struct InvoiceGeneratorView: View {
                 EmptyView()
             }
         }
+        ForEach(check.warnings, id: \.self) { warning in
+            switch warning {
+            case .textCut(.unit(let position)):
+                FieldMessage(Text("Line \(position): the unit is too long for its column and would be cut off on the PDF."),
+                             kind: .warning)
+            case .textCut(.description(let position)):
+                FieldMessage(
+                    Text("Line \(position): the description is longer than \(InvoiceTextFit.descriptionLineLimit) lines and would be cut off on the PDF."),
+                    kind: .warning
+                )
+            default:
+                EmptyView()
+            }
+        }
     }
 
     private func addLine() {
@@ -426,11 +447,20 @@ struct InvoiceGeneratorView: View {
 
     // MARK: - Texts
 
-    private var textsSection: some View {
+    private func textsSection(_ check: InvoiceFormCheck) -> some View {
         let l10n = InvoiceL10n(code: draft.language)
+        let limit = InvoiceTextFit.paragraphLineLimit
         return Section("Texts") {
             multilineField("Introduction", text: $draft.introText)
+            if check.warnings.contains(.textCut(.introduction)) {
+                FieldMessage(Text("The introduction is longer than \(limit) lines and would be cut off on the PDF."),
+                             kind: .warning)
+            }
             multilineField("Closing Message", text: $draft.customMessage)
+            if check.warnings.contains(.textCut(.closing)) {
+                FieldMessage(Text("The closing message is longer than \(limit) lines and would be cut off on the PDF."),
+                             kind: .warning)
+            }
             if !draft.vatRegistered {
                 Toggle("Not subject to VAT according to Art. 10 Abs. 2 MWSTG", isOn: $draft.isVATExempt)
             }

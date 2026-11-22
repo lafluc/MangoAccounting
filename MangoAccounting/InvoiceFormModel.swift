@@ -191,6 +191,21 @@ struct InvoiceFormCheck: Hashable {
         /// VAT-registered without a valid VAT number (MWSTG Art. 26 Abs. 2
         /// lit. a requires it on the invoice).
         case vatNumberMissing
+        /// Too long for its place on the PDF, which cuts it off with "…".
+        case textCut(CutText)
+    }
+
+    /// A text the PDF prints only in part.
+    enum CutText: Hashable {
+        /// The client's name or address, in the envelope window.
+        case recipient
+        /// The title, which carries the invoice number.
+        case title
+        /// A row's unit or description, by the number the form shows.
+        case unit(position: Int)
+        case description(position: Int)
+        case introduction
+        case closing
     }
 
     var blockers: [Blocker] = []
@@ -264,6 +279,54 @@ struct InvoiceFormCheck: Hashable {
                 ? invoice.issuer.uid : invoice.issuer.vatNumber
             if !UIDTools.isValid(number) { warnings.append(.vatNumberMissing) }
         }
+
+        warnings += Self.cutTexts(in: draft).map(Warning.textCut)
+    }
+
+    /// The texts of `draft` the PDF would cut off, measured with the fonts,
+    /// widths and line limits the PDF is drawn with. Rows are named by the
+    /// number the form shows beside them.
+    static func cutTexts(in draft: InvoiceDraft) -> [CutText] {
+        let invoice = draft.finalized
+        let content = InvoiceContent(draft: invoice)
+        var cut: [CutText] = []
+
+        let window = InvoiceMetrics.windowWidth
+        let size = InvoiceType.recipientSize
+        if !InvoiceTextFit.fits(content.recipientName, size: size, width: window,
+                                lineLimit: InvoiceTextFit.recipientNameLineLimit)
+            || !content.recipientAddress.allSatisfy({
+                InvoiceTextFit.fits($0, size: size, width: window, lineLimit: InvoiceTextFit.recipientAddressLineLimit)
+            }) {
+            cut.append(.recipient)
+        }
+        if !InvoiceTextFit.fits(content.title, size: InvoiceType.titleSize, width: InvoiceMetrics.detailsWidth,
+                                lineLimit: InvoiceTextFit.titleLineLimit, bold: true) {
+            cut.append(.title)
+        }
+
+        let columns = content.columns
+        for (offset, item) in draft.lineItems.enumerated() where InvoiceContent.isPrinted(item) {
+            let unit = item.unit.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !InvoiceTextFit.fitsCell(unit, size: InvoiceType.tableSize, width: columns.unit) {
+                cut.append(.unit(position: offset + 1))
+            }
+            let description = item.description.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !InvoiceTextFit.fits(description, size: InvoiceType.tableSize, width: columns.description,
+                                    lineLimit: InvoiceTextFit.descriptionLineLimit) {
+                cut.append(.description(position: offset + 1))
+            }
+        }
+
+        let paragraph = InvoiceType.paragraphSize
+        let limit = InvoiceTextFit.paragraphLineLimit
+        if !InvoiceTextFit.fits(content.introduction, size: paragraph, width: InvoiceMetrics.contentWidth, lineLimit: limit) {
+            cut.append(.introduction)
+        }
+        if !InvoiceTextFit.fits(content.closing, size: paragraph, width: InvoiceMetrics.contentWidth, lineLimit: limit) {
+            cut.append(.closing)
+        }
+        return cut
     }
 
     private static func key(_ number: String) -> String {

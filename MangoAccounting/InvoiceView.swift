@@ -12,6 +12,7 @@
 // app's appearance. Without a VAT registration nothing on the invoice
 // mentions VAT except the optional "not VAT-registered" note (MWSTG Art. 27).
 
+import CoreText
 import SwiftUI
 
 // MARK: - Content
@@ -50,23 +51,35 @@ struct InvoiceContent {
     let issuerSubtitle: String?
     /// Address, contact and registration lines of the letterhead.
     let issuerDetails: [String]
-    /// One-line return address above the recipient.
-    let senderLine: String
-    let recipientLines: [String]
+    /// The one-line return address above the recipient, then shorter forms
+    /// of it for a business whose full line is too wide for the window.
+    let senderLines: [String]
+    let recipientName: String
+    /// Street and postal line of the recipient.
+    let recipientAddress: [String]
     let title: String
     let details: [DetailItem]
     let introduction: String
     let showsVATColumn: Bool
     let header: Row
     let rows: [Row]
+    let columns: InvoiceColumns
     /// Subtotal and VAT per rate; empty unless VAT-registered.
     let subtotalLines: [TotalLine]
     let total: TotalLine
     let vatNote: String?
     let paymentTerms: String
     let closing: String
-    /// Business and bank account, at the foot of pages without the QR-bill.
-    let footer: String
+    /// Business and bank account at the foot of pages without the QR-bill,
+    /// then shorter forms of it for when the full line is too wide.
+    let footerLines: [String]
+
+    /// The full return address.
+    var senderLine: String { senderLines[0] }
+    /// Name, street and postal line of the recipient, without empty lines.
+    var recipientLines: [String] { ([recipientName] + recipientAddress).filter { !$0.isEmpty } }
+    /// The full footer line.
+    var footer: String { footerLines[0] }
 
     init(draft: InvoiceDraft) {
         let l10n = InvoiceL10n(code: draft.language)
@@ -88,8 +101,13 @@ struct InvoiceContent {
         }
         issuerDetails = letterhead
 
-        senderLine = ([issuerName] + issuer.address.addressLines).filter { !$0.isEmpty }.joined(separator: " · ")
-        recipientLines = ([Self.trimmed(draft.client.name)] + draft.client.addressLines).filter { !$0.isEmpty }
+        let postalLine = issuer.address.postalLine
+        senderLines = Self.variants([
+            [issuerName, issuer.address.streetLine, postalLine],
+            [issuerName, postalLine],
+        ])
+        recipientName = Self.trimmed(draft.client.name)
+        recipientAddress = draft.client.addressLines
         title = l10n.title(number: draft.number)
 
         var items = [DetailItem(label: l10n.invoiceDate, value: SwissFormat.date(draft.invoiceDate))]
@@ -120,6 +138,7 @@ struct InvoiceContent {
                 amount: SwissFormat.amount(item.amount)
             )
         }
+        columns = InvoiceColumns(showsVATRate: draft.vatRegistered, unitHeader: header.unit, units: rows.map(\.unit))
 
         if draft.vatRegistered {
             subtotalLines = [TotalLine(label: l10n.subtotal, amount: SwissFormat.amount(draft.subtotal))]
@@ -138,16 +157,33 @@ struct InvoiceContent {
         closing = Self.trimmed(draft.customMessage)
 
         let account = IBANTools.normalize(issuer.iban)
-        footer = ([issuerName, issuer.address.addressLines.joined(separator: ", ")]
-            + (account.isEmpty ? [] : ["IBAN \(IBANTools.formatted(account))"]))
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
+        let accountText = account.isEmpty ? "" : "IBAN \(IBANTools.formatted(account))"
+        footerLines = Self.variants([
+            [issuerName, issuer.address.addressLines.joined(separator: ", "), accountText],
+            [issuerName, accountText],
+            [issuerName],
+        ])
     }
 
     /// The line items that are printed: a line with neither a description nor
     /// an amount is an unused row of the form, not a billable line.
     static func printedItems(of draft: InvoiceDraft) -> [InvoiceLineItem] {
-        draft.lineItems.filter { !(trimmed($0.description).isEmpty && $0.amount == 0) }
+        draft.lineItems.filter(isPrinted)
+    }
+
+    static func isPrinted(_ item: InvoiceLineItem) -> Bool {
+        !(trimmed(item.description).isEmpty && item.amount == 0)
+    }
+
+    /// Each list of parts joined with " · ", leaving out empty parts and
+    /// repeated results; never empty.
+    private static func variants(_ candidates: [[String]]) -> [String] {
+        var result: [String] = []
+        for parts in candidates {
+            let line = parts.map(trimmed).filter { !$0.isEmpty }.joined(separator: " · ")
+            if !result.contains(line) { result.append(line) }
+        }
+        return result.isEmpty ? [""] : result
     }
 
     /// The body blocks this invoice has, in order.
@@ -348,15 +384,112 @@ enum InvoiceType {
     static let hairline = Color(white: 0.75)
 
     /// Body text: 10 pt with 4 pt between lines.
-    static let paragraphFont = font(10)
+    static let paragraphSize: CGFloat = 10
+    static let paragraphFont = font(paragraphSize)
     static let paragraphSpacing: CGFloat = 4
     /// Line items: 9 pt with 3 pt between lines.
-    static let tableFont = font(9)
-    static let tableHeaderFont = font(8, bold: true)
+    static let tableSize: CGFloat = 9
+    static let tableFont = font(tableSize)
+    static let tableHeaderSize: CGFloat = 8
+    static let tableHeaderFont = font(tableHeaderSize, bold: true)
     static let tableLineSpacing: CGFloat = 3
-    /// A description longer than this many lines is cut with an ellipsis.
-    static let descriptionLineLimit = 10
-    static let paragraphLineLimit = 12
+    /// The recipient in the envelope window: 10 pt, 3 pt between lines.
+    static let recipientSize: CGFloat = 10
+    static let recipientLineSpacing: CGFloat = 3
+    /// The title "Rechnung RE-…": 16 pt bold.
+    static let titleSize: CGFloat = 16
+}
+
+/// How much of a text fits where the invoice prints it. The page is drawn
+/// with these limits, and the form checks texts with the same measurements,
+/// so it can warn before the PDF cuts a text off with "…".
+enum InvoiceTextFit {
+
+    /// Lines of a line item's description. With 12 pt per line a row stays
+    /// well under a page, so the pagination can always place it.
+    static let descriptionLineLimit = 30
+    /// Lines of the introduction and of the closing text.
+    static let paragraphLineLimit = 20
+    /// Lines of the title, which carries the invoice number.
+    static let titleLineLimit = 2
+    /// Lines of the client's name in the envelope window, and of its street
+    /// and postal line. The window holds them all (see `InvoiceAddressWindow`).
+    static let recipientNameLineLimit = 3
+    static let recipientAddressLineLimit = 2
+    /// One line of fixed width (a table cell, the return address, the
+    /// footer) shrinks its text to this scale at most before cutting it off.
+    static let cellMinimumScale: CGFloat = 0.8
+
+    /// Typographic width of `text` on one line, in Helvetica.
+    static func width(of text: String, size: CGFloat, bold: Bool = false) -> CGFloat {
+        QRBillText.width(of: text, size: size, bold: bold)
+    }
+
+    /// The number of lines Core Text breaks `text` into at `width`, in
+    /// Helvetica; line breaks in the text start new lines. 0 for no text.
+    static func lineCount(of text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> Int {
+        guard !text.isEmpty else { return 0 }
+        let font = CTFontCreateWithName((bold ? "Helvetica-Bold" : "Helvetica") as CFString, size, nil)
+        let attributed = NSAttributedString(
+            string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]
+        )
+        let framesetter = CTFramesetterCreateWithAttributedString(attributed)
+        let path = CGPath(rect: CGRect(x: 0, y: 0, width: width, height: 1_000_000), transform: nil)
+        let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
+        return CFArrayGetCount(CTFrameGetLines(frame))
+    }
+
+    /// Whether `text` fits in `lineLimit` lines at `width`.
+    static func fits(_ text: String, size: CGFloat, width: CGFloat, lineLimit: Int, bold: Bool = false) -> Bool {
+        lineCount(of: text, size: size, width: width, bold: bold) <= lineLimit
+    }
+
+    /// Room kept free at the end of a cell, so a rounding difference between
+    /// this measurement and the drawing never cuts a text that just fits.
+    private static let cellMargin: CGFloat = 1
+
+    /// The scale a one-line cell of `width` draws `text` at: 1 when it fits,
+    /// else just small enough to fit, but not below `cellMinimumScale`.
+    static func cellScale(of text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> CGFloat {
+        let natural = self.width(of: text, size: size, bold: bold)
+        let room = width - cellMargin
+        guard natural > room, natural > 0 else { return 1 }
+        return max(room / natural, cellMinimumScale)
+    }
+
+    /// Whether `text` fits a one-line cell of `width`, shrunk as far as
+    /// `cellMinimumScale` allows.
+    static func fitsCell(_ text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> Bool {
+        self.width(of: text, size: size, bold: bold) * cellMinimumScale <= width - cellMargin
+    }
+
+    /// Height of Helvetica's ascender at `size`.
+    static func ascent(size: CGFloat, bold: Bool = false) -> CGFloat {
+        CTFontGetAscent(CTFontCreateWithName((bold ? "Helvetica-Bold" : "Helvetica") as CFString, size, nil))
+    }
+}
+
+/// Column widths of the line-item table, the same on every page.
+struct InvoiceColumns: Hashable {
+    let showsVATRate: Bool
+    /// As wide as the heading and the widest unit, within
+    /// `InvoiceMetrics.unitWidthRange`; a wider unit is shrunk to fit.
+    let unit: CGFloat
+
+    var description: CGFloat {
+        InvoiceMetrics.descriptionWidth(showsVATColumn: showsVATRate, unitWidth: unit)
+    }
+
+    init(showsVATRate: Bool, unitHeader: String, units: [String]) {
+        self.showsVATRate = showsVATRate
+        let widths = units.map { InvoiceTextFit.width(of: $0, size: InvoiceType.tableSize) }
+            + [InvoiceTextFit.width(of: unitHeader, size: InvoiceType.tableHeaderSize, bold: true)]
+        // One point of room, so rounding in the drawing never cuts a unit
+        // that measured exactly as wide as the column.
+        let needed = ((widths.max() ?? 0) + 1).rounded(.up)
+        let range = InvoiceMetrics.unitWidthRange
+        unit = min(max(needed, range.lowerBound), range.upperBound)
+    }
 }
 
 /// One A4 page of an invoice.
@@ -413,9 +546,9 @@ struct InvoiceFirstPageHeader: View {
         ZStack(alignment: .topLeading) {
             letterhead
                 .offset(x: InvoiceMetrics.marginLeft, y: InvoiceMetrics.marginTop)
-            titleAndDetails
+            InvoiceTitleBlock(content: content)
                 .offset(x: InvoiceMetrics.detailsOrigin.x, y: InvoiceMetrics.detailsOrigin.y)
-            window
+            InvoiceAddressWindow(content: content)
                 .offset(x: InvoiceMetrics.windowOrigin.x, y: InvoiceMetrics.windowOrigin.y)
         }
     }
@@ -445,12 +578,17 @@ struct InvoiceFirstPageHeader: View {
         }
         .frame(width: InvoiceMetrics.contentWidth, alignment: .topLeading)
     }
+}
 
-    private var titleAndDetails: some View {
+/// Title and dates, left of the envelope window.
+struct InvoiceTitleBlock: View {
+    let content: InvoiceContent
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: content.title)
-                .font(InvoiceType.font(16, bold: true))
-                .lineLimit(2)
+                .font(InvoiceType.font(InvoiceType.titleSize, bold: true))
+                .lineLimit(InvoiceTextFit.titleLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
@@ -468,26 +606,58 @@ struct InvoiceFirstPageHeader: View {
         }
         .frame(width: InvoiceMetrics.detailsWidth, alignment: .leading)
     }
+}
 
-    private var window: some View {
+/// The return address and the recipient, placed for the window of a window
+/// envelope. A long name takes up to three lines, a long street or postal
+/// line two, so the address is printed whole; even then the block ends well
+/// above the body of the letter (tested in `InvoiceLayoutTests`).
+struct InvoiceAddressWindow: View {
+    let content: InvoiceContent
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: content.senderLine)
+            sender
                 .font(InvoiceType.font(7))
                 .foregroundStyle(InvoiceType.secondaryInk)
-                .lineLimit(1)
                 .padding(.bottom, 2)
             Rectangle()
                 .fill(InvoiceType.hairline)
                 .frame(height: 0.5)
                 .padding(.bottom, 6)
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(content.recipientLines.enumerated()), id: \.offset) { _, line in
-                    Text(verbatim: line).lineLimit(1)
+            VStack(alignment: .leading, spacing: InvoiceType.recipientLineSpacing) {
+                if !content.recipientName.isEmpty {
+                    recipientLine(content.recipientName, lineLimit: InvoiceTextFit.recipientNameLineLimit)
+                }
+                ForEach(Array(content.recipientAddress.enumerated()), id: \.offset) { _, line in
+                    recipientLine(line, lineLimit: InvoiceTextFit.recipientAddressLineLimit)
                 }
             }
-            .font(InvoiceType.font(10))
+            .font(InvoiceType.font(InvoiceType.recipientSize))
         }
         .frame(width: InvoiceMetrics.windowWidth, alignment: .leading)
+    }
+
+    /// The full return address if it fits on one line, else a shorter form,
+    /// shrunk a little if even that is too wide.
+    private var sender: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(content.senderLines, id: \.self) { line in
+                Text(verbatim: line).lineLimit(1)
+            }
+            Text(verbatim: content.senderLines[content.senderLines.count - 1])
+                .lineLimit(1)
+                .minimumScaleFactor(InvoiceTextFit.cellMinimumScale)
+        }
+    }
+
+    /// A line of the address; when it wraps, its lines are as far apart as
+    /// the address lines.
+    private func recipientLine(_ text: String, lineLimit: Int) -> some View {
+        Text(verbatim: text)
+            .lineSpacing(InvoiceType.recipientLineSpacing)
+            .lineLimit(lineLimit)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -524,8 +694,16 @@ struct InvoiceFooter: View {
         VStack(spacing: 5) {
             Rectangle().fill(InvoiceType.hairline).frame(height: 0.5)
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: content.footer)
-                    .lineLimit(1)
+                // The whole line if it fits, else without the address, else
+                // the name alone.
+                ViewThatFits(in: .horizontal) {
+                    ForEach(content.footerLines, id: \.self) { line in
+                        Text(verbatim: line).lineLimit(1)
+                    }
+                    Text(verbatim: content.footerLines[content.footerLines.count - 1])
+                        .lineLimit(1)
+                        .minimumScaleFactor(InvoiceTextFit.cellMinimumScale)
+                }
                 Spacer(minLength: 12)
                 Text(verbatim: content.l10n.page(page.index + 1, of: page.count))
                     .lineLimit(1)
@@ -553,9 +731,9 @@ struct InvoiceBlockView: View {
                 paragraph(content.introduction)
                     .padding(.bottom, 14)
             case .tableHeader:
-                InvoiceTableRow(row: content.header, isHeader: true, showsVATColumn: content.showsVATColumn)
+                InvoiceTableRow(row: content.header, isHeader: true, columns: content.columns)
             case .row(let index):
-                InvoiceTableRow(row: content.rows[index], isHeader: false, showsVATColumn: content.showsVATColumn)
+                InvoiceTableRow(row: content.rows[index], isHeader: false, columns: content.columns)
             case .totals:
                 InvoiceTotals(content: content)
             case .vatNote:
@@ -581,7 +759,7 @@ struct InvoiceBlockView: View {
         Text(verbatim: text)
             .font(InvoiceType.paragraphFont)
             .lineSpacing(InvoiceType.paragraphSpacing)
-            .lineLimit(InvoiceType.paragraphLineLimit)
+            .lineLimit(InvoiceTextFit.paragraphLineLimit)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -591,7 +769,7 @@ struct InvoiceBlockView: View {
 struct InvoiceTableRow: View {
     let row: InvoiceContent.Row
     let isHeader: Bool
-    let showsVATColumn: Bool
+    let columns: InvoiceColumns
 
     var body: some View {
         HStack(alignment: .top, spacing: InvoiceMetrics.columnGap) {
@@ -599,13 +777,13 @@ struct InvoiceTableRow: View {
             // An empty description still takes one line, like every other row.
             Text(verbatim: row.description.isEmpty ? " " : row.description)
                 .lineSpacing(InvoiceType.tableLineSpacing)
-                .lineLimit(isHeader ? 1 : InvoiceType.descriptionLineLimit)
+                .lineLimit(isHeader ? 1 : InvoiceTextFit.descriptionLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: InvoiceMetrics.descriptionWidth(showsVATColumn: showsVATColumn), alignment: .leading)
+                .frame(width: columns.description, alignment: .leading)
             cell(row.quantity, width: InvoiceMetrics.quantityWidth, alignment: .trailing)
-            cell(row.unit, width: InvoiceMetrics.unitWidth, alignment: .leading)
+            cell(row.unit, width: columns.unit, alignment: .leading)
             cell(row.unitPrice, width: InvoiceMetrics.unitPriceWidth, alignment: .trailing)
-            if showsVATColumn {
+            if columns.showsVATRate {
                 cell(row.vatRate, width: InvoiceMetrics.vatRateWidth, alignment: .trailing)
             }
             cell(row.amount, width: InvoiceMetrics.amountWidth, alignment: .trailing)
@@ -621,10 +799,18 @@ struct InvoiceTableRow: View {
         }
     }
 
+    /// A one-line cell. Text wider than the column is set smaller, as far as
+    /// `InvoiceTextFit.cellMinimumScale`, and moved down to stay on the
+    /// baseline of its row; only then is it cut off.
     private func cell(_ text: String, width: CGFloat, alignment: Alignment) -> some View {
-        Text(verbatim: text)
+        let size = isHeader ? InvoiceType.tableHeaderSize : InvoiceType.tableSize
+        let scale = InvoiceTextFit.cellScale(of: text, size: size, width: width, bold: isHeader)
+        let drop = InvoiceTextFit.ascent(size: size, bold: isHeader) * (1 - scale)
+        return Text(verbatim: text)
+            .font(InvoiceType.font(size * scale, bold: isHeader))
             .monospacedDigit()
             .lineLimit(1)
+            .padding(.top, drop)
             .frame(width: width, alignment: alignment)
     }
 }

@@ -12,6 +12,10 @@
     "de": "Die Adresse ist unvollständig. Auf der QR-Rechnung bleibt «Zahlbar durch» deshalb leer und wird vom Empfänger von Hand ausgefüllt.",
     "frk": "Die Adress is ned vollständich. Auf der QR-Rechnung bleibt «Zahlbar durch» drum leer, des füllt der Empfänger selber aus."
   },
+  "The client's name or address is too long for the envelope window and would be cut off on the PDF.": {
+    "de": "Name oder Adresse des Empfängers sind zu lang für das Fenster des Briefumschlags und würden im PDF abgeschnitten.",
+    "frk": "Nam oder Adress vom Empfänger sinn z'lang fürs Fenster vom Kuvert und würdn im PDF abgschnittn."
+  },
   "Not taken over from the old address:": { "de": "Aus der alten Adresse nicht übernommen:", "frk": "Vo der aldn Adress ned übernumma:" },
   "Confirm Address": { "de": "Adresse bestätigen", "frk": "Adress bestätign" },
   "Keep the address as it is shown above": {
@@ -57,11 +61,23 @@
     "de": "Ihre Zahlungsreferenz wäre dieselbe wie bei Rechnung %@, sodass Zahlungen nicht auseinandergehalten werden könnten. Wähle eine andere Nummer.",
     "frk": "Ihr Zahlungsreferenz wär die gleiche wie bei Rechnung %@, dann konnst die Zahlunga ned auseinanderhaltn. Nimm a andere Nummer."
   },
+  "The invoice number is too long for the title of the PDF and would be cut off.": {
+    "de": "Die Rechnungsnummer ist zu lang für den Titel des PDFs und würde abgeschnitten.",
+    "frk": "Die Rechnungsnummer is z'lang für'n Titel vom PDF und würd abgschnittn."
+  },
 
   "Subtotal": { "de": "Zwischentotal", "frk": "Zwischntotal" },
   "VAT %@ on %@": { "de": "MWST %@ auf %@", "frk": "MWST %@ auf %@" },
   "Add at least one line item.": { "de": "Füge mindestens eine Position hinzu.", "frk": "Tu mindestens a Postn nei." },
   "Line %lld has no description.": { "de": "Position %lld hat keine Beschreibung.", "frk": "Postn %lld hat ka Beschreibung." },
+  "Line %lld: the unit is too long for its column and would be cut off on the PDF.": {
+    "de": "Position %lld: Die Einheit ist zu lang für ihre Spalte und würde im PDF abgeschnitten.",
+    "frk": "Postn %lld: Die Einheit is z'lang für ihr Spaltn und würd im PDF abgschnittn."
+  },
+  "Line %lld: the description is longer than %lld lines and would be cut off on the PDF.": {
+    "de": "Position %lld: Die Beschreibung ist länger als %lld Zeilen und würde im PDF abgeschnitten.",
+    "frk": "Postn %lld: Die Beschreibung is länger wie %lld Zeiln und würd im PDF abgschnittn."
+  },
   "The total must be more than CHF 0.00.": {
     "de": "Das Total muss mehr als CHF 0.00 betragen.",
     "frk": "Des Gsamt muss mehr wie CHF 0.00 sei."
@@ -90,6 +106,14 @@
   "Texts": { "de": "Texte", "frk": "Texte" },
   "Introduction": { "de": "Einleitung", "frk": "Eileitung" },
   "Closing Message": { "de": "Schlusstext", "frk": "Schlusstext" },
+  "The introduction is longer than %lld lines and would be cut off on the PDF.": {
+    "de": "Die Einleitung ist länger als %lld Zeilen und würde im PDF abgeschnitten.",
+    "frk": "Die Eileitung is länger wie %lld Zeiln und würd im PDF abgschnittn."
+  },
+  "The closing message is longer than %lld lines and would be cut off on the PDF.": {
+    "de": "Der Schlusstext ist länger als %lld Zeilen und würde im PDF abgeschnitten.",
+    "frk": "Der Schlusstext is länger wie %lld Zeiln und würd im PDF abgschnittn."
+  },
   "Use Default Texts": { "de": "Standardtexte verwenden", "frk": "Standardtexte nehma" },
   "Replace both texts with the standard wording in the invoice language": {
     "de": "Beide Texte durch den Standardwortlaut in der Rechnungssprache ersetzen",
