@@ -408,6 +408,9 @@ struct ReportCheckText {
             case .fullBookkeeping: title = Text("Full bookkeeping from next year")
             }
             detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+        case .yearInProgress:
+            title = Text("Year in progress")
+            detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")
         case .yearOpen:
             title = Text("Fiscal year not closed")
             detail = Text("Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.")

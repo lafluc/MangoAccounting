@@ -467,14 +467,19 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.equityReconciled, .ok))
         }
 
+        // A year that has not ended is neither archived nor closed yet; the
+        // checklist does not push for either.
+        let inProgress = year >= FiscalCalendar.year(of: generatedAt)
         if let latest = archivedVersions.last {
             checks.append(ReportCheck(.archived(number: latest.number, archivedOn: latest.archivedAt ?? latest.date), .ok))
-        } else {
+        } else if !inProgress {
             checks.append(ReportCheck(.notArchived, .info, action: .generatePDF))
         }
 
         if let closedOn {
             checks.append(ReportCheck(.yearClosed(closedOn), .ok))
+        } else if inProgress {
+            checks.append(ReportCheck(.yearInProgress, .info))
         } else {
             checks.append(ReportCheck(.yearOpen, .info, action: .closeYear))
         }

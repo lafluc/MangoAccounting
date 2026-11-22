@@ -15,6 +15,10 @@
     "de": "%@ hat keine Jahresendwerte. Erfasse die Eröffnungswerte per 1. Januar, damit sich das Eigenkapital abstimmen lässt.",
     "frk": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
   },
+  "%@ has not ended yet.": {
+    "de": "%@ ist noch nicht zu Ende.",
+    "frk": "%@ is nu ned rum."
+  },
   "%@ is closed. Reopen the year to change these figures.": {
     "de": "%@ ist abgeschlossen. Öffne das Jahr wieder, um diese Werte zu ändern.",
     "frk": "%@ is abgschlossn. Mach des Johr wieder auf, wennst die Werte ändern willst."
@@ -62,6 +66,10 @@
   "Annual Result": {
     "de": "Jahresergebnis",
     "frk": "Johresergebnis"
+  },
+  "Archive the report and close %@ once the year has ended and its figures are final.": {
+    "de": "Archiviere den Bericht und schliesse %@ ab, sobald das Jahr zu Ende ist und die Zahlen feststehen.",
+    "frk": "Archivier den Bericht und schliess %@ ab, sobald des Johr rum is und die Zahln fest stenga."
   },
   "Archived as %@": {
     "de": "Archiviert als %@",
@@ -770,6 +778,10 @@
   "Withdrawals %@ · Contributions %@": {
     "de": "Entnahmen %@ · Einlagen %@",
     "frk": "Entnahma %@ · Einlachn %@"
+  },
+  "Year in progress": {
+    "de": "Jahr läuft noch",
+    "frk": "Johr läfft nu"
   },
   "not entered": {
     "de": "nicht erfasst",

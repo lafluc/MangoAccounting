@@ -331,6 +331,9 @@ struct AnnualReportView: View {
             return
         }
         var message = Text("Closing records that the \(yearText) statements are final. Entries stay editable, but every change in \(yearText) asks for a confirmation and is logged.")
+        if year >= FiscalCalendar.year(of: .now) {
+            message = Text("\(yearText) has not ended yet.") + Text(verbatim: " ") + message
+        }
         if report.archivedVersions.isEmpty {
             message = message + Text(verbatim: "\n\n")
                 + Text("The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.")

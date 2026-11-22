@@ -42,6 +42,8 @@ struct ReportCheck: Identifiable, Hashable {
         /// Bookings with a type no version of the app writes; left out.
         case unknownEntryTypes(Int)
         case revenueThreshold(RevenueThreshold, revenue: Double)
+        /// The year has not ended yet: closing and archiving come later.
+        case yearInProgress
         case yearOpen
         case yearClosed(Date)
         case notArchived
@@ -87,6 +89,7 @@ struct ReportCheck: Identifiable, Hashable {
         case .ratesAboveNormal: return "ratesAboveNormal"
         case .unknownEntryTypes: return "unknownEntryTypes"
         case .revenueThreshold(let threshold, _): return "revenueThreshold.\(threshold.rawValue)"
+        case .yearInProgress: return "yearInProgress"
         case .yearOpen: return "yearOpen"
         case .yearClosed: return "yearClosed"
         case .notArchived: return "notArchived"

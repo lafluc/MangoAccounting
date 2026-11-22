@@ -344,6 +344,7 @@ struct AnnualReportDifferenceTests {
 @Suite("Annual report: building rules")
 struct AnnualReportBuilderRuleTests {
 
+    /// By default generated after the year has ended, as a report is filed.
     private func build(
         year: Int = 2026,
         bookings: [ReportTransaction] = [],
@@ -351,11 +352,12 @@ struct AnnualReportBuilderRuleTests {
         invoices: [SavedDocument] = [],
         store: BalanceSheetStore,
         identity: ReportIdentity = ReportIdentity(ownerName: "Test"),
-        closedOn: Date? = nil
+        closedOn: Date? = nil,
+        generatedAt: Date = ReportTestSupport.day(2027, 2, 15)
     ) -> AnnualReport {
         AnnualReportBuilder(
             year: year, bookings: bookings, assets: assets, invoices: invoices, balanceStore: store,
-            identity: identity, closedOn: closedOn
+            identity: identity, closedOn: closedOn, generatedAt: generatedAt
         ).build()
     }
 
@@ -600,4 +602,28 @@ struct AnnualReportBuilderRuleTests {
         #expect(!identity.isVATRegistered)
         #expect(ReportIdentity(ownerName: "Anna", firmName: "Studio A").displayName == "Studio A")
     }
+
+    @Test("a year that has not ended is neither pushed to be closed nor to be archived")
+    func yearInProgress() {
+        let balance = IsolatedBalanceStore()
+        let running = build(store: balance.store, generatedAt: ReportTestSupport.day(2026, 11, 22))
+        let kinds = running.checks.map(\.kind)
+        #expect(kinds.contains(.yearInProgress))
+        #expect(!kinds.contains(.yearOpen))
+        #expect(!kinds.contains(.notArchived))
+        #expect(running.checks.first { $0.kind == .yearInProgress }?.action == nil)
+        #expect(running.checks.first { $0.kind == .yearInProgress }?.severity == .info)
+
+        // Closed early or archived anyway: that is still shown.
+        let closedOn = ReportTestSupport.day(2026, 11, 20)
+        let closedEarly = build(store: balance.store, closedOn: closedOn, generatedAt: ReportTestSupport.day(2026, 11, 22))
+        #expect(closedEarly.checks.map(\.kind).contains(.yearClosed(closedOn)))
+        #expect(!closedEarly.checks.map(\.kind).contains(.yearInProgress))
+
+        // Once the year has ended, both come back with their actions.
+        let ended = build(store: balance.store, generatedAt: ReportTestSupport.day(2027, 1, 2))
+        #expect(ended.checks.first { $0.kind == .yearOpen }?.action == .closeYear)
+        #expect(ended.checks.first { $0.kind == .notArchived }?.action == .generatePDF)
+    }
+
 }
