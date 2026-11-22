@@ -115,6 +115,10 @@
     "de": "Buchwert am 31. Dezember",
     "frk": "Buchwert am 31. Dezember"
   },
+  "Car Expenses": {
+    "de": "Fahrzeugaufwand",
+    "frk": "Autokostn"
+  },
   "Change in open receivables": {
     "de": "Veränderung offene Forderungen",
     "frk": "Veränderung offne Forderunga"
@@ -124,7 +128,7 @@
     "frk": "Veränderung unzahlte Lieferantnrechnunga"
   },
   "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
-    "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Abschlüsse stimmen möglicherweise nicht mehr mit Ihren Aufzeichnungen überein.",
+    "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Abschlüsse stimmen möglicherweise nicht mehr mit deinen Aufzeichnungen überein.",
     "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Abschlüsse stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
   },
   "Changes to %@ need a confirmation and are logged.": {
