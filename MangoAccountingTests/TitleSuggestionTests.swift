@@ -58,14 +58,29 @@ struct TitleSuggestionRankingTests {
         #expect(TitleSuggestionStore.rank(items, matching: "miete").count == 1)
     }
 
-    @Test("a title identical to what is typed is not offered back")
-    func exactMatchIsDropped() {
+    @Test("a title identical to what is typed stays offered, so it can still fill the form")
+    func exactMatchStaysOffered() {
         let ranked = TitleSuggestionStore.rank(sample, matching: "Train ticket")
-        #expect(!ranked.contains { $0.title == "Train ticket" })
+        #expect(ranked.contains { $0.title == "Train ticket" })
 
-        // Case and surrounding whitespace still count as identical.
-        #expect(!TitleSuggestionStore.rank(sample, matching: "  train TICKET ")
+        // Case and surrounding whitespace do not matter.
+        #expect(TitleSuggestionStore.rank(sample, matching: "  train TICKET ")
             .contains { $0.title == "Train ticket" })
+    }
+
+    @Test("titles differing only in case, accents or spaces merge into one suggestion")
+    func mergesVariantSpellings() {
+        let merged = TitleSuggestionStore.merged([
+            suggestion("Büro Miete", uses: 2, daysAgo: 30),
+            suggestion("buro miete ", uses: 3, daysAgo: 2),
+            suggestion("Lunch", uses: 1, daysAgo: 5),
+        ])
+        #expect(merged.count == 2)
+        let office = merged.first { $0.title.lowercased().contains("miete") }
+        #expect(office?.useCount == 5)
+        // The spelling used most recently is the one shown, trimmed.
+        #expect(office?.title == "buro miete")
+        #expect(office?.lastUsed == suggestion("x", uses: 1, daysAgo: 2).lastUsed)
     }
 
     @Test("a query matching nothing yields nothing")

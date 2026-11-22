@@ -1,0 +1,326 @@
+{
+  "A currency code has three letters, for example GBP.": {
+    "de": "Ein Währungscode hat drei Buchstaben, zum Beispiel GBP.",
+    "frk": "A Währungscode hot drei Buchstom, zum Beispiel GBP."
+  },
+  "A flat rate per kilometre, set in Settings. It is a simplification: a flat rate may not match the actual costs of your vehicle.": {
+    "de": "Ein Pauschalansatz pro Kilometer, festgelegt in den Einstellungen. Er ist eine Vereinfachung: Eine Pauschale entspricht möglicherweise nicht den tatsächlichen Kosten Ihres Fahrzeugs.",
+    "frk": "A Pauschaln pro Kilometer, eigstellt in den Einstellungen. Der is a Vereinfachung: A Pauschaln stimmt vielleicht ned mit den echtn Kostn vo deim Auto überei."
+  },
+  "Add Swiss Standard Categories": {
+    "de": "Schweizer Standardkategorien hinzufügen",
+    "frk": "Schweizer Standardkategorien dazuduan"
+  },
+  "Add the Swiss standard categories that are not in your lists yet": {
+    "de": "Fügt die Schweizer Standardkategorien hinzu, die noch nicht in Ihren Listen sind",
+    "frk": "Duat die Schweizer Standardkategorien dazu, die in deine Listn no fehln"
+  },
+  "Add your first income or expense entry for this year.": {
+    "de": "Erfassen Sie Ihre erste Einnahme oder Ausgabe für dieses Jahr.",
+    "frk": "Erfass dei erschde Einnahm oder Ausgab für des Jahr."
+  },
+  "All Swiss standard categories are already in your lists.": {
+    "de": "Alle Schweizer Standardkategorien sind bereits in Ihren Listen.",
+    "frk": "Alle Schweizer Standardkategorien sin scho in deine Listn."
+  },
+  "Amount = km × CHF %@": {
+    "de": "Betrag = km × CHF %@",
+    "frk": "Betrag = km × CHF %@"
+  },
+  "Assigned on save": {
+    "de": "Wird beim Speichern vergeben",
+    "frk": "Wärd beim Speichern vergebn"
+  },
+  "Balance %@": {
+    "de": "Saldo %@",
+    "frk": "Saldo %@"
+  },
+  "Change History": {
+    "de": "Änderungsverlauf",
+    "frk": "Änderungsverlauf"
+  },
+  "Choose an entry to see its details and attachment.": {
+    "de": "Wählen Sie einen Eintrag, um Details und Beleg zu sehen.",
+    "frk": "Wähl an Eintrag aus, damit du Details und Beleg siehst."
+  },
+  "Clear Filters": {
+    "de": "Filter zurücksetzen",
+    "frk": "Filter zrückstelln"
+  },
+  "Client / supplier": {
+    "de": "Kunde / Lieferant",
+    "frk": "Kund / Lieferant"
+  },
+  "Closed": {
+    "de": "Abgeschlossen",
+    "frk": "Abgschlossn"
+  },
+  "Currency code": {
+    "de": "Währungscode",
+    "frk": "Währungscode"
+  },
+  "Delete Category?": {
+    "de": "Kategorie löschen?",
+    "frk": "Kategorie lösche?"
+  },
+  "Delete Entry?": {
+    "de": "Eintrag löschen?",
+    "frk": "Eintrag lösche?"
+  },
+  "Delete these %lld entries?": {
+    "de": "Diese %lld Einträge löschen?",
+    "frk": "Die %lld Einträge lösche?"
+  },
+  "Delete this entry": {
+    "de": "Diesen Eintrag löschen",
+    "frk": "Den Eintrag lösche"
+  },
+  "Delete this entry?": {
+    "de": "Diesen Eintrag löschen?",
+    "frk": "Den Eintrag lösche?"
+  },
+  "Delete…": {
+    "de": "Löschen…",
+    "frk": "Lösche…"
+  },
+  "Discard": {
+    "de": "Verwerfen",
+    "frk": "Wegschmeissn"
+  },
+  "Discard Changes?": {
+    "de": "Änderungen verwerfen?",
+    "frk": "Änderungen wegschmeissn?"
+  },
+  "Drop a receipt here or choose a file.": {
+    "de": "Beleg hierher ziehen oder eine Datei auswählen.",
+    "frk": "Beleg hierher ziehn oder a Datei aussuchn."
+  },
+  "Edit this entry": {
+    "de": "Diesen Eintrag bearbeiten",
+    "frk": "Den Eintrag bearbeitn"
+  },
+  "Enter a name.": {
+    "de": "Geben Sie einen Namen ein.",
+    "frk": "Gib an Namen ei."
+  },
+  "Entries using this category": {
+    "de": "Einträge mit dieser Kategorie",
+    "frk": "Einträge mit der Kategorie"
+  },
+  "Exchange rate": {
+    "de": "Wechselkurs",
+    "frk": "Wechselkurs"
+  },
+  "Fills in the amount from the kilometres at the flat rate set in Settings": {
+    "de": "Setzt den Betrag aus den Kilometern zum Pauschalansatz der Einstellungen ein",
+    "frk": "Setzt den Betrag aus de Kilometer zum Pauschaln aus den Einstellungen ei"
+  },
+  "Fiscal Year Closed": {
+    "de": "Geschäftsjahr abgeschlossen",
+    "frk": "Gschäftsjahr abgschlossn"
+  },
+  "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchhaltung. Die Änderung wird protokolliert.",
+    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchhaltung. Die Änderung wärd protokolliert."
+  },
+  "Fiscal year %@ is closed. You can still save; the change is logged.": {
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Sie können trotzdem speichern; die Änderung wird protokolliert.",
+    "frk": "Des Gschäftsjahr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
+  },
+  "From – to, purpose (e.g. Zurich – Lucerne, client shoot)": {
+    "de": "Von – nach, Zweck (z. B. Zürich – Luzern, Kundenshooting)",
+    "frk": "Von – nach, Zweck (z. B. Zürich – Luzern, Kundnshooting)"
+  },
+  "Kilometre flat rate": {
+    "de": "Kilometerpauschale",
+    "frk": "Kilometerpauschaln"
+  },
+  "Last changed": {
+    "de": "Zuletzt geändert",
+    "frk": "Zletzt gändert"
+  },
+  "New Transaction (⌘N)": {
+    "de": "Neue Buchung (⌘N)",
+    "frk": "Neue Buchung (⌘N)"
+  },
+  "No Transaction Selected": {
+    "de": "Keine Buchung ausgewählt",
+    "frk": "Kei Buchung ausgwählt"
+  },
+  "No changes recorded for this entry.": {
+    "de": "Für diesen Eintrag sind keine Änderungen protokolliert.",
+    "frk": "Für den Eintrag sin kei Änderungen protokolliert."
+  },
+  "No entries use this category.": {
+    "de": "Keine Einträge verwenden diese Kategorie.",
+    "frk": "Kei Einträge verwendn die Kategorie."
+  },
+  "No receipt": {
+    "de": "Kein Beleg",
+    "frk": "Kei Beleg"
+  },
+  "No receipt attached. Use Edit to add one.": {
+    "de": "Kein Beleg angehängt. Mit Bearbeiten können Sie einen hinzufügen.",
+    "frk": "Kei Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
+  },
+  "No receipt attached. You can still save, but every booking should be backed by a receipt.": {
+    "de": "Kein Beleg angehängt. Sie können trotzdem speichern, aber jede Buchung sollte durch einen Beleg belegt sein.",
+    "frk": "Kei Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
+  },
+  "Open in Preview": {
+    "de": "In Vorschau öffnen",
+    "frk": "In Vorschau aufmachn"
+  },
+  "Other…": {
+    "de": "Andere…",
+    "frk": "Andere…"
+  },
+  "Private contributions": {
+    "de": "Privateinlagen",
+    "frk": "Privateinlachn"
+  },
+  "Private withdrawals": {
+    "de": "Privatentnahmen",
+    "frk": "Privatentnahma"
+  },
+  "Receipt added": {
+    "de": "Beleg hinzugefügt",
+    "frk": "Beleg dazugeduan"
+  },
+  "Receipt attached": {
+    "de": "Beleg angehängt",
+    "frk": "Beleg dranghängt"
+  },
+  "Receipt removed": {
+    "de": "Beleg entfernt",
+    "frk": "Beleg weggmacht"
+  },
+  "Receipt replaced": {
+    "de": "Beleg ersetzt",
+    "frk": "Beleg ersetzt"
+  },
+  "Records must be kept until %@ (Art. 958f OR). Delete only entries recorded in error. The deletion is logged and the receipt is kept in the change log.": {
+    "de": "Geschäftsunterlagen müssen bis %@ aufbewahrt werden (Art. 958f OR). Löschen Sie nur irrtümlich erfasste Einträge. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
+    "frk": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Einträge. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+  },
+  "Remove": {
+    "de": "Entfernen",
+    "frk": "Wegmachn"
+  },
+  "Remove the receipt": {
+    "de": "Beleg entfernen",
+    "frk": "Beleg wegmachn"
+  },
+  "Remove this filter": {
+    "de": "Diesen Filter entfernen",
+    "frk": "Den Filter wegmachn"
+  },
+  "Retain until": {
+    "de": "Aufbewahren bis",
+    "frk": "Aufbewahrn bis"
+  },
+  "Save Anyway": {
+    "de": "Trotzdem speichern",
+    "frk": "Trotzdem speichern"
+  },
+  "Save Receipt As…": {
+    "de": "Beleg speichern unter…",
+    "frk": "Beleg speichern unter…"
+  },
+  "Search description, category, voucher, amount, date": {
+    "de": "Suche nach Beschreibung, Kategorie, Beleg, Betrag, Datum",
+    "frk": "Suche nach Beschreibung, Kategorie, Beleg, Betrag, Datum"
+  },
+  "Sort and filter the list": {
+    "de": "Liste sortieren und filtern",
+    "frk": "Liste sortiern und filtern"
+  },
+  "Still needed:": {
+    "de": "Noch erforderlich:",
+    "frk": "No nötig:"
+  },
+  "Swiss Standard Categories": {
+    "de": "Schweizer Standardkategorien",
+    "frk": "Schweizer Standardkategorien"
+  },
+  "That file could not be read.": {
+    "de": "Diese Datei konnte nicht gelesen werden.",
+    "frk": "Die Datei konnt ned gelesn wärn."
+  },
+  "The amount must be greater than zero.": {
+    "de": "Der Betrag muss grösser als null sein.",
+    "frk": "Der Betrag muss grösser als null sei."
+  },
+  "The car logbook depends on this category, so it cannot be renamed or deleted.": {
+    "de": "Das Fahrtenbuch hängt von dieser Kategorie ab, sie kann daher nicht umbenannt oder gelöscht werden.",
+    "frk": "Des Fahrtenbuch hängt vo der Kategorie ab, drum kann sie ned umbenannt oder glöscht wärn."
+  },
+  "The exchange rate must be greater than zero.": {
+    "de": "Der Wechselkurs muss grösser als null sein.",
+    "frk": "Der Wechselkurs muss grösser als null sei."
+  },
+  "The fiscal year %@ is closed.": {
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen.",
+    "frk": "Des Gschäftsjahr %@ is abgschlossn."
+  },
+  "The image could not be shown.": {
+    "de": "Das Bild konnte nicht angezeigt werden.",
+    "frk": "Des Bild konnt ned angezeigt wärn."
+  },
+  "The name is too long (60 characters at most).": {
+    "de": "Der Name ist zu lang (höchstens 60 Zeichen).",
+    "frk": "Der Name is zu lang (höchstens 60 Zeichn)."
+  },
+  "The voucher number will change because the date moves to fiscal year %@.": {
+    "de": "Die Belegnummer ändert sich, weil das Datum in das Geschäftsjahr %@ wechselt.",
+    "frk": "Die Belegnummer ändert sich, weil des Datum ins Gschäftsjahr %@ wechselt."
+  },
+  "There is already a category with this name.": {
+    "de": "Es gibt bereits eine Kategorie mit diesem Namen.",
+    "frk": "Es gibt scho a Kategorie mit dem Namen."
+  },
+  "This date is in the future.": {
+    "de": "Dieses Datum liegt in der Zukunft.",
+    "frk": "Des Datum liegt in der Zukunft."
+  },
+  "This fiscal year is closed. Changes are allowed and are logged.": {
+    "de": "Dieses Geschäftsjahr ist abgeschlossen. Änderungen sind möglich und werden protokolliert.",
+    "frk": "Des Gschäftsjahr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
+  },
+  "This name is used by the app itself. Choose another one.": {
+    "de": "Dieser Name wird von der App selbst verwendet. Wählen Sie einen anderen.",
+    "frk": "Der Name wärd vo der App selber verwendt. Such dir an andern aus."
+  },
+  "Total in CHF": {
+    "de": "Total in CHF",
+    "frk": "Total in CHF"
+  },
+  "Used by %lld entries. They keep this category name and still appear under it in reports, but it will no longer be offered for new entries.": {
+    "de": "Von %lld Einträgen verwendet. Sie behalten diesen Kategorienamen und erscheinen weiterhin darunter in den Berichten, aber die Kategorie wird für neue Einträge nicht mehr angeboten.",
+    "frk": "Vo %lld Einträgn verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in de Berichte, aber die Kategorie wärd für neue Einträge nimmer angebotn."
+  },
+  "Your changes to this entry have not been saved.": {
+    "de": "Ihre Änderungen an diesem Eintrag wurden nicht gespeichert.",
+    "frk": "Deine Änderungen an dem Eintrag wurdn ned gspeichert."
+  },
+  "%lld categories were added.": {
+    "de": "%lld Kategorien wurden hinzugefügt.",
+    "frk": "%lld Kategorien wurdn dazugeduan."
+  },
+  "%lld Entries Selected": {
+    "de": "%lld Einträge ausgewählt",
+    "frk": "%lld Einträge ausgwählt"
+  },
+  "%lld entries": {
+    "de": "%lld Einträge",
+    "frk": "%lld Einträge"
+  },
+  "e.g. GBP": {
+    "de": "z. B. GBP",
+    "frk": "z. B. GBP"
+  },
+  "Balance": {
+    "de": "Saldo",
+    "frk": "Saldo"
+  }
+}
