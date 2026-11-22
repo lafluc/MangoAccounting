@@ -4,8 +4,10 @@
 //
 //  The invoice entries of `ScreenSnapshotTests.screens`: every page of a
 //  multi-page sample invoice, a VAT-registered invoice, the QR-bill slip with
-//  and without debtor and amount, and the form editing an archived invoice.
-//  The sample PDF itself is attached as well, so it can be opened in Preview.
+//  and without debtor and amount, the form editing an archived invoice, every
+//  page of an invoice with long names, wide units and a long description, and
+//  the form showing what it checks. The sample PDF itself is attached as
+//  well, so it can be opened in Preview.
 //
 
 import SwiftUI
@@ -55,6 +57,24 @@ enum InvoiceSnapshots {
             ScreenSnapshotTests.Screen(name: "invoice-form-copy", size: CGSize(width: 680, height: 1500)) { _ in
                 AnyView(NavigationStack {
                     InvoiceGeneratorView(initialDraft: multiPageInvoice())
+                })
+            },
+        ]
+        let longPages = layout(of: longTextInvoice()).pages.count
+        list += (1...max(1, longPages)).map { page in
+            ScreenSnapshotTests.Screen(name: "invoice-pdf-long-texts-\(page)", isDocumentPage: true) { _ in
+                pageView(page, of: longTextInvoice())
+            }
+        }
+        list += [
+            ScreenSnapshotTests.Screen(name: "invoice-form-checks", size: CGSize(width: 1000, height: 2300)) { _ in
+                let invoice = invoiceWithProblems()
+                let document = SavedDocument(
+                    number: invoice.number, fileName: DocumentStore.invoiceFileName(for: invoice.number),
+                    date: invoice.invoiceDate, type: .invoice, clientName: invoice.client.name
+                )
+                return AnyView(NavigationStack {
+                    InvoiceGeneratorView(editingDocument: document, initialDraft: invoice)
                 })
             },
         ]
@@ -144,6 +164,58 @@ enum InvoiceSnapshots {
             ],
             issuer: vatIssuer
         )
+    }
+
+    /// Long names, wide units and a long description: printed whole, the
+    /// return address without the street.
+    static func longTextInvoice() -> InvoiceDraft {
+        var longIssuer = issuer
+        longIssuer.firmName = "Mango Studio Fotografie und Gestaltung GmbH"
+        longIssuer.address.name = longIssuer.firmName
+        longIssuer.address.street = "Bahnhofstrasse"
+        longIssuer.address.buildingNumber = "123a"
+        longIssuer.iban = "CH5800791123000889012"
+        let l10n = InvoiceL10n(code: invoiceLanguage)
+        let steps = (1...24).map { "Step \($0) completed and reviewed." }.joined(separator: " ")
+        return InvoiceDraft(
+            number: "RE-\(year)-017",
+            invoiceDate: date(11, 20),
+            language: invoiceLanguage,
+            client: SwissAddress(name: "Universitätsspital Zürich, Klinik für Dermatologie und Allergologie AG",
+                                 street: "Gloriastrasse", buildingNumber: "31", postalCode: "8091", town: "Zürich"),
+            introText: l10n.defaultIntroduction,
+            customMessage: l10n.defaultClosing,
+            isVATExempt: true,
+            lineItems: [
+                InvoiceLineItem(description: "Concept workshop", quantity: 1, unit: "Pauschale", unitPrice: 1_200),
+                InvoiceLineItem(description: "Coaching on site", quantity: 3, unit: "Personentage", unitPrice: 900),
+                InvoiceLineItem(description: "Training documentation", quantity: 2, unit: "Personenstunden", unitPrice: 150),
+                InvoiceLineItem(description: steps, quantity: 12, unit: "h", unitPrice: 120),
+            ],
+            issuer: longIssuer
+        )
+    }
+
+    /// An archived invoice with something to fix in every section: the
+    /// address, the number (letters only with a QR-IBAN), a row without a
+    /// description behind an empty row, a unit too long even when shrunk,
+    /// and business details saved without a town.
+    static func invoiceWithProblems() -> InvoiceDraft {
+        var draft = multiPageInvoice()
+        draft.number = "RE-ABC"
+        draft.servicePeriodStart = nil
+        draft.servicePeriodEnd = nil
+        draft.client = SwissAddress(name: "Bäckerei Muster AG", street: "Bahnhofstrasse", buildingNumber: "12a",
+                                    postalCode: "8001", town: "", countryCode: "Schweiz")
+        draft.lineItems = [
+            InvoiceLineItem(description: "Photography, studio day", quantity: 1.5, unit: "Tag", unitPrice: 1_400),
+            InvoiceLineItem(),
+            InvoiceLineItem(description: "", quantity: 2, unit: "h", unitPrice: 120),
+            InvoiceLineItem(description: "Image licence", quantity: 1, unit: "Jahreslizenz für Unternehmenskunden",
+                            unitPrice: 300),
+        ]
+        draft.issuer.address.town = ""
+        return draft
     }
 
     // MARK: - Rendering
