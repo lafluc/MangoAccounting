@@ -34,54 +34,124 @@ struct PlaceholderView: View {
 struct TransactionRowView: View {
     @ObservedObject var transaction: TransactionItem
 
+    private var kind: TransactionKind { transaction.kind ?? .expense }
+
+    /// Income is green and expenses red; private bookings are neither profit nor
+    /// cost, so they stay neutral.
+    private var tint: Color {
+        switch kind {
+        case .income: return AppTheme.positive
+        case .expense: return AppTheme.negative
+        case .privateWithdrawal, .privateContribution: return AppTheme.textSecondary
+        }
+    }
+
+    private var amountStyle: AmountText.Style {
+        switch kind {
+        case .income: return .income
+        case .expense: return .expense
+        case .privateWithdrawal, .privateContribution: return .plain
+        }
+    }
+
+    private var badgeTone: StatusBadge.Tone {
+        switch kind {
+        case .income: return .positive
+        case .expense: return .negative
+        case .privateWithdrawal, .privateContribution: return .neutral
+        }
+    }
+
     var body: some View {
-        HStack(spacing: 15) {
+        HStack(alignment: .top, spacing: 12) {
             // Direction is otherwise conveyed by icon and colour alone, which is
             // invisible to VoiceOver and to anyone who cannot distinguish the two.
-            Image(systemName: transaction.type == "Income" ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
+            Image(systemName: kind.symbolName)
                 .font(.title2)
-                .foregroundColor(transaction.type == "Income" ? AppTheme.positive : AppTheme.negative)
-                .frame(width: 25, alignment: .center)
-                .accessibilityLabel(transaction.type == "Income" ? "Income" : "Expense")
+                .foregroundStyle(tint)
+                .frame(width: 26)
+                .padding(.top, 1)
+                .accessibilityLabel(Text(kind.label))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(transaction.details ?? "—")
-                    .font(.headline)
-                    .foregroundColor(AppTheme.textPrimary)
+                Text(verbatim: transaction.details ?? "—")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(1)
-                
+
                 HStack(spacing: 6) {
-                    Text(transaction.category ?? "Uncategorized")
-                        .font(.caption)
-                        .foregroundColor(AppTheme.textSecondary)
-                    
-                    // Show original currency if different from CHF
-                    if let code = transaction.currencyCode, code != "CHF", transaction.originalAmount > 0 {
-                        Text("(\(code) \(String(format: "%.2f", transaction.originalAmount)))")
-                            .font(.caption2)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(AppTheme.textSecondary.opacity(0.2))
-                            .cornerRadius(4)
-                            .foregroundColor(AppTheme.textSecondary)
+                    StatusBadge(kind.label, tone: badgeTone)
+                        .fixedSize()
+                    if let voucher = transaction.voucherLabel {
+                        Text(verbatim: voucher)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize()
                     }
+                }
+
+                HStack(spacing: 6) {
+                    if kind.usesCategory {
+                        CategoryDisplay.text(transaction.category)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                    } else if let counterparty = transaction.counterparty, !counterparty.isEmpty {
+                        Text(verbatim: counterparty)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    // Original amount when the entry was not booked in CHF.
+                    if let code = transaction.currencyCode, code != "CHF", transaction.originalAmount > 0 {
+                        Text(verbatim: SwissFormat.money(transaction.originalAmount, currency: code))
+                            .font(.caption2.monospacedDigit())
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .background(AppTheme.textSecondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+                            .fixedSize()
+                    }
+                    receiptIndicator
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 4) {
-                // Main display is always CHF so the math checks out visually
-                Text(transaction.amount, format: .currency(code: "CHF"))
-                    .font(.body)
-                    .fontWeight(.semibold)
-                    .foregroundColor(transaction.type == "Income" ? AppTheme.positive : AppTheme.negative)
-                Text(transaction.date ?? .now, style: .date)
-                    .font(.caption)
-                    .foregroundColor(AppTheme.textSecondary)
+                // Main display is always CHF so the math checks out visually.
+                AmountText(transaction.amount, style: amountStyle)
+                    .font(.body.weight(.semibold))
+                Text(verbatim: SwissFormat.date(transaction.date ?? .now))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A paperclip when a receipt is attached; a warning when an income or
+    /// expense entry has none (private bookings do not need one).
+    @ViewBuilder
+    private var receiptIndicator: some View {
+        if transaction.hasReceipt {
+            Image(systemName: "paperclip")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+                .help("Receipt attached")
+                .accessibilityLabel("Receipt attached")
+        } else if kind.isOperating {
+            // An explicit amber: `Color.orange` drew as black inside the list's
+            // sidebar style in the snapshot render.
+            let amber = Color(red: 0.80, green: 0.45, blue: 0.0)
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(amber)
+                Text("No receipt").foregroundStyle(amber)
+            }
+            .font(.caption.weight(.semibold))
+            .fixedSize()
+        }
     }
 }
 
