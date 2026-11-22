@@ -12,28 +12,96 @@
 import SwiftUI
 
 /// Reads an amount as people type it: "12500", "12’500.50", "12'500,50",
-/// "CHF 1 200", "-350". Nil for anything else.
+/// "12.500,50", "1,234.56", "CHF 1 200", "-350".
+///
+/// When both "." and "," occur, the last one is the decimal mark and the
+/// other groups thousands; one of them several times groups thousands. A
+/// single "." or "," followed by exactly three digits ("1.234", "12,500")
+/// could be either, so it is reported as ambiguous instead of guessed.
 enum ReportAmountParser {
 
+    enum Reading: Equatable {
+        case empty
+        /// Rounded to the rappen.
+        case amount(Double)
+        /// Thousands or decimals? ("1.234", "12,500")
+        case ambiguous
+        case invalid
+    }
+
+    /// The amount, rounded to the rappen; nil for an empty, ambiguous or
+    /// invalid text.
     static func parse(_ text: String) -> Double? {
+        if case .amount(let value) = read(text) { return value }
+        return nil
+    }
+
+    static func read(_ text: String) -> Reading {
         var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return .empty }
         if cleaned.uppercased().hasPrefix("CHF") { cleaned.removeFirst(3) }
         if cleaned.uppercased().hasSuffix("CHF") { cleaned.removeLast(3) }
-        let groupingCharacters: Set<Character> = ["’", "'", "‘", " ", "\u{00A0}", "\u{202F}", "_"]
-        cleaned = String(cleaned.filter { !groupingCharacters.contains($0) })
+        // Apostrophes and spaces only ever group thousands.
+        let apostrophes: Set<Character> = ["’", "'", "‘"]
+        let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}", "_"]
+        let hasApostrophe = cleaned.contains { apostrophes.contains($0) }
+        cleaned = String(cleaned.filter { !apostrophes.contains($0) && !spaces.contains($0) })
         cleaned = cleaned.replacingOccurrences(of: SwissFormat.minusSign, with: "-")
-        if cleaned.contains(",") {
-            // A comma is the decimal mark only when there is no dot; otherwise
-            // it groups thousands ("1,234.50").
-            cleaned = cleaned.contains(".")
-                ? cleaned.replacingOccurrences(of: ",", with: "")
-                : cleaned.replacingOccurrences(of: ",", with: ".")
+
+        var sign = ""
+        if cleaned.first == "-" {
+            sign = "-"
+            cleaned.removeFirst()
         }
         guard !cleaned.isEmpty,
-              cleaned.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == "-") }),
-              let value = Double(cleaned), value.isFinite
+              cleaned.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == ",") })
+        else { return .invalid }
+
+        let separators = cleaned.filter { $0 == "." || $0 == "," }
+        var integerPart = Substring(cleaned)
+        var fraction = Substring("")
+        if let last = separators.last {
+            let other: Character = last == "." ? "," : "."
+            let lastCount = separators.filter { $0 == last }.count
+            if separators.contains(other) || lastCount == 1 {
+                // The last separator is the decimal mark …
+                guard lastCount == 1, let mark = cleaned.lastIndex(of: last) else { return .invalid }
+                integerPart = cleaned[..<mark]
+                fraction = cleaned[cleaned.index(after: mark)...]
+                if !separators.contains(other), !hasApostrophe, fraction.count == 3, isLeadingGroup(integerPart) {
+                    return .ambiguous
+                }
+                // … and the other one, if there is one, groups thousands.
+                guard let digits = ungrouped(integerPart, by: other) else { return .invalid }
+                integerPart = digits
+            } else {
+                // One kind several times: thousands ("1.234.567").
+                guard let digits = ungrouped(integerPart, by: last) else { return .invalid }
+                integerPart = digits
+            }
+        }
+        guard !(integerPart.isEmpty && fraction.isEmpty) else { return .invalid }
+        let normalised = sign + (integerPart.isEmpty ? "0" : String(integerPart))
+            + (fraction.isEmpty ? "" : "." + fraction)
+        guard let value = Double(normalised), value.isFinite else { return .invalid }
+        return .amount(Money.roundToCents(value))
+    }
+
+    /// `text` without its thousands separators; nil unless it is a group of
+    /// one to three digits followed by groups of exactly three.
+    private static func ungrouped(_ text: Substring, by separator: Character) -> Substring? {
+        guard text.contains(separator) else { return text }
+        let groups = text.split(separator: separator, omittingEmptySubsequences: false)
+        guard let first = groups.first, (1...3).contains(first.count),
+              groups.dropFirst().allSatisfy({ $0.count == 3 })
         else { return nil }
-        return Money.roundToCents(value)
+        return Substring(groups.joined())
+    }
+
+    /// Whether `digits` could begin a number grouped in thousands: one to
+    /// three digits, not starting with 0 ("0.125" can only be decimals).
+    private static func isLeadingGroup(_ digits: Substring) -> Bool {
+        (1...3).contains(digits.count) && digits.first != "0" && digits.allSatisfy(\.isNumber)
     }
 }
 
@@ -54,9 +122,7 @@ struct ReportAmountField: View {
         self._text = State(initialValue: value.wrappedValue.map(SwissFormat.amount) ?? "")
     }
 
-    private var isInvalid: Bool {
-        !text.trimmingCharacters(in: .whitespaces).isEmpty && ReportAmountParser.parse(text) == nil
-    }
+    private var reading: ReportAmountParser.Reading { ReportAmountParser.read(text) }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
@@ -74,21 +140,28 @@ struct ReportAmountField: View {
                     .onChange(of: text) { _, newText in store(newText) }
                     .onChange(of: isFocused) { _, focused in
                         // Tidy the text once the field is left, never while typing.
-                        if !focused, !isInvalid { text = value.map(SwissFormat.amount) ?? "" }
+                        if !focused, case .amount = reading { text = value.map(SwissFormat.amount) ?? "" }
                     }
                     .accessibilityLabel(Text(title))
             }
-            if isInvalid {
+            switch reading {
+            case .invalid:
                 FieldMessage("Enter an amount, for example 12’500.00.", kind: .error)
+            case .ambiguous:
+                FieldMessage("Thousands or decimals? Write 12’500 or 12.50.", kind: .error)
+            case .empty, .amount:
+                EmptyView()
             }
         }
     }
 
+    /// A text that is not an amount stores nothing ("not entered"), so the
+    /// report never keeps a figure the field no longer shows.
     private func store(_ newText: String) {
-        if newText.trimmingCharacters(in: .whitespaces).isEmpty {
-            value = nil
-        } else if let parsed = ReportAmountParser.parse(newText) {
+        if case .amount(let parsed) = ReportAmountParser.read(newText) {
             value = parsed
+        } else {
+            value = nil
         }
     }
 }

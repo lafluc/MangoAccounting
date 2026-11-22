@@ -406,14 +406,47 @@ struct ReportAmountParserTests {
 
     @Test("amounts are read as people type them", arguments: [
         ("12500", 12_500.0), ("12’500.50", 12_500.5), ("12'500,50", 12_500.5), ("CHF 1 200", 1_200.0),
-        ("-350", -350.0), ("−350.25", -350.25), ("1,234.56", 1_234.56), ("0", 0.0), (" 7.005 ", 7.01),
+        ("-350", -350.0), ("−350.25", -350.25), ("1,234.56", 1_234.56), ("0", 0.0), ("12’007.005", 12_007.01),
+        // German style: the last separator is the decimal mark, the other groups thousands.
+        ("12.500,50", 12_500.5), ("1.234.567,89", 1_234_567.89), ("-1.234,5", -1_234.5),
+        // One separator several times groups thousands.
+        ("1.234.567", 1_234_567.0), ("1,234,567", 1_234_567.0),
+        // One separator with other than three digits after it is the decimal mark.
+        ("12.5", 12.5), ("12,50", 12.5), ("1234.567", 1_234.57), ("0.125", 0.13), ("12.", 12.0), (",5", 0.5),
+        // With an apostrophe for the thousands, the separator is the decimal mark.
+        ("1’234.567", 1_234.57),
     ])
     func parses(text: String, expected: Double) {
         #expect(ReportAmountParser.parse(text) == expected)
+        #expect(ReportAmountParser.read(text) == .amount(expected))
     }
 
-    @Test("anything else is rejected", arguments: ["", "abc", "12a", "1.2.3", "--5", "CHF"])
-    func rejects(text: String) {
+    @Test("one separator before exactly three digits is ambiguous, never divided by 1000",
+          arguments: ["1.234", "12,500", "-1.234", "CHF 999.000", " 7.005 "])
+    func ambiguous(text: String) {
+        #expect(ReportAmountParser.read(text) == .ambiguous)
         #expect(ReportAmountParser.parse(text) == nil)
+    }
+
+    @Test("anything else is rejected", arguments: [
+        "abc", "12a", "1.2.3", "--5", "CHF", "12.500.50", "1,5.3", "1.234,5,6", ".", "-",
+    ])
+    func rejects(text: String) {
+        #expect(ReportAmountParser.read(text) == .invalid)
+        #expect(ReportAmountParser.parse(text) == nil)
+    }
+
+    @Test("an empty field is not an amount, and not an error")
+    func empty() {
+        #expect(ReportAmountParser.read("") == .empty)
+        #expect(ReportAmountParser.read("   ") == .empty)
+        #expect(ReportAmountParser.parse("") == nil)
+    }
+
+    @Test("every amount the field shows reads back as the same amount", arguments: [
+        0.0, 5.0, 999.99, 1_000.0, 12_500.5, 1_234_567.89, -350.25, -12_000.0,
+    ])
+    func roundTrip(amount: Double) {
+        #expect(ReportAmountParser.parse(SwissFormat.amount(amount)) == amount)
     }
 }

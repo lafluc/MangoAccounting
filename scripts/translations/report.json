@@ -679,6 +679,10 @@
     "de": "Sie fehlen im Bericht. Öffne sie unter Transaktionen und wähle eine Art.",
     "frk": "Die fehln im Bericht. Mach's unter Eiträch auf und wähl a Art."
   },
+  "Thousands or decimals? Write 12’500 or 12.50.": {
+    "de": "Tausender oder Dezimalstellen? Schreib 12’500 oder 12.50.",
+    "frk": "Tausender oder Kommastelln? Schreib 12’500 oder 12.50."
+  },
   "To review: %lld": {
     "de": "Zu prüfen: %lld",
     "frk": "Zum Prüfn: %lld"
