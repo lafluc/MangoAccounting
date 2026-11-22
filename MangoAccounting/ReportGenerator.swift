@@ -1,90 +1,55 @@
-import Foundation
+// ReportGenerator.swift
+//
+// Writes the annual report as a PDF: the A4 pages of `ReportDocumentLayout`,
+// drawn as vector text and shapes, with title, author and creator in the
+// document's metadata. The figures come from `AnnualReportBuilder`.
 
-struct ReportGenerator {
-    let transactions: [TransactionItem]
-    let assets: [AssetItem]
-    let targetYear: Int
-    var liquidAssets: Double = 0.0
-    var liabilities: Double = 0.0
+import SwiftUI
 
-    /// Totals are the sum of the *rounded* category rows, so the figures printed
-    /// in the report add up to the totals printed beneath them. Summing the raw
-    /// values first could leave the column and its total a rappen apart.
-    var totalIncome: Double {
-        Money.sumOfRounded(incomeByCategory.map(\.total))
-    }
+enum ReportGenerator {
 
-    var totalDepreciation: Double {
-        Money.sumOfRounded(assets.map { $0.depreciation(forYear: targetYear) })
-    }
+    /// Reserved category the logbook (Fahrtenbuch) is keyed on. The same
+    /// key as `CategoryDisplay.carExpensesKey`, which is how it is displayed.
+    static let carExpensesCategory = CategoryDisplay.carExpensesKey
 
-    var totalExpenses: Double {
-        Money.sumOfRounded(expensesByCategory.map(\.total))
-    }
-
-    var netProfit: Double {
-        Money.roundToCents(totalIncome - totalExpenses)
-    }
-
-    /// Mileage total for the Fahrtenbuch.
-    ///
-    /// Keyed on the literal category name seeded by `CategoryManager`. Renaming
-    /// that category in the app silently zeroes this figure — a known limitation:
-    /// categories are plain strings with no stable identity.
-    static let carExpensesCategory = "Car Expenses"
-
-    var totalCarKilometers: Double {
-        transactions
-            .filter { $0.category == Self.carExpensesCategory }
-            .reduce(0) { $0 + $1.carKilometers }
-    }
-
-    /// Category name used when a transaction has none. These are data values that
-    /// appear verbatim in the report, not localization keys.
+    /// What the German report and journal call an income or expense without
+    /// a category (`CategoryDisplay.germanName`).
     static let uncategorizedIncome = "Sonstige Einnahmen"
     static let uncategorizedExpense = "Sonstige Ausgaben"
-    static let depreciationCategory = "Abschreibungen"
 
-    var incomeByCategory: [(category: String, total: Double)] {
-        Dictionary(grouping: transactions.filter { $0.type == "Income" }) {
-            $0.category?.isEmpty == false ? $0.category! : Self.uncategorizedIncome
+    /// The laid-out report as PDF data, or nil if no PDF context could be
+    /// created.
+    @MainActor
+    static func pdfData(for layout: ReportDocumentLayout) -> Data? {
+        let data = NSMutableData()
+        var mediaBox = CGRect(origin: .zero, size: ReportPageMetrics.pageSize)
+        guard let consumer = CGDataConsumer(data: data),
+              let context = CGContext(consumer: consumer, mediaBox: &mediaBox, documentInfo(for: layout.report) as CFDictionary)
+        else { return nil }
+
+        for page in layout.pages {
+            // ImageRenderer does not inherit the app's environment: the page
+            // pins its own light scheme, and every text is verbatim German.
+            let renderer = ImageRenderer(content: AnnualReportPDFView(layout: layout, pageNumber: page.number))
+            renderer.proposedSize = ProposedViewSize(ReportPageMetrics.pageSize)
+            context.beginPDFPage(nil)
+            renderer.render { _, draw in draw(context) }
+            context.endPDFPage()
         }
-        .map { (category: $0.key, total: Money.sumOfRounded($0.value.map(\.amount))) }
-        .sorted { $0.total > $1.total }
+        context.closePDF()
+        return data as Data
     }
 
-    var expensesByCategory: [(category: String, total: Double)] {
-        var grouped = Dictionary(grouping: transactions.filter { $0.type == "Expense" }) {
-            $0.category?.isEmpty == false ? $0.category! : Self.uncategorizedExpense
-        }
-        .mapValues { items in Money.sumOfRounded(items.map(\.amount)) }
-
-        let depreciation = Money.sumOfRounded(assets.map { $0.depreciation(forYear: targetYear) })
-        if depreciation > 0 {
-            grouped[Self.depreciationCategory] =
-                Money.roundToCents((grouped[Self.depreciationCategory] ?? 0) + depreciation)
-        }
-
-        return grouped.map { (category: $0.key, total: $0.value) }.sorted { $0.total > $1.total }
-    }
-
-    var totalAssetBookValue: Double {
-        Money.sumOfRounded(assets.map { $0.bookValue(atEndOfYear: targetYear) })
-    }
-
-    var totalAktiven: Double {
-        Money.roundToCents(liquidAssets + totalAssetBookValue)
-    }
-
-    var totalPassiven: Double {
-        Money.roundToCents(liabilities)
-    }
-
-    /// Equity is derived, so the balance sheet balances by construction and cannot
-    /// reveal a data-entry error in the two figures the user types. Reconciling it
-    /// against accumulated profit would need an opening-balance concept the app
-    /// does not have.
-    var eigenkapital: Double {
-        Money.roundToCents(totalAktiven - totalPassiven)
+    /// PDF metadata: title, author, subject and the creating app.
+    static func documentInfo(for report: AnnualReport) -> [CFString: Any] {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        var info: [CFString: Any] = [
+            kCGPDFContextTitle: "Jahresrechnung \(FiscalCalendar.yearText(report.year))",
+            kCGPDFContextSubject: "Vereinfachte Buchführung nach Art. 957 Abs. 2 OR, \(report.periodText)",
+            kCGPDFContextCreator: ["MangoAccounting", version].compactMap { $0 }.joined(separator: " "),
+        ]
+        let author = report.identity.ownerName.isEmpty ? report.identity.displayName : report.identity.ownerName
+        if !author.isEmpty { info[kCGPDFContextAuthor] = author }
+        return info
     }
 }

@@ -1,0 +1,145 @@
+//
+//  ReportSnapshotFixture.swift
+//  MangoAccountingTests
+//
+//  The annual-report screens of `ScreenSnapshotTests`: the snapshot fixture's
+//  bookings and assets plus invoices, balance-sheet figures, an archived and
+//  closed previous year — kept in stores of their own, so rendering never
+//  touches the app's archive or settings.
+//
+//  The balance-sheet figures follow from the fixture's cash movements (bank
+//  30’000 at the start of last year, the vehicle partly financed by a loan
+//  of 10’000, 2’000 of it repaid this year), so the equity reconciliation of
+//  both years ties.
+//
+
+import SwiftUI
+import XCTest
+@testable import MangoAccounting
+
+@MainActor
+enum ReportSnapshots {
+
+    static let suiteName = "MangoReportSnapshots"
+
+    static let identity = ReportIdentity(
+        ownerName: "Luc Muster", firmName: "Mango Studio", addressLines: ["Musterweg 2", "8000 Zürich"],
+        uid: "CHE-123.456.788"
+    )
+
+    struct Stores {
+        let balance: BalanceSheetStore
+        let documents: DocumentStore
+        let yearLock: FiscalYearLock
+    }
+
+    /// Fresh stores seeded for the fixture's year and the year before.
+    static func stores(for fixture: SnapshotFixture) -> Stores {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        let balance = BalanceSheetStore(defaults: defaults)
+        let year = fixture.year
+        balance.set(BalanceSheetInputs(
+            liquidAssets: 6_610, liabilities: 10_000, payables: 0, otherReceivables: 0,
+            openingLiquidAssets: 30_000, openingLiabilities: 0, openingPayables: 0, openingOtherReceivables: 0
+        ), for: year - 1)
+        balance.set(BalanceSheetInputs(liquidAssets: 4_755.75, liabilities: 8_000, payables: 180, otherReceivables: 0),
+                    for: year)
+
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("MangoReportSnapshots")
+        try? FileManager.default.removeItem(at: root)
+        let documents = DocumentStore(rootDirectory: root)
+        let pdf = Data("%PDF-1.4 snapshot".utf8)
+        let yearText = FiscalCalendar.yearText(year)
+        let previousText = FiscalCalendar.yearText(year - 1)
+        let entries = [
+            ReportTestSupport.invoice("RE-\(yearText)-012", client: "Bäckerei Muster AG", total: 4_720,
+                                      issued: fixture.date(0, 11, 20), due: fixture.date(0, 12, 20)),
+            ReportTestSupport.invoice("RE-\(yearText)-009", client: "ZHAW", total: 900,
+                                      issued: fixture.date(0, 9, 1), due: fixture.date(0, 10, 1), paid: fixture.date(0, 9, 20)),
+            ReportTestSupport.invoice("RE-\(previousText)-004", client: "Café Sprüngli", total: 1_500,
+                                      issued: fixture.date(-1, 10, 20), paid: fixture.date(-1, 11, 10)),
+            ReportTestSupport.invoice("RE-\(FiscalCalendar.yearText(year - 2))-07", client: "Hotel Alpenblick", total: 450,
+                                      issued: fixture.date(-2, 6, 1), tracked: nil),
+            SavedDocument(number: previousText, fileName: ReportArchive.fileName(for: previousText),
+                          date: ReportArchive.documentDate(for: year - 1), type: .report),
+        ]
+        for entry in entries {
+            _ = try? documents.save(document: entry, data: pdf)
+        }
+
+        let yearLock = FiscalYearLock(defaults: defaults)
+        yearLock.close(year - 1, context: nil, now: fixture.date(0, 3, 15))
+        return Stores(balance: balance, documents: documents, yearLock: yearLock)
+    }
+
+    static func report(for fixture: SnapshotFixture) -> AnnualReport {
+        let stores = stores(for: fixture)
+        return AnnualReportBuilder(
+            year: fixture.year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+    }
+
+    /// The whole Annual Report tab with every section open.
+    static func screen(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        return AnyView(NavigationStack {
+            AnnualReportView(
+                balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
+                expandedSections: Set(ReportSectionID.allCases)
+            )
+        })
+    }
+
+    /// The PDF preview sheet.
+    static func previewSheet(for fixture: SnapshotFixture) -> AnyView {
+        let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
+        let preview = ReportPreview(
+            year: fixture.year, data: ReportGenerator.pdfData(for: layout) ?? Data(),
+            pageCount: layout.pageCount, includesJournal: true
+        )
+        return AnyView(ReportPreviewSheet(
+            preview: preview, archivedVersions: [], save: { throw CocoaError(.featureUnsupported) },
+            onSaved: { _ in }, onClose: {}
+        ))
+    }
+
+    /// Page 1 of the printed report as the screen's image. Every further page
+    /// is attached as "NN-<screen>-<page>-light" (NN as the harness numbers
+    /// the screen, "-1" replaced by the page number), and the PDF itself as
+    /// "NN-<screen>-document".
+    static func printedPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
+        let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
+        let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
+        let stem = String(format: "%02d-%@", index, String(screenName.dropLast(2)))
+
+        XCTContext.runActivity(named: "Annual report, \(layout.pageCount) pages") { activity in
+            for page in layout.pages.dropFirst() {
+                guard let png = ScreenSnapshotTests.renderPage(AnnualReportPDFView(layout: layout, pageNumber: page.number))
+                else {
+                    XCTFail("page \(page.number) could not be rendered")
+                    continue
+                }
+                let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+                attachment.name = "\(stem)-\(page.number)-light"
+                attachment.lifetime = .keepAlways
+                activity.add(attachment)
+            }
+            guard let pdf = ReportGenerator.pdfData(for: layout) else {
+                XCTFail("the PDF could not be created")
+                return
+            }
+            let attachment = XCTAttachment(data: pdf, uniformTypeIdentifier: "com.adobe.pdf")
+            attachment.name = "\(stem)-document"
+            attachment.lifetime = .keepAlways
+            activity.add(attachment)
+        }
+        return AnyView(AnnualReportPDFView(layout: layout, pageNumber: 1))
+    }
+}

@@ -1,0 +1,737 @@
+// ReportBlocks.swift
+//
+// The content of the printed annual report, block by block.
+//
+// Always German, whatever language the app is set to: this is the statement
+// handed to the Swiss tax authority. Texts are plain strings, never catalog
+// keys; user data (category names, booking texts) is printed as entered.
+
+import SwiftUI
+
+/// Measures every text it places, which takes the main actor (see
+/// `ReportTextMeasure`).
+@MainActor
+struct ReportBlockBuilder {
+    let report: AnnualReport
+    let includesJournal: Bool
+
+    func build() -> (blocks: [ReportBlock], contents: [ReportContentsEntry]) {
+        let contents = plannedSections()
+        var blocks = coverBlocks(contents: contents)
+        for entry in contents {
+            // Space above a section that follows on the same page.
+            if !Self.sectionsOnNewPage.contains(entry.section) { blocks.append(spacer(12)) }
+            switch entry.section {
+            case .incomeStatement: blocks += incomeStatementBlocks(entry)
+            case .balanceSheet: blocks += balanceSheetBlocks(entry)
+            case .privateStatement: blocks += privateStatementBlocks(entry)
+            case .assetSchedule: blocks += assetScheduleBlocks(entry)
+            case .receivables: blocks += receivablesBlocks(entry)
+            case .logbook: blocks += logbookBlocks(entry)
+            case .confirmation: blocks += confirmationBlocks(entry)
+            case .journal: blocks += journalBlocks(entry)
+            }
+        }
+        return (blocks, contents)
+    }
+
+    // MARK: - Structure
+
+    private var yearText: String { FiscalCalendar.yearText(report.year) }
+    private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
+    private var yearEndText: String { "31.12.\(yearText)" }
+
+    /// The sections in print order, numbered; the journal is an appendix.
+    private func plannedSections() -> [ReportContentsEntry] {
+        var titles: [(ReportSectionID, String)] = [
+            (.incomeStatement, "Erfolgsrechnung (Aufstellung der Einnahmen und Ausgaben)"),
+            (.balanceSheet, "Bilanz (Aufstellung der Vermögenslage)"),
+            (.privateStatement, "Privatentnahmen und Privateinlagen, Eigenkapitalnachweis"),
+            (.assetSchedule, "Anlageverzeichnis und Abschreibungstabelle"),
+            (.receivables, "Debitorenliste"),
+        ]
+        if report.logbook.totalKilometres > 0 {
+            titles.append((.logbook, "Fahrtenbuch"))
+        }
+        titles.append((.confirmation, "Bestätigung"))
+        var entries = titles.enumerated().map { index, item in
+            ReportContentsEntry(section: item.0, number: String(index + 1), title: item.1)
+        }
+        if includesJournal {
+            entries.append(ReportContentsEntry(section: .journal, number: "Anhang", title: "Journal \(yearText)"))
+        }
+        return entries
+    }
+
+    // MARK: - First page
+
+    private func coverBlocks(contents: [ReportContentsEntry]) -> [ReportBlock] {
+        let identity = report.identity
+        var fields: [(String, String)] = [("Inhaber/in", identity.ownerName.isEmpty ? "–" : identity.ownerName)]
+        if !identity.firmName.isEmpty { fields.append(("Firma", identity.firmName)) }
+        fields.append(("Adresse", identity.addressLines.isEmpty ? "–" : identity.addressLines.joined(separator: ", ")))
+        if !identity.uid.isEmpty { fields.append(("UID", identity.uid)) }
+        if !identity.vatNumber.isEmpty { fields.append(("MWST-Nr.", identity.vatNumber)) }
+        fields.append(("Geschäftsjahr", report.periodText))
+        fields.append(("Währung", "CHF (Schweizer Franken)"))
+
+        var blocks = [
+            block(.title("Jahresrechnung \(yearText)"), height: ReportTextMeasure.lineHeight(.title) + 6),
+            block(
+                .subtitle("Vereinfachte Buchführung nach Art. 957 Abs. 2 OR"),
+                height: ReportTextMeasure.lineHeight(.subtitle) + 2
+            ),
+            spacer(24),
+        ]
+        blocks += fields.map(fieldBlock)
+
+        let table = statementTable(amountColumns: 1)
+        let current = report.current
+        blocks.append(spacer(14))
+        blocks.append(subheadingBlock("Übersicht", keepWithNext: true))
+        blocks += [
+            amountRow("", texts: [yearText], style: .columnHeader),
+            amountRow("Total Ertrag", texts: [SwissFormat.amount(current.totalRevenue)], style: .line),
+            amountRow("Total Aufwand", texts: [SwissFormat.amount(current.totalExpenses)], style: .line),
+            amountRow(resultLabel(current.result, nil), texts: [SwissFormat.amount(current.result)], style: .subtotal),
+            amountRow("Eigenkapital per \(yearEndText)", texts: [SwissFormat.amount(report.balance.equity)], style: .line),
+        ].map { rowBlock($0, table) }
+
+        blocks.append(spacer(14))
+        blocks.append(subheadingBlock("Inhalt", keepWithNext: true))
+        blocks += contents.map {
+            block(.contentsEntry($0), height: ReportTextMeasure.lineHeight(.body) + 7)
+        }
+        return blocks
+    }
+
+    // MARK: - 1 Income statement
+
+    private func incomeStatementBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let current = report.current
+        let previous = report.previous
+        let table = statementTable(amountColumns: previous == nil ? 1 : 2)
+        let header = amountRow("", texts: [yearText] + (previous == nil ? [] : [previousYearText]), style: .columnHeader)
+
+        var rows = [groupRow("Ertrag", table)]
+        if report.revenueLines.isEmpty { rows.append(mutedRow("Keine Erträge erfasst", table)) }
+        rows += report.revenueLines.map { lineRow($0.germanLabel, $0.amount, $0.previousAmount) }
+        rows.append(amountRow("Total Ertrag", [current.totalRevenue, previous?.totalRevenue], style: .total))
+
+        rows.append(groupRow("Aufwand", table))
+        if report.expenseLines.isEmpty { rows.append(mutedRow("Keine Aufwände erfasst", table)) }
+        rows += report.expenseLines.map { lineRow($0.germanLabel, $0.amount, $0.previousAmount) }
+        rows.append(amountRow("Total Aufwand", [current.totalExpenses, previous?.totalExpenses], style: .total))
+        rows.append(amountRow(resultLabel(current.result, previous?.result), [current.result, previous?.result], style: .result))
+
+        var notes = [
+            "Einnahmen und Ausgaben sind bei Zahlung erfasst. Die Veränderung der offenen Forderungen und der "
+                + "unbezahlten Lieferantenrechnungen zwischen Jahresanfang und Jahresende grenzt das Ergebnis ab "
+                + "(vgl. ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen und Privateinlagen sind nicht "
+                + "enthalten (Abschnitt 3).",
+        ]
+        if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
+            notes.append(
+                "Hinweis: Der Umsatz \(previousYearText) betrug \(SwissFormat.chf(previousRevenue)). Ab \(yearText) "
+                    + "ist die doppelte Buchhaltung mit Rechnungslegung nötig "
+                    + "(\(RevenueThreshold.fullBookkeeping.legalReference))."
+            )
+        }
+        if !report.reachedThresholds.isEmpty {
+            notes.append(
+                "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der offenen Forderungen): "
+                    + "\(SwissFormat.chf(report.revenue))."
+            )
+            notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
+        }
+
+        return [sectionTitleBlock(entry, title: "Erfolgsrechnung",
+                                  subtitle: "Aufstellung der Einnahmen und Ausgaben, \(report.periodText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Erfolgsrechnung (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - 2 Balance sheet
+
+    private func balanceSheetBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let balance = report.balance
+        let opening = report.openingBalance
+        let showsPrevious = report.showsPreviousBalance
+        let table = statementTable(amountColumns: showsPrevious ? 2 : 1)
+        let header = amountRow(
+            "", texts: [yearEndText] + (showsPrevious ? ["31.12.\(previousYearText)"] : []), style: .columnHeader
+        )
+
+        func values(_ value: (BalanceSheet) -> Double?, style: ReportRow.Style = .line, label: String,
+                    indent: CGFloat = 10) -> ReportRow {
+            let sheets = showsPrevious ? [balance, opening] : [balance]
+            return amountRow(
+                label,
+                texts: sheets.map { sheet in value(sheet).map(SwissFormat.amount) ?? "nicht erfasst" },
+                style: style, indent: indent
+            )
+        }
+
+        let rows = [
+            groupRow("Aktiven", table),
+            groupRow("Umlaufvermögen", table, indent: 10),
+            values({ $0.liquidAssets }, label: "Flüssige Mittel", indent: 20),
+            values({ $0.receivables }, label: "Forderungen aus Lieferungen und Leistungen", indent: 20),
+            values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
+            groupRow("Anlagevermögen", table, indent: 10),
+            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20),
+            values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen"),
+            values({ $0.totalAssets }, style: .total, label: "Total Aktiven", indent: 0),
+            groupRow("Passiven", table),
+            groupRow("Fremdkapital", table, indent: 10),
+            values({ $0.payables }, label: "Verbindlichkeiten aus Lieferungen und Leistungen", indent: 20),
+            values({ $0.liabilities }, label: "Darlehen und übrige Verbindlichkeiten", indent: 20),
+            values({ $0.debt }, style: .subtotal, label: "Total Fremdkapital"),
+            values({ $0.equity }, style: .subtotal, label: "Eigenkapital"),
+            values({ $0.totalLiabilitiesAndEquity }, style: .total, label: "Total Passiven", indent: 0),
+        ]
+
+        var notes: [String] = []
+        if balance.missingInputs > 0 || (showsPrevious && opening.missingInputs > 0) {
+            notes.append("«nicht erfasst»: Wert nicht eingegeben, mit 0 gerechnet.")
+        }
+        notes.append(
+            "Forderungen: offene Rechnungen gemäss Debitorenliste (Abschnitt 5) und übrige Forderungen. "
+                + "Sachanlagen: Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich "
+                + "aus den Aktiven abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
+        )
+        if showsPrevious, opening.source == .openingInputs {
+            notes.append("Vorjahresspalte: Eröffnungswerte per 01.01.\(yearText).")
+        }
+
+        return [sectionTitleBlock(entry, title: "Bilanz",
+                                  subtitle: "Aufstellung der Vermögenslage per \(yearEndText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Bilanz (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - 3 Private withdrawals and contributions, equity
+
+    private func privateStatementBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let statement = report.privateStatement
+        let table = ReportTable(fontSize: 8, [(54, .leading), (52, .leading), (nil, .leading), (84, .trailing)],
+                                singleLine: [0, 1])
+        let header = ReportRow(
+            cells: ["Datum", "Beleg-Nr.", "Text", "Betrag"].map { ReportCell(text: $0) }, style: .columnHeader
+        )
+
+        func entryRow(_ entry: PrivateEntry) -> ReportRow {
+            ReportRow(cells: [
+                ReportCell(text: entry.date.map(SwissFormat.date) ?? ""),
+                ReportCell(text: entry.voucherLabel ?? ""),
+                ReportCell(text: entry.germanText),
+                ReportCell(text: SwissFormat.amount(entry.amount)),
+            ], style: .line)
+        }
+
+        var rows = [groupRow("Privatentnahmen", table)]
+        if statement.withdrawals.isEmpty { rows.append(mutedRow("Keine Privatentnahmen", table)) }
+        rows += statement.withdrawals.map(entryRow)
+        rows.append(spanningTotal("Total Privatentnahmen", SwissFormat.amount(statement.totalWithdrawals), table))
+        rows.append(groupRow("Privateinlagen", table))
+        if statement.contributions.isEmpty { rows.append(mutedRow("Keine Privateinlagen", table)) }
+        rows += statement.contributions.map(entryRow)
+        rows.append(spanningTotal("Total Privateinlagen", SwissFormat.amount(statement.totalContributions), table))
+
+        let equity = report.equity
+        let equityTable = statementTable(amountColumns: 1)
+        let equityRows = [
+            amountRow("Eigenkapital per 01.01.\(yearText)", [equity.openingEquity], style: .line),
+            amountRow(resultLabel(equity.result, nil), [equity.result], style: .line),
+            amountRow("Privateinlagen", [equity.contributions], style: .line),
+            amountRow("Privatentnahmen", [-equity.withdrawals], style: .line),
+            amountRow("Eigenkapital per \(yearEndText) (rechnerisch)", [equity.closingCalculated], style: .total),
+            amountRow("Eigenkapital per \(yearEndText) gemäss Bilanz", [equity.closingPerBalanceSheet], style: .line),
+            amountRow("Differenz", [equity.difference], style: .result),
+        ]
+
+        var notes = [
+            report.openingBalance.source == .openingInputs
+                ? "Eigenkapital per 01.01.\(yearText): aus den Eröffnungswerten per 01.01.\(yearText)."
+                : "Eigenkapital per 01.01.\(yearText): gemäss Bilanz per 31.12.\(previousYearText).",
+        ]
+        if equity.isDifferenceTreatedAsPrivate, equity.unexplainedDifference != 0 {
+            notes.append(
+                "Die Differenz von \(SwissFormat.chf(abs(equity.unexplainedDifference))) ist als "
+                    + (equity.unexplainedDifference < 0 ? "Privatentnahme" : "Privateinlage")
+                    + " (Saldo, rechnerisch ermittelt) ausgewiesen."
+            )
+        } else if !equity.isReconciled {
+            notes.append(
+                "Die Differenz ist nicht erklärt. Sie weist auf nicht erfasste Privatentnahmen oder "
+                    + "Privateinlagen oder auf unvollständige Bilanzwerte hin."
+            )
+        }
+        if statement.withdrawals.contains(where: { if case .vehiclePrivateShare = $0.source { return true } else { return false } }) {
+            notes.append("Privatanteil Fahrzeug: Pauschale gemäss Anlageverzeichnis (Abschnitt 4).")
+        }
+
+        return [sectionTitleBlock(entry, title: "Privatentnahmen und Privateinlagen",
+                                  subtitle: "mit Eigenkapitalnachweis, \(report.periodText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Privatentnahmen und Privateinlagen (Fortsetzung)")
+            + [subheadingBlock("Eigenkapitalnachweis", keepWithNext: true)]
+            + tableBlocks(equityRows, equityTable, header: nil, continuationTitle: "Eigenkapitalnachweis (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    static let vehicleShareNote =
+        "Privatanteil Fahrzeug: Pauschale von 0.9 % des Anschaffungswerts gemäss Anlageverzeichnis pro Monat, "
+        + "mindestens CHF 150 pro Monat (ESTV-Merkblatt N 1/2007, Ziffer 5), für die Monate der geschäftlichen "
+        + "Nutzung; in der Erfolgsrechnung als Minderung des Aufwands, in Abschnitt 3 als Privatentnahme."
+
+    // MARK: - 4 Asset register and depreciation
+
+    private func assetScheduleBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let schedule = report.schedule
+        let totals = report.scheduleTotals
+        let table = ReportTable(fontSize: 8, [
+            (nil, .leading), (60, .trailing), (60, .trailing), (60, .trailing), (60, .trailing), (60, .trailing),
+        ])
+        let header = ReportRow(cells: [
+            "Anlage", "Buchwert 01.01.", "Zugang", "Abgang", "Abschreibung", "Buchwert 31.12.",
+        ].map { ReportCell(text: $0) }, style: .columnHeader)
+        let rules = report.firstYearRules
+        let marksProRata = rules.count > 1
+
+        var rows: [ReportRow] = []
+        if schedule.isEmpty { rows.append(mutedRow("Keine Anlagen im Geschäftsjahr", table)) }
+        for row in schedule {
+            var summary = "\(row.classLabelGerman) · \(row.methodText) · Anschaffung \(SwissFormat.date(row.purchaseDate))"
+                + " · Anschaffungswert \(SwissFormat.amount(row.cost))"
+            if marksProRata, row.firstYearRule == .proRataMonths { summary += " · pro rata" }
+            if row.exceedsNormalRate { summary += " *" }
+            if row.classIsInferred { summary += " °" }
+            var notes = [summary]
+            if let note = row.disposalNote {
+                var text = note
+                if let result = row.gainOrLoss {
+                    text += "; Buchwert bei Abgang \(SwissFormat.amount(row.disposal)), "
+                        + (result >= 0 ? "Gewinn \(SwissFormat.amount(result))" : "Verlust \(SwissFormat.amount(-result))")
+                }
+                notes.append(text)
+            }
+            if row.vehiclePrivateShare > 0 {
+                notes.append("Privatanteil \(yearText): \(SwissFormat.chf(row.vehiclePrivateShare)) (Pauschale, Abschnitt 3)")
+            }
+            rows.append(ReportRow(cells: [
+                ReportCell(text: row.name.isEmpty ? "–" : row.name),
+                ReportCell(text: lineAmount(row.opening)),
+                ReportCell(text: lineAmount(row.addition)),
+                ReportCell(text: lineAmount(row.disposal)),
+                ReportCell(text: lineAmount(row.depreciation)),
+                ReportCell(text: lineAmount(row.closing)),
+            ], style: .line))
+            rows += notes.map { detailRow($0, table) }
+        }
+        rows.append(ReportRow(cells: [
+            ReportCell(text: "Total"),
+            ReportCell(text: SwissFormat.amount(totals.opening)),
+            ReportCell(text: SwissFormat.amount(totals.addition)),
+            ReportCell(text: SwissFormat.amount(totals.disposal)),
+            ReportCell(text: SwissFormat.amount(totals.depreciation)),
+            ReportCell(text: SwissFormat.amount(totals.closing)),
+        ], style: .total))
+
+        var notes = [
+            "Abschreibungssätze: Normalsätze gemäss ESTV-Merkblatt A 1995 «Abschreibungen auf dem Anlagevermögen "
+                + "geschäftlicher Betriebe». Degressiv: Satz auf dem Buchwert, bis auf einen Erinnerungswert von "
+                + "CHF 1; linear: halber Satz auf dem Anschaffungswert. Die Abschreibungen entsprechen der "
+                + "Erfolgsrechnung, die Buchwerte per 31.12. den Sachanlagen der Bilanz.",
+        ]
+        let classes = AssetClass.allCases.filter { assetClass in
+            schedule.contains { $0.classLabelGerman == assetClass.germanLabel }
+        }
+        for assetClass in classes where assetClass != .custom {
+            notes.append(
+                "\(assetClass.germanLabel): \(assetClass.estvCategoryGerman), Normalsatz "
+                    + "\(SwissFormat.percent(assetClass.normalDegressiveRate)) degressiv / "
+                    + "\(SwissFormat.percent(assetClass.normalLinearRate)) linear."
+            )
+        }
+        if classes.contains(.custom) {
+            notes.append("\(AssetClass.custom.germanLabel): Satz ohne Normalsatz des Merkblatts.")
+        }
+        if marksProRata {
+            for rule in rules {
+                notes.append(
+                    (rule == .proRataMonths ? "Anlagen mit Vermerk «pro rata»: " : "Übrige Anlagen: ")
+                        + rule.germanDescription
+                )
+            }
+        } else if let rule = rules.first {
+            notes.append("Anschaffungs- und Abgangsjahr: \(rule.germanDescription)")
+        }
+        if schedule.contains(where: { $0.vehiclePrivateShare > 0 }) {
+            notes.append(Self.vehicleShareNote)
+        }
+        if schedule.contains(where: \.exceedsNormalRate) {
+            notes.append("* Satz über dem Normalsatz: Die Steuerbehörde kann den Mehrbetrag aufrechnen.")
+        }
+        if schedule.contains(where: \.classIsInferred) {
+            notes.append("° Anlageklasse aus dem Abschreibungssatz abgeleitet (Anlage vor Version 2.0 erfasst).")
+        }
+
+        return [sectionTitleBlock(entry, title: "Anlageverzeichnis und Abschreibungstabelle",
+                                  subtitle: "Geschäftsjahr \(yearText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Anlageverzeichnis (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - 5 Receivables
+
+    private func receivablesBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let list = report.receivables
+        let table = ReportTable(fontSize: 8, [
+            (78, .leading), (nil, .leading), (60, .leading), (56, .leading), (84, .trailing),
+        ], singleLine: [0, 2, 3])
+        let header = ReportRow(cells: [
+            "Rechnung", "Kunde", "Datum", "Fällig", "Betrag",
+        ].map { ReportCell(text: $0) }, style: .columnHeader)
+
+        var rows = list.invoices.map { invoice in
+            ReportRow(cells: [
+                ReportCell(text: invoice.number),
+                ReportCell(text: invoice.client.isEmpty ? "–" : invoice.client),
+                ReportCell(text: SwissFormat.date(invoice.invoiceDate)),
+                ReportCell(text: invoice.dueDate.map(SwissFormat.date) ?? "–"),
+                ReportCell(text: SwissFormat.amount(invoice.amount)),
+            ], style: .line)
+        }
+        if let other = list.otherReceivables {
+            rows.append(ReportRow(cells: [
+                ReportCell(text: "Übrige Forderungen (nicht über die App fakturiert)", span: 4),
+                ReportCell(text: SwissFormat.amount(other)),
+            ], style: .line))
+        }
+        if rows.isEmpty { rows.append(mutedRow("Keine offenen Forderungen per \(yearEndText)", table)) }
+        rows.append(spanningTotal("Total Forderungen aus Lieferungen und Leistungen", SwissFormat.amount(list.total), table))
+
+        var notes = ["Rechnungen, die am \(yearEndText) ausgestellt, nicht storniert und noch nicht bezahlt waren."]
+        if list.untrackedInvoiceCount > 0 {
+            notes.append(
+                "Nicht enthalten: \(list.untrackedInvoiceCount) vor Version 2.0 archivierte Rechnung(en) ohne "
+                    + "erfassten Zahlungsstatus."
+            )
+        }
+
+        return [sectionTitleBlock(entry, title: "Debitorenliste",
+                                  subtitle: "Offene Forderungen aus Lieferungen und Leistungen per \(yearEndText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Debitorenliste (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - 6 Logbook
+
+    private func logbookBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let logbook = report.logbook
+        let table = ReportTable(fontSize: 8, [
+            (54, .leading), (52, .leading), (nil, .leading), (58, .trailing), (72, .trailing),
+        ], singleLine: [0, 1])
+        let header = ReportRow(cells: [
+            "Datum", "Beleg-Nr.", "Fahrt", "Kilometer", "Betrag",
+        ].map { ReportCell(text: $0) }, style: .columnHeader)
+
+        var rows = logbook.trips.map { trip in
+            let route = trip.tripDetails.isEmpty ? trip.text : trip.tripDetails
+            let details = trip.tripDetails.isEmpty || trip.text.isEmpty ? [] : [trip.text]
+            return ReportRow(cells: [
+                ReportCell(text: SwissFormat.date(trip.date)),
+                ReportCell(text: trip.voucherLabel ?? ""),
+                ReportCell(text: route, details: details),
+                ReportCell(text: SwissFormat.decimal(trip.kilometres, maxFractionDigits: 1)),
+                ReportCell(text: SwissFormat.amount(trip.amount)),
+            ], style: .line)
+        }
+        rows.append(ReportRow(cells: [
+            ReportCell(text: "Total (\(logbook.tripCount) \(logbook.tripCount == 1 ? "Fahrt" : "Fahrten"))", span: 3),
+            ReportCell(text: SwissFormat.decimal(logbook.totalKilometres, maxFractionDigits: 1)),
+            ReportCell(text: SwissFormat.amount(logbook.totalAmount)),
+        ], style: .total))
+
+        return [sectionTitleBlock(entry, title: "Fahrtenbuch",
+                                  subtitle: "Geschäftsfahrten \(yearText): Fahrzeugaufwand mit Kilometerangabe · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Fahrtenbuch (Fortsetzung)")
+    }
+
+    // MARK: - 7 Confirmation
+
+    private func confirmationBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let title = sectionTitleBlock(entry, title: "Bestätigung", subtitle: "")
+        let name = report.identity.ownerName.isEmpty ? report.identity.displayName : report.identity.ownerName
+        return [title, block(.signature(name: name), height: Self.signatureHeight)]
+    }
+
+    static let signatureHeight: CGFloat = 104
+
+    // MARK: - Appendix: journal
+
+    private func journalBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let journal = report.journal
+        let totals = report.journalTotals
+        let table = ReportTable(fontSize: 7.5, [
+            (44, .leading), (50, .leading), (nil, .leading), (66, .leading), (74, .leading),
+            (52, .trailing), (52, .trailing), (52, .trailing),
+        ], singleLine: [0, 1])
+        let header = ReportRow(cells: [
+            "Beleg-Nr.", "Datum", "Text", "Gegenpartei", "Kategorie", "Einnahmen", "Ausgaben", "Privat",
+        ].map { ReportCell(text: $0) }, style: .columnHeader)
+
+        var rows = journal.map { booking -> ReportRow in
+            var details: [String] = []
+            if booking.isForeignCurrency {
+                var text = "\(booking.currencyCode) \(SwissFormat.amount(booking.originalAmount))"
+                if let rate = booking.exchangeRate {
+                    text += " · Kurs \(SwissFormat.decimal(rate, maxFractionDigits: 4))"
+                }
+                details.append(text)
+            }
+            if booking.kilometres > 0 {
+                let distance = "\(SwissFormat.decimal(booking.kilometres, maxFractionDigits: 1)) km"
+                details.append(booking.tripDetails.isEmpty ? distance : "\(distance) · \(booking.tripDetails)")
+            }
+            let category: String
+            switch booking.kind {
+            case .income, .expense: category = CategoryDisplay.germanName(booking.category, kind: booking.kind)
+            case .privateWithdrawal, .privateContribution: category = booking.kind?.germanLabel ?? ""
+            case .none: category = booking.rawType
+            }
+            let amount = SwissFormat.amount(booking.amount)
+            return ReportRow(cells: [
+                ReportCell(text: booking.voucherLabel ?? ""),
+                ReportCell(text: SwissFormat.date(booking.date)),
+                ReportCell(text: booking.text.isEmpty ? "–" : booking.text, details: details),
+                ReportCell(text: booking.counterparty),
+                ReportCell(text: category),
+                ReportCell(text: booking.kind == .income ? amount : ""),
+                ReportCell(text: booking.kind == .expense ? amount : ""),
+                ReportCell(text: booking.kind == .privateWithdrawal
+                           ? SwissFormat.amount(-booking.amount)
+                           : (booking.kind == .privateContribution ? amount : "")),
+            ], style: .line)
+        }
+        if rows.isEmpty { rows.append(mutedRow("Keine Buchungen im Geschäftsjahr", table)) }
+        rows.append(ReportRow(cells: [
+            ReportCell(text: "Total (\(journal.count) \(journal.count == 1 ? "Buchung" : "Buchungen"))", span: 5),
+            ReportCell(text: SwissFormat.amount(totals.income)),
+            ReportCell(text: SwissFormat.amount(totals.expenses)),
+            ReportCell(text: SwissFormat.amount(totals.privateNet)),
+        ], style: .total))
+
+        let notes = [
+            "Beträge in CHF; Fremdwährungsbuchungen mit Originalbetrag und Kurs. Privat: Privateinlagen positiv, "
+                + "Privatentnahmen negativ. Die Summen der Einnahmen und Ausgaben entsprechen den gebuchten Erträgen "
+                + "und Aufwänden der Erfolgsrechnung (ohne Veränderung der Forderungen und Verbindlichkeiten, "
+                + "Abschreibungen, Anlagenabgänge und Privatanteil Fahrzeug).",
+        ]
+
+        return [sectionTitleBlock(entry, title: "Journal \(yearText)",
+                                  subtitle: "Alle Buchungen in zeitlicher Reihenfolge · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Journal \(yearText) (Fortsetzung)")
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - Rows
+
+    /// Sections that begin on a new page; the others follow on.
+    static let sectionsOnNewPage: Set<ReportSectionID> = [
+        .incomeStatement, .balanceSheet, .privateStatement, .assetSchedule, .journal,
+    ]
+
+    /// A label column and one or two amount columns.
+    private func statementTable(amountColumns: Int) -> ReportTable {
+        ReportTable(fontSize: 9, [(nil, .leading)] + Array(repeating: (86, .trailing), count: amountColumns))
+    }
+
+    /// "Jahresgewinn" or "Jahresverlust"; both when the two years differ.
+    private func resultLabel(_ result: Double, _ previous: Double?) -> String {
+        guard let previous, (previous >= 0) != (result >= 0) else {
+            return result >= 0 ? "Jahresgewinn" : "Jahresverlust"
+        }
+        return "Jahresgewinn / Jahresverlust (−)"
+    }
+
+    /// "–" for zero in a line; totals always show their figure.
+    private func lineAmount(_ value: Double) -> String {
+        value == 0 ? "–" : SwissFormat.amount(value)
+    }
+
+    private func lineRow(_ label: String, _ amount: Double, _ previous: Double?) -> ReportRow {
+        amountRow(label, texts: [lineAmount(amount)] + (previous.map { [lineAmount($0)] } ?? []), style: .line, indent: 10)
+    }
+
+    /// `values` of nil are left out (no previous-year column).
+    private func amountRow(_ label: String, _ values: [Double?], style: ReportRow.Style, indent: CGFloat = 0) -> ReportRow {
+        amountRow(label, texts: values.compactMap { $0.map(SwissFormat.amount) }, style: style, indent: indent)
+    }
+
+    private func amountRow(_ label: String, texts: [String], style: ReportRow.Style, indent: CGFloat = 0) -> ReportRow {
+        ReportRow(cells: [ReportCell(text: label)] + texts.map { ReportCell(text: $0) }, style: style, indent: indent)
+    }
+
+    private func groupRow(_ title: String, _ table: ReportTable, indent: CGFloat = 0) -> ReportRow {
+        ReportRow(cells: [ReportCell(text: title, span: table.columns.count)], style: .group, indent: indent)
+    }
+
+    private func mutedRow(_ text: String, _ table: ReportTable) -> ReportRow {
+        ReportRow(cells: [ReportCell(text: text, span: table.columns.count)], style: .muted, indent: 10)
+    }
+
+    /// Notes on the row before, across the whole table.
+    private func detailRow(_ text: String, _ table: ReportTable) -> ReportRow {
+        ReportRow(cells: [ReportCell(text: text, span: table.columns.count)], style: .detail)
+    }
+
+    /// A total whose label spans every column but the last.
+    private func spanningTotal(_ label: String, _ amount: String, _ table: ReportTable) -> ReportRow {
+        ReportRow(cells: [
+            ReportCell(text: label, span: table.columns.count - 1),
+            ReportCell(text: amount),
+        ], style: .total)
+    }
+
+    // MARK: - Blocks
+
+    private func block(_ content: ReportBlockContent, height: CGFloat, keepWithNext: Bool = false) -> ReportBlock {
+        ReportBlock(content: content, height: height, keepWithNext: keepWithNext)
+    }
+
+    private func spacer(_ height: CGFloat) -> ReportBlock {
+        block(.spacer, height: height)
+    }
+
+    /// Width of the label column of the first page's fields.
+    static let fieldLabelWidth: CGFloat = 110
+
+    private func fieldBlock(_ field: (label: String, value: String)) -> ReportBlock {
+        let lines = ReportTextMeasure.lineCount(
+            field.value, .body, width: ReportPageMetrics.contentWidth - Self.fieldLabelWidth, limit: 3
+        )
+        return block(
+            .field(label: field.label, value: field.value, lineLimit: lines),
+            height: CGFloat(lines) * ReportTextMeasure.lineHeight(.body) + 5
+        )
+    }
+
+    private func subheadingBlock(_ text: String, keepWithNext: Bool) -> ReportBlock {
+        block(.subheading(text), height: ReportTextMeasure.lineHeight(.subheading) + 14, keepWithNext: keepWithNext)
+    }
+
+    private func sectionTitleBlock(_ entry: ReportContentsEntry, title: String, subtitle: String) -> ReportBlock {
+        let width = ReportPageMetrics.contentWidth
+        var height = 6 + ReportTextMeasure.lineHeight(.sectionTitle) + 10
+        if !subtitle.isEmpty {
+            let lines = ReportTextMeasure.lineCount(subtitle, .sectionSubtitle, width: width, limit: 3)
+            height += 2 + CGFloat(lines) * ReportTextMeasure.lineHeight(.sectionSubtitle)
+        }
+        var result = block(
+            .sectionTitle(number: entry.number, title: title, subtitle: subtitle), height: height, keepWithNext: true
+        )
+        result.startsPage = Self.sectionsOnNewPage.contains(entry.section)
+        result.section = entry.section
+        return result
+    }
+
+    private func paragraphBlocks(_ texts: [String]) -> [ReportBlock] {
+        texts.enumerated().map { index, text in
+            let lines = ReportTextMeasure.lineCount(text, .note, width: ReportPageMetrics.contentWidth, limit: 12)
+            let paragraph = ReportParagraph(text: text, lineLimit: lines, topPadding: index == 0 ? 8 : 2)
+            return block(
+                .paragraph(paragraph),
+                height: paragraph.topPadding + CGFloat(lines) * ReportTextMeasure.lineHeight(.note) + 2
+            )
+        }
+    }
+
+    /// The column header, then the rows; a page break inside the table
+    /// repeats the table's title and header on the new page.
+    private func tableBlocks(
+        _ rows: [ReportRow], _ table: ReportTable, header: ReportRow?, continuationTitle: String
+    ) -> [ReportBlock] {
+        var continuation = [subheadingBlock(continuationTitle, keepWithNext: true)]
+        var blocks: [ReportBlock] = []
+        if let header {
+            var headerBlock = rowBlock(header, table)
+            headerBlock.keepWithNext = true
+            blocks.append(headerBlock)
+            continuation.append(headerBlock)
+        }
+        for (index, row) in rows.enumerated() {
+            let next = index + 1 < rows.count ? rows[index + 1].style : nil
+            var row = row
+            // Lists (the smaller type) separate their entries with a hairline,
+            // after an entry's last note and not above a total.
+            row.ruleBelow = table.fontSize < 9 && (row.style == .line || row.style == .detail)
+                && next != .detail && next != .subtotal && next != .total && next != .result
+            var placed = rowBlock(row, table)
+            // A group title stays with its first line, a line with its notes,
+            // and the last line with its total.
+            placed.keepWithNext = row.style == .group
+                || next == .detail || next == .subtotal || next == .total || next == .result
+            placed.continuation = continuation
+            blocks.append(placed)
+        }
+        return blocks
+    }
+
+    /// Measures the row and records the lines each text may use.
+    private func rowBlock(_ row: ReportRow, _ table: ReportTable) -> ReportBlock {
+        let measured = Self.measure(row, in: table)
+        return block(.row(measured.row, table), height: measured.height)
+    }
+
+    static func measure(_ row: ReportRow, in table: ReportTable) -> (row: ReportRow, height: CGFloat) {
+        var row = row
+        let font = row.font(in: table)
+        let detailFont = ReportRow.detailFont(in: table)
+        let lineHeight = ReportTextMeasure.lineHeight(font)
+        let detailLineHeight = ReportTextMeasure.lineHeight(detailFont)
+        var content: CGFloat = 0
+        let frames = table.frames(for: row)
+        for (index, frame) in frames.enumerated() {
+            let insets = ReportTable.insets(ofCell: index, cellCount: frames.count, indent: row.indent)
+            let width = frame.width - insets.leading - insets.trailing
+            let cell = row.cells[index]
+            // Column titles may take two lines; other texts wrap where the
+            // column allows it.
+            let limit = row.style == .columnHeader ? 2 : (frame.wraps ? ReportRow.maxTextLines : 1)
+            let lines = limit == 1 ? 1 : ReportTextMeasure.lineCount(cell.text, font, width: width, limit: limit)
+            var height = CGFloat(lines) * lineHeight
+            var detailLimits: [Int] = []
+            for detail in cell.details {
+                let detailLines = ReportTextMeasure.lineCount(detail, detailFont, width: width, limit: ReportRow.maxDetailLines)
+                detailLimits.append(detailLines)
+                height += ReportRow.detailSpacing + CGFloat(detailLines) * detailLineHeight
+            }
+            row.cells[index].lineLimit = lines
+            row.cells[index].detailLineLimits = detailLimits
+            content = max(content, height)
+        }
+        let padding = row.padding
+        return (row, padding.top + content + padding.bottom)
+    }
+}
+
+extension ReportTable {
+    /// Width and alignment of each cell of `row`, spans resolved.
+    func frames(for row: ReportRow) -> [ReportColumn] {
+        var frames: [ReportColumn] = []
+        var column = 0
+        for cell in row.cells {
+            let span = max(1, min(cell.span, columns.count - column))
+            guard column < columns.count else { break }
+            let covered = columns[column..<(column + span)]
+            let width = covered.reduce(0) { $0 + $1.width }
+            // A spanning cell is a label: it reads from the leading edge and wraps.
+            frames.append(span > 1
+                ? ReportColumn(width: width, alignment: .leading, wraps: true)
+                : columns[column])
+            column += span
+        }
+        return frames
+    }
+}

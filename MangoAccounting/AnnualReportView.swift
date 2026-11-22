@@ -1,345 +1,325 @@
+// AnnualReportView.swift
+//
+// The Annual Report tab: the year's key figures, what still needs attention
+// before filing, the balance-sheet figures only the user knows, the equity
+// reconciliation and the statements — and the actions that produce the PDF,
+// export the journal, archive the report and close the year.
+//
+// The figures come from `AnnualReportBuilder`; this screen shows them in the
+// app's language, the PDF prints them in German.
+
+import CoreData
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct AnnualReportView: View {
-    @StateObject private var userSettings = UserSettings()
     @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    @StateObject private var userSettings = UserSettings()
+    @ObservedObject private var yearLock: FiscalYearLock
 
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: true)],
-        animation: .default)
-    private var allTransactions: FetchedResults<TransactionItem>
+    @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: true)])
+    private var transactions: FetchedResults<TransactionItem>
 
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \AssetItem.purchaseDate, ascending: true)],
-        animation: .default)
-    private var allAssets: FetchedResults<AssetItem>
+    @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \AssetItem.purchaseDate, ascending: true)])
+    private var assets: FetchedResults<AssetItem>
 
-    @State private var selectedYear: Int = FiscalCalendar.year(of: Date())
-    @State private var pdfPreviewItem: PDFPreview?
-    @State private var showSaveToast = false
-    @State private var saveErrorMessage: String?
+    /// The stored balance-sheet figures, observed so the screen follows every
+    /// edit; read and written through `balanceStore`.
+    @AppStorage private var balanceSheetData: Data
+    @State private var selectedYear: Int
+    @AppStorage("annualReport.includesJournal") private var includesJournal = false
 
-    /// Bank balance and debts, kept per year.
-    ///
-    /// These were view state only, and on macOS the tab's view is swapped out on
-    /// every tab change — so the figures the user typed vanished and a regenerated
-    /// PDF quietly reported zero.
-    @AppStorage("balanceSheetInputs") private var balanceSheetInputsData: Data = Data()
-    @State private var inputLiquidAssets: Double?
-    @State private var inputLiabilities: Double?
+    @State private var documents: [SavedDocument] = []
+    @State private var expanded: Set<ReportSectionID>
+    @State private var preview: ReportPreview?
+    @State private var alert: AlertRequest?
+    @State private var journalFile: JournalCSVFile?
+    @State private var isExportingJournal = false
+    @State private var toast: ToastMessage?
+    @State private var scrollTarget: ScrollTarget?
 
-    @State private var isExportingPDF = false
-    @State private var pdfFileToExport: PDFFile?
+    private let balanceStore: BalanceSheetStore
+    private let documentStore: DocumentStore
 
-    /// Years with data, plus the current year and whatever is selected.
-    ///
-    /// Rows without a date are excluded here *and* from the totals below, so the
-    /// two agree. Previously one branch dated them to today and the other to year
-    /// 1, which put a year in the picker whose totals then omitted that row. The
-    /// data model marks `date` as required, so this is a defensive case only.
-    private var availableYears: [Int] {
-        var years = Set(allTransactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
-        years.insert(FiscalCalendar.year(of: Date()))
-        years.insert(selectedYear)
-        return years.sorted(by: >)
+    /// The year last shown, kept for the session: the tab's view is rebuilt
+    /// on every visit.
+    @MainActor private static var lastSelectedYear: Int?
+
+    private enum ScrollTarget: Hashable {
+        case figures, equity
     }
 
-    private var transactionsForSelectedYear: [TransactionItem] {
-        allTransactions.filter {
-            guard let date = $0.date else { return false }
-            return FiscalCalendar.year(of: date) == selectedYear
-        }
+    private struct ToastMessage: Identifiable {
+        let id = UUID()
+        let title: LocalizedStringKey
     }
 
-    private var reportForSelectedYear: ReportGenerator {
-        ReportGenerator(
-            transactions: transactionsForSelectedYear,
-            assets: Array(allAssets),
-            targetYear: selectedYear,
-            liquidAssets: inputLiquidAssets ?? 0.0,
-            liabilities: inputLiabilities ?? 0.0
-        )
+    /// The defaults are the app's stores; tests and snapshots pass their own.
+    init(
+        balanceStore: BalanceSheetStore = BalanceSheetStore(),
+        documentStore: DocumentStore = .shared,
+        yearLock: FiscalYearLock = .shared,
+        expandedSections: Set<ReportSectionID> = [.incomeStatement, .balanceSheet]
+    ) {
+        self.balanceStore = balanceStore
+        self.documentStore = documentStore
+        _yearLock = ObservedObject(wrappedValue: yearLock)
+        _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
+        _expanded = State(initialValue: expandedSections)
+        _selectedYear = State(initialValue: Self.lastSelectedYear ?? FiscalCalendar.year(of: .now))
     }
+
+    private var yearText: String { FiscalCalendar.yearText(selectedYear) }
 
     var body: some View {
-        reportContent
-            .navigationTitle("Annual Report")
-            .background(AppTheme.background.ignoresSafeArea())
-            .task { loadBalanceSheetInputs() }
-            .onChange(of: selectedYear) { loadBalanceSheetInputs() }
-    }
-
-    private var reportContent: some View {
-        ZStack(alignment: .bottom) {
+        // Read so that every stored figure re-renders the screen.
+        _ = balanceSheetData
+        let report = makeReport()
+        return ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: 24) {
-                    Picker("Year", selection: $selectedYear) {
-                        ForEach(availableYears, id: \.self) { year in
-                            Text(FiscalCalendar.yearText(year)).tag(year)
-                        }
+                VStack(alignment: .leading, spacing: 20) {
+                    header(report)
+                    actionBar(report)
+                    ReportKeyFigures(report: report)
+                    ReportChecklistCard(report: report, perform: perform)
+                    HStack(alignment: .top, spacing: 20) {
+                        ReportBalanceInputsCard(report: report, store: balanceStore)
+                            // A new year starts with fresh fields.
+                            .id(report.year)
+                            .id(ScrollTarget.figures)
+                        ReportEquityCard(report: report, treatsDifferenceAsPrivate: treatsDifferenceAsPrivate)
+                            .frame(width: 380)
+                            .id(ScrollTarget.equity)
                     }
-                    .pickerStyle(.segmented)
-
-                    let report = reportForSelectedYear
-
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("Summary for \(FiscalCalendar.yearText(selectedYear))")
-                            .font(AppTheme.titleFont)
-                            .foregroundColor(AppTheme.textPrimary)
-
-                        ReportCategoryList(title: "Revenue", items: report.incomeByCategory)
-                        ReportTotalRow(label: "Total Revenue", value: report.totalIncome)
-
-                        ReportCategoryList(title: "Expenses", items: report.expensesByCategory)
-                        ReportTotalRow(label: "Total Expenses", value: report.totalExpenses)
-
-                        if report.totalCarKilometers > 0 {
-                            ReportTotalRow(label: "Total Kilometers Driven", value: report.totalCarKilometers, isCurrency: false)
-                        }
-
-                        Divider().background(AppTheme.textSecondary)
-
-                        ReportTotalRow(label: report.netProfit >= 0 ? "Annual Profit" : "Annual Loss", value: report.netProfit, font: .title3.bold())
-                    }
-
-                    SectionView(title: "Balance Sheet Data (as of 31 December)") {
-                        CardView {
-                            VStack(spacing: 12) {
-                                TextField("Liquid assets (bank/cash) in CHF", value: $inputLiquidAssets, format: .number.precision(.fractionLength(0...2)))
-                                    .onChange(of: inputLiquidAssets) { persistBalanceSheetInputs() }
-                                    .textFieldStyle(.roundedBorder)
-
-                                Divider()
-
-                                TextField("Liabilities (debts) in CHF", value: $inputLiabilities, format: .number.precision(.fractionLength(0...2)))
-                                    .onChange(of: inputLiabilities) { persistBalanceSheetInputs() }
-                                    .textFieldStyle(.roundedBorder)
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-
-                    Button {
-                        generateReportPDF()
-                    } label: {
-                        Label("Generate PDF Statement", systemImage: "doc.richtext.fill")
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .padding(.top)
+                    ReportStatementSections(report: report, expanded: $expanded)
                 }
-                .padding()
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .sheet(item: $pdfPreviewItem) { item in
-                pdfPreviewSheet(for: item)
+            .onChange(of: scrollTarget) { _, target in
+                guard let target else { return }
+                withAnimation { proxy.scrollTo(target, anchor: .top) }
+                scrollTarget = nil
             }
-
-            if showSaveToast {
-                ToastView(title: "Report Saved")
+        }
+        .background(AppTheme.background)
+        .navigationTitle("Annual Report")
+        .onAppear(perform: reloadDocuments)
+        .onChange(of: selectedYear) { _, year in Self.lastSelectedYear = year }
+        .sheet(item: $preview) { item in
+            ReportPreviewSheet(
+                preview: item,
+                archivedVersions: ReportArchive.versions(of: item.year, in: documents),
+                save: { try ReportArchive.save(pdf: item.data, year: item.year, in: documentStore) },
+                onSaved: { saved in
+                    preview = nil
+                    reloadDocuments()
+                    showToast("Saved to the archive as \(saved.number)")
+                },
+                onClose: { preview = nil }
+            )
+        }
+        .fileExporter(
+            isPresented: $isExportingJournal,
+            document: journalFile,
+            contentType: .commaSeparatedText,
+            defaultFilename: JournalExport.fileName(for: selectedYear)
+        ) { result in
+            if case .failure(let error) = result {
+                alert = .error("Could Not Export", error.localizedDescription)
+            }
+        }
+        .appAlert($alert)
+        .overlay(alignment: .bottom) {
+            if let toast {
+                ToastView(title: toast.title)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
     }
 
-    @ViewBuilder
-    private func pdfPreviewSheet(for item: PDFPreview) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Income Statement \(FiscalCalendar.yearText(selectedYear))")
-                    .font(.headline)
-                Spacer()
+    // MARK: - Header
 
-                Button {
-                    exportReport(data: item.data)
-                } label: {
-                    Label("Export PDF to Folder", systemImage: "square.and.arrow.up")
-                }
-                .tint(AppTheme.accent)
-
-                Button {
-                    saveReport(data: item.data)
-                } label: {
-                    Label("Save to Archive", systemImage: "archivebox.fill")
-                }
-                .tint(AppTheme.accent)
-
-                Button("Close", role: .cancel) { pdfPreviewItem = nil }
-            }
-            .padding()
-            Divider()
-
-            ScrollView([.horizontal, .vertical]) {
-                PDFKitView(data: item.data)
-                    .frame(width: 595.2, height: 841.8)
-            }
-        }
-        .frame(minWidth: 400, minHeight: 400)
-        .fileExporter(isPresented: $isExportingPDF, document: pdfFileToExport, contentType: .pdf) { result in
-            switch result {
-            case .success:
-                break
-            case .failure(let error):
-                saveErrorMessage = error.localizedDescription
-            }
-        }
-        .alert(
-            "Annual Report",
-            isPresented: Binding(
-                get: { saveErrorMessage != nil },
-                set: { if !$0 { saveErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
-        }
-    }
-
-    private func exportReport(data: Data) {
-        let fileName = "Annual-Report-\(selectedYear).pdf"
-        pdfFileToExport = PDFFile(data: data, preferredFileName: fileName)
-        isExportingPDF = true
-    }
-
-    private func saveReport(data: Data) {
-        let doc = SavedDocument(number: String(selectedYear), fileName: "Erfolgsrechnung-\(selectedYear).pdf", date: .now, type: .report)
-        do {
-            try DocumentStore.shared.save(document: doc, data: data)
-        } catch {
-            // Keep the preview open so the user can retry rather than losing it.
-            saveErrorMessage = error.localizedDescription
-            return
-        }
-        pdfPreviewItem = nil
-
-        withAnimation { showSaveToast = true }
-        Task {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            withAnimation { showSaveToast = false }
-        }
-    }
-
-    // MARK: - Persisted balance-sheet inputs
-
-    /// Bank balance and debts keyed by fiscal year.
-    private var storedBalanceSheetInputs: [String: BalanceSheetInputs] {
-        (try? JSONDecoder().decode([String: BalanceSheetInputs].self, from: balanceSheetInputsData)) ?? [:]
-    }
-
-    private func loadBalanceSheetInputs() {
-        let stored = storedBalanceSheetInputs[FiscalCalendar.yearText(selectedYear)]
-        inputLiquidAssets = stored?.liquidAssets
-        inputLiabilities = stored?.liabilities
-    }
-
-    private func persistBalanceSheetInputs() {
-        var all = storedBalanceSheetInputs
-        let key = FiscalCalendar.yearText(selectedYear)
-        if inputLiquidAssets == nil && inputLiabilities == nil {
-            all.removeValue(forKey: key)
-        } else {
-            all[key] = BalanceSheetInputs(
-                liquidAssets: inputLiquidAssets, liabilities: inputLiabilities
-            )
-        }
-        if let encoded = try? JSONEncoder().encode(all) {
-            balanceSheetInputsData = encoded
-        }
-    }
-
-    @MainActor
-    private func generateReportPDF() {
-        let mutableData = NSMutableData()
-        var mediaBox = CGRect(origin: .zero, size: CGSize(width: 595.2, height: 841.8))
-
-        guard let consumer = CGDataConsumer(data: mutableData),
-              let pdfContext = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            return
-        }
-
-        let incomePage = AnnualReportPDFView(
-            year: selectedYear,
-            user: userSettings,
-            report: reportForSelectedYear,
-            page: .incomeStatement
-        )
-        let balancePage = AnnualReportPDFView(
-            year: selectedYear,
-            user: userSettings,
-            report: reportForSelectedYear,
-            page: .balanceSheet
-        )
-
-        // ImageRenderer does not inherit the SwiftUI environment, so the app's
-        // language never reached the report and it printed in the system locale.
-        // The scheme is pinned too: the app runs dark, and any semantic colour in
-        // the page would otherwise resolve to light-on-white.
-        let reportLocale = Locale(identifier: userSettings.formattingLocaleIdentifier)
-        let incomeRenderer = ImageRenderer(
-            content: incomePage
-                .environment(\.locale, reportLocale)
-                .environment(\.colorScheme, .light)
-        )
-        let balanceRenderer = ImageRenderer(
-            content: balancePage
-                .environment(\.locale, reportLocale)
-                .environment(\.colorScheme, .light)
-        )
-
-        pdfContext.beginPDFPage(nil)
-        incomeRenderer.render { _, renderInContext in renderInContext(pdfContext) }
-        pdfContext.endPDFPage()
-
-        pdfContext.beginPDFPage(nil)
-        balanceRenderer.render { _, renderInContext in renderInContext(pdfContext) }
-        pdfContext.endPDFPage()
-        pdfContext.closePDF()
-
-        pdfPreviewItem = PDFPreview(data: mutableData as Data)
-    }
-}
-
-struct ReportCategoryList: View {
-    let title: LocalizedStringKey
-    let items: [(category: String, total: Double)]
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text(title)
-                .font(AppTheme.headlineFont)
-                .foregroundColor(AppTheme.textPrimary)
-                .padding(.bottom, 4)
-
-            VStack(spacing: 12) {
-                ForEach(items, id: \.category) { item in
-                    HStack {
-                        Text(LocalizedStringKey(item.category)).foregroundColor(AppTheme.textPrimary)
-                        Spacer()
-                        Text(item.total, format: .currency(code: "CHF")).foregroundColor(AppTheme.textSecondary)
+    private func header(_ report: AnnualReport) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Annual Report \(yearText)")
+                    .font(.title2.weight(.semibold))
+                Text("Simplified bookkeeping (Art. 957 para. 2 CO) · \(report.periodText)")
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.textSecondary)
+                HStack(spacing: 6) {
+                    if let closedOn = report.closedOn {
+                        StatusBadge("Closed on \(SwissFormat.date(closedOn))", tone: .positive, systemImage: "lock.fill")
+                    } else {
+                        StatusBadge("Open", tone: .neutral, systemImage: "lock.open")
+                    }
+                    if let latest = report.archivedVersions.last {
+                        StatusBadge("Archived as \(latest.number)", tone: .info, systemImage: "archivebox")
+                    } else {
+                        StatusBadge("Not archived", tone: .neutral, systemImage: "archivebox")
                     }
                 }
             }
-            .padding()
-            .background(AppTheme.cardBackground)
-            .cornerRadius(AppTheme.cornerRadius)
+            Spacer(minLength: 16)
+            Picker("Fiscal year", selection: $selectedYear) {
+                ForEach(availableYears, id: \.self) { year in
+                    Text(verbatim: FiscalCalendar.yearText(year)).tag(year)
+                }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help(Text("The fiscal year the report covers"))
         }
     }
-}
 
-struct ReportTotalRow: View {
-    let label: String
-    let value: Double
-    var font: Font = .body.bold()
-    var isCurrency: Bool = true
+    private func actionBar(_ report: AnnualReport) -> some View {
+        HStack(spacing: 10) {
+            Button(action: generatePDF) {
+                Label("Generate PDF…", systemImage: "doc.richtext")
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut("p", modifiers: .command)
+            .help(Text("Create the German annual report as a PDF to check, print, export or archive"))
 
-    var body: some View {
-        HStack {
-            Text(LocalizedStringKey(label)).font(font).foregroundColor(AppTheme.textPrimary)
-            Spacer()
-            if isCurrency {
-                Text(value, format: .currency(code: "CHF")).font(font).foregroundColor(AppTheme.textPrimary)
-            } else {
-                Text("\(value, specifier: "%.2f") km").font(font).foregroundColor(AppTheme.textPrimary)
+            Toggle("Include journal", isOn: $includesJournal)
+                .toggleStyle(.checkbox)
+                .help(Text("Add every booking of the year as an appendix"))
+
+            Spacer(minLength: 16)
+
+            Button(action: exportJournal) {
+                Label("Export Journal…", systemImage: "tablecells")
+            }
+            .help(Text("Save the year's bookings as a CSV file for Excel or your tax adviser"))
+
+            Button {
+                requestCloseOrReopen(report)
+            } label: {
+                if report.closedOn == nil {
+                    Label("Close Year…", systemImage: "lock")
+                } else {
+                    Label("Reopen Year…", systemImage: "lock.open")
+                }
+            }
+            .help(report.closedOn == nil
+                  ? Text("Record that the statements of \(yearText) are final")
+                  : Text("Allow changes to \(yearText) again; reopening is logged"))
+        }
+    }
+
+    // MARK: - Data
+
+    /// Years with bookings, assets, invoices, reports or balance figures,
+    /// plus the current and the selected year; newest first.
+    private var availableYears: [Int] {
+        var years = Set(transactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
+        years.formUnion(assets.compactMap(\.purchaseYear))
+        years.formUnion(documents.map(\.fiscalYear))
+        years.formUnion(balanceStore.all().keys.compactMap { Int($0) })
+        years.insert(FiscalCalendar.year(of: .now))
+        years.insert(selectedYear)
+        return years.sorted(by: >)
+    }
+
+    private func makeReport() -> AnnualReport {
+        AnnualReportBuilder(
+            year: selectedYear,
+            transactions: Array(transactions),
+            assets: Array(assets),
+            invoices: documents,
+            balanceStore: balanceStore,
+            identity: ReportIdentity(settings: userSettings),
+            closedOn: yearLock.closedDate(selectedYear)
+        ).build()
+    }
+
+    private func reloadDocuments() {
+        documents = documentStore.listDocuments()
+    }
+
+    /// Whether the year's unexplained equity difference is shown as private.
+    private var treatsDifferenceAsPrivate: Binding<Bool> {
+        let year = selectedYear
+        let store = balanceStore
+        return Binding(
+            get: { store.inputs(for: year)?.treatDifferenceAsPrivate ?? false },
+            set: { isOn in
+                var inputs = store.inputs(for: year) ?? BalanceSheetInputs()
+                inputs.treatDifferenceAsPrivate = isOn
+                store.set(inputs, for: year)
+            }
+        )
+    }
+
+    // MARK: - Actions
+
+    private func perform(_ action: ReportCheck.Action) {
+        switch action {
+        case .enterBalanceSheet: scrollTarget = .figures
+        case .reviewEquity: scrollTarget = .equity
+        case .showTransactions: tabManager.selectedTab = .transactions
+        case .showAssets: tabManager.selectedTab = .assets
+        case .showArchive: tabManager.selectedTab = .saved
+        case .closeYear: requestCloseOrReopen(makeReport())
+        case .generatePDF: generatePDF()
+        }
+    }
+
+    private func generatePDF() {
+        // The archive may have changed in another tab since the screen appeared.
+        reloadDocuments()
+        let layout = ReportDocumentLayout(report: makeReport(), includesJournal: includesJournal)
+        guard let data = ReportGenerator.pdfData(for: layout) else {
+            alert = AlertRequest(
+                title: "Could Not Create the PDF", message: Text("The PDF could not be created. Please try again."),
+                confirm: nil
+            )
+            return
+        }
+        preview = ReportPreview(
+            year: selectedYear, data: data, pageCount: layout.pageCount, includesJournal: includesJournal
+        )
+    }
+
+    private func exportJournal() {
+        journalFile = JournalCSVFile(data: JournalExport.csvData(for: selectedYear, transactions: Array(transactions)))
+        isExportingJournal = true
+    }
+
+    private func requestCloseOrReopen(_ report: AnnualReport) {
+        let year = report.year
+        let yearText = FiscalCalendar.yearText(year)
+        if let closedOn = report.closedOn {
+            alert = .confirm(
+                title: "Reopen this fiscal year?",
+                message: Text("\(yearText) was closed on \(SwissFormat.date(closedOn)).") + Text(verbatim: " ")
+                    + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+                label: "Reopen",
+                role: nil
+            ) {
+                yearLock.reopen(year, context: viewContext)
+            }
+            return
+        }
+        var message = Text("Closing records that the \(yearText) statements are final. Entries stay editable, but every change in \(yearText) asks for a confirmation and is logged.")
+        if report.archivedVersions.isEmpty {
+            message = message + Text(verbatim: "\n\n")
+                + Text("The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.")
+        }
+        alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
+            yearLock.close(year, context: viewContext)
+        }
+    }
+
+    private func showToast(_ title: LocalizedStringKey) {
+        let message = ToastMessage(title: title)
+        withAnimation { toast = message }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.5))
+            if toast?.id == message.id {
+                withAnimation { toast = nil }
             }
         }
     }
