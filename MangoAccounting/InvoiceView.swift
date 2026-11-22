@@ -156,8 +156,12 @@ struct InvoiceContent {
         paymentTerms = l10n.paymentTerms(days: draft.paymentTermDays, dueDate: draft.dueDate)
         closing = Self.trimmed(draft.customMessage)
 
+        // A QR-IBAN is used only for payments with a QR reference (SIX IG
+        // v2.4, 2.8), so it is not offered for a plain transfer; the QR-bill
+        // carries it together with its reference.
         let account = IBANTools.normalize(issuer.iban)
-        let accountText = account.isEmpty ? "" : "IBAN \(IBANTools.formatted(account))"
+        let printsAccount = !account.isEmpty && !IBANTools.isQRIBAN(account)
+        let accountText = printsAccount ? "IBAN \(IBANTools.formatted(account))" : ""
         footerLines = Self.variants([
             [issuerName, issuer.address.addressLines.joined(separator: ", "), accountText],
             [issuerName, accountText],

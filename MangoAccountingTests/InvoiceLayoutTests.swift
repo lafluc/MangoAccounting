@@ -352,7 +352,23 @@ struct InvoiceContentTests {
         #expect(content.senderLine == "Mango Studio · Musterweg 2 · 8000 Zürich")
         #expect(content.recipientLines == ["Simon Muster", "Musterstrasse 1", "8000 Seldwyla"])
         #expect(content.title == "Rechnung RE-2026-015")
-        #expect(content.footer == "Mango Studio · Musterweg 2, 8000 Zürich · IBAN CH44 3199 9123 0008 8901 2")
+    }
+
+    @Test("the footer offers an ordinary IBAN for transfers, but never a QR-IBAN")
+    func footerAccount() {
+        var draft = InvoiceRenderingTests.invoice(lines: 1)
+        draft.issuer.iban = "CH58 0079 1123 0008 8901 2"
+        #expect(InvoiceContent(draft: draft).footerLines
+                == ["Mango Studio · Musterweg 2, 8000 Zürich · IBAN CH58 0079 1123 0008 8901 2",
+                    "Mango Studio · IBAN CH58 0079 1123 0008 8901 2", "Mango Studio"])
+
+        // A QR-IBAN takes only payments with the QR reference (SIX IG 2.8);
+        // the QR-bill carries both.
+        draft.issuer.iban = SwissQRBuilderTests.qrIBAN
+        #expect(IBANTools.isQRIBAN(draft.issuer.iban))
+        let footers = InvoiceContent(draft: draft).footerLines
+        #expect(footers == ["Mango Studio · Musterweg 2, 8000 Zürich", "Mango Studio"])
+        #expect(!footers.joined().contains("IBAN"))
     }
 
     @Test("the return address has a shorter form without the street")
