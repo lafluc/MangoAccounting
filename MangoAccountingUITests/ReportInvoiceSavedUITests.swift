@@ -76,7 +76,7 @@ final class InvoiceUITests: UITestCase {
     }
 
     func testIssuerComesFromSettings() throws {
-        XCTAssertTrue(app.staticTexts["Test Issuer"].firstMatch.waitForExistence(timeout: 10),
+        XCTAssertTrue(element(labelled: "Test Issuer").waitForExistence(timeout: 10),
                       "the business name from Settings is not shown")
         let edit = app.buttons["Edit in Settings…"].firstMatch
         assertUsable(edit, "Edit in Settings")
@@ -104,7 +104,7 @@ final class InvoiceUITests: UITestCase {
         XCTAssertTrue(generate.waitForExistence(timeout: 10))
         XCTAssertFalse(generate.isEnabled,
                        "an empty invoice should not be generatable")
-        XCTAssertTrue(app.staticTexts["Enter the client's name."].firstMatch.exists,
+        XCTAssertTrue(element(labelled: "Enter the client's name.").exists,
                       "the form does not say what is missing")
     }
 
@@ -157,9 +157,19 @@ extension UITestCase {
         openTab("New Invoice")
     }
 
-    /// A text field of the invoice form, by its label.
+    /// A text field of the invoice form, by its label. A field that grows
+    /// to several lines may be exposed as a text view.
     func formField(_ label: String) -> XCUIElement {
-        app.textFields[label].firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "(elementType == %lu OR elementType == %lu) AND label == %@",
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue, label
+        )).firstMatch
+    }
+
+    /// Any element whose label contains `text`; rows that combine a label
+    /// and a value expose both in one label.
+    func element(labelled text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     /// Makes an invoice generatable: relaunches with business details in
