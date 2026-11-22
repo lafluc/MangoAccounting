@@ -81,12 +81,6 @@ struct QRBillPayload: Hashable {
 
     /// "1 949.75" (SIX IG 3.5.3: space as the thousands separator).
     var formattedAmount: String? { amount.map(SwissFormat.slipAmount) }
-
-    /// Name and address lines of the creditor as printed.
-    var creditorLines: [String] { [creditor.name] + creditor.addressLines }
-
-    /// Name and address lines of the debtor as printed; nil without a debtor.
-    var debtorLines: [String]? { debtor.map { [$0.name] + $0.addressLines } }
 }
 
 /// Why no QR-bill can be built. Each case names one thing to fix.

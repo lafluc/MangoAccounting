@@ -14,14 +14,8 @@ enum ClientDirectory {
         /// Language of that invoice ("de", "en", "fr" or "it").
         var language: String
         var lastInvoiceDate: Date
-        var invoiceCount: Int
 
         var id: String { ClientDirectory.key(for: address.name) }
-
-        /// "Bahnhofstrasse 12a, 8001 Zürich".
-        var addressSummary: String {
-            address.addressLines.joined(separator: ", ")
-        }
     }
 
     /// One entry per client, alphabetically. Clients are told apart by name
@@ -36,18 +30,8 @@ enum ClientDirectory {
             var address = draft.client
             address.name = name
             let key = key(for: name)
-            if var entry = byKey[key] {
-                entry.invoiceCount += 1
-                if draft.invoiceDate > entry.lastInvoiceDate {
-                    entry.address = address
-                    entry.language = draft.language
-                    entry.lastInvoiceDate = draft.invoiceDate
-                }
-                byKey[key] = entry
-            } else {
-                byKey[key] = Entry(address: address, language: draft.language,
-                                   lastInvoiceDate: draft.invoiceDate, invoiceCount: 1)
-            }
+            if let entry = byKey[key], entry.lastInvoiceDate >= draft.invoiceDate { continue }
+            byKey[key] = Entry(address: address, language: draft.language, lastInvoiceDate: draft.invoiceDate)
         }
         return byKey.values.sorted {
             $0.address.name.localizedStandardCompare($1.address.name) == .orderedAscending

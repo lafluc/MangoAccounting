@@ -12,6 +12,23 @@ import SwiftUI
 import Testing
 @testable import MangoAccounting
 
+extension InvoicePage {
+    /// The line items on the page, by index.
+    var rowIndices: [Int] {
+        blocks.compactMap { block in
+            if case .row(let index) = block { return index }
+            return nil
+        }
+    }
+}
+
+extension InvoiceLayout {
+    /// Sum of the body blocks on `page`.
+    func bodyHeight(of page: InvoicePage) -> CGFloat {
+        page.blocks.reduce(0) { $0 + height(of: $1) }
+    }
+}
+
 // MARK: - Page breaks
 
 @Suite("Invoice pagination")

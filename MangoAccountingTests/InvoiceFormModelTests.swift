@@ -254,12 +254,12 @@ struct ClientDirectoryTests {
             invoice("Äcme AG", town: "Luzern", date: zurich(2026, 3, 1)),
             invoice("", town: "Chur", date: zurich(2026, 4, 1)),
         ])
-        #expect(entries.map(\.address.name) == ["acme ag", "Zeta AG"])
+        #expect(entries.map(\.address.name) == ["acme ag", "Zeta AG"],
+                "case, accents and spaces do not make a new client; nameless clients are left out")
         let acme = entries[0]
         #expect(acme.address.town == "Zürich")
         #expect(acme.language == "fr")
-        #expect(acme.invoiceCount == 3, "case, accents and spaces do not make a new client")
-        #expect(acme.addressSummary == "Weg 1, 8000 Zürich")
+        #expect(acme.address.addressLines == ["Weg 1", "8000 Zürich"])
     }
 
     @Test("no invoices, no clients")

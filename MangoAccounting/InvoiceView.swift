@@ -287,11 +287,6 @@ struct InvoiceLayout {
         heights[block] ?? 0
     }
 
-    /// Sum of the body blocks on `page`.
-    func bodyHeight(of page: InvoicePage) -> CGFloat {
-        page.blocks.reduce(0) { $0 + height(of: $1) }
-    }
-
     /// The height SwiftUI gives `view` at the content width — measured with
     /// the renderer that later draws it, so the two cannot disagree.
     static func measuredHeight<V: View>(of view: V) -> CGFloat {

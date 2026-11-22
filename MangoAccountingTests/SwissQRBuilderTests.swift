@@ -79,7 +79,7 @@ struct SwissQRBuilderTests {
         #expect(elements[10] == "LI")
         #expect(elements[18] == "199.95")
         #expect(Array(elements[27...30]) == ["SCOR", "RF18539007547034", "", "EPD"])
-        #expect(payload.creditorLines == ["Max Muster & Söhne", "Musterstrasse 123", "LI-9490 Vaduz"],
+        #expect(payload.creditor.addressLines == ["Musterstrasse 123", "LI-9490 Vaduz"],
                 "a creditor outside Switzerland is printed with its country code (IG 3.5.4)")
     }
 
@@ -93,7 +93,7 @@ struct SwissQRBuilderTests {
         ).get()
 
         #expect(Array(lines(payload)[20...26]) == ["S", "Sarah Beispiel", "Musterstrasse", "1", "78462", "Konstanz", "DE"])
-        #expect(payload.debtorLines?.last == "DE-78462 Konstanz")
+        #expect(payload.debtor?.postalLine == "DE-78462 Konstanz")
     }
 
     @Test("the creditor reference printed in Annex A example 4 fails its check digits and is refused")

@@ -123,13 +123,6 @@ struct InvoicePage: Identifiable, Hashable {
     var id: Int { index }
     var isFirst: Bool { index == 0 }
     var isLast: Bool { index == count - 1 }
-
-    var rowIndices: [Int] {
-        blocks.compactMap { block in
-            if case .row(let index) = block { return index }
-            return nil
-        }
-    }
 }
 
 enum InvoicePagination {
