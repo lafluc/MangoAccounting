@@ -72,6 +72,7 @@ private func makeTransaction(
 }
 
 @Suite("Asset depreciation")
+@MainActor
 struct DepreciationTests {
 
     @Test("an asset carries no book value in a year before it was bought")
@@ -146,6 +147,7 @@ struct DepreciationTests {
 }
 
 @Suite("Annual report figures")
+@MainActor
 struct ReportGeneratorTests {
 
     @Test("category rows add up to the totals printed beneath them")
