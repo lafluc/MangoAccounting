@@ -74,9 +74,23 @@ final class TransactionsUITests: UITestCase {
         dismissSheet()
     }
 
+    /// Cancels an editor that has unsaved input: Cancel asks "Discard Changes?"
+    /// first, so the confirmation is answered before the sheet is expected gone.
+    private func discardSheet() {
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Cancel is missing")
+        cancel.click()
+        let discard = waitForConfirmation("Discard")
+        if discard.exists { discard.click() }
+        XCTAssertTrue(
+            app.sheets.firstMatch.waitForNonExistence(timeout: 5),
+            "the sheet did not close after discarding"
+        )
+    }
+
     func testSaveIsDisabledUntilTheFormIsValid() throws {
         app.buttons["Add"].firstMatch.click()
-        let sheet = sheet()
+        _ = sheet()
 
         let save = app.buttons["Save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 5))
@@ -88,7 +102,7 @@ final class TransactionsUITests: UITestCase {
         description.typeText("Lunch")
         XCTAssertFalse(save.isEnabled, "Save should still be disabled without an amount")
 
-        dismissSheet()
+        discardSheet()
     }
 
     func testTitleSuggestionsAppearAndPrefill() throws {
@@ -115,7 +129,7 @@ final class TransactionsUITests: UITestCase {
         XCTAssertTrue(amountValue.isEmpty || amountValue == "Amount",
                       "the suggestion filled in an amount, which it should leave blank")
         _ = sheet
-        dismissSheet()
+        discardSheet()
     }
 
     func testAddingATransactionAppearsInTheList() throws {

@@ -581,3 +581,262 @@ struct CategoryManagerTests {
         #expect(counts.count == 2)
     }
 }
+
+// MARK: - Review follow-ups
+
+@Suite("Editor rules after review")
+@MainActor
+struct EditorReviewTests {
+
+    private func valid() -> TransactionFormValues {
+        var form = TransactionFormValues()
+        form.details = "Lunch"
+        form.amount = 100
+        form.category = "Travel"
+        return form
+    }
+
+    @Test("switching CHF to a foreign currency needs a rate before saving")
+    func rateRequiredAfterSwitch() {
+        var form = valid()
+        #expect(form.canSave)
+        form.setCurrency("EUR")
+        #expect(form.problems == [.rateMissing])
+        #expect(!form.canSave)
+        #expect(form.chfAmount == nil)
+        form.rate = 0.94
+        #expect(form.canSave)
+        #expect(form.chfAmount == 94)
+    }
+
+    @Test("changing the foreign currency clears the rate, choosing the same one keeps it")
+    func rateBelongsToOneCurrency() {
+        var form = valid()
+        form.setCurrency("EUR")
+        form.rate = 0.94
+        form.setCurrency("EUR")
+        #expect(form.rate == 0.94)
+        form.setCurrency("USD")
+        #expect(form.rate == nil)
+        #expect(form.problems == [.rateMissing])
+    }
+
+    @Test("an edited foreign entry opens with its stored rate")
+    func editedForeignKeepsRate() throws {
+        let container = try makeAuditedContainer()
+        let item = insert("Adobe", amount: 94, kind: .expense, category: "IT", date: zurich(2026, 4, 3), in: container.viewContext)
+        item.currencyCode = "EUR"
+        item.originalAmount = 100
+        let form = TransactionFormValues(editing: item)
+        #expect(form.rate == 0.94)
+        #expect(form.canSave)
+    }
+
+    @Test("negative kilometres are refused on a car entry only")
+    func negativeKilometres() {
+        var form = valid()
+        form.kilometres = -5
+        #expect(form.canSave)
+        form.category = CategoryDisplay.carExpensesKey
+        #expect(form.problems == [.kilometresNegative])
+        form.kilometres = 12
+        #expect(form.canSave)
+    }
+
+    @Test("currency options drop junk codes and duplicates but keep the selected one")
+    func currencyOptions() {
+        let options = TransactionFormValues.currencyOptions(
+            used: ["CHF", "EUR", "OTHER", "gb", "EUR", "usd", "12A"], selected: "CHF")
+        #expect(options == ["CHF", "EUR", "USD"])
+        #expect(TransactionFormValues.currencyOptions(used: ["CHF"], selected: "GBP") == ["CHF", "GBP"])
+    }
+
+    @Test("an invoice-linked entry is vouched for without a receipt")
+    func invoiceVoucher() throws {
+        let container = try makeAuditedContainer()
+        let item = insert("Payment", amount: 500, kind: .income, category: "Sales", date: zurich(2026, 4, 3), in: container.viewContext)
+        #expect(!item.hasVoucher)
+        #expect(TransactionFormValues(editing: item).expectsReceipt)
+        item.linkedInvoiceNumber = "2026-004"
+        #expect(item.hasVoucher)
+        #expect(!TransactionFormValues(editing: item).expectsReceipt)
+        item.linkedInvoiceNumber = "  "
+        #expect(!item.hasVoucher)
+    }
+
+    @Test("renames made while an editor is open are followed, per kind and in order")
+    func renameMapping() {
+        let log: [CategoryManager.Rename] = [
+            .init(kind: .expense, old: "Travel", new: "Trips"),
+            .init(kind: .income, old: "Trips", new: "Other"),
+            .init(kind: .expense, old: "Trips", new: "Journeys"),
+        ]
+        #expect(CategoryManager.applying(log[...], to: "Travel", kind: .expense) == "Journeys")
+        #expect(CategoryManager.applying(log[...], to: "Trips", kind: .income) == "Other")
+        #expect(CategoryManager.applying(log[...], to: "Rent", kind: .expense) == "Rent")
+        #expect(CategoryManager.applying(log.dropFirst(), to: "Travel", kind: .expense) == "Travel")
+    }
+}
+
+@Suite("Category manager after review")
+@MainActor
+struct CategoryReviewTests {
+
+    @Test("a rename is logged for open editors")
+    func renameIsLogged() throws {
+        let container = try makeAuditedContainer()
+        let manager = CategoryManager(defaults: freshDefaults())
+        _ = manager.add("Travel", kind: .expense)
+        _ = insert("x", amount: 1, kind: .expense, category: "Travel", date: zurich(2026, 1, 1), in: container.viewContext)
+        #expect(manager.rename("Travel", to: "Trips", kind: .expense, in: container.viewContext) == .success("Trips"))
+        #expect(manager.renameLog == [.init(kind: .expense, old: "Travel", new: "Trips")])
+    }
+
+    @Test("a failed save leaves the list and the entries as they were")
+    func renameRollsBack() throws {
+        // A real store on disk, reopened read-only: loading and editing work,
+        // saving cannot.
+        let model = PersistenceController.shared.container.managedObjectModel
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rename-\(UUID().uuidString).sqlite")
+        defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+        func open(readOnly: Bool) throws -> NSPersistentContainer {
+            let container = NSPersistentContainer(name: "MangoAccounting", managedObjectModel: model)
+            let description = NSPersistentStoreDescription(url: url)
+            description.isReadOnly = readOnly
+            container.persistentStoreDescriptions = [description]
+            var failure: Error?
+            container.loadPersistentStores { _, error in failure = error }
+            if let failure { throw failure }
+            return container
+        }
+        let writable = try open(readOnly: false)
+        AuditTrail.install(on: writable.viewContext)
+        _ = insert("x", amount: 1, kind: .expense, category: "Travel", date: zurich(2026, 1, 1), in: writable.viewContext)
+        try writable.viewContext.save()
+        AuditTrail.uninstall(from: writable.viewContext)
+        for store in writable.persistentStoreCoordinator.persistentStores {
+            try writable.persistentStoreCoordinator.remove(store)
+        }
+
+        let container = try open(readOnly: true)
+        let context = container.viewContext
+        AuditTrail.install(on: context)
+        defer { AuditTrail.uninstall(from: context) }
+        let manager = CategoryManager(defaults: freshDefaults())
+        _ = manager.add("Travel", kind: .expense)
+
+        let result = manager.rename("Travel", to: "Trips", kind: .expense, in: context)
+        guard case .failure(.saveFailed) = result else {
+            Issue.record("expected a save failure, got \(result)"); return
+        }
+        let item = try #require(try context.fetch(TransactionItem.fetchRequest()).first)
+        #expect(item.category == "Travel")
+        #expect(manager.expenseCategories.contains("Travel"))
+        #expect(!manager.expenseCategories.contains("Trips"))
+        #expect(manager.renameLog.isEmpty)
+    }
+
+    @Test("names that look like reserved ones in German, Franconian or the report are refused")
+    func reservedNamesInEveryLanguage() {
+        for name in ["Car Expenses", "Fahrzeugaufwand", "Abschreibungen", "Privatanteil Fahrzeug",
+                     "Gewinn/Verlust aus Abgang von Anlagevermögen", "Sonstige Ausgaben"] {
+            #expect(CategoryRules.validate(name, existing: []) == .failure(.reserved), "\(name)")
+        }
+        for language in ["de", "frk", "en"] {
+            let shown = AppLanguage.localized(CategoryDisplay.carExpensesKey, language: language)
+            #expect(CategoryRules.validate(shown, existing: []) == .failure(.reserved), "\(shown)")
+        }
+        #expect(CategoryRules.validate("Parking", existing: []) == .success("Parking"))
+    }
+
+    @Test("a stored list with a repeated name loads once and is written back")
+    func duplicatesDroppedOnLoad() throws {
+        let defaults = freshDefaults()
+        defaults.set(try JSONEncoder().encode(["Sales", "Fees", "Sales"]), forKey: CategoryManager.incomeStorageKey)
+        let manager = CategoryManager(defaults: defaults)
+        #expect(manager.incomeCategories == ["Sales", "Fees"])
+        let stored = try JSONDecoder().decode([String].self, from: try #require(defaults.data(forKey: CategoryManager.incomeStorageKey)))
+        #expect(stored == ["Sales", "Fees"])
+    }
+
+    @Test("entries a rename would change in closed years are counted per year")
+    func closedYearImpact() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        _ = insert("a", amount: 1, kind: .expense, category: "Travel", date: zurich(2025, 5, 1), in: context)
+        _ = insert("b", amount: 1, kind: .expense, category: "Travel", date: zurich(2025, 6, 1), in: context)
+        _ = insert("c", amount: 1, kind: .expense, category: "Travel", date: zurich(2026, 6, 1), in: context)
+        _ = insert("d", amount: 1, kind: .income, category: "Travel", date: zurich(2025, 6, 1), in: context)
+        try context.save()
+        let lock = FiscalYearLock(defaults: freshDefaults())
+        #expect(CategoryManager.closedYearImpact(of: "Travel", kind: .expense, in: context, lock: lock).isEmpty)
+        lock.close(2025, context: nil)
+        let impact = CategoryManager.closedYearImpact(of: "Travel", kind: .expense, in: context, lock: lock)
+        #expect(impact == [2025: 2])
+    }
+}
+
+@Suite("Ledger query after review")
+@MainActor
+struct LedgerQueryReviewTests {
+
+    @Test("a predicate without a year spans every fiscal year")
+    func searchSpansYears() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        _ = insert("Old", amount: 1, kind: .expense, category: "Rent", date: zurich(2025, 3, 14), in: context)
+        _ = insert("New", amount: 1, kind: .expense, category: "Rent", date: zurich(2026, 3, 14), in: context)
+        try context.save()
+        let request = TransactionItem.fetchRequest()
+        request.predicate = LedgerQuery.predicate(year: nil, kind: .all, category: nil)
+        let all = try context.fetch(request)
+        #expect(all.count == 2)
+        let old = try #require(all.first { $0.details == "Old" })
+        #expect(LedgerQuery.matches(old, search: "14.03.2025"))
+        #expect(LedgerQuery.matches(old, search: "2025-001"))
+    }
+
+    @Test("numeric words accept apostrophes and a decimal comma, text words keep their comma")
+    func searchNormalisation() throws {
+        let container = try makeAuditedContainer()
+        let item = insert("Consulting", amount: 1234.5, kind: .income, category: "Sales",
+                          date: zurich(2026, 3, 1), counterparty: "Muster, Hans", in: container.viewContext)
+        #expect(LedgerQuery.searchWords("1'234,50 Muster,") == ["1234.50", "Muster,"])
+        for query in ["1'234.50", "1’234.50", "1234,50", "Muster, Hans", "muster,"] {
+            #expect(LedgerQuery.matches(item, search: query), "should match \(query)")
+        }
+        #expect(!LedgerQuery.matches(item, search: "Muster. Hans"))
+    }
+
+    @Test("a retention period in the past is reported as ended, one still running as an obligation")
+    func retentionStates() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        let old = insert("old", amount: 1, kind: .expense, category: "Rent", date: zurich(2014, 5, 1), in: context)
+        let recent = insert("new", amount: 1, kind: .expense, category: "Rent", date: zurich(2024, 5, 1), in: context)
+        let now = zurich(2026, 11, 22)
+        guard case .ended = LedgerDeletion.retention(of: [old], now: now) else {
+            Issue.record("2014 should be past retention"); return
+        }
+        guard case .until = LedgerDeletion.retention(of: [recent], now: now) else {
+            Issue.record("2024 should still be retained"); return
+        }
+        // The latest date decides for a mixed selection.
+        guard case .until = LedgerDeletion.retention(of: [old, recent], now: now) else {
+            Issue.record("a mixed selection is still bound"); return
+        }
+        #expect(LedgerDeletion.retention(of: [], now: now) == nil)
+    }
+
+    @Test("the chip of a title saved with spaces still finds its entry")
+    func titleWithTrailingSpace() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        _ = insert("Fuel ", amount: 50, kind: .expense, category: "Car Expenses", date: zurich(2026, 1, 1), counterparty: "Migrol", in: context)
+        try context.save()
+        let chip = try #require(TitleSuggestionStore.loadAll(in: context).first)
+        #expect(chip.title == "Fuel")
+        let found = TitleSuggestionStore.mostRecentTransaction(withTitle: chip.lookupTitle ?? chip.title, in: context)
+        #expect(found?.counterparty == "Migrol")
+    }
+}
