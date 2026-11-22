@@ -2,30 +2,18 @@
 
 import SwiftUI
 
+/// An empty state: a symbol, a title and one line of explanation.
 struct PlaceholderView: View {
     let systemImageName: String
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: systemImageName)
-                .font(.system(size: 50, weight: .light))
-                .foregroundColor(AppTheme.accent.opacity(0.7))
-                .accessibilityHidden(true)
-
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(.title2.weight(.semibold))
-                    .foregroundColor(AppTheme.textPrimary)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundColor(AppTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
+        ContentUnavailableView {
+            Label(title, systemImage: systemImageName)
+        } description: {
+            Text(subtitle)
         }
-        .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.background.ignoresSafeArea())
     }
@@ -92,8 +80,8 @@ struct SectionView<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(AppTheme.headlineFont)
-                .foregroundColor(AppTheme.textSecondary)
+                .font(.headline)
+                .foregroundStyle(AppTheme.textSecondary)
             content
         }
     }
@@ -187,7 +175,7 @@ struct WrappingHStack: Layout {
         for row in rows {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = fittedSize(of: subviews[index], in: bounds.width)
                 subviews[index].place(
                     at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
                     proposal: ProposedViewSize(size)
@@ -196,6 +184,14 @@ struct WrappingHStack: Layout {
             }
             y += row.height + lineSpacing
         }
+    }
+
+    /// The subview's natural size, narrowed to the available width so a single
+    /// very long chip truncates instead of overflowing its container.
+    private func fittedSize(of subview: LayoutSubview, in maxWidth: CGFloat) -> CGSize {
+        let natural = subview.sizeThatFits(.unspecified)
+        guard natural.width > maxWidth, maxWidth.isFinite else { return natural }
+        return subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
     }
 
     private struct Row {
@@ -209,7 +205,7 @@ struct WrappingHStack: Layout {
         var current = Row()
 
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = fittedSize(of: subviews[index], in: maxWidth)
             let widthIfAdded = current.indices.isEmpty
                 ? size.width
                 : current.width + spacing + size.width

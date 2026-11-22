@@ -48,25 +48,50 @@ enum AppTheme {
 
     // MARK: - Typography
     //
-    // Relative to the user's text-size setting rather than fixed point sizes, so
-    // the app responds to Dynamic Type. The PDF views keep fixed sizes, which is
-    // correct for a fixed-size page.
+    // System font only, in the text styles macOS provides. Text styles scale with
+    // the system's text-size setting where macOS supports it (it has no Dynamic
+    // Type slider); the PDF views keep fixed point sizes because a page is fixed.
 
-    static let titleFont = Font.system(.title, design: .rounded).weight(.bold)
-    static let headlineFont = Font.system(.headline, design: .rounded).weight(.semibold)
-    static let bodyFont = Font.system(.body)
-    static let captionFont = Font.system(.caption, design: .monospaced).weight(.medium)
+    /// Page titles.
+    static let pageTitleFont = Font.title2.weight(.semibold)
+    /// Large figures such as dashboard totals.
+    static let titleFont = Font.title.weight(.bold)
+    static let headlineFont = Font.headline
+    static let bodyFont = Font.body
+    static let captionFont = Font.caption.weight(.medium)
 
     // MARK: - Metrics
 
     static let cornerRadius: CGFloat = 10.0
     static let generalPadding: CGFloat = 16.0
-    static let sectionSpacing: CGFloat = 24.0
 
-    static let shadow = Shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 3)
+    static let shadow = Shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 2)
 }
 
 // MARK: - Custom Views and Styles
+
+/// Card surface: the card colour, one corner radius, a hairline border and, in
+/// light mode, a soft shadow. A shadow does not show on a dark surface, so dark
+/// mode gets a slightly stronger border instead.
+struct CardChrome: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+        content
+            .background(AppTheme.cardBackground, in: shape)
+            .overlay(shape.strokeBorder(AppTheme.separator.opacity(colorScheme == .dark ? 0.9 : 0.5), lineWidth: 0.5))
+            .shadow(color: colorScheme == .dark ? .clear : AppTheme.shadow.color,
+                    radius: AppTheme.shadow.radius, x: AppTheme.shadow.x, y: AppTheme.shadow.y)
+    }
+}
+
+extension View {
+    /// Puts the view on a card surface (no padding of its own).
+    func cardChrome() -> some View {
+        modifier(CardChrome())
+    }
+}
 
 /// A robust container view for generic cards.
 struct CardView<Content: View>: View {
@@ -79,37 +104,7 @@ struct CardView<Content: View>: View {
     var body: some View {
         content
             .padding(AppTheme.generalPadding)
-            .background(AppTheme.cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
-            .shadow(color: AppTheme.shadow.color,
-                    radius: AppTheme.shadow.radius,
-                    x: AppTheme.shadow.x,
-                    y: AppTheme.shadow.y)
-    }
-}
-
-/// A custom view modifier for sharp cards with a left accent bar.
-/// RE-ADDED: This is needed for the summary cards.
-struct AccentBarCardStyle: ViewModifier {
-    var accentColor: Color
-
-    func body(content: Content) -> some View {
-        HStack(spacing: 0) {
-            // Laid out beside the content rather than as an overlay, which used to
-            // paint the bar on top of the card's leading edge.
-            Rectangle()
-                .fill(accentColor)
-                .frame(width: 4)
-            content
-                .padding(AppTheme.generalPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(AppTheme.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
-        .shadow(color: AppTheme.shadow.color,
-                radius: AppTheme.shadow.radius,
-                x: AppTheme.shadow.x,
-                y: AppTheme.shadow.y)
+            .cardChrome()
     }
 }
 
@@ -160,32 +155,28 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-extension View {
-    /// RE-ADDED: Helper to make applying the accent bar modifier easier.
-    func accentBarCard(color: Color) -> some View {
-        self.modifier(AccentBarCardStyle(accentColor: color))
+/// A card with a coloured bar on its leading edge, for summary figures.
+struct AccentBarCardStyle: ViewModifier {
+    var accentColor: Color
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 0) {
+            // Laid out beside the content rather than as an overlay, which used to
+            // paint the bar on top of the card's leading edge.
+            Rectangle()
+                .fill(accentColor)
+                .frame(width: 4)
+            content
+                .padding(AppTheme.generalPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
+        .cardChrome()
     }
 }
 
-extension Color {
-    /// Builds a colour from a six-digit hex string.
-    ///
-    /// The theme no longer uses this — its colours come from the asset catalog so
-    /// they can adapt to the appearance — but it is kept for one-off values. The
-    /// scan result is checked now; it used to be discarded, so any malformed
-    /// string silently produced black.
-    init(hex: String) {
-        let scanner = Scanner(string: hex)
-        _ = scanner.scanString("#")
-        var rgb: UInt64 = 0
-        guard scanner.scanHexInt64(&rgb) else {
-            assertionFailure("Color(hex:) given a value it cannot parse: \(hex)")
-            self = .gray
-            return
-        }
-        let r = Double((rgb >> 16) & 0xFF) / 255.0
-        let g = Double((rgb >> 8) & 0xFF) / 255.0
-        let b = Double(rgb & 0xFF) / 255.0
-        self.init(red: r, green: g, blue: b)
+extension View {
+    func accentBarCard(color: Color) -> some View {
+        modifier(AccentBarCardStyle(accentColor: color))
     }
 }
