@@ -79,6 +79,10 @@ final class PersistenceController: ObservableObject {
 
     private static let modelName = "MangoAccounting"
 
+    /// Previews and snapshot tests use a store in memory, which must not take
+    /// over the shared archive's change-log hook.
+    private let isInMemory: Bool
+
     /// Core Data error codes that mean "this store's schema does not match this
     /// model". These are the only failures where recreating the store is a
     /// coherent recovery.
@@ -123,6 +127,7 @@ final class PersistenceController: ObservableObject {
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
 
         self.container = container
+        self.isInMemory = inMemory
         self.loadFailure = Self.attachStores(to: container)
         if loadFailure == nil {
             storeDidLoad()
@@ -153,6 +158,12 @@ final class PersistenceController: ObservableObject {
             try VoucherNumbering.backfill(in: container.newBackgroundContext())
         } catch {
             NSLog("Voucher numbers could not be assigned: %@", error.localizedDescription)
+        }
+
+        // The archive is a single shared folder; only the real store logs it.
+        if !isInMemory {
+            DocumentStore.shared.auditHandler = AuditTrail.documentAuditHandler(context: viewContext)
+            DocumentStore.shared.backfillMissingInvoiceMetadata()
         }
     }
 
