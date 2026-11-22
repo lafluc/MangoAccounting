@@ -23,8 +23,14 @@ enum VoucherNumbering {
         item.voucherNumber = Int32(clamping: next)
     }
 
-    /// The highest number in use in `year`: the larger of what the store holds
-    /// and what unsaved objects in the context hold.
+    /// The highest number used in `year`: the largest of what the store holds,
+    /// what unsaved objects in the context hold, and what the change log
+    /// recorded for transactions of that year.
+    ///
+    /// The change log makes numbers final: the number of a deleted entry, or
+    /// of an entry moved to another year, is never handed out again, so a
+    /// receipt marked with it cannot end up pointing at a different booking.
+    /// The gap is explained by the logged deletion or change.
     ///
     /// The store part reads committed values only, so a row moved to another
     /// year but not yet saved still counts for its old year. That can leave a
@@ -47,6 +53,7 @@ enum VoucherNumbering {
            let stored = row["voucherNumber"] as? NSNumber {
             highest = stored.intValue
         }
+        highest = max(highest, highestLoggedNumber(inYear: year, in: context))
 
         for object in context.insertedObjects.union(context.updatedObjects) {
             guard let item = object as? TransactionItem, item !== excluded, !item.isDeleted,
@@ -57,20 +64,51 @@ enum VoucherNumbering {
         return highest
     }
 
+    /// The highest voucher number of `year` that any change-log event for a
+    /// transaction refers to (create, change or delete); 0 if none.
+    static func highestLoggedNumber(inYear year: Int, in context: NSManagedObjectContext) -> Int {
+        guard context.persistentStoreCoordinator?.managedObjectModel.entitiesByName["AuditEvent"] != nil
+        else { return 0 }
+        let prefix = "\(year)-"
+        let request = NSFetchRequest<NSDictionary>(entityName: "AuditEvent")
+        request.resultType = .dictionaryResultType
+        request.includesPendingChanges = false
+        request.returnsDistinctResults = true
+        request.propertiesToFetch = ["reference"]
+        request.predicate = NSPredicate(
+            format: "entityKind == %@ AND reference BEGINSWITH %@", AuditEntityKind.transaction.rawValue, prefix
+        )
+        let rows = (try? context.fetch(request)) ?? []
+        return rows.reduce(0) { highest, row in
+            guard let reference = row["reference"] as? String,
+                  let number = Int(reference.dropFirst(prefix.count))
+            else { return highest }
+            return max(highest, number)
+        }
+    }
+
     /// Numbers every transaction that has none, per fiscal year in date order
     /// (ties broken by id), continuing after the highest number already used.
     ///
     /// Run once per launch; costs one count query when there is nothing to do.
-    /// Works in batches and turns finished objects back into faults, because
-    /// each row carries its receipt inline and loading a whole ledger of scans
-    /// at once could exhaust memory. Per-entry change-log events are
-    /// suppressed; one "migration" event records the count.
+    /// On a SQLite store each row is numbered by a batch update in the store,
+    /// so no row is loaded: a row carries its receipt inline, and loading a
+    /// ledger of scans on the first launch after an update read gigabytes
+    /// before the window appeared. The numbered rows are then merged into
+    /// `context` and `observers`. Other store types (tests) load the rows in
+    /// batches of `batchSize`. Per-entry change-log events are suppressed; one
+    /// "migration" event records the count.
     ///
     /// - Returns: How many transactions were numbered.
     @discardableResult
-    static func backfill(in context: NSManagedObjectContext, batchSize: Int = 50) throws -> Int {
+    static func backfill(
+        in context: NSManagedObjectContext,
+        batchSize: Int = 50,
+        mergingInto observers: [NSManagedObjectContext] = []
+    ) throws -> Int {
         var assigned = 0
         var years: [Int: Int] = [:]
+        var updatedInStore: [NSManagedObjectID] = []
         var thrown: Error?
 
         context.performAndWait {
@@ -92,16 +130,11 @@ enum VoucherNumbering {
                 request.predicate = unnumbered
                 request.propertiesToFetch = [objectID, "date", "id"]
 
-                struct Row {
-                    let objectID: NSManagedObjectID
-                    let date: Date
-                    let key: String
-                }
-                let rows: [Row] = try context.fetch(request).compactMap { row in
+                let rows: [BackfillRow] = try context.fetch(request).compactMap { row in
                     guard let id = row["objectID"] as? NSManagedObjectID,
                           let date = row["date"] as? Date else { return nil }
                     let key = (row["id"] as? UUID)?.uuidString ?? id.uriRepresentation().absoluteString
-                    return Row(objectID: id, date: date, key: key)
+                    return BackfillRow(objectID: id, date: date, key: key)
                 }
                 .sorted { ($0.date, $0.key) < ($1.date, $1.key) }
 
@@ -109,34 +142,27 @@ enum VoucherNumbering {
                 AuditTrail.isSuspended = true
                 defer { AuditTrail.isSuspended = wasSuspended }
 
-                var nextByYear: [Int: Int] = [:]
-                var start = 0
-                while start < rows.count {
-                    let batch = rows[start..<min(start + max(1, batchSize), rows.count)]
-                    start += batch.count
-
-                    var touched: [NSManagedObject] = []
-                    for row in batch {
-                        guard let item = try? context.existingObject(with: row.objectID) as? TransactionItem,
-                              item.voucherNumber == 0
-                        else { continue }
-                        let year = FiscalCalendar.year(of: row.date)
-                        let next = (nextByYear[year] ?? highestNumber(inYear: year, in: context)) + 1
-                        nextByYear[year] = next
-                        item.voucherYear = Int16(clamping: year)
-                        item.voucherNumber = Int32(clamping: next)
-                        touched.append(item)
-                        years[year, default: 0] += 1
-                        assigned += 1
-                    }
-                    if context.hasChanges { try context.save() }
-                    for object in touched { context.refresh(object, mergeChanges: false) }
+                let stores = context.persistentStoreCoordinator?.persistentStores ?? []
+                if !stores.isEmpty, stores.allSatisfy({ $0.type == NSSQLiteStoreType }) {
+                    let result = try numberInStore(rows, in: context)
+                    years = result.perYear
+                    updatedInStore = result.updated
+                } else {
+                    years = try numberObjects(rows, in: context, batchSize: batchSize)
                 }
+                assigned = years.values.reduce(0, +)
             } catch {
                 thrown = error
             }
         }
         if let thrown { throw thrown }
+
+        if !updatedInStore.isEmpty {
+            NSManagedObjectContext.mergeChanges(
+                fromRemoteContextSave: [NSUpdatedObjectsKey: updatedInStore],
+                into: [context] + observers.filter { $0 !== context }
+            )
+        }
 
         if assigned > 0 {
             let perYear = Dictionary(uniqueKeysWithValues: years.map { (String($0.key), $0.value) })
@@ -148,6 +174,77 @@ enum VoucherNumbering {
             )
         }
         return assigned
+    }
+
+    private struct BackfillRow {
+        let objectID: NSManagedObjectID
+        let date: Date
+        let key: String
+    }
+
+    /// Numbers `rows` with one batch update each, in the store, without
+    /// loading them. A row numbered in the meantime is skipped. Returns the
+    /// count per year and the ids of the updated rows. Call on the context's
+    /// queue.
+    private static func numberInStore(
+        _ rows: [BackfillRow], in context: NSManagedObjectContext
+    ) throws -> (perYear: [Int: Int], updated: [NSManagedObjectID]) {
+        var perYear: [Int: Int] = [:]
+        var updated: [NSManagedObjectID] = []
+        var nextByYear: [Int: Int] = [:]
+        for row in rows {
+            let year = FiscalCalendar.year(of: row.date)
+            let next = (nextByYear[year] ?? highestNumber(inYear: year, in: context)) + 1
+
+            let request = NSBatchUpdateRequest(entityName: "TransactionItem")
+            request.predicate = NSPredicate(
+                format: "SELF == %@ AND (voucherNumber == 0 OR voucherNumber == nil)", row.objectID
+            )
+            request.propertiesToUpdate = [
+                "voucherYear": NSNumber(value: Int16(clamping: year)),
+                "voucherNumber": NSNumber(value: Int32(clamping: next)),
+            ]
+            request.resultType = .updatedObjectIDsResultType
+            let result = try context.execute(request) as? NSBatchUpdateResult
+            guard let ids = result?.result as? [NSManagedObjectID], !ids.isEmpty else { continue }
+
+            nextByYear[year] = next
+            updated.append(contentsOf: ids)
+            perYear[year, default: 0] += 1
+        }
+        return (perYear, updated)
+    }
+
+    /// Numbers `rows` by loading them in batches of `batchSize`, for stores
+    /// that cannot run batch updates. Returns the count per year. Call on the
+    /// context's queue.
+    private static func numberObjects(
+        _ rows: [BackfillRow], in context: NSManagedObjectContext, batchSize: Int
+    ) throws -> [Int: Int] {
+        var perYear: [Int: Int] = [:]
+        var nextByYear: [Int: Int] = [:]
+        var start = 0
+        while start < rows.count {
+            let batch = rows[start..<min(start + max(1, batchSize), rows.count)]
+            start += batch.count
+
+            var touched: [NSManagedObject] = []
+            for row in batch {
+                guard let item = try? context.existingObject(with: row.objectID) as? TransactionItem,
+                      item.voucherNumber == 0
+                else { continue }
+                let year = FiscalCalendar.year(of: row.date)
+                let next = (nextByYear[year] ?? highestNumber(inYear: year, in: context)) + 1
+                nextByYear[year] = next
+                item.voucherYear = Int16(clamping: year)
+                item.voucherNumber = Int32(clamping: next)
+                touched.append(item)
+                perYear[year, default: 0] += 1
+            }
+            if context.hasChanges { try context.save() }
+            for object in touched { context.refresh(object, mergeChanges: false) }
+        }
+        return perYear
     }
 }
 

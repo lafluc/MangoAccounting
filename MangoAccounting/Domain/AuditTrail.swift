@@ -50,6 +50,26 @@ struct AuditAction: RawRepresentable, Hashable, Codable {
         default: return rawValue
         }
     }
+
+    /// German wording for exports (CSV), which stay German like the reports.
+    var germanLabel: String {
+        switch self {
+        case .create: return "Erfasst"
+        case .update: return "Geändert"
+        case .delete: return "Gelöscht"
+        case .closeYear: return "Geschäftsjahr abgeschlossen"
+        case .reopenYear: return "Geschäftsjahr wieder geöffnet"
+        case .archiveDocument: return "Im Archiv gespeichert"
+        case .deleteDocument: return "Aus dem Archiv gelöscht"
+        case .invoicePaid: return "Als bezahlt markiert"
+        case .invoiceUnpaid: return "Als unbezahlt markiert"
+        case .invoiceCancelled: return "Rechnung storniert"
+        case .invoiceStatusTracked: return "Zahlungsstatus gesetzt"
+        case .migration: return "Daten aktualisiert"
+        case .exportData: return "Daten exportiert"
+        default: return rawValue
+        }
+    }
 }
 
 /// What kind of record an event is about.
@@ -76,6 +96,19 @@ struct AuditEntityKind: RawRepresentable, Hashable, Codable {
         default: return rawValue
         }
     }
+
+    /// German wording for exports (CSV).
+    var germanLabel: String {
+        switch self {
+        case .transaction: return "Buchung"
+        case .asset: return "Anlage"
+        case .invoice: return "Rechnung"
+        case .report: return "Jahresrechnung"
+        case .fiscalYear: return "Geschäftsjahr"
+        case .app: return "App"
+        default: return rawValue
+        }
+    }
 }
 
 extension AuditEvent {
@@ -93,6 +126,23 @@ enum AuditTrail {
     /// Replaceable in tests.
     static var isYearClosed: (Int) -> Bool = { FiscalYearLock.shared.isClosed($0) }
 
+    /// The first-year depreciation rule stamped on a newly recorded asset that
+    /// has none yet: the setting. Replaceable in tests.
+    static var newAssetRule: () -> FirstYearDepreciationRule = { FirstYearDepreciationRule.current }
+
+    /// Called when a context other than the logged one saves transactions or
+    /// assets to the same store. Those changes get no voucher number and no
+    /// change-log entry, so bookings must be saved through the view context
+    /// (child contexts of it are fine). Stops a debug build; logs in release.
+    /// Replaceable in tests.
+    static var unloggedSaveHandler: (String) -> Void = { message in
+        #if DEBUG
+        assertionFailure(message)
+        #else
+        NSLog("%@", message)
+        #endif
+    }
+
     /// Properties never written to the change details: the receipt bytes are
     /// stored as an attachment instead, the timestamps are the log's own.
     private static let untrackedKeys: Set<String> = ["billImage", "createdAt", "modifiedAt"]
@@ -101,20 +151,29 @@ enum AuditTrail {
 
     private final class Registration {
         weak var context: NSManagedObjectContext?
-        let token: NSObjectProtocol
-        init(context: NSManagedObjectContext, token: NSObjectProtocol) {
+        let tokens: [NSObjectProtocol]
+        init(context: NSManagedObjectContext, tokens: [NSObjectProtocol]) {
             self.context = context
-            self.token = token
+            self.tokens = tokens
+        }
+
+        func removeObservers() {
+            for token in tokens { NotificationCenter.default.removeObserver(token) }
         }
     }
 
     private static var registrations: [Registration] = []
 
     /// Starts logging saves of `context`. Installing twice has no effect.
+    ///
+    /// Only this context is logged. Every other top-level context on the same
+    /// store that saves transactions or assets is reported through
+    /// `unloggedSaveHandler`, because its changes would bypass voucher
+    /// numbering and the change log.
     static func install(on context: NSManagedObjectContext) {
         registrations.removeAll { registration in
             if registration.context == nil {
-                NotificationCenter.default.removeObserver(registration.token)
+                registration.removeObservers()
                 return true
             }
             return false
@@ -127,15 +186,43 @@ enum AuditTrail {
             guard let context else { return }
             handleWillSave(in: context)
         }
-        registrations.append(Registration(context: context, token: token))
+        var tokens = [token]
+        if let coordinator = context.persistentStoreCoordinator {
+            tokens.append(NotificationCenter.default.addObserver(
+                forName: .NSManagedObjectContextWillSave, object: nil, queue: nil
+            ) { [weak context, weak coordinator] notification in
+                // Runs on the saving context's own queue, inside its save.
+                guard let other = notification.object as? NSManagedObjectContext,
+                      let context, other !== context,
+                      other.parent == nil, // a child's changes reach the store through its parent
+                      let coordinator, other.persistentStoreCoordinator === coordinator
+                else { return }
+                checkUnloggedSave(in: other)
+            })
+        }
+        registrations.append(Registration(context: context, tokens: tokens))
     }
 
     static func uninstall(from context: NSManagedObjectContext) {
         registrations.removeAll { registration in
             guard registration.context === context || registration.context == nil else { return false }
-            NotificationCenter.default.removeObserver(registration.token)
+            registration.removeObservers()
             return true
         }
+    }
+
+    /// Reports a save of transactions or assets through a context that is not
+    /// logged. Saves of change-log events only (`record`) are fine.
+    private static func checkUnloggedSave(in context: NSManagedObjectContext) {
+        guard !isSuspended else { return }
+        let changed = context.insertedObjects.union(context.updatedObjects).union(context.deletedObjects)
+        let bookkeeping = changed.filter { $0 is TransactionItem || $0 is AssetItem }
+        guard !bookkeeping.isEmpty else { return }
+        unloggedSaveHandler(
+            "AuditTrail: \(bookkeeping.count) transaction or asset change(s) saved through a context "
+                + "that is not logged (\(context.name ?? "unnamed")). Save bookings through the view "
+                + "context, or they get no voucher number and no change-log entry."
+        )
     }
 
     static func isInstalled(on context: NSManagedObjectContext) -> Bool {
@@ -173,6 +260,9 @@ enum AuditTrail {
 
         for asset in inserted.compactMap({ $0 as? AssetItem }) {
             if asset.createdAt == nil { asset.createdAt = now }
+            // The asset keeps the first-year rule that is set when it is
+            // recorded; a later change of the setting must not rewrite it.
+            if asset.firstYearRule == nil { asset.firstYearRule = newAssetRule().rawValue }
             insertEvent(
                 action: .create, entityKind: .asset, entityID: entityID(of: asset),
                 reference: nil, summary: summary(of: asset),
@@ -328,8 +418,17 @@ enum AuditTrail {
     // MARK: - Recording other events
 
     /// Logs an event that is not a Core Data change: an archived invoice or
-    /// report, a payment, a closed year. Saves the context unless `save` is
-    /// false. Returns nil when the store is not available or the save failed.
+    /// report, a payment, a closed year.
+    ///
+    /// By default the event is written at once through a private context of
+    /// its own on the same store, and returned as an object of `context`.
+    /// `context` itself is not saved, so edits pending in it (say, an editor
+    /// bound to a managed object) are never committed along with the event,
+    /// and a pending invalid edit cannot make the event fail. With `save:
+    /// false` the event is inserted into `context` and goes out with the
+    /// caller's own next save.
+    ///
+    /// Returns nil when the store is not available or the save failed.
     @discardableResult
     static func record(
         action: AuditAction,
@@ -343,25 +442,45 @@ enum AuditTrail {
         in context: NSManagedObjectContext,
         save: Bool = true
     ) -> AuditEvent? {
-        var result: AuditEvent?
+        var coordinator: NSPersistentStoreCoordinator?
         context.performAndWait {
-            guard context.persistentStoreCoordinator?.persistentStores.isEmpty == false else { return }
-            let event = insertEvent(
+            if context.persistentStoreCoordinator?.persistentStores.isEmpty == false {
+                coordinator = context.persistentStoreCoordinator
+            }
+        }
+        guard let coordinator else { return nil }
+
+        func makeEvent(in target: NSManagedObjectContext) -> AuditEvent {
+            insertEvent(
                 action: action, entityKind: entityKind, entityID: entityID, reference: reference,
                 summary: summary, details: details, attachmentData: attachmentData,
-                attachmentFilename: attachmentFilename, timestamp: Date(), in: context
+                attachmentFilename: attachmentFilename, timestamp: Date(), in: target
             )
-            if save {
-                do {
-                    try context.save()
-                } catch {
-                    context.delete(event)
-                    NSLog("AuditTrail: could not save %@ event: %@", action.rawValue, error.localizedDescription)
-                    return
-                }
-            }
-            result = event
         }
+
+        guard save else {
+            var event: AuditEvent?
+            context.performAndWait { event = makeEvent(in: context) }
+            return event
+        }
+
+        let writer = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        writer.persistentStoreCoordinator = coordinator
+        writer.name = "AuditTrail.record"
+        var savedID: NSManagedObjectID?
+        writer.performAndWait {
+            let event = makeEvent(in: writer)
+            do {
+                try writer.save()
+                savedID = event.objectID
+            } catch {
+                NSLog("AuditTrail: could not save %@ event: %@", action.rawValue, error.localizedDescription)
+            }
+        }
+        guard let savedID else { return nil }
+
+        var result: AuditEvent?
+        context.performAndWait { result = context.object(with: savedID) as? AuditEvent }
         return result
     }
 

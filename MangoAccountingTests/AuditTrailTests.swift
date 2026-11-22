@@ -416,3 +416,165 @@ struct FiscalYearLockTests {
         #expect(detailsObject(logged.first)["closedAt"] as? String == AuditTrail.timestampText(closedOn))
     }
 }
+
+@Suite("Change-log safeguards", .serialized)
+@MainActor
+struct AuditTrailSafeguardTests {
+
+    @Test("the number of a deleted newest entry is not handed out again")
+    func deletedNumbersStayUsed() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        insertTransaction("first", date: zurichDate(2026, 1, 5), in: context)
+        let newest = insertTransaction("newest", date: zurichDate(2026, 2, 5), in: context)
+        try context.save()
+        #expect(newest.voucherLabel == "2026-002")
+
+        context.delete(newest)
+        try context.save()
+        let next = insertTransaction("next", date: zurichDate(2026, 3, 5), in: context)
+        try context.save()
+        #expect(next.voucherLabel == "2026-003", "2026-002 stays with the deleted entry")
+        #expect(VoucherNumbering.highestLoggedNumber(inYear: 2026, in: context) == 3)
+        #expect(VoucherNumbering.highestLoggedNumber(inYear: 2025, in: context) == 0)
+    }
+
+    @Test("moving an entry to another year does not free its old number")
+    func movedNumbersStayUsed() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let moved = insertTransaction("moved", date: zurichDate(2026, 1, 5), in: context)
+        try context.save()
+        moved.date = zurichDate(2025, 12, 31)
+        try context.save()
+        #expect(moved.voucherLabel == "2025-001")
+
+        let next = insertTransaction("next", date: zurichDate(2026, 2, 1), in: context)
+        try context.save()
+        #expect(next.voucherLabel == "2026-002")
+    }
+
+    @Test("the backfill numbers rows in the store without loading them and updates the view context")
+    func backfillLoadsNoRows() throws {
+        let container = try makeAuditedContainer()
+        let viewContext = container.viewContext
+        AuditTrail.uninstall(from: viewContext)
+
+        // Rows as an earlier version left them: no numbers, a receipt each.
+        let shown = insertTransaction("shown", date: zurichDate(2025, 3, 1), in: viewContext)
+        shown.billImage = Data(repeating: 1, count: 20_000)
+        let other = insertTransaction("other", date: zurichDate(2025, 1, 1), in: viewContext)
+        other.billImage = Data(repeating: 2, count: 20_000)
+        try viewContext.save()
+
+        let background = container.newBackgroundContext()
+        var backgroundSaves = 0
+        let token = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextDidSave, object: background, queue: nil
+        ) { _ in backgroundSaves += 1 }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        let assigned = try VoucherNumbering.backfill(in: background, mergingInto: [viewContext])
+        #expect(assigned == 2)
+        #expect(backgroundSaves == 0, "numbered in the store, not by loading and saving each row")
+        var registeredRows = -1
+        background.performAndWait {
+            registeredRows = background.registeredObjects.filter { $0 is TransactionItem }.count
+        }
+        #expect(registeredRows == 0, "no row, and so no receipt, was read into memory")
+        #expect(other.voucherLabel == "2025-001")
+        #expect(shown.voucherLabel == "2025-002", "the view context sees the numbers without a refetch")
+        #expect(events(viewContext).map(\.action) == ["migration"])
+    }
+
+    @Test("bookings saved through another context are reported; a child context and recorded events are not")
+    func otherContextsAreReported() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        var reports: [String] = []
+        let originalHandler = AuditTrail.unloggedSaveHandler
+        AuditTrail.unloggedSaveHandler = { reports.append($0) }
+        defer { AuditTrail.unloggedSaveHandler = originalHandler }
+
+        // A child of the view context reaches the store through it, and is logged there.
+        let child = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        child.parent = context
+        insertTransaction("via child", date: zurichDate(2026, 1, 1), in: child)
+        try child.save()
+        try context.save()
+        #expect(events(context).map(\.action) == ["create"])
+
+        AuditTrail.record(action: .exportData, entityKind: .app, summary: "export", in: context)
+        #expect(reports.isEmpty)
+
+        // A sibling context writing straight to the store bypasses the log.
+        let background = container.newBackgroundContext()
+        background.performAndWait {
+            insertTransaction("bypass", date: zurichDate(2026, 1, 2), in: background)
+            try? background.save()
+        }
+        #expect(reports.count == 1)
+    }
+
+    @Test("recording an event does not commit edits pending in the context")
+    func recordLeavesPendingEditsAlone() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let unfinished = insertTransaction("half-finished", date: zurichDate(2026, 5, 1), in: context)
+        let event = AuditTrail.record(
+            action: .invoicePaid, entityKind: .invoice, entityID: "invoice:RE-1", reference: "RE-1",
+            summary: "RE-1", in: context
+        )
+        #expect(event?.reference == "RE-1")
+        #expect(context.hasChanges, "the unfinished entry is still unsaved")
+        #expect(unfinished.voucherNumber == 0)
+
+        var storedTransactions = -1
+        let reader = container.newBackgroundContext()
+        reader.performAndWait {
+            storedTransactions = (try? reader.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: "TransactionItem"))) ?? -1
+        }
+        #expect(storedTransactions == 0)
+        #expect(AuditTrail.events(for: "invoice:RE-1", in: context).count == 1)
+        context.rollback()
+    }
+
+    @Test("a new asset keeps the first-year rule that was set when it was recorded")
+    func assetKeepsItsRule() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        let originalRule = AuditTrail.newAssetRule
+        defer { AuditTrail.newAssetRule = originalRule }
+
+        AuditTrail.newAssetRule = { .proRataMonths }
+        let asset = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: context) as! AssetItem
+        asset.id = UUID()
+        asset.name = "Camera"
+        asset.purchasePrice = 10_000
+        asset.depreciationRate = 40
+        asset.purchaseDate = zurichDate(2024, 7, 1)
+        try context.save()
+        #expect(asset.firstYearRule == "proRataMonths")
+        // July to December: 10'000 × 40 % × 6/12.
+        #expect(asset.depreciation(forYear: 2024) == 2_000)
+
+        // The setting changes later; the asset's figures do not.
+        AuditTrail.newAssetRule = { .fullYear }
+        asset.name = "Camera body"
+        try context.save()
+        #expect(asset.depreciationRule == .proRataMonths)
+        #expect(asset.depreciation(forYear: 2024) == 2_000)
+
+        let created = try #require(events(context).last)
+        let snapshot = detailsObject(created)["snapshot"] as? [String: Any]
+        #expect(snapshot?["firstYearRule"] as? String == "proRataMonths", "the rule is part of the log")
+    }
+}
