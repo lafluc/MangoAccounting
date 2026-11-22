@@ -1,0 +1,426 @@
+{
+  "Total Income": {
+    "de": "Einnahmen gesamt",
+    "frk": "Einnahma gesamt"
+  },
+  "Total Expense": {
+    "de": "Ausgaben gesamt",
+    "frk": "Ausgabn gesamt"
+  },
+  "Result before depreciation": {
+    "de": "Ergebnis vor Abschreibungen",
+    "frk": "Ergebnis vor Abschreibunga"
+  },
+  "The result is income minus expenses before depreciation. The official figure is in the Annual Report.": {
+    "de": "Das Ergebnis ist Einnahmen minus Ausgaben vor Abschreibungen. Die massgebende Zahl steht in der Jahresrechnung.",
+    "frk": "Des Ergebnis is Einnahma minus Ausgabn vor Abschreibunga. Die richtige Zahl stehd in da Jahresrechnung."
+  },
+  "Open invoices": {
+    "de": "Offene Rechnungen",
+    "frk": "Offne Rechnunga"
+  },
+  "No open invoices.": {
+    "de": "Keine offenen Rechnungen.",
+    "frk": "Kaa offne Rechnunga."
+  },
+  "Overdue": {
+    "de": "Überfällig",
+    "frk": "Überfällich"
+  },
+  "Invoices without a payment status are not counted:": {
+    "de": "Rechnungen ohne Zahlungsstatus sind nicht mitgezählt:",
+    "frk": "Rechnunga ohne Zahlungsstatus sin ned mitgezählt:"
+  },
+  "Revenue thresholds": {
+    "de": "Umsatzschwellen",
+    "frk": "Umsatzschwelln"
+  },
+  "Revenue %@": {
+    "de": "Umsatz %@",
+    "frk": "Umsatz %@"
+  },
+  "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register; from CHF 500’000 full bookkeeping is required. The app only points these out; your tax adviser decides.": {
+    "de": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen, ab CHF 500’000 gilt die doppelte Buchhaltung. Die App weist nur darauf hin; entscheiden tut Ihre Steuerberatung.",
+    "frk": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa, ab CHF 500’000 gild die doppelte Buchhaltung. Die App sachd des bloss; entscheidn duad Eure Steuerberatung."
+  },
+  "VAT registration": {
+    "de": "MWST-Pflicht",
+    "frk": "MWST-Pflicht"
+  },
+  "Commercial register entry": {
+    "de": "Handelsregistereintrag",
+    "frk": "Handelsregistereintrach"
+  },
+  "Full bookkeeping": {
+    "de": "Doppelte Buchhaltung",
+    "frk": "Doppelte Buchhaltung"
+  },
+  "Income and expenses by month": {
+    "de": "Einnahmen und Ausgaben nach Monat",
+    "frk": "Einnahma und Ausgabn nach Monat"
+  },
+  "No income or expenses booked this year.": {
+    "de": "Dieses Jahr sind keine Einnahmen oder Ausgaben gebucht.",
+    "frk": "Dieses Johr sin kaa Einnahma oder Ausgabn gebucht."
+  },
+  "Expense categories": {
+    "de": "Ausgaben nach Kategorie",
+    "frk": "Ausgabn nach Kategorie"
+  },
+  "No expenses in this period.": {
+    "de": "Keine Ausgaben in diesem Zeitraum.",
+    "frk": "Kaa Ausgabn in dem Zeitraum."
+  },
+  "Other categories": {
+    "de": "Übrige Kategorien",
+    "frk": "Übrige Kategorien"
+  },
+  "Total": {
+    "de": "Total",
+    "frk": "Total"
+  },
+  "All": {
+    "de": "Alle",
+    "frk": "Alle"
+  },
+  "Invoices": {
+    "de": "Rechnungen",
+    "frk": "Rechnunga"
+  },
+  "Reports": {
+    "de": "Berichte",
+    "frk": "Berichte"
+  },
+  "All Statuses": {
+    "de": "Alle Status",
+    "frk": "Alle Status"
+  },
+  "Open": {
+    "de": "Offen",
+    "frk": "Offn"
+  },
+  "Cancelled": {
+    "de": "Storniert",
+    "frk": "Storniert"
+  },
+  "Status unknown": {
+    "de": "Status unbekannt",
+    "frk": "Status unbekannt"
+  },
+  "Newest First": {
+    "de": "Neueste zuerst",
+    "frk": "Neuste zuerst"
+  },
+  "Oldest First": {
+    "de": "Älteste zuerst",
+    "frk": "Älteste zuerst"
+  },
+  "Amount, High to Low": {
+    "de": "Betrag, absteigend",
+    "frk": "Betrach, absteigend"
+  },
+  "Number": {
+    "de": "Nummer",
+    "frk": "Nummer"
+  },
+  "Show": {
+    "de": "Anzeigen",
+    "frk": "Anzeign"
+  },
+  "Payment status": {
+    "de": "Zahlungsstatus",
+    "frk": "Zahlungsstatus"
+  },
+  "Filter by payment status": {
+    "de": "Nach Zahlungsstatus filtern",
+    "frk": "Nach Zahlungsstatus filtern"
+  },
+  "Sort": {
+    "de": "Sortieren",
+    "frk": "Sortiern"
+  },
+  "Sort order": {
+    "de": "Sortierung",
+    "frk": "Sortierung"
+  },
+  "Search number, client or amount": {
+    "de": "Nummer, Kunde oder Betrag suchen",
+    "frk": "Nummer, Kunde oder Betrach suchn"
+  },
+  "No File Selected": {
+    "de": "Keine Datei ausgewählt",
+    "frk": "Kaa Datei ausgwählt"
+  },
+  "The PDF file is missing": {
+    "de": "Die PDF-Datei fehlt",
+    "frk": "Die PDF-Datei fehld"
+  },
+  "The archive lists this document, but its file is no longer in the archive folder. Restore the file from a backup or export, or delete the entry.": {
+    "de": "Das Archiv führt dieses Dokument auf, aber seine Datei liegt nicht mehr im Archivordner. Stellen Sie die Datei aus einer Sicherung oder einem Export wieder her oder löschen Sie den Eintrag.",
+    "frk": "Des Archiv führd dieses Dokument auf, aber sei Datei liechd nimmer im Archivordner. Stelld die Datei aus a Sicherung oder aam Export widda her oder löschd den Eintrach."
+  },
+  "Show Archive Folder": {
+    "de": "Archivordner anzeigen",
+    "frk": "Archivordner anzeign"
+  },
+  "The PDF file cannot be read": {
+    "de": "Die PDF-Datei kann nicht gelesen werden",
+    "frk": "Die PDF-Datei kann ned gelesn werdn"
+  },
+  "The file exists but is not a valid PDF. Restore it from a backup or export.": {
+    "de": "Die Datei ist vorhanden, aber kein gültiges PDF. Stellen Sie sie aus einer Sicherung oder einem Export wieder her.",
+    "frk": "Die Datei is da, aber kaa gültiges PDF. Stelld sie aus a Sicherung oder aam Export widda her."
+  },
+  "Show in Finder": {
+    "de": "Im Finder anzeigen",
+    "frk": "Im Finder anzeign"
+  },
+  "Record Payment…": {
+    "de": "Zahlung erfassen …",
+    "frk": "Zahlung erfassn …"
+  },
+  "Record the customer's payment of this invoice": {
+    "de": "Die Zahlung des Kunden für diese Rechnung erfassen",
+    "frk": "Die Zahlung vom Kunden für die Rechnung erfassn"
+  },
+  "Set Status": {
+    "de": "Status setzen",
+    "frk": "Status setzn"
+  },
+  "Paid…": {
+    "de": "Bezahlt …",
+    "frk": "Zahlt …"
+  },
+  "This invoice was archived before payments were tracked. Set where it stands.": {
+    "de": "Diese Rechnung wurde archiviert, bevor Zahlungen erfasst wurden. Legen Sie ihren Stand fest.",
+    "frk": "Die Rechnung wurd archiviert, bevor Zahlunga erfasst worn sin. Legd fesd, wou sie stehd."
+  },
+  "Save As…": {
+    "de": "Speichern unter …",
+    "frk": "Speichern unter …"
+  },
+  "Save a copy of the PDF": {
+    "de": "Eine Kopie des PDF speichern",
+    "frk": "A Kopie vom PDF speichern"
+  },
+  "Set Status: Paid…": {
+    "de": "Status: Bezahlt …",
+    "frk": "Status: Zahlt …"
+  },
+  "Set Status: Open": {
+    "de": "Status: Offen",
+    "frk": "Status: Offn"
+  },
+  "Edit Invoice": {
+    "de": "Rechnung bearbeiten",
+    "frk": "Rechnung bearbeitn"
+  },
+  "Mark as Unpaid": {
+    "de": "Als unbezahlt markieren",
+    "frk": "Als ned zahlt markiern"
+  },
+  "Cancel Invoice": {
+    "de": "Rechnung stornieren",
+    "frk": "Rechnung stornieren"
+  },
+  "More": {
+    "de": "Mehr",
+    "frk": "Mehr"
+  },
+  "More actions": {
+    "de": "Weitere Aktionen",
+    "frk": "Weitere Aktiona"
+  },
+  "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income booking that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.": {
+    "de": "Die erfasste Zahlung der Rechnung %@ wird entfernt, und die Rechnung gilt wieder als offen. Die dafür angelegte Einnahmenbuchung bleibt in den Buchungen bestehen; löschen Sie sie dort, falls sie irrtümlich erfasst wurde.",
+    "frk": "Die erfasste Zahlung vo da Rechnung %@ werd entfernd, und die Rechnung gild widda als offn. Die dafür angelechte Einnahmenbuchung bleibd in dä Buchunga; löschd sie dord, wenn sie aus Versehn erfasst worn is."
+  },
+  "Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice. The change is recorded in the change log. Adjust any income booking in Transactions yourself.": {
+    "de": "Die Rechnung %@ wird als storniert markiert. Ihr PDF bleibt im Archiv, ihre Nummer bleibt reserviert, und sie zählt nicht mehr als offene Rechnung. Die Änderung wird im Änderungsprotokoll festgehalten. Eine allfällige Einnahmenbuchung passen Sie selbst in den Buchungen an.",
+    "frk": "Die Rechnung %@ werd als storniert markiert. Ihr PDF bleibd im Archiv, ihre Nummer bleibd reserviert, und sie zähld nimmer als offne Rechnung. Die Ändrung werd im Ändrungsprotokoll festghaltn. A eventuelle Einnahmenbuchung passd ihr selber in dä Buchunga o."
+  },
+  "Invoice %@ must be kept until %@ (Art. 958f OR). Deleting it removes it from the archive. A copy of the PDF is kept in the change log, and the invoice number stays reserved and is never issued again.": {
+    "de": "Die Rechnung %@ ist bis zum %@ aufzubewahren (Art. 958f OR). Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll, und die Rechnungsnummer bleibt reserviert und wird nie wieder vergeben.",
+    "frk": "Die Rechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
+  },
+  "Report %@ must be kept until %@ (Art. 958f OR). Deleting it removes it from the archive. A copy of the PDF is kept in the change log.": {
+    "de": "Der Bericht %@ ist bis zum %@ aufzubewahren (Art. 958f OR). Beim Löschen wird er aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll.",
+    "frk": "Der Bericht %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd er aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+  },
+  "The retention period of invoice %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log, and the invoice number stays reserved and is never issued again.": {
+    "de": "Die Aufbewahrungsfrist der Rechnung %@ ist am %@ abgelaufen. Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll, und die Rechnungsnummer bleibt reserviert und wird nie wieder vergeben.",
+    "frk": "Die Aufbewahrungsfrist vo da Rechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
+  },
+  "The retention period of report %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log.": {
+    "de": "Die Aufbewahrungsfrist des Berichts %@ ist am %@ abgelaufen. Beim Löschen wird er aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll.",
+    "frk": "Die Aufbewahrungsfrist vom Bericht %@ is am %@ abgloffn. Beim Löschn kummd er aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+  },
+  "Archived": {
+    "de": "Archiviert",
+    "frk": "Archiviert"
+  },
+  "Keep until": {
+    "de": "Aufbewahren bis",
+    "frk": "Aufhebn bis"
+  },
+  "Integrity": {
+    "de": "Unversehrtheit",
+    "frk": "Unversehrtheit"
+  },
+  "Client": {
+    "de": "Kunde",
+    "frk": "Kunde"
+  },
+  "Invoice date": {
+    "de": "Rechnungsdatum",
+    "frk": "Rechnungsdatum"
+  },
+  "Due": {
+    "de": "Fällig",
+    "frk": "Fällich"
+  },
+  "Paid": {
+    "de": "Bezahlt",
+    "frk": "Zahlt"
+  },
+  "Verified": {
+    "de": "Geprüft",
+    "frk": "Gprüft"
+  },
+  "The PDF is unchanged since it was archived.": {
+    "de": "Das PDF ist seit der Archivierung unverändert.",
+    "frk": "Des PDF is seit da Archivierung unverändert."
+  },
+  "Modified": {
+    "de": "Verändert",
+    "frk": "Verändert"
+  },
+  "The PDF differs from the copy that was archived. It was changed outside the app.": {
+    "de": "Das PDF weicht von der archivierten Kopie ab. Es wurde ausserhalb der App verändert.",
+    "frk": "Des PDF weichd vo da archivierdn Kopie ab. Es worn ausserhalb vo da App verändert."
+  },
+  "No checksum": {
+    "de": "Keine Prüfsumme",
+    "frk": "Kaa Prüfsumm"
+  },
+  "Archived before checksums were recorded, so it cannot be verified.": {
+    "de": "Archiviert, bevor Prüfsummen erfasst wurden; daher nicht prüfbar.",
+    "frk": "Archiviert, bevor Prüfsumma erfasst worn sin; deswecha ned prüfbar."
+  },
+  "File missing": {
+    "de": "Datei fehlt",
+    "frk": "Datei fehld"
+  },
+  "Invoice": {
+    "de": "Rechnung",
+    "frk": "Rechnung"
+  },
+  "Invoice total": {
+    "de": "Rechnungsbetrag",
+    "frk": "Rechnungsbetrach"
+  },
+  "Payment": {
+    "de": "Zahlung",
+    "frk": "Zahlung"
+  },
+  "Payment date": {
+    "de": "Zahlungsdatum",
+    "frk": "Zahlungsdatum"
+  },
+  "Amount received (CHF)": {
+    "de": "Erhaltener Betrag (CHF)",
+    "frk": "Erhaltner Betrach (CHF)"
+  },
+  "Enter the amount received.": {
+    "de": "Geben Sie den erhaltenen Betrag ein.",
+    "frk": "Gebd den erhaltna Betrach ei."
+  },
+  "The amount must be greater than zero.": {
+    "de": "Der Betrag muss grösser als null sein.",
+    "frk": "Der Betrach muss grösser wie null sei."
+  },
+  "This differs from the invoice total of": {
+    "de": "Das weicht vom Rechnungsbetrag ab:",
+    "frk": "Des weichd vom Rechnungsbetrach ab:"
+  },
+  "The payment date is before the invoice date.": {
+    "de": "Das Zahlungsdatum liegt vor dem Rechnungsdatum.",
+    "frk": "Des Zahlungsdatum liechd vor´m Rechnungsdatum."
+  },
+  "Also record it as income": {
+    "de": "Zusätzlich als Einnahme buchen",
+    "frk": "Zusätzlich als Einnahm buchn"
+  },
+  "Income category": {
+    "de": "Einnahmenkategorie",
+    "frk": "Einnahmenkategorie"
+  },
+  "Booking text": {
+    "de": "Buchungstext",
+    "frk": "Buchungstext"
+  },
+  "Booking": {
+    "de": "Buchung",
+    "frk": "Buchung"
+  },
+  "An income booking for this invoice already exists. Recording another one counts the payment twice.": {
+    "de": "Für diese Rechnung gibt es bereits eine Einnahmenbuchung. Eine weitere zählt die Zahlung doppelt.",
+    "frk": "Für die Rechnung gibd's scho a Einnahmenbuchung. A weitere zähld die Zahlung doppelt."
+  },
+  "This fiscal year is closed. The booking is added to a closed year and shows up in the change log.": {
+    "de": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und erscheint im Änderungsprotokoll.",
+    "frk": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und erscheind im Ändrungsprotokoll."
+  },
+  "Without a booking the payment is not in the journal or the annual report.": {
+    "de": "Ohne Buchung erscheint die Zahlung weder im Journal noch in der Jahresrechnung.",
+    "frk": "Ohne Buchung erscheind die Zahlung wedder im Journal noch in da Jahresrechnung."
+  },
+  "Record Payment": {
+    "de": "Zahlung erfassen",
+    "frk": "Zahlung erfassn"
+  },
+  "Try Again": {
+    "de": "Erneut versuchen",
+    "frk": "Nochmal probiern"
+  },
+  "Quit": {
+    "de": "Beenden",
+    "frk": "Beendn"
+  },
+  "Quit MangoAccounting without changing anything": {
+    "de": "MangoAccounting beenden, ohne etwas zu ändern",
+    "frk": "MangoAccounting beendn, ohne was z'ändern"
+  },
+  "The database still could not be opened.": {
+    "de": "Die Datenbank konnte weiterhin nicht geöffnet werden.",
+    "frk": "Die Datenbank hod si widda ned öffna lassn."
+  },
+  "Show Database in Finder": {
+    "de": "Datenbank im Finder anzeigen",
+    "frk": "Datenbank im Finder anzeign"
+  },
+  "Start with an empty database?": {
+    "de": "Mit einer leeren Datenbank starten?",
+    "frk": "Mit ana leern Datenbank o'fangn?"
+  },
+  "Back Up and Start Fresh": {
+    "de": "Sichern und neu beginnen",
+    "frk": "Sichern und neu o'fangn"
+  },
+  "Your existing database is moved aside as a backup, not deleted, and the app starts empty. Your archived invoices and reports are not affected.": {
+    "de": "Ihre bestehende Datenbank wird als Sicherung beiseitegelegt, nicht gelöscht, und die App startet leer. Ihre archivierten Rechnungen und Berichte sind nicht betroffen.",
+    "frk": "Eure bestehende Datenbank werd als Sicherung beiseitglechd, ned glöscht, und die App fängd leer o. Eure archivierdn Rechnunga und Berichte sin ned betroffn."
+  },
+  "Your previous database was backed up": {
+    "de": "Ihre bisherige Datenbank wurde gesichert",
+    "frk": "Eure bisherige Datenbank worn gsichert"
+  },
+  "It was moved aside, not deleted, and is now at: %@": {
+    "de": "Sie wurde beiseitegelegt, nicht gelöscht, und liegt jetzt hier: %@",
+    "frk": "Sie worn beiseitglechd, ned glöscht, und liechd etz do: %@"
+  },
+  "Archived before invoices could be edited, so only the PDF is stored.": {
+    "de": "Archiviert, bevor Rechnungen bearbeitet werden konnten; es ist nur das PDF gespeichert.",
+    "frk": "Archiviert, bevor mer Rechnunga bearbeitn konnt; es is bloss as PDF gspeichert."
+  }
+}
