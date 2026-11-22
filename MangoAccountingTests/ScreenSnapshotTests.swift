@@ -1,0 +1,316 @@
+//
+//  ScreenSnapshotTests.swift
+//  MangoAccountingTests
+//
+//  Renders the app's screens to PNG attachments in light and dark, so the UI
+//  can be looked at without driving it — for example while the Mac's screen is
+//  locked and UI tests cannot run. Each screen is hosted in an offscreen
+//  borderless window on a seeded in-memory store.
+//
+//  Off by default, so the normal suite stays fast. To capture:
+//
+//    TEST_RUNNER_MANGO_SNAPSHOTS=1 xcodebuild test-without-building \
+//      -project MangoAccounting.xcodeproj -scheme MangoAccounting \
+//      -destination 'platform=macOS,arch=arm64' -derivedDataPath <dd> \
+//      -only-testing:MangoAccountingTests/ScreenSnapshotTests \
+//      -resultBundlePath <dir>/snapshots.xcresult
+//    xcrun xcresulttool export attachments --path <dir>/snapshots.xcresult --output-path <dir>/png
+//
+//  The exported files are named by UUID; manifest.json maps them to the
+//  attachment names. To rename them:
+//
+//    python3 -c 'import json,os,sys; d=sys.argv[1]; [os.rename(os.path.join(d,a["exportedFileName"]), os.path.join(d,a["suggestedHumanReadableName"].split("_")[0]+".png")) for t in json.load(open(os.path.join(d,"manifest.json"))) for a in t["attachments"]]' <dir>/png
+//
+//  Optional, also with the TEST_RUNNER_ prefix:
+//    MANGO_SNAPSHOT_LANGUAGE=de   render in German (or frk)
+//    MANGO_SNAPSHOT_FILTER=invoice   only screens whose name contains the text
+//
+//  Attachments are named "NN-screen-scheme", e.g. "02-transactions-dark".
+//  A workstream that changes a screen's initialiser updates its entry in
+//  `ScreenSnapshotTests.screens`.
+//
+
+import AppKit
+import CoreData
+import SwiftUI
+import XCTest
+@testable import MangoAccounting
+
+/// A seeded in-memory store and the environment objects the screens expect.
+@MainActor
+final class SnapshotFixture {
+    let persistence = PersistenceController(inMemory: true)
+    let tabManager = TabSelectionManager()
+    let language: String
+    private(set) var transactions: [String: TransactionItem] = [:]
+    private(set) var assets: [String: AssetItem] = [:]
+
+    var context: NSManagedObjectContext { persistence.container.viewContext }
+
+    /// The current fiscal year; the seed spreads over this one and the last.
+    let year = FiscalCalendar.year(of: Date())
+
+    init(language: String) {
+        self.language = language
+        seed()
+    }
+
+    func date(_ yearOffset: Int, _ month: Int, _ day: Int) -> Date {
+        var components = DateComponents()
+        components.year = year + yearOffset
+        components.month = month
+        components.day = day
+        components.hour = 10
+        return FiscalCalendar.calendar.date(from: components) ?? Date()
+    }
+
+    private func seed() {
+        typealias Row = (
+            title: String, amount: Double, kind: TransactionKind, category: String?,
+            date: Date, counterparty: String?, km: Double, trip: String?,
+            currency: String, original: Double, receipt: Bool
+        )
+        let rows: [Row] = [
+            ("Website relaunch", 4_800, .income, "Service revenue", date(0, 3, 14), "Bäckerei Muster AG", 0, nil, "CHF", 4_800, true),
+            ("Photo shoot", 2_350.50, .income, "Service revenue", date(0, 5, 2), "Hotel Alpenblick", 0, nil, "CHF", 2_350.50, false),
+            ("Workshop", 900, .income, "Other income", date(0, 9, 20), "ZHAW", 0, nil, "CHF", 900, false),
+            ("Logo design", 1_500, .income, "Service revenue", date(-1, 11, 10), "Café Sprüngli", 0, nil, "CHF", 1_500, true),
+            ("Studio rent", 1_200, .expense, "Rent and premises", date(0, 3, 1), "Immo AG", 0, nil, "CHF", 1_200, true),
+            ("Adobe Creative Cloud", 71.90, .expense, "Administration and IT", date(0, 4, 3), "Adobe", 0, nil, "EUR", 76.50, true),
+            ("Fuel", 95.40, .expense, CategoryDisplay.carExpensesKey, date(0, 6, 18), "Migrol", 410,
+             "Zürich – Luzern – Zürich, client shoot", "CHF", 95.40, false),
+            ("Coffee with client", 12.50, .expense, "Travel and expenses", date(0, 7, 9), nil, 0, nil, "CHF", 12.50, false),
+            ("Printer paper", 24.95, .expense, nil, date(0, 8, 22), nil, 0, nil, "CHF", 24.95, false),
+            ("Private withdrawal", 2_000, .privateWithdrawal, nil, date(0, 4, 30), nil, 0, nil, "CHF", 2_000, false),
+            ("Private contribution", 5_000, .privateContribution, nil, date(0, 1, 5), nil, 0, nil, "CHF", 5_000, false),
+        ]
+        for row in rows {
+            let item = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: context) as! TransactionItem
+            item.id = UUID()
+            item.details = row.title
+            item.amount = row.amount
+            item.kind = row.kind
+            item.category = row.category
+            item.date = row.date
+            item.counterparty = row.counterparty
+            item.carKilometers = row.km
+            item.tripDetails = row.trip
+            item.currencyCode = row.currency
+            item.originalAmount = row.original
+            if row.receipt {
+                item.billImage = Data("%PDF-1.4 receipt".utf8)
+                item.billType = "pdf"
+                item.billFilename = "\(row.title).pdf"
+            }
+            transactions[row.title] = item
+        }
+
+        func asset(_ name: String, _ price: Double, _ assetClass: AssetClass, rate: Double,
+                   bought: Date, privateUse: Bool = false,
+                   disposed: (Date, AssetDisposalKind, Double)? = nil) {
+            let item = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: context) as! AssetItem
+            item.id = UUID()
+            item.name = name
+            item.purchasePrice = price
+            item.originalPrice = price
+            item.currencyCode = "CHF"
+            item.depreciationRate = rate
+            item.isLinear = false
+            item.assetClass = assetClass.rawValue
+            item.purchaseDate = bought
+            item.privateUseFlatRate = privateUse
+            if let disposed {
+                item.disposalDate = disposed.0
+                item.disposalKind = disposed.1.rawValue
+                item.disposalProceeds = disposed.2
+            }
+            assets[name] = item
+        }
+        asset("MacBook Pro 14", 2_890, .it, rate: 40, bought: date(-1, 2, 10))
+        asset("RED Komodo", 9_500, .camera, rate: 30, bought: date(0, 6, 4))
+        asset("VW Caddy", 32_000, .vehicle, rate: 40, bought: date(-1, 8, 1), privateUse: true)
+        asset("Old monitor", 600, .it, rate: 40, bought: date(-2, 5, 1), disposed: (date(0, 2, 15), .scrapped, 0))
+
+        do {
+            try context.save()
+        } catch {
+            XCTFail("could not seed the snapshot store: \(error)")
+        }
+    }
+
+    /// The app's environment around a screen.
+    func environment<V: View>(_ view: V) -> some View {
+        view
+            .environment(\.managedObjectContext, context)
+            .environmentObject(tabManager)
+            .environment(\.locale, Locale(identifier: language))
+    }
+
+    var sampleInvoice: InvoiceDraft {
+        InvoiceDraft(
+            number: "RE-\(year)-014",
+            invoiceDate: date(0, 11, 20),
+            language: language == "en" ? "en" : "de",
+            client: SwissAddress(name: "Bäckerei Muster AG", street: "Bahnhofstrasse", buildingNumber: "12a",
+                                 postalCode: "8001", town: "Zürich"),
+            introText: "",
+            customMessage: "Vielen Dank für die gute Zusammenarbeit.",
+            isVATExempt: true,
+            lineItems: [
+                InvoiceLineItem(description: "Website relaunch, design and build", quantity: 1, unitPrice: 4_200),
+                InvoiceLineItem(description: "Photography, half day", quantity: 4, unit: "h", unitPrice: 120),
+                InvoiceLineItem(description: "Hosting setup", amount: 150),
+                InvoiceLineItem(description: "Early-payment discount", amount: -30),
+            ],
+            issuer: InvoiceIssuer(
+                name: "Luc Muster", firmName: "Mango Studio",
+                address: SwissAddress(name: "Mango Studio", street: "Musterweg", buildingNumber: "2",
+                                      postalCode: "8000", town: "Zürich"),
+                uid: "CHE-123.456.788", iban: "CH9300762011623852957",
+                email: "hello@example.ch", phone: "+41 44 000 00 00", website: "example.ch"
+            )
+        )
+    }
+}
+
+@MainActor
+final class ScreenSnapshotTests: XCTestCase {
+
+    struct Screen {
+        let name: String
+        var size: CGSize = ScreenSnapshotTests.windowSize
+        /// Paper: rendered once, light, at the page's own size.
+        var isDocumentPage = false
+        let make: @MainActor (SnapshotFixture) -> AnyView
+    }
+
+    nonisolated static let windowSize = CGSize(width: 1280, height: 820)
+    /// Sheets are rendered at about the size they open at.
+    nonisolated static let sheetSize = CGSize(width: 680, height: 780)
+
+    /// Every screen, in attachment order.
+    static let screens: [Screen] = {
+        var list: [Screen] = [
+            Screen(name: "shell") { _ in AnyView(ContentView()) },
+        ]
+        for tab in TabItem.allCases {
+            let slug = tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "-")
+            list.append(Screen(name: slug) { _ in AnyView(tab.view) })
+        }
+        list += [
+            Screen(name: "add-transaction", size: sheetSize) { _ in AnyView(AddTransactionView()) },
+            Screen(name: "edit-transaction", size: sheetSize) { fixture in
+                AnyView(AddTransactionView(transactionToEdit: fixture.transactions["Fuel"]))
+            },
+            Screen(name: "add-asset", size: sheetSize) { _ in AnyView(AddAssetView()) },
+            Screen(name: "edit-asset", size: sheetSize) { fixture in
+                AnyView(AddAssetView(assetToEdit: fixture.assets["VW Caddy"]))
+            },
+            Screen(name: "categories", size: sheetSize) { _ in AnyView(CategoryManagementSheet()) },
+            Screen(name: "invoice-pdf", isDocumentPage: true) { fixture in
+                let draft = fixture.sampleInvoice
+                let pages = InvoicePagination.paginate(
+                    draft.lineItems,
+                    messageLineCount: InvoicePagination.messageLineCount(for: draft.customMessage)
+                )
+                return AnyView(InvoiceView(draft: draft, page: pages[0], locale: Locale(identifier: "de_CH")))
+            },
+            Screen(name: "annual-report-pdf", isDocumentPage: true) { fixture in
+                let report = ReportGenerator(
+                    transactions: Array(fixture.transactions.values),
+                    assets: Array(fixture.assets.values),
+                    targetYear: fixture.year
+                )
+                return AnyView(AnnualReportPDFView(
+                    year: fixture.year, user: UserSettings(), report: report, page: .incomeStatement
+                ))
+            },
+        ]
+        return list
+    }()
+
+    private var isEnabled: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["MANGO_SNAPSHOTS"] == "1"
+            || ProcessInfo.processInfo.arguments.contains("MANGO_SNAPSHOTS=1")
+            || UserDefaults.standard.bool(forKey: "MANGO_SNAPSHOTS")
+    }
+
+    func testCaptureScreens() throws {
+        try XCTSkipUnless(isEnabled, "Set TEST_RUNNER_MANGO_SNAPSHOTS=1 to render the screens.")
+
+        let environment = ProcessInfo.processInfo.environment
+        let language = environment["MANGO_SNAPSHOT_LANGUAGE"] ?? "en"
+        let filter = environment["MANGO_SNAPSHOT_FILTER"]?.lowercased()
+        let fixture = SnapshotFixture(language: language)
+
+        var captured = 0
+        for (index, screen) in Self.screens.enumerated() {
+            if let filter, !filter.isEmpty, !screen.name.contains(filter) { continue }
+            let prefix = String(format: "%02d-%@", index, screen.name)
+            let schemes: [ColorScheme] = screen.isDocumentPage ? [.light] : [.light, .dark]
+            for scheme in schemes {
+                let name = "\(prefix)-\(scheme == .dark ? "dark" : "light")"
+                let png = screen.isDocumentPage
+                    ? Self.renderPage(screen.make(fixture))
+                    : Self.renderWindow(fixture.environment(screen.make(fixture)), size: screen.size, scheme: scheme)
+                guard let png else {
+                    XCTFail("\(name) could not be rendered")
+                    continue
+                }
+                let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+                attachment.name = name
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                captured += 1
+            }
+        }
+        XCTAssertGreaterThan(captured, 0, "no screen matched the filter")
+    }
+
+    // MARK: - Rendering
+
+    /// Hosts the view in a borderless window placed off screen, lets SwiftUI
+    /// settle (fetches, onAppear, tasks), then draws the hosting view into a
+    /// bitmap.
+    static func renderWindow<V: View>(_ view: V, size: CGSize, scheme: ColorScheme) -> Data? {
+        let hosting = NSHostingView(
+            rootView: view
+                .frame(width: size.width, height: size.height)
+                .background(AppTheme.background)
+                .environment(\.colorScheme, scheme)
+        )
+        hosting.frame = CGRect(origin: .zero, size: size)
+
+        let window = NSWindow(
+            contentRect: CGRect(origin: CGPoint(x: -20_000, y: -20_000), size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.contentView = hosting
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+
+        for _ in 0..<6 {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            hosting.layoutSubtreeIfNeeded()
+        }
+        hosting.display()
+
+        guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return nil }
+        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    /// A printed page, rendered the way the app renders its PDFs.
+    static func renderPage<V: View>(_ view: V) -> Data? {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .light))
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return nil }
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        return bitmap.representation(using: .png, properties: [:])
+    }
+}
