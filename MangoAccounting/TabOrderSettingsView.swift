@@ -10,7 +10,9 @@ struct TabOrderSettingsView: View {
     private var tabs: [TabItem] { TabItem.decodeOrder(from: tabOrderData) }
 
     var body: some View {
-        Form {
+        // A List, not a grouped Form: only a List (an outline view underneath)
+        // lets rows be dragged on macOS.
+        List {
             Section {
                 ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
                     HStack(spacing: 12) {
@@ -54,10 +56,11 @@ struct TabOrderSettingsView: View {
                 Button("Reset to Default", role: .destructive) {
                     store(TabItem.allCases)
                 }
+                .buttonStyle(.borderless)
                 .disabled(tabs == TabItem.allCases)
             }
         }
-        .formStyle(.grouped)
+        .listStyle(.inset)
         .navigationTitle("Customize Tab Order")
     }
 

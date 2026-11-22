@@ -97,7 +97,7 @@ struct PaymentSettingsSection: View {
                 LabeledContent("Reference type") { Text("QR reference (required)") }
                 TextField("QR reference prefix", text: $qrrPrefix, prompt: Text("Optional, digits only"))
                 if !SettingsValidation.isValidQRRPrefix(qrrPrefix) {
-                    FieldMessage("The prefix must be digits only and short enough to leave room for the invoice number.")
+                    FieldMessage("The prefix must be digits only, at most 16, to leave room for the invoice number.")
                 }
             } else {
                 Picker("Reference type", selection: $referenceModeRaw) {
@@ -214,7 +214,8 @@ struct BookkeepingSettingsSection: View {
             LabeledContent("Rate per kilometre") {
                 HStack(spacing: 4) {
                     Text(verbatim: "CHF")
-                    TextField("", value: $kilometreRate, format: .number.precision(.fractionLength(2)))
+                    TextField("Rate per kilometre", value: $kilometreRate,
+                              format: .number.precision(.fractionLength(2)).locale(SwissFormat.uiLocale))
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .frame(width: 70)
@@ -227,7 +228,7 @@ struct BookkeepingSettingsSection: View {
         } header: {
             Text("Bookkeeping")
         } footer: {
-            Text("Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every edit.")
+            Text("Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every change to bookings, assets, archived documents and closed years.")
         }
     }
 }

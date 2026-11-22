@@ -43,13 +43,19 @@ enum SettingsValidation {
         return .valid(formatted: formatted)
     }
 
-    /// Whether `prefix` can start a QR reference: empty, or digits that leave
-    /// room for the invoice number.
+    /// The longest prefix that still leaves room for the app's longest default
+    /// invoice number ("RE-20991231-99", ten digits) in the 26 digits before the
+    /// check digit.
+    static let maximumQRRPrefixDigits = 16
+
+    /// Whether `prefix` can start a QR reference: empty, or digits (spaces are
+    /// ignored, as the reference builder ignores them) that leave room for any
+    /// default invoice number.
     static func isValidQRRPrefix(_ prefix: String) -> Bool {
-        let trimmed = prefix.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return true }
-        guard trimmed.allSatisfy(\.isASCII), trimmed.allSatisfy(\.isNumber) else { return false }
-        return QRReferenceTools.makeQRR(from: "1", prefix: trimmed) != nil
+        let digits = prefix.filter { !$0.isWhitespace }
+        if digits.isEmpty { return true }
+        guard digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
+        return QRReferenceTools.makeQRR(from: "RE-20991231-99", prefix: digits) != nil
     }
 
     /// The kilometre rate is a plausible per-kilometre amount in CHF.

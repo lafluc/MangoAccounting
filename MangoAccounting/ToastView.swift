@@ -50,6 +50,10 @@ struct ToastView: View {
     static func plainText(of key: LocalizedStringKey) -> String? {
         guard let raw = Mirror(reflecting: key).children.first(where: { $0.label == "key" })?.value as? String
         else { return nil }
+        // An interpolated title keeps its placeholder ("%@") in the key; its
+        // values are not reachable, so such a toast is not announced rather
+        // than announced wrongly.
+        guard !raw.contains("%") else { return nil }
         return AppLanguage.localized(raw)
     }
 }

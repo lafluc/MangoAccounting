@@ -54,7 +54,15 @@ struct AuditLogView: View {
     @State private var isExporting = false
     @State private var alert: AlertRequest?
 
-    private static let pageSize = 1_000
+    static let pageSize = 1_000
+
+    /// How many entries to load: the current limit normally, all of them while
+    /// searching (an older entry would otherwise look as if it never existed)
+    /// or once everything was asked for.
+    static func fetchLimit(searchText: String, current: Int?) -> Int? {
+        let searching = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+        return searching ? nil : current
+    }
 
     private var visibleEvents: [AuditEvent] {
         events.filter { event in
@@ -93,6 +101,8 @@ struct AuditLogView: View {
         .toolbar {
             ToolbarItem {
                 Button {
+                    // The file must hold every matching entry, not just the newest page.
+                    if fetchLimit != nil { fetchLimit = nil; reload() }
                     exportDocument = CSVFileDocument(data: AuditLogCSV.data(for: visibleEvents))
                     isExporting = true
                 } label: {
@@ -114,6 +124,10 @@ struct AuditLogView: View {
         }
         .appAlert($alert)
         .onAppear(perform: reload)
+        .onChange(of: searchText) { _, text in
+            let limit = Self.fetchLimit(searchText: text, current: fetchLimit)
+            if limit != fetchLimit { fetchLimit = limit; reload() }
+        }
     }
 
     private func reload() {
