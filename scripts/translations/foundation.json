@@ -1,0 +1,50 @@
+{
+  "Private Withdrawal": { "de": "Privatentnahme", "frk": "Privatentnahm" },
+  "Private Contribution": { "de": "Privateinlage", "frk": "Privateinlach" },
+
+  "Street": { "de": "Strasse", "frk": "Strassn" },
+  "Building Number": { "de": "Hausnummer", "frk": "Hausnummer" },
+  "Postal Code": { "de": "PLZ", "frk": "PLZ" },
+  "Town": { "de": "Ort", "frk": "Ort" },
+  "Country": { "de": "Land", "frk": "Land" },
+  "Two-letter country code, e.g. CH or LI": {
+    "de": "Zweistelliger Ländercode, z. B. CH oder LI",
+    "frk": "Zwaastelliger Ländercode, z. B. CH oder LI"
+  },
+  "Missing for the QR-bill:": { "de": "Für die QR-Rechnung fehlt:", "frk": "Für die QR-Rechnung fehlt nu:" },
+  "Too long for the QR-bill:": { "de": "Zu lang für die QR-Rechnung:", "frk": "Z'lang für die QR-Rechnung:" },
+
+  "Software & Intangibles": { "de": "Software & immaterielle Werte", "frk": "Software & immaterielle Werte" },
+  "Machines & Equipment": { "de": "Maschinen & Apparate", "frk": "Maschina & Apparate" },
+  "Tools & Devices": { "de": "Werkzeuge & Geräte", "frk": "Werkzeuch & Gerät" },
+
+  "Sold": { "de": "Verkauft", "frk": "Verkaaft" },
+  "Scrapped": { "de": "Entsorgt", "frk": "Wechgschmissn" },
+  "Taken into private use": { "de": "Ins Privatvermögen übernommen", "frk": "Ins Privatvermögn übernumma" },
+
+  "Full year in the year of purchase": {
+    "de": "Volles Jahr im Anschaffungsjahr",
+    "frk": "Volls Johr im Anschaffungsjohr"
+  },
+  "Pro rata by month": { "de": "Monatsgenau (pro rata temporis)", "frk": "Monatsgenau (pro rata temporis)" },
+
+  "Created": { "de": "Erfasst", "frk": "Erfasst" },
+  "Changed": { "de": "Geändert", "frk": "Gändert" },
+  "Deleted": { "de": "Gelöscht", "frk": "Glöscht" },
+  "Fiscal year closed": { "de": "Geschäftsjahr abgeschlossen", "frk": "Gschäftsjohr abgschlossn" },
+  "Fiscal year reopened": { "de": "Geschäftsjahr wieder geöffnet", "frk": "Gschäftsjohr widda aufgmacht" },
+  "Saved to archive": { "de": "Im Archiv gespeichert", "frk": "Im Archiv gspeichert" },
+  "Deleted from archive": { "de": "Aus dem Archiv gelöscht", "frk": "Ausm Archiv glöscht" },
+  "Marked as paid": { "de": "Als bezahlt markiert", "frk": "Als zahlt markiert" },
+  "Marked as unpaid": { "de": "Als unbezahlt markiert", "frk": "Als ned zahlt markiert" },
+  "Invoice cancelled": { "de": "Rechnung storniert", "frk": "Rechnung storniert" },
+  "Payment status set": { "de": "Zahlungsstatus gesetzt", "frk": "Zahlungsstatus gsetzt" },
+  "Data updated": { "de": "Daten aktualisiert", "frk": "Datn aktualisiert" },
+  "Data exported": { "de": "Daten exportiert", "frk": "Datn exportiert" },
+
+  "Transaction": { "de": "Buchung", "frk": "Buchung" },
+  "Asset": { "de": "Anlage", "frk": "Anlach" },
+  "Annual Accounts": { "de": "Jahresrechnung", "frk": "Jahresrechnung" },
+  "Fiscal Year": { "de": "Geschäftsjahr", "frk": "Gschäftsjohr" },
+  "App": { "de": "App", "frk": "App" }
+}

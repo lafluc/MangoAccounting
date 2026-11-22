@@ -6,21 +6,45 @@ frk (Oberfraenkisch) — and clears the `stale` marker from keys that are in use
 again. Written as a script so the catalog can be regenerated rather than
 hand-edited, and so the translations are reviewable in one place.
 
+Translations come from two places: the TRANSLATIONS table below, and every
+scripts/translations/*.json file, shaped as
+
+    { "English key": { "de": "German (Swiss spelling)", "frk": "Oberfränkisch" } }
+
+Each workstream keeps its own file; entries in the files win over the table.
+
 Run from the repository root:
 
-    python3 scripts/update_localizations.py
+    python3 scripts/update_localizations.py          # apply to the catalog
+    python3 scripts/update_localizations.py --check  # report only, write nothing
 
-Idempotent: existing translations are only overwritten when this file supplies a
+Idempotent: existing translations are only overwritten when a source supplies a
 different value for the same key.
+
+--check lists every catalog key that would still lack a de or frk translation
+after applying all sources, every file entry missing one, conflicting entries
+between files, and translations whose format specifiers (%@, %lld, …) differ
+from the key's. It exits with status 1 if it found anything.
 """
 
 from __future__ import annotations
 
+import argparse
+import copy
 import json
 import pathlib
+import re
 import sys
 
 CATALOG = pathlib.Path("Localizable.xcstrings")
+TRANSLATIONS_DIR = pathlib.Path("scripts/translations")
+LANGUAGES = ("de", "frk")
+
+# printf-style specifiers as SwiftUI writes them into keys (%@, %lld, %.2f, %1$@).
+# No space flag: "8.1 % auf" in a German sentence is text, not "% a".
+FORMAT_SPECIFIER = re.compile(
+    r"%(?:\d+\$)?[-+#0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|q|L|z|t|j)?[@dDiuUxXoOfFeEgGcCsSpaA%]"
+)
 
 # key -> (de, frk)
 TRANSLATIONS: dict[str, tuple[str, str]] = {
@@ -188,16 +212,49 @@ def unit(value: str) -> dict:
     return {"stringUnit": {"state": "translated", "value": value}}
 
 
-def main() -> int:
-    if not CATALOG.exists():
-        print(f"error: {CATALOG} not found — run from the repository root", file=sys.stderr)
-        return 1
+def load_translation_files(directory: pathlib.Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Merges every *.json in `directory`. Returns (translations, problems)."""
+    merged: dict[str, tuple[str, str]] = {}
+    origin: dict[str, str] = {}
+    problems: list[str] = []
+    if not directory.is_dir():
+        return merged, problems
 
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    strings = catalog["strings"]
-    added = updated = revived = removed = 0
+    for path in sorted(directory.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            problems.append(f"{path}: not valid JSON ({error})")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"{path}: the top level must be an object")
+            continue
 
-    for key, (de, frk) in TRANSLATIONS.items():
+        for key, entry in data.items():
+            if not isinstance(entry, dict):
+                problems.append(f"{path.name}: {key!r} must map to an object with de and frk")
+                continue
+            values = [entry.get(language) for language in LANGUAGES]
+            absent = [
+                language for language, value in zip(LANGUAGES, values)
+                if not isinstance(value, str) or not value.strip()
+            ]
+            if absent:
+                problems.append(f"{path.name}: {key!r} has no {' or '.join(absent)} translation")
+                continue
+            pair = (values[0], values[1])
+            if key in merged and merged[key] != pair:
+                problems.append(f"{path.name}: {key!r} differs from the entry in {origin[key]}")
+                continue
+            merged[key] = pair
+            origin[key] = path.name
+    return merged, problems
+
+
+def apply_translations(strings: dict, translations: dict[str, tuple[str, str]]) -> tuple[int, int]:
+    """Writes de and frk for every key. Returns (added keys, changed values)."""
+    added = updated = 0
+    for key, (de, frk) in translations.items():
         entry = strings.setdefault(key, {})
         if not entry:
             added += 1
@@ -209,6 +266,89 @@ def main() -> int:
                 if existing is not None:
                     updated += 1
                 locs[lang] = unit(value)
+    return added, updated
+
+
+def has_translation(localization: dict | None) -> bool:
+    if not localization:
+        return False
+    if "variations" in localization:
+        return True
+    value = localization.get("stringUnit", {}).get("value")
+    return isinstance(value, str) and value.strip() != ""
+
+
+def specifiers(text: str) -> list[str]:
+    """Format specifiers in `text`, positions removed, %% ignored, sorted."""
+    found = [re.sub(r"^%\d+\$", "%", match) for match in FORMAT_SPECIFIER.findall(text)]
+    return sorted(spec for spec in found if spec != "%%")
+
+
+def check(catalog: dict, translations: dict[str, tuple[str, str]], problems: list[str]) -> int:
+    """Reports what is missing after applying every source. Writes nothing."""
+    strings = copy.deepcopy(catalog["strings"])
+    apply_translations(strings, translations)
+    for key in REMOVE:
+        strings.pop(key, None)
+
+    missing: list[str] = []
+    mismatched: list[str] = []
+    for key, entry in sorted(strings.items()):
+        if entry.get("shouldTranslate") is False or entry.get("extractionState") == "stale":
+            continue
+        locs = entry.get("localizations", {})
+        absent = [language for language in LANGUAGES if not has_translation(locs.get(language))]
+        if absent:
+            missing.append(f"  {key!r}: missing {', '.join(absent)}")
+            continue
+        expected = specifiers(key)
+        for language in LANGUAGES:
+            value = locs[language].get("stringUnit", {}).get("value")
+            if isinstance(value, str) and specifiers(value) != expected:
+                mismatched.append(f"  {key!r} [{language}]: {value!r} has {specifiers(value)}, key has {expected}")
+
+    if problems:
+        print(f"{len(problems)} problem(s) in {TRANSLATIONS_DIR}/:")
+        for problem in problems:
+            print(f"  {problem}")
+    if missing:
+        print(f"{len(missing)} catalog key(s) without a de or frk translation:")
+        print("\n".join(missing))
+    if mismatched:
+        print(f"{len(mismatched)} translation(s) whose format specifiers differ from the key:")
+        print("\n".join(mismatched))
+    if not (problems or missing or mismatched):
+        print(f"ok: all {len(strings)} keys have de and frk translations")
+        return 0
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Maintain Localizable.xcstrings.")
+    parser.add_argument("--check", action="store_true",
+                        help="report missing or inconsistent translations without writing")
+    args = parser.parse_args(argv)
+
+    if not CATALOG.exists():
+        print(f"error: {CATALOG} not found — run from the repository root", file=sys.stderr)
+        return 1
+
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    from_files, problems = load_translation_files(TRANSLATIONS_DIR)
+    # The workstream files are newer than the table and win on a clash.
+    translations = {**TRANSLATIONS, **from_files}
+
+    if args.check:
+        return check(catalog, translations, problems)
+
+    if problems:
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
+        return 1
+
+    strings = catalog["strings"]
+    added, updated = apply_translations(strings, translations)
+    revived = removed = 0
 
     for key in REVIVE:
         entry = strings.get(key)
