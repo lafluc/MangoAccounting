@@ -150,7 +150,7 @@ struct InvoiceView: View {
         let qrPayload = SwissQRBuilder.makePayload(
             iban: issuer.iban,
             creditorName: issuer.name,
-            creditorAddress: issuer.address,
+            creditorAddress: issuer.address.addressLines.joined(separator: ", "),
             amount: draft.total,
             debtorName: draft.clientName,
             debtorAddress: draft.clientAddress,
@@ -214,7 +214,7 @@ struct InvoiceView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(issuer.name).font(.headline)
-                Text(issuer.address.replacingOccurrences(of: ", ", with: "\n"))
+                Text(issuer.address.addressLines.joined(separator: "\n"))
                 if !issuer.uid.isEmpty {
                     Text("UID: \(issuer.uid)")
                 }

@@ -165,7 +165,7 @@ struct InvoiceGeneratorView: View {
                 VStack {
                     TextField("Name", text: $draft.issuer.name)
                     Divider()
-                    TextField("Address", text: $draft.issuer.address, axis: .vertical).lineLimit(1...3)
+                    SwissAddressFields(address: $draft.issuer.address, includesName: false)
                     Divider()
                     TextField("UID (CHE-...)", text: $draft.issuer.uid)
                         .autocorrectionDisabled()
@@ -183,7 +183,7 @@ struct InvoiceGeneratorView: View {
                 VStack {
                     TextField("Client Name", text: $draft.clientName)
                     Divider()
-                    TextField("Client Address", text: $draft.clientAddress, axis: .vertical).lineLimit(1...3)
+                    SwissAddressFields(address: $draft.client, includesName: false)
                 }
             }
         }
@@ -361,7 +361,7 @@ struct InvoiceGeneratorView: View {
         // must not write a historical snapshot back over current settings.
         if !isEditing {
             userSettings.name = draft.issuer.name
-            userSettings.address = draft.issuer.address
+            userSettings.issuerAddress = draft.issuer.address
             userSettings.uid = draft.issuer.uid
             userSettings.iban = draft.issuer.iban
         }
