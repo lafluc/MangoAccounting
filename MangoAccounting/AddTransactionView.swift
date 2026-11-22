@@ -4,514 +4,509 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
+/// The editor for one ledger entry, used for "New", "Duplicate" and "Edit".
+///
+/// All field state lives in one `TransactionFormValues`; the rules (validation,
+/// CHF amount, what is written to the entry) are there and are unit tested.
 struct AddTransactionView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
-    
-    @StateObject private var categoryManager = CategoryManager.shared
-    @StateObject private var userSettings = UserSettings() // To access currency list
-    
+
+    @ObservedObject private var categoryManager = CategoryManager.shared
+    @ObservedObject private var closedYears = FiscalYearLock.shared
+    @StateObject private var userSettings = UserSettings()
+
     var transactionToEdit: TransactionItem?
     /// When set, the form opens as a *new* transaction prefilled from this one.
     /// Used by the Duplicate action; the source object is never modified.
     var prefillSource: TransactionItem?
-    @State private var type: String = "Expense"
-    @State private var details: String = ""
-    @State private var date: Date = .now
-    @State private var category: String = ""
-    
-    // MARK: - Currency State
-    @State private var selectedCurrency: String = "CHF"
-    @State private var isCustomCurrency: Bool = false
-    @State private var customCurrencyCode: String = ""
-    @State private var originalAmountInput: Double? // Amount in selected currency
-    @State private var exchangeRate: Double = 1.0
-    
-    // This is the calculated base amount (CHF)
-    private var baseAmountCHF: Double? {
-        guard let original = originalAmountInput else { return nil }
-        if selectedCurrency == "CHF" {
-            return original
-        } else {
-            return original * exchangeRate
-        }
-    }
-    
-    @State private var carKilometers: Double?
+
+    @State private var form: TransactionFormValues
+    /// The values the form opened with, to tell whether Cancel would lose work.
+    @State private var initial: TransactionFormValues
+
+    // MARK: Currency entry ("Other…")
+    @State private var isEnteringCurrency = false
+    @State private var customCurrencyCode = ""
+
+    // MARK: Sheets, alerts
     @State private var showCategorySheet = false
     @State private var alert: AlertRequest?
-    @State private var hasLoadedTransaction = false
-    /// The rate implied by the stored amounts, kept so an untouched edit re-saves
-    /// the original CHF figure instead of one recomputed from a displayed rate.
-    @State private var storedExchangeRate: Double = 1.0
-    /// Held while stored values are written into the form, so the type picker's
-    /// onChange does not clear the category being restored.
-    @State private var isApplyingStoredValues = false
 
-    // MARK: - Title Suggestions
+    // MARK: Title suggestions
     @State private var allTitleSuggestions: [TitleSuggestion] = []
-    @FocusState private var isDescriptionFocused: Bool
 
-    private var titleSuggestions: [TitleSuggestion] {
-        TitleSuggestionStore.rank(allTitleSuggestions, matching: details)
-    }
-
-    // MARK: - Attachment State
+    // MARK: Receipt
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showingFileImporter = false
-    @State private var attachmentData: Data?
-    @State private var attachmentType: String?
-    @State private var attachmentFilename: String?
-    
-    private let types = ["Expense", "Income"]
-    
-    private var navigationTitle: String {
-        transactionToEdit == nil ? "New Transaction" : "Edit Transaction"
+    @State private var isDropTargeted = false
+
+    init(transactionToEdit: TransactionItem? = nil, prefillSource: TransactionItem? = nil) {
+        self.transactionToEdit = transactionToEdit
+        self.prefillSource = prefillSource
+        let values: TransactionFormValues
+        if let transactionToEdit {
+            values = TransactionFormValues(editing: transactionToEdit)
+        } else if let prefillSource {
+            values = TransactionFormValues(duplicating: prefillSource)
+        } else {
+            values = TransactionFormValues()
+        }
+        _form = State(initialValue: values)
+        _initial = State(initialValue: values)
     }
+
+    // MARK: - Derived state
+
+    private var isEditing: Bool { transactionToEdit != nil }
+
+    private var navigationTitle: LocalizedStringKey {
+        isEditing ? "Edit Transaction" : "New Transaction"
+    }
+
+    private var isDirty: Bool { form.hasChanges(comparedTo: initial) }
 
     /// Suggestions are only offered while composing; an edit already has a title.
-    private var showsSuggestions: Bool { transactionToEdit == nil }
-
-    /// Categories for the current type, plus whatever this transaction already
-    /// uses.
-    ///
-    /// A stored category that is no longer in the manager's list — renamed since,
-    /// or never registered — otherwise left the picker blank while the value was
-    /// still held and saved, which looked like data loss.
-    private var availableCategories: [String] {
-        let known = type == "Income"
-            ? categoryManager.incomeCategories
-            : categoryManager.expenseCategories
-        guard !category.isEmpty, !known.contains(category) else { return known }
-        return known + [category]
+    private var titleSuggestions: [TitleSuggestion] {
+        isEditing ? [] : TitleSuggestionStore.rank(allTitleSuggestions, matching: form.details)
     }
 
+    /// Categories for the current kind, plus whatever this entry already uses.
+    ///
+    /// A stored category that is no longer in the list — renamed since, or never
+    /// registered — would otherwise leave the picker blank while the value was
+    /// still held and saved, which looked like data loss.
+    private var availableCategories: [String] {
+        let known = categoryManager.categories(for: form.kind)
+        guard !form.category.isEmpty, !known.contains(form.category) else { return known }
+        return known + [form.category]
+    }
+
+    private var currencyOptions: [String] {
+        let used = userSettings.usedCurrencies
+        return used.contains(form.currency) ? used : used + [form.currency]
+    }
+
+    /// Closed fiscal years this save would change: the entry's new year and, when
+    /// editing, the year it is leaving.
+    private var touchedClosedYears: [Int] {
+        var dates = [form.date]
+        if let old = transactionToEdit?.date { dates.append(old) }
+        return ClosedYearGuard.closedYears(touchedBy: dates, lock: closedYears)
+    }
+
+    private var yearsText: String {
+        touchedClosedYears.map(FiscalCalendar.yearText).joined(separator: ", ")
+    }
+
+    /// Whether the date is after today in Swiss time.
+    private var isDateInFuture: Bool {
+        let endOfToday = FiscalCalendar.calendar.startOfDay(for: .now).addingTimeInterval(86_400)
+        return form.date >= endOfToday
+    }
+
+    // MARK: - Body
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Picker("Type", selection: $type) {
-                    ForEach(types, id: \.self) { Text(LocalizedStringKey($0)) }
-                }
-                .pickerStyle(.segmented)
-
-                detailsSection
-
-                if category == ReportGenerator.carExpensesCategory {
-                    carExpensesSection
-                }
-
-                attachmentSection
-            }
-            .padding(.horizontal)
-            .padding(.top)
+        Form {
+            generalSection
+            amountSection
+            if form.isCarExpense { carSection }
+            receiptSection
+            if !form.problems.isEmpty { requirementsSection }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppTheme.background.ignoresSafeArea())
-        .navigationTitle(Text(LocalizedStringKey(navigationTitle)))
+        .formStyle(.grouped)
+        .navigationTitle(Text(navigationTitle))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { requestCancel() }
                     .keyboardShortcut(.cancelAction)
             }
-            // The confirm action lives here rather than in the content. macOS
-            // renders it in the sheet's bottom bar, which cannot be clipped at any
-            // window size — the original bug was a Save button that could be.
+            // The confirm action lives in the toolbar rather than in the content.
+            // macOS renders it in the sheet's bottom bar, which cannot be clipped
+            // at any window size — the original bug was a Save button that could be.
             ToolbarItem(placement: .confirmationAction) {
-                Button(saveButtonTitle) { saveTransaction() }
-                    .disabled(!canSave)
+                Button(isEditing ? "Update" : "Save") { requestSave() }
+                    .disabled(!form.canSave)
                     .keyboardShortcut(.defaultAction)
             }
         }
+        .interactiveDismissDisabled(isDirty)
         .sheet(isPresented: $showCategorySheet) {
             CategoryManagementSheet()
         }
-        .task(id: selectedPhotoItem) {
-            guard let item = selectedPhotoItem else { return }
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                self.attachmentData = data
-                self.attachmentType = "image"
-                self.attachmentFilename = "photo.jpg"
-            }
-        }
-        .fileImporter(
-            isPresented: $showingFileImporter,
-            allowedContentTypes: [UTType.pdf]
-        ) { result in
+        .task(id: selectedPhotoItem) { await importPickedPhoto() }
+        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: ReceiptFile.importableTypes) { result in
             switch result {
-            case .success(let url):
-                guard url.startAccessingSecurityScopedResource() else { return }
-                defer { url.stopAccessingSecurityScopedResource() }
-                do {
-                    attachmentData = try Data(contentsOf: url)
-                    attachmentType = "pdf"
-                    attachmentFilename = url.lastPathComponent
-                } catch {
-                    alert = .error("Could Not Save", error.localizedDescription)
-                }
-            case .failure(let error):
-                alert = .error("Could Not Save", error.localizedDescription)
+            case .success(let url): importReceipt(from: url)
+            case .failure(let error): alert = .error("Could Not Attach Receipt", error.localizedDescription)
             }
-        }
-        .onChange(of: type) {
-            // The two types offer different categories. Keeping a stale one left
-            // the picker blank while still saving the mismatched value, which then
-            // landed on the wrong side of the annual report.
-            guard !isApplyingStoredValues else { return }
-            let allowed = type == "Income"
-                ? categoryManager.incomeCategories
-                : categoryManager.expenseCategories
-            if !allowed.contains(category) { category = "" }
         }
         .task {
-            loadTransactionDataOnce()
+            categoryManager.seedSwissPresetsIfNewUser(in: viewContext)
             allTitleSuggestions = TitleSuggestionStore.loadAll(in: viewContext)
         }
         .appAlert($alert)
     }
 
-    private var saveButtonTitle: LocalizedStringKey {
-        transactionToEdit == nil ? "Save" : "Update"
-    }
+    // MARK: - General
 
-    private var canSave: Bool {
-        !details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && originalAmountInput != nil
-            && hasUsableCurrency
-            && !category.isEmpty
-    }
-
-    /// "OTHER" is the picker's sentinel for "let me type a code", not a currency.
-    /// It could previously be saved as one, and `addCurrency` then put it in the
-    /// shared list permanently.
-    private var hasUsableCurrency: Bool {
-        !isCustomCurrency && !selectedCurrency.isEmpty && selectedCurrency != "OTHER"
-    }
-
-    private var detailsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Details").font(AppTheme.headlineFont).foregroundColor(AppTheme.textSecondary)
-            CardView {
-              VStack {
-                TextField("Description (e.g., Lunch with client)", text: $details)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($isDescriptionFocused)
-                    .submitLabel(.done)
-
-                if showsSuggestions, !titleSuggestions.isEmpty {
-                    TitleSuggestionRow(suggestions: titleSuggestions) { suggestion in
-                        apply(suggestion)
-                    }
-                }
-                Divider()
-                
-                // MARK: - Currency Selection
-                HStack {
-                    Text("Currency")
-                        .foregroundColor(AppTheme.textSecondary)
-                    Spacer()
-                    
-                    if isCustomCurrency {
-                        TextField("Code", text: $customCurrencyCode)
-                            .frame(width: 60)
-                            .textFieldStyle(.roundedBorder)
-                        Button("OK") {
-                            if !customCurrencyCode.isEmpty {
-                                let code = customCurrencyCode.uppercased()
-                                userSettings.addCurrency(code)
-                                selectedCurrency = code
-                                isCustomCurrency = false
-                            }
-                        }
-                    } else {
-                        Picker("Currency", selection: $selectedCurrency) {
-                            ForEach(userSettings.usedCurrencies, id: \.self) { currency in
-                                Text(currency).tag(currency)
-                            }
-                            Text("Other...").tag("OTHER")
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .accessibilityLabel("Currency")
-                        .onChange(of: selectedCurrency) {
-                            if selectedCurrency == "OTHER" {
-                                isCustomCurrency = true
-                                customCurrencyCode = ""
-                            }
-                        }
-                    }
-                }
-                Divider()
-                
-                // Amount Input
-                HStack {
-                    Text(selectedCurrency)
-                        .foregroundColor(AppTheme.textSecondary)
-                        .font(.caption)
-                        .frame(width: 35, alignment: .leading)
-                    
-                    TextField("Amount", value: $originalAmountInput, format: .number)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                }
-
-                // Exchange Rate (Only if not CHF)
-                if selectedCurrency != "CHF" {
-                    Divider()
-                    HStack {
-                        Text("Rate (1 \(selectedCurrency) = ? CHF)")
-                            .foregroundColor(AppTheme.textSecondary)
-                            .font(.caption)
-                        
-                        TextField("Rate", value: $exchangeRate, format: .number.precision(.fractionLength(0...6)))
-                            #if os(iOS)
-                            .keyboardType(.decimalPad)
-                            #endif
-                            .multilineTextAlignment(.trailing)
-                    }
-                    
-                    if let base = baseAmountCHF {
-                        Divider()
-                        HStack {
-                            Text("Total in CHF:")
-                                .foregroundColor(AppTheme.textSecondary)
-                            Spacer()
-                            Text(base, format: .currency(code: "CHF"))
-                                .foregroundColor(AppTheme.textPrimary)
-                        }
-                    }
-                }
-
-                Divider()
-                DatePicker("Date", selection: $date, displayedComponents: .date)
-                Divider()
-                
-                HStack {
-                    Picker("Category", selection: $category) {
-                        Text("Select a category").tag("")
-                        ForEach(availableCategories, id: \.self) { name in
-                            Text(name).tag(name)
-                        }
-                    }
-                    .accessibilityLabel("Category")
-                    Spacer()
-                    Button { showCategorySheet = true } label: {
-                        Image(systemName: "pencil.and.list.clipboard")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Manage categories")
-                    .accessibilityLabel("Manage categories")
-                }
-              }
+    private var kindBinding: Binding<TransactionKind> {
+        Binding(
+            get: { form.kind },
+            set: { newKind in
+                // Only a change the user makes arrives here, so restoring stored
+                // values never clears a category (the old onChange could not tell).
+                form.category = TransactionFormValues.category(
+                    form.category, afterSwitchingTo: newKind,
+                    offered: categoryManager.categories(for: newKind))
+                form.kind = newKind
             }
-        }
+        )
     }
 
-    private var carExpensesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Car Expenses").font(AppTheme.headlineFont).foregroundColor(AppTheme.textSecondary)
-            CardView {
-                TextField("Kilometers", value: $carKilometers, format: .number.precision(.fractionLength(0...1)))
-                    .textFieldStyle(.roundedBorder)
+    private var generalSection: some View {
+        Section("Details") {
+            Picker("Type", selection: kindBinding) {
+                ForEach(TransactionKind.allCases) { kind in
+                    Text(kind.label).tag(kind)
+                }
             }
-        }
-    }
 
-    private var attachmentSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Bill Attachment").font(AppTheme.headlineFont).foregroundColor(AppTheme.textSecondary)
-            CardView {
-              VStack(spacing: 15) {
-                if let data = attachmentData, let type = attachmentType {
-                    if type == "image", let uiImage = XImage(data: data) {
-                        Image(xImage: uiImage)
-                            .resizable().scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .frame(maxHeight: 200)
-                    } else if type == "pdf" {
-                        Label(attachmentFilename ?? "PDF Document", systemImage: "doc.text.fill")
-                            .font(.headline)
-                            .foregroundColor(AppTheme.textPrimary)
-                    }
+            TextField("Description", text: $form.details, prompt: Text("Description (e.g., Lunch with client)"))
+            if !titleSuggestions.isEmpty {
+                TitleSuggestionRow(suggestions: titleSuggestions) { apply($0) }
+            }
+
+            TextField("Client / supplier", text: $form.counterparty)
+
+            DatePicker("Date", selection: $form.date, displayedComponents: .date)
+                .environment(\.timeZone, FiscalCalendar.timeZone)
+            if isDateInFuture {
+                FieldMessage("This date is in the future.", kind: .warning)
+            }
+            if !touchedClosedYears.isEmpty {
+                FieldMessage(Text("Fiscal year \(yearsText) is closed. You can still save; the change is logged."), kind: .warning)
+            }
+
+            if form.kind.usesCategory { categoryRow }
+
+            LabeledContent("Voucher No.") {
+                if let label = transactionToEdit?.voucherLabel {
+                    Text(verbatim: label).monospacedDigit()
                 } else {
-                    Text("No attachment selected.")
-                        .foregroundColor(AppTheme.textSecondary)
-                        .italic()
+                    Text("Assigned on save").foregroundStyle(.secondary)
                 }
-                
-                HStack(spacing: 20) {
-                    Spacer()
+            }
+            if let item = transactionToEdit, item.voucherYear != 0,
+               Int(item.voucherYear) != FiscalCalendar.year(of: form.date) {
+                FieldMessage(Text("The voucher number will change because the date moves to fiscal year \(FiscalCalendar.yearText(FiscalCalendar.year(of: form.date)))."), kind: .info)
+            }
+        }
+    }
+
+    private var categoryRow: some View {
+        HStack {
+            Picker("Category", selection: $form.category) {
+                Text("Select a category").tag("")
+                ForEach(availableCategories, id: \.self) { name in
+                    CategoryDisplay.text(name).tag(name)
+                }
+            }
+            Button { showCategorySheet = true } label: {
+                Image(systemName: "pencil.and.list.clipboard")
+            }
+            .buttonStyle(.borderless)
+            .help("Manage categories")
+            .accessibilityLabel("Manage categories")
+        }
+    }
+
+    // MARK: - Amount
+
+    private var currencyBinding: Binding<String> {
+        Binding(
+            get: { form.currency },
+            set: { choice in
+                if choice == TransactionFormValues.otherCurrencyTag {
+                    customCurrencyCode = ""
+                    isEnteringCurrency = true
+                } else {
+                    form.currency = choice
+                    isEnteringCurrency = false
+                }
+            }
+        )
+    }
+
+    private var amountSection: some View {
+        Section("Amount") {
+            Picker("Currency", selection: currencyBinding) {
+                ForEach(currencyOptions, id: \.self) { Text(verbatim: $0).tag($0) }
+                Text("Other…").tag(TransactionFormValues.otherCurrencyTag)
+            }
+            .accessibilityLabel("Currency")
+
+            if isEnteringCurrency { customCurrencyRow }
+
+            TextField("Amount", value: $form.amount, format: .number.precision(.fractionLength(2)), prompt: Text("Amount"))
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+            if form.problems.contains(.amountNotPositive) {
+                FieldMessage("The amount must be greater than zero.")
+            }
+
+            if form.currency != "CHF" {
+                TextField(
+                    "Rate (1 \(form.currency) = ? CHF)",
+                    value: $form.rate,
+                    format: .number.precision(.fractionLength(0...6)),
+                    prompt: Text("Rate")
+                )
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                if form.problems.contains(.rateNotPositive) {
+                    FieldMessage("The exchange rate must be greater than zero.")
+                }
+                LabeledContent("Total in CHF") {
+                    if let chf = form.chfAmount {
+                        AmountText(chf)
+                    } else {
+                        Text(verbatim: "–").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private var customCurrencyRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                TextField("Currency code", text: $customCurrencyCode, prompt: Text("e.g. GBP"))
+                    .onSubmit(confirmCustomCurrency)
+                Button("OK", action: confirmCustomCurrency)
+                    .disabled(TransactionFormValues.normalizedCurrencyCode(customCurrencyCode) == nil)
+                Button("Cancel") { isEnteringCurrency = false }
+            }
+            if !customCurrencyCode.isEmpty,
+               TransactionFormValues.normalizedCurrencyCode(customCurrencyCode) == nil {
+                FieldMessage("A currency code has three letters, for example GBP.")
+            }
+        }
+    }
+
+    private func confirmCustomCurrency() {
+        guard let code = TransactionFormValues.normalizedCurrencyCode(customCurrencyCode) else { return }
+        form.currency = code
+        isEnteringCurrency = false
+    }
+
+    // MARK: - Car expenses
+
+    private var carSection: some View {
+        Section("Car Expenses") {
+            TextField("Kilometers", value: $form.kilometres, format: .number.precision(.fractionLength(0...1)))
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+            TextField("Trip details", text: $form.tripDetails,
+                      prompt: Text("From – to, purpose (e.g. Zurich – Lucerne, client shoot)"), axis: .vertical)
+
+            HStack {
+                Button(action: applyKilometreAmount) {
+                    Text("Amount = km × CHF \(SwissFormat.decimal(userSettings.kilometreRate))")
+                }
+                .disabled(form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate) == nil || form.currency != "CHF")
+                .help("Fills in the amount from the kilometres at the flat rate set in Settings")
+                InfoHint(
+                    title: "Kilometre flat rate",
+                    message: "A flat rate per kilometre, set in Settings. It is a simplification: a flat rate may not match the actual costs of your vehicle."
+                )
+            }
+        }
+    }
+
+    private func applyKilometreAmount() {
+        form.amount = form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate)
+    }
+
+    // MARK: - Receipt
+
+    private var receiptSection: some View {
+        Section("Receipt") {
+            VStack(spacing: 12) {
+                if let data = form.receiptData, let kind = form.receiptType.flatMap(ReceiptFile.Kind.init(rawValue:)) {
+                    ReceiptPreview(
+                        file: ReceiptFile(data: data, kind: kind, filename: form.receiptFilename ?? "Receipt"),
+                        maxHeight: 200
+                    )
+                } else {
+                    Label("Drop a receipt here or choose a file.", systemImage: "arrow.down.doc")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 64)
+                }
+
+                HStack(spacing: 12) {
                     PhotosPicker(selection: $selectedPhotoItem, matching: .images, photoLibrary: .shared()) {
                         Label("Select Photo", systemImage: "photo.on.rectangle.angled")
                     }
-                    
                     Button { showingFileImporter = true } label: {
-                        Label("Select PDF", systemImage: "doc.fill")
+                        Label(form.hasReceipt ? "Replace File…" : "Choose File…", systemImage: "doc")
                     }
-                    
-                    if attachmentData != nil {
-                        Button(role: .destructive) {
-                            attachmentData = nil
-                            attachmentType = nil
-                            attachmentFilename = nil
-                            selectedPhotoItem = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
+                    if form.hasReceipt {
+                        Button(role: .destructive, action: removeReceipt) {
+                            Label("Remove", systemImage: "xmark.circle")
                         }
-                        .help("Remove attachment")
+                        .help("Remove the receipt")
                         .accessibilityLabel("Remove attachment")
                     }
-                    Spacer()
                 }
-                .tint(AppTheme.accent)
-              }
-              .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
+            }
+            .padding(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                    .strokeBorder(AppTheme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5]))
+                    .opacity(isDropTargeted ? 1 : 0)
+            )
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first else { return false }
+                importReceipt(from: url)
+                return true
+            } isTargeted: { isDropTargeted = $0 }
+
+            if !form.hasReceipt && form.expectsReceipt {
+                FieldMessage("No receipt attached. You can still save, but every booking should be backed by a receipt.", kind: .warning)
             }
         }
     }
-    
-    /// Whether the amount, currency and rate are all exactly as stored.
-    private func moneyIsUnchanged(from transaction: TransactionItem?) -> Bool {
-        guard let transaction else { return false }
-        let storedCode = transaction.currencyCode ?? "CHF"
-        let storedOriginal = transaction.originalAmount > 0
-            ? transaction.originalAmount
-            : transaction.amount
-        return selectedCurrency == storedCode
-            && originalAmountInput == storedOriginal
-            && exchangeRate == storedExchangeRate
+
+    private func importPickedPhoto() async {
+        guard let item = selectedPhotoItem else { return }
+        defer { selectedPhotoItem = nil }
+        guard let data = try? await item.loadTransferable(type: Data.self) else {
+            alert = .error("Could Not Attach Receipt", AppLanguage.localized("That file could not be read."))
+            return
+        }
+        let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+        attach(ReceiptFile.make(data: data, filename: "Photo.\(ext)"))
     }
+
+    private func importReceipt(from url: URL) {
+        attach(ReceiptFile.load(from: url))
+    }
+
+    private func attach(_ result: Result<ReceiptFile, ReceiptFile.ImportError>) {
+        switch result {
+        case .success(let file):
+            form.receiptData = file.data
+            form.receiptType = file.kind.rawValue
+            form.receiptFilename = file.filename
+            form.receiptRevision += 1
+        case .failure(let error):
+            let message = error == .unsupportedType
+                ? "Only PDF files and images (JPG, PNG, HEIC, TIFF) can be attached."
+                : "That file could not be read."
+            alert = .error("Could Not Attach Receipt", AppLanguage.localized(message))
+        }
+    }
+
+    private func removeReceipt() {
+        form.receiptData = nil
+        form.receiptType = nil
+        form.receiptFilename = nil
+        form.receiptRevision += 1
+    }
+
+    // MARK: - What is still needed
+
+    private var requirementsSection: some View {
+        Section {
+            FieldMessage(requirementsText, kind: .info)
+        }
+    }
+
+    /// "Still needed: Description, Amount, Category". A problem list never holds
+    /// both amount problems at once (the amount is either empty or not positive).
+    private var requirementsText: Text {
+        let names: [Text] = form.problems.map { problem in
+            switch problem {
+            case .descriptionMissing: return Text("Description")
+            case .amountMissing, .amountNotPositive: return Text("Amount")
+            case .rateNotPositive: return Text("Exchange rate")
+            case .categoryMissing: return Text("Category")
+            }
+        }
+        return names.enumerated().reduce(Text("Still needed:") + Text(verbatim: " ")) { text, element in
+            text + Text(verbatim: element.offset == 0 ? "" : ", ") + element.element
+        }
+    }
+
+    // MARK: - Suggestions
 
     /// Fills in a previously-used title and the classification that usually goes
     /// with it.
     ///
     /// The amount is deliberately left alone: it is the one field that normally
-    /// differs between two transactions sharing a title.
+    /// differs between two entries sharing a title.
     private func apply(_ suggestion: TitleSuggestion) {
-        details = suggestion.title
-        isApplyingStoredValues = true
-        defer { isApplyingStoredValues = false }
-
+        form.details = suggestion.title
         guard let previous = TitleSuggestionStore.mostRecentTransaction(
             withTitle: suggestion.title, in: viewContext
         ) else { return }
 
-        // Type first: it decides which categories are offered.
-        if let previousType = previous.type, !previousType.isEmpty {
-            type = previousType
+        // Kind first: it decides which categories are offered.
+        if let kind = previous.kind { form.kind = kind }
+        if form.kind.usesCategory, let category = previous.category, !category.isEmpty {
+            form.category = category
         }
-        if let previousCategory = previous.category, !previousCategory.isEmpty {
-            category = previousCategory
+        if let counterparty = previous.counterparty, !counterparty.isEmpty {
+            form.counterparty = counterparty
         }
-        if let previousCurrency = previous.currencyCode, !previousCurrency.isEmpty,
-           previousCurrency != "OTHER" {
-            selectedCurrency = previousCurrency
-            isCustomCurrency = false
-            if previousCurrency != "CHF", previous.originalAmount > 0 {
+        if let code = previous.currencyCode, !code.isEmpty,
+           code != TransactionFormValues.otherCurrencyTag {
+            form.currency = code
+            if code != "CHF", previous.originalAmount > 0 {
                 // Carry the rate over as a starting point; the amount stays empty.
-                exchangeRate = previous.amount / previous.originalAmount
+                form.rate = previous.amount / previous.originalAmount
             }
         }
     }
 
-    /// Populates the form from the edited object exactly once.
-    ///
-    /// This used to run from `.onAppear`, which fires again whenever the view
-    /// reappears — including on return from the category-management sheet — and
-    /// silently overwrote every field the user had just typed.
-    private func loadTransactionDataOnce() {
-        guard !hasLoadedTransaction else { return }
-        hasLoadedTransaction = true
-        isApplyingStoredValues = true
-        loadTransactionData()
-        isApplyingStoredValues = false
+    // MARK: - Cancel and save
+
+    private func requestCancel() {
+        guard isDirty else { dismiss(); return }
+        alert = .confirm(
+            title: "Discard Changes?",
+            message: Text("Your changes to this entry have not been saved."),
+            label: "Discard"
+        ) { dismiss() }
     }
 
-    private func loadTransactionData() {
-        if transactionToEdit == nil, let source = prefillSource {
-            // A duplicate: copy the classification, keep today's date, and leave
-            // the amount and any attachment for the user to supply.
-            type = source.type ?? "Expense"
-            details = source.details ?? ""
-            category = source.category ?? ""
-            selectedCurrency = source.currencyCode ?? "CHF"
-            if source.currencyCode != "CHF", source.originalAmount > 0 {
-                exchangeRate = source.amount / source.originalAmount
-            }
-            return
-        }
-
-        if let transaction = transactionToEdit {
-            type = transaction.type ?? "Expense"
-            details = transaction.details ?? ""
-            date = transaction.date ?? .now
-            category = transaction.category ?? ""
-            
-            // Logic to reverse engineer the display for edit mode
-            let storedCHF = transaction.amount
-            let storedCode = transaction.currencyCode ?? "CHF"
-            let storedOriginal = transaction.originalAmount
-            
-            selectedCurrency = storedCode
-            
-            if storedCode == "CHF" {
-                originalAmountInput = storedCHF
-                storedExchangeRate = 1.0
-                exchangeRate = 1.0
-            } else {
-                originalAmountInput = storedOriginal > 0 ? storedOriginal : storedCHF
-                storedExchangeRate = storedOriginal > 0 ? storedCHF / storedOriginal : 1.0
-                exchangeRate = storedExchangeRate
-            }
-            
-            attachmentData = transaction.billImage
-            attachmentType = transaction.billType
-            attachmentFilename = transaction.billFilename
-            
-            if transaction.carKilometers > 0 {
-                carKilometers = transaction.carKilometers
-            }
-        }
+    private func requestSave() {
+        guard form.canSave else { return }
+        guard !touchedClosedYears.isEmpty else { save(); return }
+        alert = .confirm(
+            title: "Fiscal Year Closed",
+            message: Text("Fiscal year \(yearsText) is closed. Saving changes the closed books. The change is logged."),
+            label: "Save Anyway",
+            role: nil
+        ) { save() }
     }
 
-    private func saveTransaction() {
-        guard let finalBaseAmount = baseAmountCHF, let originalAmount = originalAmountInput else { return }
-        
-        let transaction = transactionToEdit ?? TransactionItem(context: viewContext)
+    private func save() {
+        let item = transactionToEdit ?? TransactionItem(context: viewContext)
         // Backfill rather than only assigning on insert: rows saved by earlier
         // builds can have a nil id, and anything keyed on it then collides.
-        if transaction.id == nil {
-            transaction.id = UUID()
-        }
-        
-        transaction.date = date
-        transaction.details = details
-        
-        // IMPORTANT: Storing the Base CHF amount for Reports
-        transaction.amount = finalBaseAmount
-        // Storing original info for UI
-        transaction.currencyCode = selectedCurrency
-        transaction.originalAmount = originalAmount
-        
-        transaction.type = type
-        transaction.category = category
-        
-        transaction.billImage = attachmentData
-        transaction.billType = attachmentType
-        transaction.billFilename = attachmentFilename
+        if item.id == nil { item.id = UUID() }
 
-        if category == ReportGenerator.carExpensesCategory {
-            transaction.carKilometers = carKilometers ?? 0
-        } else {
-            transaction.carKilometers = 0
-        }
+        form.apply(to: item, keepStoredAmount: isEditing && form.moneyIsUnchanged(from: initial))
 
         if let message = viewContext.saveOrRollback() {
             alert = .error("Could Not Save", message)
             return
         }
-        // Add currency to used list if new
-        userSettings.addCurrency(selectedCurrency)
+        userSettings.addCurrency(form.currency)
         dismiss()
     }
 }
