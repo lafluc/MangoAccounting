@@ -18,8 +18,9 @@ struct BalanceSheetInputs: Codable, Hashable {
     /// Receivables that were not invoiced through the app, on 31 December.
     var otherReceivables: Double?
 
-    // Opening values, used only when the previous year has no inputs of its
-    // own (typically the first year kept in the app).
+    // Opening values, used only when the previous year has no 31 December
+    // figures of its own (typically the first year kept in the app); see
+    // `BalanceSheetStore.usesOpeningValues(for:)`.
     var openingLiquidAssets: Double?
     var openingLiabilities: Double?
     var openingPayables: Double?
@@ -120,10 +121,24 @@ struct BalanceSheetStore {
         all()[FiscalCalendar.yearText(year)]
     }
 
-    /// Whether the year has any figure entered.
+    /// Whether the year has anything entered at all, including only opening
+    /// values or only the "treat difference as private" switch. Not the test
+    /// for opening values: see `usesOpeningValues(for:)`.
     func hasInputs(for year: Int) -> Bool {
         guard let inputs = inputs(for: year) else { return false }
         return !inputs.isEmpty
+    }
+
+    /// Whether the year has at least one 31 December figure entered.
+    func hasClosingValues(for year: Int) -> Bool {
+        inputs(for: year)?.hasClosingValues == true
+    }
+
+    /// Whether `year` starts from its own opening values: only when the
+    /// previous year has no 31 December figure to carry over. A previous year
+    /// holding only the switch or only opening values does not count.
+    func usesOpeningValues(for year: Int) -> Bool {
+        !hasClosingValues(for: year - 1)
     }
 
     /// Stores the year's inputs; nil or empty inputs remove the year.

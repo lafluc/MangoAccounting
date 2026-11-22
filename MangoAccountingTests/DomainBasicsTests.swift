@@ -147,6 +147,29 @@ struct BalanceSheetInputsTests {
         #expect(!store.hasInputs(for: 2025))
         #expect(store.all().isEmpty)
     }
+
+    @Test("opening values apply unless the previous year has a 31 December figure")
+    func openingValuesRule() throws {
+        let suiteName = "MangoBalanceSheetTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = BalanceSheetStore(defaults: defaults)
+
+        // 2025 holds only the switch: that is an input, but nothing to carry over.
+        store.set(BalanceSheetInputs(treatDifferenceAsPrivate: true), for: 2025)
+        #expect(store.hasInputs(for: 2025))
+        #expect(!store.hasClosingValues(for: 2025))
+        #expect(store.usesOpeningValues(for: 2026))
+
+        // Only opening values count the same way.
+        store.set(BalanceSheetInputs(openingLiquidAssets: 5_000), for: 2025)
+        #expect(store.usesOpeningValues(for: 2026))
+
+        store.set(BalanceSheetInputs(liabilities: 0), for: 2025)
+        #expect(store.hasClosingValues(for: 2025))
+        #expect(!store.usesOpeningValues(for: 2026))
+        #expect(store.usesOpeningValues(for: 2025), "2024 has nothing")
+    }
 }
 
 @Suite("Menu commands")
