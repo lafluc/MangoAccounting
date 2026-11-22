@@ -5,7 +5,7 @@ import SwiftUI
 /// Which light/dark appearance the app uses.
 ///
 /// The palette adapts to light and dark, so this is a choice. New installs follow
-/// the system setting; a choice stored by an earlier version is kept as it was.
+/// the system setting; an install from before that default keeps the dark look it had (see `migrateLegacyDefault`).
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system
     case light
@@ -17,6 +17,30 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     static let defaultValue = AppAppearance.system
 
     var id: String { rawValue }
+
+    /// Settings a 1.x install has written. Version 1 never stored an appearance
+    /// (Dark was the implicit default), so these identify an install that
+    /// predates the System default.
+    static let legacyInstallKeys = ["language", "tabOrder", "name", "firmName", "iban", "address", "street"]
+
+    /// What to store once, at the first launch of a version with the System
+    /// default: "dark" for an existing install that never chose an appearance,
+    /// nil (leave unset, so System) otherwise.
+    static func migratedValue(storedAppearance: String?, isExistingInstall: Bool) -> String? {
+        guard storedAppearance == nil, isExistingInstall else { return nil }
+        return AppAppearance.dark.rawValue
+    }
+
+    /// Runs `migratedValue` once per install.
+    static func migrateLegacyDefault(defaults: UserDefaults = .standard) {
+        let doneKey = "appearanceDefaultMigrated"
+        guard !defaults.bool(forKey: doneKey) else { return }
+        defaults.set(true, forKey: doneKey)
+        let existing = legacyInstallKeys.contains { defaults.object(forKey: $0) != nil }
+        if let value = migratedValue(storedAppearance: defaults.string(forKey: storageKey), isExistingInstall: existing) {
+            defaults.set(value, forKey: storageKey)
+        }
+    }
 
     var label: LocalizedStringKey {
         switch self {
