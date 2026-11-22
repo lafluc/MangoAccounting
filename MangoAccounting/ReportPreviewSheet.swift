@@ -138,7 +138,9 @@ struct ReportPreviewSheet: View {
     #if os(macOS)
     private func print() {
         guard let document = PDFDocument(data: preview.data),
-              let operation = document.printOperation(for: .shared, scalingMode: .pageScaleNone, autoRotate: false)
+              // Shrinks an A4 page onto smaller paper (US Letter) instead of
+              // cutting off its footer; A4 paper prints at 100 %.
+              let operation = document.printOperation(for: .shared, scalingMode: .pageScaleDownToFit, autoRotate: false)
         else {
             alert = AlertRequest(
                 title: "Could Not Print", message: Text("The PDF could not be opened for printing."), confirm: nil
