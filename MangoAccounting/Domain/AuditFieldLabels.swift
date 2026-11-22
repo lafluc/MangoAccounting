@@ -1,0 +1,138 @@
+// AuditFieldLabels.swift
+//
+// Names for the keys in change-log details: the Core Data attribute names of
+// transactions and assets (in "changes" and "snapshot") and the keys archive,
+// payment and fiscal-year events write. One table for the per-entry history,
+// the change-log viewer and exports, so they name a field the same way.
+
+import Foundation
+
+enum AuditField {
+
+    /// key → (English localisation key, German export label)
+    private static let labels: [String: (en: String, de: String)] = [
+        // Transactions
+        "amount": ("Amount", "Betrag"),
+        "billFilename": ("Receipt file", "Beleg-Datei"),
+        "billType": ("Receipt type", "Belegart"),
+        "carKilometers": ("Kilometers", "Kilometer"),
+        "category": ("Category", "Kategorie"),
+        "counterparty": ("Counterparty", "Gegenpartei"),
+        "createdAt": ("Created", "Erfasst"),
+        "currencyCode": ("Currency", "Währung"),
+        "date": ("Date", "Datum"),
+        "details": ("Description", "Beschreibung"),
+        "linkedInvoiceNumber": ("Linked invoice", "Verknüpfte Rechnung"),
+        "modifiedAt": ("Changed", "Geändert"),
+        "originalAmount": ("Original amount", "Originalbetrag"),
+        "tripDetails": ("Trip details", "Fahrt"),
+        "type": ("Type", "Art"),
+        "voucherNumber": ("Voucher No.", "Beleg-Nr."),
+        "voucherYear": ("Voucher year", "Belegjahr"),
+        "receipt": ("Receipt", "Beleg"),
+        // Assets
+        "name": ("Name", "Name"),
+        "purchaseDate": ("Purchase Date", "Kaufdatum"),
+        "purchasePrice": ("Purchase Price", "Kaufpreis"),
+        "originalPrice": ("Original price", "Originalpreis"),
+        "depreciationRate": ("Depreciation rate", "Abschreibungssatz"),
+        "isLinear": ("Linear", "Linear"),
+        "assetClass": ("Asset class", "Anlageklasse"),
+        "firstYearRule": ("First-year rule", "Regel für Anschaffungs- und Abgangsjahr"),
+        "disposalDate": ("Disposal date", "Abgangsdatum"),
+        "disposalKind": ("Disposal", "Abgang"),
+        "disposalProceeds": ("Disposal proceeds", "Erlös aus Abgang"),
+        "privateUseFlatRate": ("Private use flat rate", "Privatanteil pauschal"),
+        "notes": ("Notes", "Notizen"),
+        // Archive, payments, fiscal years
+        "fileName": ("File", "Datei"),
+        "sha256": ("Checksum (SHA-256)", "Prüfsumme (SHA-256)"),
+        "replaced": ("Replaced", "Ersetzt"),
+        "previousNumber": ("Previous number", "Frühere Nummer"),
+        "previousFileName": ("Previous file", "Frühere Datei"),
+        "previousSha256": ("Previous checksum", "Frühere Prüfsumme"),
+        "previousSource": ("Previous invoice data", "Frühere Rechnungsdaten"),
+        "source": ("Invoice data", "Rechnungsdaten"),
+        "reason": ("Reason", "Grund"),
+        "replacedBy": ("Replaced by", "Ersetzt durch"),
+        "overwrote": ("Overwrote", "Überschrieb"),
+        "sharedFileKept": ("Shared file kept", "Gemeinsame Datei behalten"),
+        "paidDate": ("Paid on", "Bezahlt am"),
+        "previousPaidDate": ("Previous payment date", "Früheres Zahlungsdatum"),
+        "previousAmount": ("Previous amount", "Früherer Betrag"),
+        "cancelledDate": ("Cancelled on", "Storniert am"),
+        "tracked": ("Status tracked", "Status erfasst"),
+        "closedAt": ("Closed on", "Abgeschlossen am"),
+        "closedYear": ("Closed fiscal year", "Abgeschlossenes Geschäftsjahr"),
+        "voucherNumbersAssigned": ("Voucher numbers assigned", "Vergebene Belegnummern"),
+        "perYear": ("Per year", "Pro Jahr"),
+    ]
+
+    /// The English localisation key for `key`, or nil for a key without a
+    /// label (show it raw, verbatim).
+    static func labelKey(for key: String) -> String? {
+        labels[key]?.en
+    }
+
+    /// `key`'s label in the UI language; the raw key when it has none.
+    static func localizedLabel(for key: String) -> String {
+        guard let english = labelKey(for: key) else { return key }
+        return String(localized: String.LocalizationValue(english))
+    }
+
+    /// `key`'s German label for exports; the raw key when it has none.
+    static func germanLabel(for key: String) -> String {
+        labels[key]?.de ?? key
+    }
+
+    /// Every key with a label.
+    static var knownKeys: Set<String> { Set(labels.keys) }
+}
+
+/// One changed field of an "update" event: old and new value as text.
+struct AuditFieldChange: Identifiable, Hashable {
+    let key: String
+    /// The value before; nil when it was empty.
+    let oldValue: String?
+    /// The value after; nil when it is empty.
+    let newValue: String?
+
+    var id: String { key }
+}
+
+extension AuditEvent {
+
+    /// `details` decoded from JSON; empty when there are none.
+    var detailsObject: [String: Any] {
+        guard let text = details, let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        return object
+    }
+
+    /// The changed fields of an "update" event, ordered by key. Dates are as
+    /// logged (ISO 8601, Swiss time); numbers and booleans as JSON text.
+    var fieldChanges: [AuditFieldChange] {
+        guard let changes = detailsObject["changes"] as? [String: Any] else { return [] }
+        return changes.keys.sorted().compactMap { key in
+            guard let change = changes[key] as? [String: Any] else { return nil }
+            return AuditFieldChange(
+                key: key,
+                oldValue: Self.text(of: change["old"]),
+                newValue: Self.text(of: change["new"])
+            )
+        }
+    }
+
+    private static func text(of value: Any?) -> String? {
+        switch value {
+        case nil, is NSNull: return nil
+        case let string as String: return string
+        case let number as NSNumber:
+            // JSONSerialization returns booleans as NSNumber too.
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+            return number.stringValue
+        case let other?: return String(describing: other)
+        }
+    }
+}
