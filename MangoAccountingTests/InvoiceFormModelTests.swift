@@ -390,4 +390,43 @@ struct ClientDirectoryTests {
     func empty() {
         #expect(ClientDirectory.entries(from: []).isEmpty)
     }
+
+    @Test("a load reads only new and edited invoices, and drops deleted ones")
+    func cachedLoad() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("MangoClients-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = DocumentStore(rootDirectory: root)
+        let cache = ClientDirectory.SidecarCache()
+        let names = { ClientDirectory.load(from: store, cache: cache).map(\.address.name) }
+
+        var draft = invoice("Acme AG", town: "Basel", date: zurich(2026, 2, 1))
+        draft.number = "RE-1"
+        draft.lineItems = [InvoiceLineItem(description: "Work", amount: 100)]
+        let saved = try store.save(invoice: draft, pdf: Data("a".utf8), replacing: nil)
+        #expect(names() == ["Acme AG"])
+
+        // An unchanged invoice is not read again: a source changed behind the
+        // archive's back shows only to a fresh cache.
+        let sidecars = try FileManager.default.contentsOfDirectory(at: store.archiveDirectoryURL(),
+                                                                   includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasSuffix(".invoice.json") }
+        let sidecar = try #require(sidecars.first)
+        var changed = draft
+        changed.client.name = "Beta AG"
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(changed).write(to: sidecar)
+        #expect(names() == ["Acme AG"])
+        #expect(ClientDirectory.load(from: store, cache: ClientDirectory.SidecarCache()).map(\.address.name) == ["Beta AG"])
+
+        // Saving the invoice again is noticed.
+        changed.client.name = "Gamma AG"
+        let edited = try store.save(invoice: changed, pdf: Data("b".utf8), replacing: saved)
+        #expect(names() == ["Gamma AG"])
+
+        try store.delete(document: edited)
+        #expect(names().isEmpty)
+    }
 }

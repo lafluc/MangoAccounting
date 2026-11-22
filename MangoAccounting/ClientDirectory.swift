@@ -39,15 +39,68 @@ enum ClientDirectory {
     }
 
     /// The clients of every invoice in `store` that has an editable source.
-    static func load(from store: DocumentStore) -> [Entry] {
-        let drafts = store.listDocuments()
-            .filter { $0.type == .invoice }
-            .compactMap { store.draft(for: $0) }
-        return entries(from: drafts)
+    /// Sources read before are taken from `cache` while their invoice is
+    /// unchanged, so only new or edited invoices are read from disk.
+    static func load(from store: DocumentStore, cache: SidecarCache = .shared) -> [Entry] {
+        let invoices = store.listDocuments().filter { $0.type == .invoice }
+        return entries(from: cache.drafts(of: invoices, in: store))
+    }
+
+    /// `load(from:)` for the app's archive, off the main thread.
+    static func loadInBackground() async -> [Entry] {
+        await Task.detached(priority: .userInitiated) {
+            load(from: .shared)
+        }.value
     }
 
     static func key(for name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+    }
+
+    /// Invoice sources already read, by archive and invoice. An entry stands
+    /// for as long as the invoice's index row names the same file, PDF hash
+    /// and archiving time: saving an invoice again changes them.
+    final class SidecarCache: @unchecked Sendable {
+        static let shared = SidecarCache()
+
+        private struct Key: Hashable {
+            let archive: String
+            let id: String
+            let fileName: String
+            let sha256: String?
+            let archivedAt: Date?
+        }
+
+        private let lock = NSLock()
+        private var drafts: [Key: InvoiceDraft?] = [:]
+
+        /// The sources of `invoices` (those that have one), in their order.
+        /// Keeps only the entries of `invoices`, so deleted invoices drop out.
+        func drafts(of invoices: [SavedDocument], in store: DocumentStore) -> [InvoiceDraft] {
+            let archive = (try? store.archiveDirectoryURL().path) ?? ""
+            let keys = invoices.map {
+                Key(archive: archive, id: $0.id, fileName: $0.fileName, sha256: $0.sha256, archivedAt: $0.archivedAt)
+            }
+
+            lock.lock()
+            let known = drafts
+            lock.unlock()
+
+            // Read outside the lock: a slow disk must not hold up another load.
+            var current: [Key: InvoiceDraft?] = [:]
+            for (key, invoice) in zip(keys, invoices) {
+                // A cached nil stands for "no source", which is kept too.
+                let draft: InvoiceDraft? = if let cached = known[key] { cached } else { store.draft(for: invoice) }
+                current.updateValue(draft, forKey: key)
+            }
+
+            lock.lock()
+            // Entries of other archives stay; this archive's are replaced.
+            drafts = drafts.filter { $0.key.archive != archive }.merging(current) { _, new in new }
+            lock.unlock()
+
+            return keys.compactMap { current[$0] ?? nil }
+        }
     }
 }

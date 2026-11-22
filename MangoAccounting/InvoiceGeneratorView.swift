@@ -688,7 +688,7 @@ struct InvoiceGeneratorView: View {
     private func loadOnce() {
         guard !hasLoaded else { return }
         registry = InvoiceNumberRegistry.load(from: .shared)
-        clients = ClientDirectory.load(from: .shared)
+        loadClients()
 
         switch mode {
         case .compose:
@@ -745,12 +745,20 @@ struct InvoiceGeneratorView: View {
     /// user has not changed becomes the next free number and today's date.
     private func refreshFromArchive() {
         registry = InvoiceNumberRegistry.load(from: .shared)
-        clients = ClientDirectory.load(from: .shared)
+        loadClients()
         guard hasLoaded, mode == .compose, var start = baseline else { return }
         var updated = draft
         updated.refreshUntouchedFields(baseline: &start, suggestedNumber: suggestedNumber(), now: .now)
         baseline = start
         if updated != draft { draft = updated }
+    }
+
+    /// The clients of earlier invoices, read off the main thread: reading
+    /// every invoice's source can take a moment in a large archive.
+    private func loadClients() {
+        Task {
+            clients = await ClientDirectory.loadInBackground()
+        }
     }
 
     /// A new invoice (or a copy) follows the settings while it is written; an
@@ -800,7 +808,7 @@ struct InvoiceGeneratorView: View {
     private func startNewInvoice() {
         InvoiceFormAutosave.clear()
         registry = InvoiceNumberRegistry.load(from: .shared)
-        clients = ClientDirectory.load(from: .shared)
+        loadClients()
         let fresh = newDraft()
         baseline = fresh
         draft = fresh
