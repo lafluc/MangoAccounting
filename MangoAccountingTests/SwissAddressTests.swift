@@ -123,6 +123,37 @@ struct SwissAddressParsingTests {
         #expect(address.countryCode == "CH")
         #expect(address.addressLines.isEmpty)
     }
+
+    @Test("a post box between street and town gives way to the street", arguments: [
+        ("Hauptstrasse 10, Postfach, 8000 Zürich", "Hauptstrasse", "10", "8000", "Zürich"),
+        ("Avenue de la Gare 10, CP 123, 1001 Lausanne", "Avenue de la Gare", "10", "1001", "Lausanne"),
+        ("Bahnhofplatz 2\nPostfach 77\n3001 Bern", "Bahnhofplatz", "2", "3001", "Bern"),
+    ])
+    func postBoxAfterStreet(text: String, street: String, number: String, code: String, town: String) {
+        let address = SwissAddress(parsingLegacy: "Muster AG", address: text)
+        #expect(address.street == street)
+        #expect(address.buildingNumber == number)
+        #expect(address.postalCode == code)
+        #expect(address.town == town)
+    }
+
+    @Test("what the parse drops from a free-text address is reported")
+    func droppedParts() {
+        let text = "z.Hd. Frau Muster\nBahnhofstrasse 1\n8001 Zürich"
+        let address = SwissAddress(parsingLegacy: "Acme AG", address: text)
+        #expect(address.street == "Bahnhofstrasse")
+        #expect(address.partsNotRepresented(inLegacy: text) == ["z.Hd. Frau Muster"])
+
+        let postBox = "Hauptstrasse 10, Postfach, 8000 Zürich"
+        #expect(SwissAddress(parsingLegacy: "", address: postBox).partsNotRepresented(inLegacy: postBox) == ["Postfach"])
+
+        // Nothing lost: a repeated name, a country prefix or name, a split house number.
+        for complete in ["Acme AG\nMusterstrasse 12a\n8000 Zürich", "Musterstrasse 12a, CH-8000 Zürich, Schweiz",
+                         "rue du Rhône, 5, 1204 Genève", "Musterstrasse 12a 8000 Zürich", "D-78462 Konstanz"] {
+            let parsed = SwissAddress(parsingLegacy: "Acme AG", address: complete)
+            #expect(parsed.partsNotRepresented(inLegacy: complete).isEmpty, "\(complete)")
+        }
+    }
 }
 
 @Suite("SwissAddress for the QR-bill")

@@ -185,7 +185,18 @@ struct SwissAddress: Codable, Hashable {
             }
             if index > 0 {
                 let previous = parts[index - 1]
-                if Self.isBareHouseNumber(previous), index > 1 {
+                // "Hauptstrasse 10, Postfach, 8000 Zürich": a post box between
+                // the street and the town. The street is kept and the post box
+                // dropped; post-box details are irrelevant for the payer of a
+                // QR-bill (SIX IG v2.4, 3.5.4).
+                let streetBeforePostBox: (street: String, number: String)? = {
+                    guard Self.isPostBox(previous), index > 1, !Self.isPostBox(parts[index - 2]) else { return nil }
+                    let split = Self.splitStreet(parts[index - 2])
+                    return split.number.isEmpty ? nil : split
+                }()
+                if let streetBeforePostBox {
+                    (street, buildingNumber) = streetBeforePostBox
+                } else if Self.isBareHouseNumber(previous), index > 1 {
                     // "rue du Rhône, 5" split at the comma.
                     street = parts[index - 2]
                     buildingNumber = previous
@@ -212,6 +223,31 @@ struct SwissAddress: Codable, Hashable {
             (street, buildingNumber) = Self.splitStreet(parts[parts.count - 2])
             town = parts[parts.count - 1]
         }
+    }
+
+    /// The parts of a free-text address that this structured address does not
+    /// contain: what `init(parsingLegacy:address:)` dropped, such as a contact
+    /// line ("z.Hd. Frau Muster"), a post box next to a street, or a UID.
+    /// Empty when every word of the text is represented. Compared word by
+    /// word, ignoring case and punctuation.
+    func partsNotRepresented(inLegacy text: String) -> [String] {
+        let known = Set(Self.words(of: [name, street, buildingNumber, postalCode, town, countryCode]
+            .joined(separator: " ")))
+        return text
+            .components(separatedBy: CharacterSet(charactersIn: "\n\r,;"))
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .filter { part in
+                if let code = Self.countryCode(forName: part), code == countryCode { return false }
+                if let postal = Self.parsePostalLine(part), postal.code == postalCode, postal.town == town {
+                    return false
+                }
+                return !Self.words(of: part).allSatisfy(known.contains)
+            }
+    }
+
+    private static func words(of text: String) -> [String] {
+        text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
     }
 
     /// Words that start a post-office-box line, which stays whole in "street".
