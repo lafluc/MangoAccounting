@@ -388,6 +388,38 @@ struct AnnualReportBuilder {
         return nil
     }
 
+    // MARK: - Double bookings
+
+    /// How far apart an asset's purchase or sale and a booking of the same
+    /// amount may be to look like the same payment.
+    static let doubleBookingWindow: TimeInterval = 31 * 24 * 60 * 60
+    /// Amounts this close count as the same (rounding, small fees).
+    static let doubleBookingTolerance = 1.0
+
+    /// Bookings of the year that look like an asset purchase booked as an
+    /// expense (the asset is deducted through depreciation) or a sale's
+    /// proceeds booked as income (the sale counts through the disposal gain
+    /// or loss): the same amount within a month of the purchase or sale.
+    func possibleDoubleBookings(in yearBookings: [ReportTransaction]) -> [ReportTransaction] {
+        func matches(_ booking: ReportTransaction, _ date: Date?, _ amount: Double) -> Bool {
+            guard let date, amount > Self.doubleBookingTolerance else { return false }
+            return abs(date.timeIntervalSince(booking.date)) <= Self.doubleBookingWindow
+                && abs(Money.roundToCents(amount) - booking.amount) <= Self.doubleBookingTolerance
+        }
+        return yearBookings.filter { booking in
+            switch booking.kind {
+            case .expense:
+                return assets.contains { matches(booking, $0.purchaseDate, $0.purchasePrice) }
+            case .income:
+                return assets.contains {
+                    $0.disposalKind == .sale && matches(booking, $0.effectiveDisposalDate, $0.disposalProceeds)
+                }
+            case .privateWithdrawal, .privateContribution, .none:
+                return false
+            }
+        }
+    }
+
     // MARK: - Checks
 
     private func makeChecks(
@@ -438,6 +470,11 @@ struct AnnualReportBuilder {
         let unknownTypes = yearBookings.filter { $0.kind == nil }.count
         if unknownTypes > 0 {
             checks.append(ReportCheck(.unknownEntryTypes(unknownTypes), .warning, action: .showTransactions))
+        }
+
+        let doubleBookings = possibleDoubleBookings(in: yearBookings).count
+        if doubleBookings > 0 {
+            checks.append(ReportCheck(.possibleDoubleBookings(doubleBookings), .warning, action: .showTransactions))
         }
 
         let aboveNormal = schedule.filter(\.exceedsNormalRate).count

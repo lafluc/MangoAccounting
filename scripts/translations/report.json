@@ -55,6 +55,10 @@
     "de": "Änderungen an %@ wieder zulassen; das Wiedereröffnen wird protokolliert",
     "frk": "Änderunga an %@ widda zulassn; des Widdaaufmacha wird protokolliert"
   },
+  "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.": {
+    "de": "Eine Ausgabe entspricht dem Preis einer Anlage, die innerhalb eines Monats gekauft wurde, oder eine Einnahme dem Erlös aus einem Anlagenverkauf. Anlagen zählen über die Abschreibungen und Verkäufe über ihren Gewinn oder Verlust; zusätzlich gebucht, zählt der Betrag doppelt.",
+    "frk": "A Ausgab passt zum Preis vo aner Anlach, die innerhalb vo am Monat kafft worn is, oder a Einnahm zum Erlös vo am Anlachverkauf. Anlachen zähln über die Abschreibunga und Verkäuf über ihrn Gwinn oder Verlust; nochmal buchd, zählt der Betrag doppelt."
+  },
   "Annual Report": {
     "de": "Jahresrechnung",
     "frk": "Johresrechnung"
@@ -562,6 +566,10 @@
   "Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
     "de": "Erhaltene und geleistete Zahlungen sowie die Veränderung der offenen Forderungen und unbezahlten Lieferantenrechnungen. Privatentnahmen und -einlagen sind nicht Teil des Ergebnisses.",
     "frk": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de offna Forderunga und unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
+  },
+  "Possible double bookings: %lld": {
+    "de": "Mögliche Doppelbuchungen: %lld",
+    "frk": "Vielleicht doppelt buchd: %lld"
   },
   "Print the report": {
     "de": "Bericht drucken",

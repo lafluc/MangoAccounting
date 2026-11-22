@@ -2,8 +2,9 @@
 //
 // What still needs attention before a year's report can be filed: missing
 // balance-sheet figures, an equity difference, bookings without receipts,
-// invoices without a payment status, the revenue thresholds of OR and MWSTG,
-// and whether the year is closed and archived. Computed by
+// possible double bookings of assets, invoices without a payment status, the
+// revenue thresholds of OR and MWSTG, and whether the year is closed and
+// archived. Computed by
 // `AnnualReportBuilder`; shown as the checklist on the Annual Report tab.
 
 import Foundation
@@ -41,6 +42,9 @@ struct ReportCheck: Identifiable, Hashable {
         case ratesAboveNormal(Int)
         /// Bookings with a type no version of the app writes; left out.
         case unknownEntryTypes(Int)
+        /// Bookings that look like an asset purchase booked as an expense, or
+        /// a sale's proceeds booked as income: each would count twice.
+        case possibleDoubleBookings(Int)
         case revenueThreshold(RevenueThreshold, revenue: Double)
         /// The year has not ended yet: closing and archiving come later.
         case yearInProgress
@@ -88,6 +92,7 @@ struct ReportCheck: Identifiable, Hashable {
         case .assetsWithoutClass: return "assetsWithoutClass"
         case .ratesAboveNormal: return "ratesAboveNormal"
         case .unknownEntryTypes: return "unknownEntryTypes"
+        case .possibleDoubleBookings: return "possibleDoubleBookings"
         case .revenueThreshold(let threshold, _): return "revenueThreshold.\(threshold.rawValue)"
         case .yearInProgress: return "yearInProgress"
         case .yearOpen: return "yearOpen"

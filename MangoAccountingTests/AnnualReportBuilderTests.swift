@@ -626,4 +626,59 @@ struct AnnualReportBuilderRuleTests {
         #expect(ended.checks.first { $0.kind == .notArchived }?.action == .generatePDF)
     }
 
+    @Test("an asset purchase booked as an expense, or a sale booked as income, is pointed out")
+    func possibleDoubleBookings() {
+        let balance = IsolatedBalanceStore()
+        let day = ReportTestSupport.day
+        let assets = [
+            DepreciableAsset(id: "laptop", name: "Laptop", purchaseDate: day(2026, 3, 15), purchasePrice: 2_000,
+                             depreciationRate: 40, assetClass: .it, rule: .fullYear),
+            DepreciableAsset(id: "camera", name: "Kamera", purchaseDate: day(2024, 2, 1), purchasePrice: 5_000,
+                             depreciationRate: 30, assetClass: .camera,
+                             disposalDate: day(2026, 6, 30), disposalKind: .sale, disposalProceeds: 3_000, rule: .fullYear),
+            DepreciableAsset(id: "tool", name: "Werkzeug", purchaseDate: day(2024, 5, 1), purchasePrice: 900,
+                             depreciationRate: 45, assetClass: .tools,
+                             disposalDate: day(2026, 9, 1), disposalKind: .privateWithdrawal, disposalProceeds: 400,
+                             rule: .fullYear),
+        ]
+        let laptopAsExpense = ReportTransaction(date: day(2026, 3, 20), kind: .expense, category: "Informatik",
+                                                text: "MacBook", amount: 2_000.40)
+        let saleAsIncome = ReportTransaction(date: day(2026, 7, 2), kind: .income, category: "Ertrag",
+                                             text: "Verkauf Kamera", amount: 3_000)
+        let unrelated = [
+            // Same amount, but three months after the purchase.
+            ReportTransaction(date: day(2026, 6, 20), kind: .expense, category: "Miete", amount: 2_000),
+            // Close in time, different amount.
+            ReportTransaction(date: day(2026, 3, 16), kind: .expense, category: "Material", amount: 1_500),
+            // An asset taken into private use brings in no money.
+            ReportTransaction(date: day(2026, 9, 2), kind: .income, category: "Ertrag", amount: 400),
+            // Private movements are never part of it.
+            ReportTransaction(date: day(2026, 3, 15), kind: .privateWithdrawal, amount: 2_000),
+        ]
+        let builder = AnnualReportBuilder(
+            year: 2026, bookings: [laptopAsExpense, saleAsIncome] + unrelated, assets: assets, invoices: [],
+            balanceStore: balance.store, identity: ReportIdentity(ownerName: "Test")
+        )
+        let found = builder.possibleDoubleBookings(in: builder.bookings)
+        #expect(Set(found.map(\.id)) == [laptopAsExpense.id, saleAsIncome.id])
+
+        let check = builder.build().checks.first { $0.kind == .possibleDoubleBookings(2) }
+        #expect(check?.severity == .warning)
+        #expect(check?.action == .showTransactions)
+
+        // Without the two, nothing is flagged.
+        let clean = build(bookings: unrelated, assets: assets, store: balance.store)
+        #expect(!clean.checks.contains { if case .possibleDoubleBookings = $0.kind { return true } else { return false } })
+    }
+
+    @Test("the two years of the scenario raise no double-booking warning")
+    func noFalseDoubleBookings() {
+        let scenario = TwoYearScenario()
+        for year in [2025, 2026] {
+            #expect(!scenario.report(year).checks.contains {
+                if case .possibleDoubleBookings = $0.kind { return true } else { return false }
+            })
+        }
+    }
+
 }

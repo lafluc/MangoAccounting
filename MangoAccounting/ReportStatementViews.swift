@@ -401,6 +401,9 @@ struct ReportCheckText {
         case .unknownEntryTypes(let count):
             title = Text("Entries of unknown type: \(count)")
             detail = Text("They are left out of the report. Open them in Transactions and choose a type.")
+        case .possibleDoubleBookings(let count):
+            title = Text("Possible double bookings: \(count)")
+            detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
         case .revenueThreshold(let threshold, let revenue):
             switch threshold {
             case .vatLiability: title = Text("Check VAT registration")
