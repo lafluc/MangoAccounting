@@ -114,18 +114,28 @@ enum IBANTools {
 
 enum UIDTools {
 
-    /// Suffixes that follow a UID in the VAT register, in the four languages.
-    private static let suffixes = ["MWST", "TVA", "IVA", "VAT"]
+    /// Register suffixes that can follow a UID: the VAT register ("MWST",
+    /// "TVA", "IVA", "VAT") and the commercial register ("HR"; "RC" in French
+    /// and Italian), also combined as on letterheads: "CHE-123.456.788 HR/MWST".
+    private static let suffixes = ["MWST", "TVA", "IVA", "VAT", "HR", "RC"]
 
     /// The nine digits of a UID written as "CHE-123.456.789", "CHE123456789",
-    /// "CHE 123 456 789" or with a trailing "MWST"/"TVA"/"IVA". Nil when the
-    /// text is not shaped like a UID; the check digit is not tested here.
+    /// "CHE 123 456 789", or followed by register suffixes such as "MWST",
+    /// "TVA", "IVA" or "HR/MWST". Nil when the text is not shaped like a UID;
+    /// the check digit is not tested here.
     static func digits(from text: String) -> String? {
         var value = text.uppercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        for suffix in suffixes where value.hasSuffix(suffix) {
-            value = String(value.dropLast(suffix.count))
-                .trimmingCharacters(in: .whitespaces)
-            break
+        var removedSuffix = true
+        while removedSuffix {
+            removedSuffix = false
+            for suffix in suffixes where value.hasSuffix(suffix) {
+                let rest = value.dropLast(suffix.count)
+                // A whole token only: after a separator or the last digit.
+                guard let before = rest.last, before == " " || before == "/" || before.isNumber else { continue }
+                value = String(rest).trimmingCharacters(in: CharacterSet(charactersIn: " /"))
+                removedSuffix = true
+                break
+            }
         }
         if value.hasPrefix("CHE") { value = String(value.dropFirst(3)) }
 

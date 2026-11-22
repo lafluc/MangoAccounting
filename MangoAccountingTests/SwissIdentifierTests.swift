@@ -69,6 +69,12 @@ struct UIDToolsTests {
         #expect(UIDTools.digits(from: "che 123 456 788 MWST") == "123456788")
         #expect(UIDTools.digits(from: "CHE-123.456.788 TVA") == "123456788")
         #expect(UIDTools.digits(from: "CHE-123.456.788 IVA") == "123456788")
+        // Firms in both registers, as printed on letterheads.
+        #expect(UIDTools.digits(from: "CHE-123.456.788 HR/MWST") == "123456788")
+        #expect(UIDTools.digits(from: "CHE-123.456.788 RC/TVA") == "123456788")
+        #expect(UIDTools.digits(from: "CHE-123.456.788 HR") == "123456788")
+        #expect(UIDTools.isValid("CHE-123.456.788 HR/MWST"))
+        #expect(UIDTools.digits(from: "CHE-123.456.788 CHR") == nil, "only whole tokens are suffixes")
         #expect(UIDTools.digits(from: "CHE-123.456") == nil)
         #expect(UIDTools.digits(from: "CHE-123.456.78A") == nil)
         #expect(UIDTools.digits(from: "") == nil)
