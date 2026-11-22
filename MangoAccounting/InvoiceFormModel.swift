@@ -167,7 +167,8 @@ struct InvoiceFormCheck: Hashable {
         case clientNameMissing
         case numberMissing
         case noLineItems
-        /// 1-based position of a row with an amount but no description.
+        /// A row with an amount but no description, by the number the form
+        /// shows beside it (empty rows counted).
         case lineWithoutDescription(position: Int)
         case totalNotPositive
         case totalTooLarge
@@ -226,8 +227,10 @@ struct InvoiceFormCheck: Hashable {
         }
         if invoice.number.isEmpty { blockers.append(.numberMissing) }
         if invoice.lineItems.isEmpty { blockers.append(.noLineItems) }
-        for (offset, item) in invoice.lineItems.enumerated()
-        where item.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        // Counted over the form's rows, empty ones included, so the position
+        // is the number shown beside the row.
+        for (offset, item) in draft.lineItems.enumerated()
+        where !item.isBlank && item.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             blockers.append(.lineWithoutDescription(position: offset + 1))
         }
         let total = Money.roundToCents(invoice.total)

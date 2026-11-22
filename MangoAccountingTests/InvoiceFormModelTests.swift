@@ -172,6 +172,12 @@ struct InvoiceFormCheckTests {
         draft.lineItems = [InvoiceLineItem(description: "Work", amount: 100), InvoiceLineItem(description: "", amount: -100)]
         #expect(check(draft).blockers == [.lineWithoutDescription(position: 2), .totalNotPositive])
 
+        // The form numbers every row, empty ones included.
+        draft.lineItems = [InvoiceLineItem(), InvoiceLineItem(description: "", amount: 100),
+                           InvoiceLineItem(description: "Work", amount: 50)]
+        #expect(check(draft).blockers == [.lineWithoutDescription(position: 2)],
+                "the row is the second in the form, behind an empty one")
+
         draft.lineItems = [InvoiceLineItem(description: "Discount", amount: -50)]
         #expect(check(draft).blockers == [.totalNotPositive])
 
