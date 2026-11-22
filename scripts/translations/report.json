@@ -1,0 +1,738 @@
+{
+  "%@ appears as a private contribution (balance, calculated).": {
+    "de": "%@ erscheint als Privateinlage (Saldo, rechnerisch ermittelt).",
+    "frk": "%@ kummt als Privateinlach nei (Saldo, grechnet)."
+  },
+  "%@ appears as a private withdrawal (balance, calculated).": {
+    "de": "%@ erscheint als Privatentnahme (Saldo, rechnerisch ermittelt).",
+    "frk": "%@ kummt als Privatentnahm nei (Saldo, grechnet)."
+  },
+  "%@ has no year-end figures in the app, so %@ starts from these values. Once %@ has its own figures, they are used instead and these fields disappear.": {
+    "de": "%@ hat in der App keine Jahresendwerte, darum beginnt %@ mit diesen Werten. Sobald %@ eigene Werte hat, gelten diese, und die Felder verschwinden.",
+    "frk": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Felder sin weg."
+  },
+  "%@ has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.": {
+    "de": "%@ hat keine Jahresendwerte. Erfasse die Eröffnungswerte per 1. Januar, damit sich das Eigenkapital abstimmen lässt.",
+    "frk": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
+  },
+  "%@ km in %lld trips": {
+    "de": "%@ km in %lld Fahrten",
+    "frk": "%@ km in %lld Fahrtn"
+  },
+  "%@ km in 1 trip": {
+    "de": "%@ km in 1 Fahrt",
+    "frk": "%@ km in 1 Fahrt"
+  },
+  "%@ was closed on %@.": {
+    "de": "%@ wurde am %@ abgeschlossen.",
+    "frk": "%@ is am %@ abgschlossn worn."
+  },
+  "%@: %@": {
+    "de": "%@: %@",
+    "frk": "%@: %@"
+  },
+  "Add every booking of the year as an appendix": {
+    "de": "Alle Buchungen des Jahres als Anhang beifügen",
+    "frk": "Alle Buchunga vom Johr als Anhang dazuduan"
+  },
+  "Additions": {
+    "de": "Zugänge",
+    "frk": "Zugäng"
+  },
+  "Allow changes to %@ again; reopening is logged": {
+    "de": "Änderungen an %@ wieder zulassen; das Wiedereröffnen wird protokolliert",
+    "frk": "Änderunga an %@ widda zulassn; des Widdaaufmacha wird protokolliert"
+  },
+  "Annual Report": {
+    "de": "Jahresrechnung",
+    "frk": "Johresrechnung"
+  },
+  "Annual Report %@": {
+    "de": "Jahresrechnung %@",
+    "frk": "Johresrechnung %@"
+  },
+  "Annual Result": {
+    "de": "Jahresergebnis",
+    "frk": "Johresergebnis"
+  },
+  "Archived as %@": {
+    "de": "Archiviert als %@",
+    "frk": "Archiviert als %@"
+  },
+  "Archived as %@ on %@": {
+    "de": "Archiviert als %@ am %@",
+    "frk": "Archiviert als %@ am %@"
+  },
+  "Asset register and depreciation": {
+    "de": "Anlageverzeichnis und Abschreibungen",
+    "frk": "Anlagnverzeichnis und Abschreibunga"
+  },
+  "Asset taken into private use: %@ (market value)": {
+    "de": "Anlage ins Privatvermögen übernommen: %@ (Verkehrswert)",
+    "frk": "Anlach ins Privatvermögn übernumma: %@ (Verkehrswert)"
+  },
+  "Assets without a class: %lld": {
+    "de": "Anlagen ohne Klasse: %lld",
+    "frk": "Anlagn ohne Klass: %lld"
+  },
+  "Balance sheet": {
+    "de": "Bilanz",
+    "frk": "Bilanz"
+  },
+  "Balance-sheet figures": {
+    "de": "Bilanzwerte",
+    "frk": "Bilanzwerte"
+  },
+  "Before you file": {
+    "de": "Vor dem Einreichen",
+    "frk": "Bevor du's eireichst"
+  },
+  "Bills received but not yet paid on 1 January.": {
+    "de": "Am 1. Januar erhaltene, aber noch nicht bezahlte Rechnungen.",
+    "frk": "Am 1. Januar kriegte, aber nu ned zahlte Rechnunga."
+  },
+  "Bills you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense.": {
+    "de": "Rechnungen, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
+    "frk": "Rechnunga, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
+  },
+  "Book value on 1 January, additions, disposals, depreciation and book value on 31 December.": {
+    "de": "Buchwert am 1. Januar, Zugänge, Abgänge, Abschreibung und Buchwert am 31. Dezember.",
+    "frk": "Buchwert am 1. Januar, Zugäng, Abgäng, Abschreibung und Buchwert am 31. Dezember."
+  },
+  "Book value on 31 December": {
+    "de": "Buchwert am 31. Dezember",
+    "frk": "Buchwert am 31. Dezember"
+  },
+  "Change in open receivables": {
+    "de": "Veränderung offene Forderungen",
+    "frk": "Veränderung offne Forderunga"
+  },
+  "Change in unpaid supplier invoices": {
+    "de": "Veränderung unbezahlte Lieferantenrechnungen",
+    "frk": "Veränderung unzahlte Lieferantnrechnunga"
+  },
+  "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
+    "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Abschlüsse stimmen möglicherweise nicht mehr mit Ihren Aufzeichnungen überein.",
+    "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Abschlüsse stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+  },
+  "Changes to %@ need a confirmation and are logged.": {
+    "de": "Änderungen an %@ müssen bestätigt werden und werden protokolliert.",
+    "frk": "Änderunga an %@ mussd bestätign, und die wern protokolliert."
+  },
+  "Check VAT registration": {
+    "de": "MWST-Pflicht prüfen",
+    "frk": "MWST-Pflicht prüfn"
+  },
+  "Check the commercial register entry": {
+    "de": "Eintrag ins Handelsregister prüfen",
+    "frk": "Eintrach ins Handelsregister prüfn"
+  },
+  "Close Year": {
+    "de": "Jahr abschliessen",
+    "frk": "Johr abschliessn"
+  },
+  "Close Year…": {
+    "de": "Jahr abschliessen …",
+    "frk": "Johr abschliessn …"
+  },
+  "Close fiscal year %@?": {
+    "de": "Geschäftsjahr %@ abschliessen?",
+    "frk": "Gschäftsjohr %@ abschliessn?"
+  },
+  "Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.": {
+    "de": "Schliesse das Jahr ab, sobald der Bericht eingereicht ist. Einträge bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert.",
+    "frk": "Schliess des Johr ab, sobald der Bericht eigreicht is. D'Eiträch bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+  },
+  "Closed on %@": {
+    "de": "Abgeschlossen am %@",
+    "frk": "Abgschlossn am %@"
+  },
+  "Closing": {
+    "de": "Ende",
+    "frk": "Ende"
+  },
+  "Closing records that the %@ statements are final. Entries stay editable, but every change in %@ asks for a confirmation and is logged.": {
+    "de": "Mit dem Abschluss hältst du fest, dass die Jahresrechnung %@ endgültig ist. Einträge bleiben bearbeitbar, aber jede Änderung in %@ muss bestätigt werden und wird protokolliert.",
+    "frk": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Eiträch bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
+  },
+  "Collapse": {
+    "de": "Zuklappen",
+    "frk": "Zuklappn"
+  },
+  "Collapsed": {
+    "de": "Zugeklappt",
+    "frk": "Zugklappt"
+  },
+  "Could Not Create the PDF": {
+    "de": "PDF konnte nicht erstellt werden",
+    "frk": "Des PDF hods ned gmacht"
+  },
+  "Could Not Export": {
+    "de": "Export nicht möglich",
+    "frk": "Export hat ned klappt"
+  },
+  "Could Not Print": {
+    "de": "Drucken nicht möglich",
+    "frk": "Druckn hod ned klappt"
+  },
+  "Create the German annual report as a PDF to check, print, export or archive": {
+    "de": "Die deutsche Jahresrechnung als PDF erstellen – zum Prüfen, Drucken, Exportieren oder Archivieren",
+    "frk": "Die deutsche Johresrechnung als PDF machn – zum Prüfn, Druckn, Exportiern oder Archiviern"
+  },
+  "Debts of the business on 1 January.": {
+    "de": "Schulden des Geschäfts am 1. Januar.",
+    "frk": "Schuldn vom Gschäft am 1. Januar."
+  },
+  "Declining balance %@": {
+    "de": "Degressiv %@",
+    "frk": "Degressiv %@"
+  },
+  "Depreciation": {
+    "de": "Abschreibung",
+    "frk": "Abschreibung"
+  },
+  "Depreciation %@": {
+    "de": "Abschreibung %@",
+    "frk": "Abschreibung %@"
+  },
+  "Depreciation (asset register)": {
+    "de": "Abschreibungen (Anlageverzeichnis)",
+    "frk": "Abschreibunga (Anlagnverzeichnis)"
+  },
+  "Difference": {
+    "de": "Differenz",
+    "frk": "Differenz"
+  },
+  "Difference %@. Unrecorded private withdrawals or contributions, or incomplete balance-sheet figures, usually explain it.": {
+    "de": "Differenz %@. Meist erklären sie nicht erfasste Privatentnahmen oder -einlagen oder unvollständige Bilanzwerte.",
+    "frk": "Differenz %@. Meistns kummt's vo ned erfasste Privatentnahma oder -einlachn oder vo unvollständige Bilanzwerte."
+  },
+  "Disposals": {
+    "de": "Abgänge",
+    "frk": "Abgäng"
+  },
+  "Enter Figures": {
+    "de": "Werte erfassen",
+    "frk": "Werte eigebn"
+  },
+  "Enter an amount, for example 12’500.00.": {
+    "de": "Gib einen Betrag ein, zum Beispiel 12’500.00.",
+    "frk": "Gib an Betrag ei, zum Beispiel 12’500.00."
+  },
+  "Enter the bank and cash balance on 31 December; without it the balance sheet is incomplete.": {
+    "de": "Erfasse den Bank- und Kassenbestand per 31. Dezember; ohne ihn ist die Bilanz unvollständig.",
+    "frk": "Gib den Bank- und Kassnbestand zum 31. Dezember ei; ohne den is die Bilanz unvollständich."
+  },
+  "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only.": {
+    "de": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@.",
+    "frk": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@."
+  },
+  "Entries of unknown type: %lld": {
+    "de": "Einträge unbekannter Art: %lld",
+    "frk": "Eiträch vo unbekannter Art: %lld"
+  },
+  "Equity": {
+    "de": "Eigenkapital",
+    "frk": "Eigenkapital"
+  },
+  "Equity at the start of the year, plus the profit (or minus the loss), plus private contributions, minus private withdrawals, must equal the equity of the balance sheet. A difference means a private movement or a balance-sheet figure is missing.": {
+    "de": "Eigenkapital zu Jahresbeginn plus Gewinn (oder minus Verlust), plus Privateinlagen, minus Privatentnahmen muss das Eigenkapital der Bilanz ergeben. Eine Differenz bedeutet, dass eine private Bewegung oder ein Bilanzwert fehlt.",
+    "frk": "Eigenkapital zum Johresanfang plus Gwinn (oder minus Verlust), plus Privateinlachn, minus Privatentnahma muss des Eigenkapital vo der Bilanz gebn. A Differenz heisst, dass a private Bewegung oder a Bilanzwert fehlt."
+  },
+  "Equity difference shown as private": {
+    "de": "Eigenkapitaldifferenz als privat ausgewiesen",
+    "frk": "Eigenkapitaldifferenz als privat ausgwiesn"
+  },
+  "Equity does not reconcile": {
+    "de": "Eigenkapital stimmt nicht",
+    "frk": "Eigenkapital stimmt ned"
+  },
+  "Equity on 1 January %@": {
+    "de": "Eigenkapital am 1. Januar %@",
+    "frk": "Eigenkapital am 1. Januar %@"
+  },
+  "Equity on 31 December": {
+    "de": "Eigenkapital per 31. Dezember",
+    "frk": "Eigenkapital zum 31. Dezember"
+  },
+  "Equity on 31 December, calculated": {
+    "de": "Eigenkapital per 31. Dezember, rechnerisch",
+    "frk": "Eigenkapital zum 31. Dezember, grechnet"
+  },
+  "Equity per balance sheet": {
+    "de": "Eigenkapital gemäss Bilanz",
+    "frk": "Eigenkapital laut Bilanz"
+  },
+  "Equity reconciles": {
+    "de": "Eigenkapital stimmt",
+    "frk": "Eigenkapital stimmt"
+  },
+  "Equity reconciliation": {
+    "de": "Eigenkapitalnachweis",
+    "frk": "Eigenkapitalnachweis"
+  },
+  "Error": {
+    "de": "Fehler",
+    "frk": "Fehler"
+  },
+  "Every booking needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.": {
+    "de": "Jede Buchung braucht einen Beleg (Art. 957a OR). Hänge die Quittungen an oder bewahre die Papierbelege auf.",
+    "frk": "Jede Buchung braucht an Beleg (Art. 957a OR). Häng die Quittunga dro oder heb die Papierbeleg auf."
+  },
+  "Expand": {
+    "de": "Aufklappen",
+    "frk": "Aufklappn"
+  },
+  "Expanded": {
+    "de": "Aufgeklappt",
+    "frk": "Aufklappt"
+  },
+  "Expenses without a receipt: %lld": {
+    "de": "Ausgaben ohne Beleg: %lld",
+    "frk": "Ausgabn ohne Beleg: %lld"
+  },
+  "Export Journal…": {
+    "de": "Journal exportieren …",
+    "frk": "Journal exportiern …"
+  },
+  "Export…": {
+    "de": "Exportieren …",
+    "frk": "Exportiern …"
+  },
+  "Fiscal year": {
+    "de": "Geschäftsjahr",
+    "frk": "Gschäftsjohr"
+  },
+  "Fiscal year closed on %@": {
+    "de": "Geschäftsjahr abgeschlossen am %@",
+    "frk": "Gschäftsjohr abgschlossn am %@"
+  },
+  "Fiscal year not closed": {
+    "de": "Geschäftsjahr nicht abgeschlossen",
+    "frk": "Gschäftsjohr ned abgschlossn"
+  },
+  "Fixed assets (asset register)": {
+    "de": "Sachanlagen (Anlageverzeichnis)",
+    "frk": "Sachanlagn (Anlagnverzeichnis)"
+  },
+  "Full bookkeeping from next year": {
+    "de": "Ab nächstem Jahr doppelte Buchhaltung",
+    "frk": "Ab nächstn Johr doppelte Buchhaltung"
+  },
+  "Full bookkeeping required": {
+    "de": "Doppelte Buchhaltung nötig",
+    "frk": "Doppelte Buchhaltung nötich"
+  },
+  "Gain on disposal of fixed assets": {
+    "de": "Gewinn aus Abgang von Anlagevermögen",
+    "frk": "Gwinn ausm Abgang vo Anlagevermögn"
+  },
+  "Generate PDF…": {
+    "de": "PDF erstellen …",
+    "frk": "PDF machn …"
+  },
+  "Generate the PDF and save it to the archive. It must be kept until %@.": {
+    "de": "Erstelle das PDF und speichere es im Archiv. Es muss bis %@ aufbewahrt werden.",
+    "frk": "Mach des PDF und speicher's im Archiv. Des muss bis %@ aufghobn wern."
+  },
+  "German, as filed with the tax return": {
+    "de": "Deutsch, wie mit der Steuererklärung eingereicht",
+    "frk": "Deutsch, wie's mit der Steuererklärung eigreicht wird"
+  },
+  "Include journal": {
+    "de": "Journal beilegen",
+    "frk": "Journal dazulegn"
+  },
+  "Income statement": {
+    "de": "Erfolgsrechnung",
+    "frk": "Erfolgsrechnung"
+  },
+  "Invoice date %@": {
+    "de": "Rechnungsdatum %@",
+    "frk": "Rechnungsdatum %@"
+  },
+  "Invoice date %@, due %@": {
+    "de": "Rechnungsdatum %@, fällig %@",
+    "frk": "Rechnungsdatum %@, fällich %@"
+  },
+  "Invoices archived before version 2.0 count as receivables only once you set whether they are paid.": {
+    "de": "Vor Version 2.0 archivierte Rechnungen zählen erst als Forderungen, wenn du festlegst, ob sie bezahlt sind.",
+    "frk": "Rechnunga, die vor Version 2.0 archiviert worn sin, zähln erst als Forderunga, wennst festlegst, ob's zahlt sin."
+  },
+  "Invoices without payment status: %lld": {
+    "de": "Rechnungen ohne Zahlungsstatus: %lld",
+    "frk": "Rechnunga ohne Zahlungsstatus: %lld"
+  },
+  "Invoices: %lld": {
+    "de": "Rechnungen: %lld",
+    "frk": "Rechnunga: %lld"
+  },
+  "Keep this PDF in the archive for the 10-year retention period": {
+    "de": "Dieses PDF für die 10-jährige Aufbewahrungsfrist im Archiv ablegen",
+    "frk": "Des PDF für die 10-jährige Aufbewahrungsfrist im Archiv ablegn"
+  },
+  "Kept until %@ (Art. 958f CO).": {
+    "de": "Aufzubewahren bis %@ (Art. 958f OR).",
+    "frk": "Aufzhebn bis %@ (Art. 958f OR)."
+  },
+  "Less private share of vehicle costs": {
+    "de": "Abzüglich Privatanteil Fahrzeugkosten",
+    "frk": "Minus Privatanteil Fahrzeugkostn"
+  },
+  "Liabilities and equity": {
+    "de": "Passiven",
+    "frk": "Passivn"
+  },
+  "Linear %@": {
+    "de": "Linear %@",
+    "frk": "Linear %@"
+  },
+  "Liquid assets": {
+    "de": "Flüssige Mittel",
+    "frk": "Flüssige Mittel"
+  },
+  "Liquid assets (bank and cash)": {
+    "de": "Flüssige Mittel (Bank und Kasse)",
+    "frk": "Flüssige Mittel (Bank und Kass)"
+  },
+  "Liquid assets not entered": {
+    "de": "Flüssige Mittel nicht erfasst",
+    "frk": "Flüssige Mittel ned erfasst"
+  },
+  "Loans and other liabilities": {
+    "de": "Darlehen und übrige Verbindlichkeiten",
+    "frk": "Darlehn und übriche Verbindlichkeitn"
+  },
+  "Loans, credit-card balances and other debts of the business on 31 December. Enter 0 if there are none.": {
+    "de": "Darlehen, Kreditkartensaldi und andere Schulden des Geschäfts per 31. Dezember. Gib 0 ein, wenn es keine gibt.",
+    "frk": "Darlehn, Kreditkartnsaldi und andre Schuldn vom Gschäft zum 31. Dezember. Gib 0 ei, wenn's kaane gibt."
+  },
+  "Logbook": {
+    "de": "Fahrtenbuch",
+    "frk": "Fahrtnbuch"
+  },
+  "Loss on disposal of fixed assets": {
+    "de": "Verlust aus Abgang von Anlagevermögen",
+    "frk": "Verlust ausm Abgang vo Anlagevermögn"
+  },
+  "Money customers owed you on 1 January for invoices not written in this app.": {
+    "de": "Guthaben bei Kunden am 1. Januar aus Rechnungen, die nicht in dieser App geschrieben wurden.",
+    "frk": "Was dir Kundn am 1. Januar gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin."
+  },
+  "Money customers owed you on 31 December for invoices not written in this app. Invoices from this app are counted automatically while they are open.": {
+    "de": "Guthaben bei Kunden am 31. Dezember aus Rechnungen, die nicht in dieser App geschrieben wurden. Offene Rechnungen aus dieser App werden automatisch gezählt.",
+    "frk": "Was dir Kundn am 31. Dezember gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin. Offne Rechnunga aus der App wern automatisch zählt."
+  },
+  "No assets in this fiscal year.": {
+    "de": "Keine Anlagen in diesem Geschäftsjahr.",
+    "frk": "Kaane Anlagn in dem Gschäftsjohr."
+  },
+  "No open receivables on 31 December %@.": {
+    "de": "Keine offenen Forderungen per 31. Dezember %@.",
+    "frk": "Kaane offna Forderunga zum 31. Dezember %@."
+  },
+  "No previous year": {
+    "de": "Kein Vorjahr",
+    "frk": "Ka Vorjohr"
+  },
+  "None": {
+    "de": "Keine",
+    "frk": "Kane"
+  },
+  "Not archived": {
+    "de": "Nicht archiviert",
+    "frk": "Ned archiviert"
+  },
+  "Not included: invoices without a payment status: %lld": {
+    "de": "Nicht enthalten: Rechnungen ohne Zahlungsstatus: %lld",
+    "frk": "Ned drin: Rechnunga ohne Zahlungsstatus: %lld"
+  },
+  "Note": {
+    "de": "Hinweis",
+    "frk": "Hinweis"
+  },
+  "Nothing open": {
+    "de": "Nichts offen",
+    "frk": "Nix offn"
+  },
+  "On 31 December %@": {
+    "de": "Per 31. Dezember %@",
+    "frk": "Zum 31. Dezember %@"
+  },
+  "Open": {
+    "de": "Offen",
+    "frk": "Offn"
+  },
+  "Open Archive": {
+    "de": "Archiv öffnen",
+    "frk": "Archiv aufmacha"
+  },
+  "Open invoices from the archive": {
+    "de": "Offene Rechnungen aus dem Archiv",
+    "frk": "Offne Rechnunga ausm Archiv"
+  },
+  "Open receivables": {
+    "de": "Offene Forderungen",
+    "frk": "Offne Forderunga"
+  },
+  "Opening": {
+    "de": "Anfang",
+    "frk": "Anfang"
+  },
+  "Opening balance missing": {
+    "de": "Eröffnungsbilanz fehlt",
+    "frk": "Eröffnungsbilanz fehlt"
+  },
+  "Opening equity, the result and the private movements explain the balance sheet.": {
+    "de": "Anfangskapital, Ergebnis und private Bewegungen erklären die Bilanz.",
+    "frk": "Anfangskapital, Ergebnis und die privatn Bewegunga erklärn die Bilanz."
+  },
+  "Opening values": {
+    "de": "Eröffnungswerte",
+    "frk": "Eröffnungswerte"
+  },
+  "Opening values come from the year-end figures of %@.": {
+    "de": "Die Eröffnungswerte stammen aus den Jahresendwerten %@.",
+    "frk": "Die Eröffnungswerte kumma vo de Johresendwerte %@."
+  },
+  "Opening values on 1 January %@": {
+    "de": "Eröffnungswerte per 1. Januar %@",
+    "frk": "Eröffnungswerte zum 1. Januar %@"
+  },
+  "Other receivables": {
+    "de": "Übrige Forderungen",
+    "frk": "Übriche Forderunga"
+  },
+  "Pages: %lld": {
+    "de": "Seiten: %lld",
+    "frk": "Seitn: %lld"
+  },
+  "Payables or loans not entered": {
+    "de": "Kreditoren oder Darlehen nicht erfasst",
+    "frk": "Kreditorn oder Darlehn ned erfasst"
+  },
+  "Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
+    "de": "Erhaltene und geleistete Zahlungen sowie die Veränderung der offenen Forderungen und unbezahlten Lieferantenrechnungen. Privatentnahmen und -einlagen sind nicht Teil des Ergebnisses.",
+    "frk": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de offna Forderunga und unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
+  },
+  "Print the report": {
+    "de": "Bericht drucken",
+    "frk": "Bericht druckn"
+  },
+  "Prints %@ as “Privateinlagen (Saldo, rechnerisch ermittelt)”. Only if the difference really is private money put into the business.": {
+    "de": "Druckt %@ als «Privateinlagen (Saldo, rechnerisch ermittelt)». Nur wenn die Differenz wirklich privates Geld ist, das ins Geschäft eingelegt wurde.",
+    "frk": "Druckt %@ als «Privateinlagen (Saldo, rechnerisch ermittelt)». Bloss wenn die Differenz wirklich privats Geld is, des ins Gschäft neigsteckt worn is."
+  },
+  "Prints %@ as “Privatentnahmen (Saldo, rechnerisch ermittelt)”. Only if the difference really is private money taken out of the business.": {
+    "de": "Druckt %@ als «Privatentnahmen (Saldo, rechnerisch ermittelt)». Nur wenn die Differenz wirklich Geld ist, das privat aus dem Geschäft entnommen wurde.",
+    "frk": "Druckt %@ als «Privatentnahmen (Saldo, rechnerisch ermittelt)». Bloss wenn die Differenz wirklich Geld is, des privat ausm Gschäft gnumma worn is."
+  },
+  "Print…": {
+    "de": "Drucken …",
+    "frk": "Druckn …"
+  },
+  "Private contributions": {
+    "de": "Privateinlagen",
+    "frk": "Privateinlachn"
+  },
+  "Private contributions (balance, calculated)": {
+    "de": "Privateinlagen (Saldo, rechnerisch ermittelt)",
+    "frk": "Privateinlachn (Saldo, grechnet)"
+  },
+  "Private share of vehicle %@ (flat rate)": {
+    "de": "Privatanteil Fahrzeug %@ (Pauschale)",
+    "frk": "Privatanteil Fahrzeuch %@ (Pauschale)"
+  },
+  "Private withdrawals": {
+    "de": "Privatentnahmen",
+    "frk": "Privatentnahma"
+  },
+  "Private withdrawals (balance, calculated)": {
+    "de": "Privatentnahmen (Saldo, rechnerisch ermittelt)",
+    "frk": "Privatentnahma (Saldo, grechnet)"
+  },
+  "Private withdrawals and contributions": {
+    "de": "Privatentnahmen und Privateinlagen",
+    "frk": "Privatentnahma und Privateinlachn"
+  },
+  "Rates above the ESTV standard rate: %lld": {
+    "de": "Sätze über dem ESTV-Normalsatz: %lld",
+    "frk": "Sätz über'm ESTV-Normalsatz: %lld"
+  },
+  "Reconciled": {
+    "de": "Abgestimmt",
+    "frk": "Stimmt"
+  },
+  "Record that the statements of %@ are final": {
+    "de": "Festhalten, dass die Jahresrechnung %@ endgültig ist",
+    "frk": "Festhaltn, dass die Johresrechnung %@ fertich is"
+  },
+  "Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.": {
+    "de": "Vor Version 2.0 erfasst; die Klasse wurde aus dem Satz abgeleitet. Prüfe sie in der Anlagenbearbeitung.",
+    "frk": "Vor Version 2.0 erfasst; die Klass is ausm Satz abgleitet worn. Prüf's in der Anlagnbearbeitung."
+  },
+  "Reopen": {
+    "de": "Wieder öffnen",
+    "frk": "Wieder aufmachn"
+  },
+  "Reopen Year…": {
+    "de": "Jahr wieder öffnen …",
+    "frk": "Johr widda aufmacha …"
+  },
+  "Reopen this fiscal year?": {
+    "de": "Dieses Geschäftsjahr wieder öffnen?",
+    "frk": "Des Geschäftsjahr wieder aufmachn?"
+  },
+  "Report not archived": {
+    "de": "Bericht nicht archiviert",
+    "frk": "Bericht ned archiviert"
+  },
+  "Revenue %@ was %@. From %@ on, the law requires double-entry bookkeeping with financial statements (%@); this report does not replace it.": {
+    "de": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchhaltung mit Rechnungslegung (%@); dieser Bericht ersetzt sie nicht.",
+    "frk": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchhaltung mit Rechnungslegung (%@); der Bericht ersetzt die ned."
+  },
+  "Revenue %@: %@; threshold %@ (%@).": {
+    "de": "Umsatz %@: %@; Schwelle %@ (%@).",
+    "frk": "Umsatz %@: %@; Schwelln %@ (%@)."
+  },
+  "Review": {
+    "de": "Prüfen",
+    "frk": "Prüfn"
+  },
+  "Save a New Version?": {
+    "de": "Neue Version speichern?",
+    "frk": "Neue Version speichern?"
+  },
+  "Save a copy of the PDF in a folder of your choice": {
+    "de": "Eine Kopie des PDFs in einem Ordner deiner Wahl speichern",
+    "frk": "A Kopie vom PDF in an Ordner vo deiner Wahl speichern"
+  },
+  "Save as %@": {
+    "de": "Als %@ speichern",
+    "frk": "Als %@ speichern"
+  },
+  "Save the year's bookings as a CSV file for Excel or your tax adviser": {
+    "de": "Die Buchungen des Jahres als CSV-Datei für Excel oder deine Steuerberatung speichern",
+    "frk": "Die Buchunga vom Johr als CSV-Datei für Excel oder dein Steuerberater speichern"
+  },
+  "Saved to the archive as %@": {
+    "de": "Im Archiv gespeichert als %@",
+    "frk": "Im Archiv gspeichert als %@"
+  },
+  "Show Assets": {
+    "de": "Inventar zeigen",
+    "frk": "Gschäftszeich zeign"
+  },
+  "Show Transactions": {
+    "de": "Transaktionen zeigen",
+    "frk": "Eiträch zeign"
+  },
+  "Show the difference as private": {
+    "de": "Differenz als privat ausweisen",
+    "frk": "Differenz als privat ausweisn"
+  },
+  "Simplified bookkeeping (Art. 957 para. 2 CO) · %@": {
+    "de": "Vereinfachte Buchführung (Art. 957 Abs. 2 OR) · %@",
+    "frk": "Vereinfachte Buchführung (Art. 957 Abs. 2 OR) · %@"
+  },
+  "The PDF could not be opened for printing.": {
+    "de": "Das PDF konnte nicht zum Drucken geöffnet werden.",
+    "frk": "Des PDF hod sich ned zum Druckn aufmacha lassn."
+  },
+  "The PDF shows them as “nicht erfasst”. Enter 0 if there are none.": {
+    "de": "Das PDF zeigt sie als «nicht erfasst». Gib 0 ein, wenn es keine gibt.",
+    "frk": "Des PDF zeicht's als «nicht erfasst». Gib 0 ei, wenn's kaane gibt."
+  },
+  "The archive already holds the %@ report as %@, saved on %@. It stays in the archive; this PDF is added as %@.": {
+    "de": "Das Archiv enthält den Bericht %@ bereits als %@, gespeichert am %@. Er bleibt im Archiv; dieses PDF kommt als %@ dazu.",
+    "frk": "Im Archiv is der Bericht %@ scho als %@, gspeichert am %@. Der bleibt im Archiv; des PDF kummt als %@ dazu."
+  },
+  "The balance of every business bank and postal account plus cash on 31 December, as on the year-end statements. A negative bank balance is entered with a minus sign.": {
+    "de": "Der Saldo aller Geschäftskonten bei Bank und Post plus Bargeld per 31. Dezember, wie auf den Jahresauszügen. Ein negativer Kontostand wird mit Minuszeichen erfasst.",
+    "frk": "Der Saldo vo alle Gschäftskontn bei Bank und Post plus Bargeld zum 31. Dezember, wie auf de Johresauszüch. A negativer Kontostand wird mit'm Minus eigebn."
+  },
+  "The bank and cash balance on 1 January, as on the opening statements.": {
+    "de": "Der Bank- und Kassenbestand per 1. Januar, wie auf den Auszügen zum Jahresbeginn.",
+    "frk": "Der Bank- und Kassnbestand zum 1. Januar, wie auf de Auszüch zum Johresanfang."
+  },
+  "The fiscal year the report covers": {
+    "de": "Das Geschäftsjahr, das der Bericht abdeckt",
+    "frk": "Des Gschäftsjohr, des der Bericht abdeckt"
+  },
+  "The previous-year column shows the opening values entered for 1 January %@.": {
+    "de": "Die Vorjahresspalte zeigt die per 1. Januar %@ erfassten Eröffnungswerte.",
+    "frk": "Die Vorjohresspaltn zeicht die zum 1. Januar %@ eigebna Eröffnungswerte."
+  },
+  "The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.": {
+    "de": "Der Bericht ist noch nicht archiviert. Erstelle zuerst das PDF und speichere es im Archiv, damit die eingereichte Fassung erhalten bleibt.",
+    "frk": "Der Bericht is nu ned archiviert. Mach erst des PDF und speicher's im Archiv, dass die eigreichte Fassung bleibt."
+  },
+  "The statements reconcile without it.": {
+    "de": "Die Rechnung geht auch ohne das auf.",
+    "frk": "Die Rechnung geht aa ohne des auf."
+  },
+  "The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).": {
+    "de": "Das Steueramt kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995).",
+    "frk": "Des Steueramt konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
+  },
+  "They are left out of the report. Open them in Transactions and choose a type.": {
+    "de": "Sie fehlen im Bericht. Öffne sie unter Transaktionen und wähle eine Art.",
+    "frk": "Die fehln im Bericht. Mach's unter Eiträch auf und wähl a Art."
+  },
+  "To review: %lld": {
+    "de": "Zu prüfen: %lld",
+    "frk": "Zum Prüfn: %lld"
+  },
+  "Total assets": {
+    "de": "Total Aktiven",
+    "frk": "Gsamt Aktivn"
+  },
+  "Total assets %@": {
+    "de": "Total Aktiven %@",
+    "frk": "Gsamt Aktivn %@"
+  },
+  "Total liabilities": {
+    "de": "Total Fremdkapital",
+    "frk": "Gsamt Fremdkapital"
+  },
+  "Total liabilities and equity": {
+    "de": "Total Passiven",
+    "frk": "Gsamt Passivn"
+  },
+  "Total private contributions": {
+    "de": "Total Privateinlagen",
+    "frk": "Gsamt Privateinlachn"
+  },
+  "Total private withdrawals": {
+    "de": "Total Privatentnahmen",
+    "frk": "Gsamt Privatentnahma"
+  },
+  "Trade receivables": {
+    "de": "Forderungen aus Lieferungen und Leistungen",
+    "frk": "Forderunga aus Lieferunga und Leistunga"
+  },
+  "Unpaid supplier invoices": {
+    "de": "Unbezahlte Lieferantenrechnungen",
+    "frk": "Unzahlte Lieferantnrechnunga"
+  },
+  "Warning": {
+    "de": "Warnung",
+    "frk": "Warnung"
+  },
+  "Withdrawals %@ · Contributions %@": {
+    "de": "Entnahmen %@ · Einlagen %@",
+    "frk": "Entnahma %@ · Einlachn %@"
+  },
+  "not entered": {
+    "de": "nicht erfasst",
+    "frk": "ned erfasst"
+  },
+  "with journal": {
+    "de": "mit Journal",
+    "frk": "mit Journal"
+  },
+  "without journal": {
+    "de": "ohne Journal",
+    "frk": "ohne Journal"
+  }
+}
