@@ -1,0 +1,450 @@
+// ReportBuilder.swift
+//
+// Computes the annual report of a fiscal year, with the previous year as
+// comparison, from the ledger, the assets, the archived invoices and the
+// balance-sheet figures typed in per year.
+//
+// Bookings are cash-based (a customer payment is income when it is received).
+// As ESTV Form 15a does for the revenue, the statements add the change in open
+// receivables (invoices unpaid on 31 December plus receivables not invoiced
+// through the app) and the change in unpaid supplier invoices, so the year
+// shows what it earned and owed rather than only what was paid.
+
+import CoreData
+import Foundation
+
+struct AnnualReportBuilder {
+    let year: Int
+    /// Bookings of every year; the builder picks the ones it needs.
+    let bookings: [ReportTransaction]
+    /// Every asset, each with its own first-year rule.
+    let assets: [DepreciableAsset]
+    /// Every archived document (invoices and reports).
+    let invoices: [SavedDocument]
+    let balanceStore: BalanceSheetStore
+    let identity: ReportIdentity
+    /// When the year was closed, if it was.
+    let closedOn: Date?
+    let generatedAt: Date
+
+    init(
+        year: Int,
+        bookings: [ReportTransaction],
+        assets: [DepreciableAsset],
+        invoices: [SavedDocument],
+        balanceStore: BalanceSheetStore,
+        identity: ReportIdentity,
+        closedOn: Date? = nil,
+        generatedAt: Date = .now
+    ) {
+        self.year = year
+        self.bookings = bookings
+        self.assets = assets
+        self.invoices = invoices
+        self.balanceStore = balanceStore
+        self.identity = identity
+        self.closedOn = closedOn
+        self.generatedAt = generatedAt
+    }
+
+    /// From the stored entries; each asset keeps the first-year rule it was
+    /// recorded with.
+    init(
+        year: Int,
+        transactions: [TransactionItem],
+        assets: [AssetItem],
+        invoices: [SavedDocument],
+        balanceStore: BalanceSheetStore,
+        identity: ReportIdentity,
+        closedOn: Date? = nil,
+        generatedAt: Date = .now
+    ) {
+        self.init(
+            year: year,
+            bookings: transactions.compactMap(ReportTransaction.init),
+            assets: assets.map { $0.depreciable() },
+            invoices: invoices,
+            balanceStore: balanceStore,
+            identity: identity,
+            closedOn: closedOn,
+            generatedAt: generatedAt
+        )
+    }
+
+    func build() -> AnnualReport {
+        let current = incomeFigures(for: year)
+        let previousFigures = incomeFigures(for: year - 1)
+        let previous = previousFigures.hasActivity ? previousFigures : nil
+        let balance = closingBalance(of: year)
+        let opening = openingBalance(of: year)
+        let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
+
+        // Private movements and the equity they explain.
+        var withdrawals = recordedPrivateEntries(of: .privateWithdrawal) + vehicleShareEntries() + assetWithdrawalEntries()
+        var contributions = recordedPrivateEntries(of: .privateContribution)
+        let explained = Money.roundToCents(
+            opening.equity + current.result
+                + Money.sumOfRounded(contributions.map(\.amount)) - Money.sumOfRounded(withdrawals.map(\.amount))
+        )
+        let unexplained = Money.roundToCents(balance.equity - explained)
+        if inputs.treatDifferenceAsPrivate, unexplained != 0 {
+            let isWithdrawal = unexplained < 0
+            let entry = PrivateEntry(
+                id: "balancingDifference", source: .balancingDifference(isWithdrawal: isWithdrawal),
+                date: nil, voucherLabel: nil, text: "", amount: abs(unexplained)
+            )
+            if isWithdrawal { withdrawals.append(entry) } else { contributions.append(entry) }
+        }
+        let privateStatement = PrivateStatement(withdrawals: withdrawals, contributions: contributions)
+        let equity = EquityReconciliation(
+            openingEquity: opening.equity,
+            result: current.result,
+            contributions: privateStatement.totalContributions,
+            withdrawals: privateStatement.totalWithdrawals,
+            closingPerBalanceSheet: balance.equity,
+            unexplainedDifference: unexplained,
+            isDifferenceTreatedAsPrivate: inputs.treatDifferenceAsPrivate
+        )
+
+        let schedule = assets
+            .compactMap { $0.scheduleRow(forYear: year) }
+            .sorted { ($0.purchaseDate, $0.name, $0.id) < ($1.purchaseDate, $1.name, $1.id) }
+
+        let receivables = ReceivablesList(
+            invoices: openInvoices(atEndOf: year).map(ReceivableEntry.init(document:)),
+            otherReceivables: inputs.otherReceivables,
+            untrackedInvoiceCount: untrackedInvoices(upTo: year)
+        )
+
+        let yearBookings = bookings(in: year)
+        let logbook = LogbookSummary(trips: yearBookings.filter { $0.isCarExpense && $0.kilometres > 0 })
+
+        let revenue = ThresholdRevenue.revenue(
+            incomeBookings: current.incomeBookings,
+            receivablesAtEnd: balance.receivables,
+            receivablesAtStart: opening.receivables
+        )
+        let previousRevenue = previous.map { figures in
+            ThresholdRevenue.revenue(
+                incomeBookings: figures.incomeBookings,
+                receivablesAtEnd: closingBalance(of: year - 1).receivables,
+                receivablesAtStart: openingBalance(of: year - 1).receivables
+            )
+        }
+
+        let archivedVersions = ReportArchive.versions(of: year, in: invoices)
+
+        let checks = makeChecks(
+            balance: balance, opening: opening, equity: equity, schedule: schedule,
+            receivables: receivables, revenue: revenue, previousRevenue: previousRevenue,
+            archivedVersions: archivedVersions
+        )
+
+        return AnnualReport(
+            year: year,
+            identity: identity,
+            generatedAt: generatedAt,
+            current: current,
+            previous: previous,
+            revenueLines: revenueLines(current: current, previous: previous),
+            expenseLines: expenseLines(current: current, previous: previous),
+            balance: balance,
+            openingBalance: opening,
+            privateStatement: privateStatement,
+            equity: equity,
+            schedule: schedule,
+            receivables: receivables,
+            logbook: logbook,
+            journal: yearBookings.filter { $0.kind != nil },
+            revenue: revenue,
+            previousRevenue: previousRevenue,
+            checks: ReportCheck.sorted(checks),
+            closedOn: closedOn,
+            archivedVersions: archivedVersions
+        )
+    }
+
+    // MARK: - Income statement
+
+    /// Bookings of `year` in journal order.
+    private func bookings(in year: Int) -> [ReportTransaction] {
+        bookings.filter { $0.fiscalYear == year }.sorted(by: ReportTransaction.journalOrder)
+    }
+
+    func incomeFigures(for year: Int) -> IncomeFigures {
+        var income: [String: [Double]] = [:]
+        var expenses: [String: [Double]] = [:]
+        // Private kinds never reach the income statement.
+        for booking in bookings where booking.fiscalYear == year {
+            switch booking.kind {
+            case .income: income[booking.category, default: []].append(booking.amount)
+            case .expense: expenses[booking.category, default: []].append(booking.amount)
+            case .privateWithdrawal, .privateContribution, .none: break
+            }
+        }
+
+        let closing = closingBalance(of: year)
+        let opening = openingBalance(of: year)
+        let disposalResults = assets.map { $0.disposalGainOrLoss(forYear: year) }
+
+        return IncomeFigures(
+            year: year,
+            incomeByCategory: income.mapValues { Money.sumOfRounded($0) },
+            expenseByCategory: expenses.mapValues { Money.sumOfRounded($0) },
+            receivablesChange: Money.roundToCents(closing.receivables - opening.receivables),
+            payablesChange: Money.roundToCents((closing.payables ?? 0) - (opening.payables ?? 0)),
+            depreciation: Money.sumOfRounded(assets.map { $0.depreciation(forYear: year) }),
+            disposalGain: Money.sumOfRounded(disposalResults.filter { $0 > 0 }),
+            disposalLoss: Money.sumOfRounded(disposalResults.filter { $0 < 0 }.map(abs)),
+            vehiclePrivateShare: Money.sumOfRounded(assets.map { $0.vehiclePrivateShare(forYear: year) })
+        )
+    }
+
+    private func revenueLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
+        categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil) {
+            .income(category: $0)
+        } + specialLines([
+            (.receivablesChange, current.receivablesChange, previous?.receivablesChange),
+            (.disposalGain, current.disposalGain, previous?.disposalGain),
+        ])
+    }
+
+    private func expenseLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
+        categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil) {
+            .expense(category: $0)
+        } + specialLines([
+            (.payablesChange, current.payablesChange, previous?.payablesChange),
+            (.depreciation, current.depreciation, previous?.depreciation),
+            (.disposalLoss, current.disposalLoss, previous?.disposalLoss),
+            (.vehiclePrivateShare, -current.vehiclePrivateShare, previous.map { -$0.vehiclePrivateShare }),
+        ])
+    }
+
+    /// One line per category of either year, largest first; ties by name so
+    /// the order never changes between two renderings.
+    private func categoryLines(
+        _ current: [String: Double],
+        _ previous: [String: Double]?,
+        hasPrevious: Bool,
+        kind: (String) -> ReportLine.Kind
+    ) -> [ReportLine] {
+        let categories = Set(current.keys).union(previous.map { Array($0.keys) } ?? [])
+        return categories
+            .map { category in
+                (category: category, line: ReportLine(
+                    kind: kind(category),
+                    amount: current[category] ?? 0,
+                    previousAmount: hasPrevious ? (previous?[category] ?? 0) : nil
+                ))
+            }
+            .sorted { lhs, rhs in
+                let left = (-lhs.line.amount, -(lhs.line.previousAmount ?? 0), lhs.line.germanLabel, lhs.category)
+                let right = (-rhs.line.amount, -(rhs.line.previousAmount ?? 0), rhs.line.germanLabel, rhs.category)
+                return left < right
+            }
+            .map(\.line)
+    }
+
+    /// The lines that are not zero in both years.
+    private func specialLines(_ lines: [(ReportLine.Kind, Double, Double?)]) -> [ReportLine] {
+        lines
+            .filter { $0.1 != 0 || ($0.2 ?? 0) != 0 }
+            .map { ReportLine(kind: $0.0, amount: $0.1, previousAmount: $0.2) }
+    }
+
+    // MARK: - Balance sheets
+
+    /// 31 December of `year` from the year's own figures.
+    func closingBalance(of year: Int) -> BalanceSheet {
+        let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
+        return BalanceSheet(
+            year: year,
+            source: .closingInputs,
+            liquidAssets: inputs.liquidAssets,
+            invoiceReceivables: invoiceReceivables(atEndOf: year),
+            otherReceivables: inputs.otherReceivables,
+            fixedAssets: fixedAssets(atEndOf: year),
+            payables: inputs.payables,
+            liabilities: inputs.liabilities
+        )
+    }
+
+    /// 31 December of the year before `year`: that year's closing figures,
+    /// or `year`'s opening figures when the previous year has none.
+    func openingBalance(of year: Int) -> BalanceSheet {
+        guard balanceStore.usesOpeningValues(for: year) else { return closingBalance(of: year - 1) }
+        let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
+        return BalanceSheet(
+            year: year - 1,
+            source: .openingInputs,
+            liquidAssets: inputs.openingLiquidAssets,
+            invoiceReceivables: invoiceReceivables(atEndOf: year - 1),
+            otherReceivables: inputs.openingOtherReceivables,
+            fixedAssets: fixedAssets(atEndOf: year - 1),
+            payables: inputs.openingPayables,
+            liabilities: inputs.openingLiabilities
+        )
+    }
+
+    private func fixedAssets(atEndOf year: Int) -> Double {
+        Money.sumOfRounded(assets.map { $0.bookValue(atEndOfYear: year) })
+    }
+
+    /// Invoices unpaid on 31 December of `year`, 23:59:59 Swiss time (as
+    /// `DocumentStore.openReceivables(atEndOfYear:)`), oldest first.
+    private func openInvoices(atEndOf year: Int) -> [SavedDocument] {
+        let asOf = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
+        return invoices
+            .filter { $0.isOpenReceivable(asOf: asOf) }
+            .sorted { ($0.invoiceDate ?? $0.date, $0.number) < ($1.invoiceDate ?? $1.date, $1.number) }
+    }
+
+    private func invoiceReceivables(atEndOf year: Int) -> Double {
+        Money.sumOfRounded(openInvoices(atEndOf: year).map { $0.total ?? 0 })
+    }
+
+    /// Invoices issued by the end of `year` whose payment status is unknown
+    /// (archived before 2.0) and that are not cancelled.
+    private func untrackedInvoices(upTo year: Int) -> Int {
+        let end = FiscalCalendar.yearBounds(year).end
+        return invoices.filter {
+            $0.type == .invoice && !$0.isTracked && $0.cancelledDate == nil && ($0.invoiceDate ?? $0.date) < end
+        }.count
+    }
+
+    // MARK: - Private movements
+
+    private func recordedPrivateEntries(of kind: TransactionKind) -> [PrivateEntry] {
+        bookings(in: year)
+            .filter { $0.kind == kind }
+            .map {
+                PrivateEntry(
+                    id: $0.id, source: .booking, date: $0.date, voucherLabel: $0.voucherLabel,
+                    text: $0.text.isEmpty ? kind.germanLabel : $0.text, amount: $0.amount
+                )
+            }
+    }
+
+    /// The flat private share of each vehicle: a withdrawal in kind.
+    private func vehicleShareEntries() -> [PrivateEntry] {
+        assets
+            .filter { $0.vehiclePrivateShare(forYear: year) > 0 }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+            .map {
+                PrivateEntry(
+                    id: "vehicleShare:\($0.id)", source: .vehiclePrivateShare(assetName: $0.name),
+                    date: nil, voucherLabel: nil, text: "", amount: $0.vehiclePrivateShare(forYear: year)
+                )
+            }
+    }
+
+    /// Assets taken into private use this year, at their market value.
+    private func assetWithdrawalEntries() -> [PrivateEntry] {
+        assets
+            .filter { $0.disposalYear == year && $0.disposalKind == .privateWithdrawal }
+            .sorted { ($0.effectiveDisposalDate ?? .distantPast, $0.name) < ($1.effectiveDisposalDate ?? .distantPast, $1.name) }
+            .map {
+                PrivateEntry(
+                    id: "assetWithdrawal:\($0.id)", source: .assetWithdrawal(assetName: $0.name),
+                    date: $0.effectiveDisposalDate, voucherLabel: nil, text: "",
+                    amount: Money.roundToCents($0.disposalProceeds)
+                )
+            }
+    }
+
+    // MARK: - Checks
+
+    private func makeChecks(
+        balance: BalanceSheet,
+        opening: BalanceSheet,
+        equity: EquityReconciliation,
+        schedule: [AssetScheduleRow],
+        receivables: ReceivablesList,
+        revenue: Double,
+        previousRevenue: Double?,
+        archivedVersions: [SavedDocument]
+    ) -> [ReportCheck] {
+        var checks: [ReportCheck] = []
+        let yearBookings = bookings(in: year)
+
+        if let previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
+            checks.append(ReportCheck(.fullBookkeepingRequired(previousYear: year - 1, revenue: previousRevenue), .error))
+        }
+
+        // Without the bank balance the difference says nothing new: the
+        // missing figure is flagged on its own.
+        if equity.unexplainedDifference != 0, balance.liquidAssets != nil {
+            checks.append(equity.isDifferenceTreatedAsPrivate
+                ? ReportCheck(.equityDifferenceShownAsPrivate(equity.unexplainedDifference), .info)
+                : ReportCheck(.equityDifference(equity.unexplainedDifference), .warning, action: .reviewEquity))
+        }
+
+        if balance.liquidAssets == nil {
+            checks.append(ReportCheck(.liquidAssetsMissing, .warning, action: .enterBalanceSheet))
+        }
+        if balance.payables == nil || balance.liabilities == nil {
+            checks.append(ReportCheck(.debtsNotEntered, .info, action: .enterBalanceSheet))
+        }
+
+        let existedBefore = bookings.contains { $0.fiscalYear < year }
+            || opening.fixedAssets != 0 || opening.invoiceReceivables != 0
+        if opening.source == .openingInputs, !opening.hasEnteredValues, existedBefore {
+            checks.append(ReportCheck(.openingBalanceMissing(previousYear: year - 1), .warning, action: .enterBalanceSheet))
+        }
+
+        if receivables.untrackedInvoiceCount > 0 {
+            checks.append(ReportCheck(.untrackedInvoices(receivables.untrackedInvoiceCount), .warning, action: .showArchive))
+        }
+
+        let withoutReceipt = yearBookings.filter { $0.kind == .expense && !$0.hasReceipt }.count
+        if withoutReceipt > 0 {
+            checks.append(ReportCheck(.expensesWithoutReceipt(withoutReceipt), .warning, action: .showTransactions))
+        }
+
+        let unknownTypes = yearBookings.filter { $0.kind == nil }.count
+        if unknownTypes > 0 {
+            checks.append(ReportCheck(.unknownEntryTypes(unknownTypes), .warning, action: .showTransactions))
+        }
+
+        let aboveNormal = schedule.filter(\.exceedsNormalRate).count
+        if aboveNormal > 0 {
+            checks.append(ReportCheck(.ratesAboveNormal(aboveNormal), .warning, action: .showAssets))
+        }
+
+        let inferred = schedule.filter(\.classIsInferred).count
+        if inferred > 0 {
+            checks.append(ReportCheck(.assetsWithoutClass(inferred), .info, action: .showAssets))
+        }
+
+        for threshold in RevenueThreshold.reached(by: revenue).reversed() {
+            switch threshold {
+            case .fullBookkeeping:
+                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
+            case .vatLiability where !identity.isVATRegistered:
+                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
+            case .commercialRegister:
+                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .info))
+            case .vatLiability:
+                break
+            }
+        }
+
+        if equity.unexplainedDifference == 0 {
+            checks.append(ReportCheck(.equityReconciled, .ok))
+        }
+
+        if let latest = archivedVersions.last {
+            checks.append(ReportCheck(.archived(number: latest.number, archivedOn: latest.archivedAt ?? latest.date), .ok))
+        } else {
+            checks.append(ReportCheck(.notArchived, .info, action: .generatePDF))
+        }
+
+        if let closedOn {
+            checks.append(ReportCheck(.yearClosed(closedOn), .ok))
+        } else {
+            checks.append(ReportCheck(.yearOpen, .info, action: .closeYear))
+        }
+
+        return checks
+    }
+}

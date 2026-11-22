@@ -1,0 +1,103 @@
+// ReportChecks.swift
+//
+// What still needs attention before a year's report can be filed: missing
+// balance-sheet figures, an equity difference, bookings without receipts,
+// invoices without a payment status, the revenue thresholds of OR and MWSTG,
+// and whether the year is closed and archived. Computed by
+// `AnnualReportBuilder`; shown as the checklist on the Annual Report tab.
+
+import Foundation
+
+struct ReportCheck: Identifiable, Hashable {
+
+    enum Severity: Int, Comparable, Hashable {
+        case ok, info, warning, error
+
+        static func < (lhs: Severity, rhs: Severity) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
+    enum Kind: Hashable {
+        /// The previous year's revenue reached CHF 500'000: this year needs
+        /// full bookkeeping (Art. 957 Abs. 1 Ziff. 1 OR).
+        case fullBookkeepingRequired(previousYear: Int, revenue: Double)
+        /// Balance-sheet equity differs from what the year explains.
+        case equityDifference(Double)
+        /// The difference is shown as a private withdrawal or contribution.
+        case equityDifferenceShownAsPrivate(Double)
+        case equityReconciled
+        case liquidAssetsMissing
+        /// Payables or loans are not entered, so the balance sheet prints
+        /// "nicht erfasst" for them; 0 is a valid entry.
+        case debtsNotEntered
+        /// The year starts from opening figures, none are entered, and the
+        /// business existed before.
+        case openingBalanceMissing(previousYear: Int)
+        /// Archived before 2.0 without a payment status; not in receivables.
+        case untrackedInvoices(Int)
+        case expensesWithoutReceipt(Int)
+        /// Recorded before 2.0; the class is inferred from the rate.
+        case assetsWithoutClass(Int)
+        /// Rate above the ESTV Normalsatz: the excess may be added back.
+        case ratesAboveNormal(Int)
+        /// Bookings with a type no version of the app writes; left out.
+        case unknownEntryTypes(Int)
+        case revenueThreshold(RevenueThreshold, revenue: Double)
+        case yearOpen
+        case yearClosed(Date)
+        case notArchived
+        case archived(number: String, archivedOn: Date)
+    }
+
+    /// What the checklist offers to do about it.
+    enum Action: Hashable {
+        /// Go to the balance-sheet figures.
+        case enterBalanceSheet
+        /// Go to the equity reconciliation, where the difference can be shown
+        /// as private.
+        case reviewEquity
+        case showTransactions
+        case showAssets
+        case showArchive
+        case closeYear
+        case generatePDF
+    }
+
+    let kind: Kind
+    let severity: Severity
+    let action: Action?
+
+    init(_ kind: Kind, _ severity: Severity, action: Action? = nil) {
+        self.kind = kind
+        self.severity = severity
+        self.action = action
+    }
+
+    var id: String {
+        switch kind {
+        case .fullBookkeepingRequired: return "fullBookkeepingRequired"
+        case .equityDifference: return "equityDifference"
+        case .equityDifferenceShownAsPrivate: return "equityDifferenceShownAsPrivate"
+        case .equityReconciled: return "equityReconciled"
+        case .liquidAssetsMissing: return "liquidAssetsMissing"
+        case .debtsNotEntered: return "debtsNotEntered"
+        case .openingBalanceMissing: return "openingBalanceMissing"
+        case .untrackedInvoices: return "untrackedInvoices"
+        case .expensesWithoutReceipt: return "expensesWithoutReceipt"
+        case .assetsWithoutClass: return "assetsWithoutClass"
+        case .ratesAboveNormal: return "ratesAboveNormal"
+        case .unknownEntryTypes: return "unknownEntryTypes"
+        case .revenueThreshold(let threshold, _): return "revenueThreshold.\(threshold.rawValue)"
+        case .yearOpen: return "yearOpen"
+        case .yearClosed: return "yearClosed"
+        case .notArchived: return "notArchived"
+        case .archived: return "archived"
+        }
+    }
+
+    /// Most severe first; the builder's order within a severity.
+    static func sorted(_ checks: [ReportCheck]) -> [ReportCheck] {
+        checks.enumerated()
+            .sorted { ($0.element.severity, -$0.offset) > ($1.element.severity, -$1.offset) }
+            .map(\.element)
+    }
+}
