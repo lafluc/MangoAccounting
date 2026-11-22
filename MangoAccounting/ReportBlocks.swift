@@ -617,8 +617,12 @@ struct ReportBlockBuilder {
         )
     }
 
+    /// Space around a subheading's line.
+    static let subheadingSpacing: CGFloat = 14
+
     private func subheadingBlock(_ text: String, keepWithNext: Bool) -> ReportBlock {
-        block(.subheading(text), height: ReportTextMeasure.lineHeight(.subheading) + 14, keepWithNext: keepWithNext)
+        block(.subheading(text), height: ReportTextMeasure.lineHeight(.subheading) + Self.subheadingSpacing,
+              keepWithNext: keepWithNext)
     }
 
     private func sectionTitleBlock(_ entry: ReportContentsEntry, title: String, subtitle: String) -> ReportBlock {
@@ -690,6 +694,10 @@ struct ReportBlockBuilder {
         let detailFont = ReportRow.detailFont(in: table)
         let lineHeight = ReportTextMeasure.lineHeight(font)
         let detailLineHeight = ReportTextMeasure.lineHeight(detailFont)
+        let padding = row.padding
+        // A row gets every line its texts need, up to what fits on an empty
+        // page below the table's repeated title and header.
+        let available = maxRowHeight(in: table) - padding.top - padding.bottom
         var content: CGFloat = 0
         let frames = table.frames(for: row)
         for (index, frame) in frames.enumerated() {
@@ -698,21 +706,44 @@ struct ReportBlockBuilder {
             let cell = row.cells[index]
             // Column titles may take two lines; other texts wrap where the
             // column allows it.
-            let limit = row.style == .columnHeader ? 2 : (frame.wraps ? ReportRow.maxTextLines : 1)
-            let lines = limit == 1 ? 1 : ReportTextMeasure.lineCount(cell.text, font, width: width, limit: limit)
-            var height = CGFloat(lines) * lineHeight
-            var detailLimits: [Int] = []
-            for detail in cell.details {
-                let detailLines = ReportTextMeasure.lineCount(detail, detailFont, width: width, limit: ReportRow.maxDetailLines)
-                detailLimits.append(detailLines)
-                height += ReportRow.detailSpacing + CGFloat(detailLines) * detailLineHeight
+            let limit = row.style == .columnHeader ? 2 : (frame.wraps ? Self.lineCapacity(available, lineHeight: lineHeight) : 1)
+            var lines = limit == 1 ? 1 : ReportTextMeasure.lineCount(cell.text, font, width: width, limit: limit)
+            var detailLines = cell.details.map {
+                ReportTextMeasure.lineCount($0, detailFont, width: width, limit: Self.lineCapacity(available, lineHeight: detailLineHeight))
+            }
+            func height() -> CGFloat {
+                detailLines.reduce(CGFloat(lines) * lineHeight) {
+                    $0 + ReportRow.detailSpacing + CGFloat($1) * detailLineHeight
+                }
+            }
+            // Only a cell longer than a whole page is cut: its notes first.
+            while height() > available + 0.001, let longest = detailLines.indices.max(by: { detailLines[$0] < detailLines[$1] }),
+                  detailLines[longest] > 1 {
+                detailLines[longest] -= 1
+            }
+            while height() > available + 0.001, lines > 1 {
+                lines -= 1
             }
             row.cells[index].lineLimit = lines
-            row.cells[index].detailLineLimits = detailLimits
-            content = max(content, height)
+            row.cells[index].detailLineLimits = detailLines
+            content = max(content, height())
         }
-        let padding = row.padding
         return (row, padding.top + content + padding.bottom)
+    }
+
+    /// The tallest a row of `table` may be: the body of a page after the first,
+    /// less the table's title and a two-line column header repeated at its top.
+    static func maxRowHeight(in table: ReportTable) -> CGFloat {
+        let title = ReportTextMeasure.lineHeight(.subheading) + subheadingSpacing
+        let headerRow = ReportRow(cells: [], style: .columnHeader)
+        let header = headerRow.padding.top + headerRow.padding.bottom
+            + 2 * ReportTextMeasure.lineHeight(headerRow.font(in: table))
+        return ReportPageMetrics.bodyHeight(onFirstPage: false) - title - header
+    }
+
+    /// Whole lines of `lineHeight` in `height`; at least one.
+    private static func lineCapacity(_ height: CGFloat, lineHeight: CGFloat) -> Int {
+        max(1, Int((height + 0.001) / lineHeight))
     }
 }
 

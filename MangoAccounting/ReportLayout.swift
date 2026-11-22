@@ -225,12 +225,10 @@ struct ReportRow: Hashable {
         }
     }
 
-    /// Spacing between a cell's text and each of its details.
+    /// Spacing between a cell's text and each of its details. A row grows to
+    /// fit every line of its texts; only one longer than a whole page is cut
+    /// (`ReportBlockBuilder.maxRowHeight(in:)`).
     static let detailSpacing: CGFloat = 1
-    /// Lines a cell's text or detail may take; the row grows to fit them.
-    /// The cap only keeps one row from outgrowing a page.
-    static let maxTextLines = 8
-    static let maxDetailLines = 6
 }
 
 // MARK: - Blocks

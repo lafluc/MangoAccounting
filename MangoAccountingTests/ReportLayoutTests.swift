@@ -399,6 +399,53 @@ struct ReportRenderingTests {
             #expect(all.contains(normalised(booking.text)), "missing or cut: \(booking.text)")
         }
     }
+
+    @Test("texts many lines long — booking text, trip, counterparty, category — reach the PDF whole")
+    func veryLongTextsUntruncated() throws {
+        let day = ReportTestSupport.day
+        let text = (1...13).map { "Teil \($0): Material und Arbeit für den Umbau im Atelier." }.joined(separator: " ")
+        let trip = (1...8).map { "Etappe \($0) Zürich – Winterthur – Schaffhausen, Kundentermin" }.joined(separator: "; ")
+        let counterparty = "Genossenschaft für gemeinschaftliche Atelierräume, Werkstätten und Ausstellungsflächen "
+            + "der Region Winterthur und Umgebung, Abteilung Liegenschaften und Unterhalt"
+        let category = "Unterhalt, Reparaturen und Ersatz von Einrichtungen, Maschinen, Werkzeugen und Geräten "
+            + "des Ateliers (ohne aktivierte Anlagen)"
+        #expect(text.count >= 600)
+        #expect(trip.count >= 400)
+        let bookings = [
+            ReportTransaction(id: "long-1", date: day(2026, 5, 5), voucherNumber: 1, kind: .expense,
+                              category: CategoryDisplay.carExpensesKey, text: text, counterparty: counterparty,
+                              amount: 480, kilometres: 640, tripDetails: trip, hasReceipt: true),
+            ReportTransaction(id: "long-2", date: day(2026, 6, 6), voucherNumber: 2, kind: .expense,
+                              category: category, text: "Reparatur Drehbank", amount: 210, hasReceipt: true),
+        ]
+        let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(liquidAssets: 1_000, liabilities: 0, payables: 0), for: 2026)
+        let report = AnnualReportBuilder(
+            year: 2026, bookings: bookings, assets: [], invoices: [], balanceStore: balance.store,
+            identity: ReportIdentity(ownerName: "Test")
+        ).build()
+        let layout = ReportDocumentLayout(report: report, includesJournal: true)
+
+        // Every page still holds what fits between its header and footer.
+        for page in layout.pages {
+            let used = page.blocks.reduce(0) { $0 + $1.height }
+            #expect(used <= ReportPageMetrics.bodyHeight(onFirstPage: page.number == 1) + 0.01, "page \(page.number)")
+        }
+
+        let data = try #require(ReportGenerator.pdfData(for: layout))
+        let document = try #require(PDFDocument(data: data))
+        // Compared without whitespace: a word longer than its narrow column
+        // breaks inside the word ("Genossenschaf t"), which is wrapping, not
+        // a cut.
+        func compact(_ text: String) -> String {
+            text.precomposedStringWithCanonicalMapping.filter { !$0.isWhitespace }
+        }
+        let all = compact((0..<document.pageCount).compactMap { document.page(at: $0)?.string }.joined())
+        #expect(!all.contains("…"), "a text was truncated")
+        for expected in [text, trip, counterparty, category] {
+            #expect(all.contains(compact(expected)), "missing or cut: \(expected.prefix(40))…")
+        }
+    }
 }
 
 @Suite("Balance-sheet amount entry")
