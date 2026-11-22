@@ -130,7 +130,7 @@ struct TransactionDetailView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "doc.questionmark").font(.system(size: 36, weight: .light))
                     Text("No Bill Photo").font(.headline)
-                    if kind.isOperating {
+                    if kind.isOperating && !transaction.hasVoucher {
                         FieldMessage("No receipt attached. Use Edit to add one.", kind: .warning)
                     }
                 }

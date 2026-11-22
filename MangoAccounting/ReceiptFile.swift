@@ -78,6 +78,12 @@ extension TransactionItem {
         if let data = billImage { return !data.isEmpty }
         return false
     }
+
+    /// Whether the entry is backed by a voucher: a receipt, or the archived
+    /// invoice it settles (the invoice is that entry's voucher).
+    var hasVoucher: Bool {
+        hasReceipt || !(linkedInvoiceNumber ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+    }
 }
 
 /// Wrapper so SwiftUI's `fileExporter` can write a receipt to a chosen location.

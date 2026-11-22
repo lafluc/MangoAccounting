@@ -9,6 +9,9 @@ struct TitleSuggestion: Identifiable, Hashable {
     let title: String
     let useCount: Int
     let lastUsed: Date?
+    /// The title exactly as stored, when it differs from `title` (surrounding
+    /// spaces from old builds); the lookup of the entry behind a chip needs it.
+    var lookupTitle: String?
 
     var id: String { title }
 }
@@ -81,10 +84,12 @@ enum TitleSuggestionStore {
         }
         return groups.values.map { group in
             let newest = group.max { ($0.lastUsed ?? .distantPast) < ($1.lastUsed ?? .distantPast) } ?? group[0]
+            let shown = newest.title.trimmingCharacters(in: .whitespaces)
             return TitleSuggestion(
-                title: newest.title.trimmingCharacters(in: .whitespaces),
+                title: shown,
                 useCount: group.reduce(0) { $0 + $1.useCount },
-                lastUsed: group.compactMap(\.lastUsed).max()
+                lastUsed: group.compactMap(\.lastUsed).max(),
+                lookupTitle: newest.title == shown ? nil : newest.title
             )
         }
     }

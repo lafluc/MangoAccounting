@@ -141,6 +141,13 @@ struct TransactionRowView: View {
                 .foregroundStyle(AppTheme.textSecondary)
                 .help("Receipt attached")
                 .accessibilityLabel("Receipt attached")
+        } else if let invoice = transaction.linkedInvoiceNumber, !invoice.isEmpty {
+            // The archived invoice is this entry's voucher.
+            Image(systemName: "doc.text")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+                .help("Invoice \(invoice)")
+                .accessibilityLabel("Invoice \(invoice)")
         } else if kind.isOperating {
             // An explicit amber: `Color.orange` drew as black inside the list's
             // sidebar style in the snapshot render.

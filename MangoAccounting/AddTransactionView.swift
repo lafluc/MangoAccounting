@@ -31,6 +31,8 @@ struct AddTransactionView: View {
 
     // MARK: Sheets, alerts
     @State private var showCategorySheet = false
+    /// How many category renames had happened when the category sheet opened.
+    @State private var renameLogMark = 0
     @State private var alert: AlertRequest?
 
     // MARK: Title suggestions
@@ -83,8 +85,7 @@ struct AddTransactionView: View {
     }
 
     private var currencyOptions: [String] {
-        let used = userSettings.usedCurrencies
-        return used.contains(form.currency) ? used : used + [form.currency]
+        TransactionFormValues.currencyOptions(used: userSettings.usedCurrencies, selected: form.currency)
     }
 
     /// Closed fiscal years this save would change: the entry's new year and, when
@@ -113,7 +114,7 @@ struct AddTransactionView: View {
             amountSection
             if form.isCarExpense { carSection }
             receiptSection
-            if !form.problems.isEmpty { requirementsSection }
+            if !form.problems.isEmpty || isEnteringCurrency { requirementsSection }
         }
         .formStyle(.grouped)
         .navigationTitle(Text(navigationTitle))
@@ -127,12 +128,12 @@ struct AddTransactionView: View {
             // at any window size — the original bug was a Save button that could be.
             ToolbarItem(placement: .confirmationAction) {
                 Button(isEditing ? "Update" : "Save") { requestSave() }
-                    .disabled(!form.canSave)
+                    .disabled(!form.canSave || isEnteringCurrency)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .interactiveDismissDisabled(isDirty)
-        .sheet(isPresented: $showCategorySheet) {
+        .sheet(isPresented: $showCategorySheet, onDismiss: followCategoryRenames) {
             CategoryManagementSheet()
         }
         .task(id: selectedPhotoItem) { await importPickedPhoto() }
@@ -213,7 +214,10 @@ struct AddTransactionView: View {
                     CategoryDisplay.text(name).tag(name)
                 }
             }
-            Button { showCategorySheet = true } label: {
+            Button {
+                renameLogMark = categoryManager.renameLog.count
+                showCategorySheet = true
+            } label: {
                 Image(systemName: "pencil.and.list.clipboard")
             }
             .buttonStyle(.borderless)
@@ -232,7 +236,7 @@ struct AddTransactionView: View {
                     customCurrencyCode = ""
                     isEnteringCurrency = true
                 } else {
-                    form.currency = choice
+                    form.setCurrency(choice)
                     isEnteringCurrency = false
                 }
             }
@@ -265,6 +269,9 @@ struct AddTransactionView: View {
                 )
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
+                if form.problems.contains(.rateMissing) {
+                    FieldMessage("Enter the exchange rate for this currency.")
+                }
                 if form.problems.contains(.rateNotPositive) {
                     FieldMessage("The exchange rate must be greater than zero.")
                 }
@@ -297,8 +304,18 @@ struct AddTransactionView: View {
 
     private func confirmCustomCurrency() {
         guard let code = TransactionFormValues.normalizedCurrencyCode(customCurrencyCode) else { return }
-        form.currency = code
+        form.setCurrency(code)
         isEnteringCurrency = false
+    }
+
+    /// A category renamed in the management sheet is renamed in every stored entry,
+    /// including the one open here. Follow it, or saving would write the old name
+    /// back. The same mapping goes into `initial` so the rename is not an unsaved
+    /// change.
+    private func followCategoryRenames() {
+        let renames = categoryManager.renameLog.dropFirst(renameLogMark)
+        form.category = CategoryManager.applying(renames, to: form.category, kind: form.kind)
+        initial.category = CategoryManager.applying(renames, to: initial.category, kind: initial.kind)
     }
 
     // MARK: - Car expenses
@@ -308,6 +325,9 @@ struct AddTransactionView: View {
             TextField("Kilometers", value: $form.kilometres, format: .number.precision(.fractionLength(0...1)))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
+            if form.problems.contains(.kilometresNegative) {
+                FieldMessage("The kilometres cannot be negative.")
+            }
             TextField("Trip details", text: $form.tripDetails,
                       prompt: Text("From – to, purpose (e.g. Zurich – Lucerne, client shoot)"), axis: .vertical)
 
@@ -334,7 +354,9 @@ struct AddTransactionView: View {
     private var receiptSection: some View {
         Section("Receipt") {
             VStack(spacing: 12) {
-                if let data = form.receiptData, let kind = form.receiptType.flatMap(ReceiptFile.Kind.init(rawValue:)) {
+                if let data = form.receiptData {
+                    // Rows saved before the type was stored hold only an image.
+                    let kind = form.receiptType.flatMap(ReceiptFile.Kind.init(rawValue:)) ?? .image
                     ReceiptPreview(
                         file: ReceiptFile(data: data, kind: kind, filename: form.receiptFilename ?? "Receipt"),
                         maxHeight: 200
@@ -428,14 +450,16 @@ struct AddTransactionView: View {
     /// "Still needed: Description, Amount, Category". A problem list never holds
     /// both amount problems at once (the amount is either empty or not positive).
     private var requirementsText: Text {
-        let names: [Text] = form.problems.map { problem in
+        var names: [Text] = form.problems.map { problem in
             switch problem {
             case .descriptionMissing: return Text("Description")
             case .amountMissing, .amountNotPositive: return Text("Amount")
-            case .rateNotPositive: return Text("Exchange rate")
+            case .rateMissing, .rateNotPositive: return Text("Exchange rate")
+            case .kilometresNegative: return Text("Kilometers")
             case .categoryMissing: return Text("Category")
             }
         }
+        if isEnteringCurrency { names.append(Text("Currency code")) }
         return names.enumerated().reduce(Text("Still needed:") + Text(verbatim: " ")) { text, element in
             text + Text(verbatim: element.offset == 0 ? "" : ", ") + element.element
         }
@@ -451,7 +475,7 @@ struct AddTransactionView: View {
     private func apply(_ suggestion: TitleSuggestion) {
         form.details = suggestion.title
         guard let previous = TitleSuggestionStore.mostRecentTransaction(
-            withTitle: suggestion.title, in: viewContext
+            withTitle: suggestion.lookupTitle ?? suggestion.title, in: viewContext
         ) else { return }
 
         // Kind first: it decides which categories are offered.
@@ -464,7 +488,7 @@ struct AddTransactionView: View {
         }
         if let code = previous.currencyCode, !code.isEmpty,
            code != TransactionFormValues.otherCurrencyTag {
-            form.currency = code
+            form.setCurrency(code)
             if code != "CHF", previous.originalAmount > 0 {
                 // Carry the rate over as a starting point; the amount stays empty.
                 form.rate = previous.amount / previous.originalAmount
@@ -484,7 +508,7 @@ struct AddTransactionView: View {
     }
 
     private func requestSave() {
-        guard form.canSave else { return }
+        guard form.canSave, !isEnteringCurrency else { return }
         guard !touchedClosedYears.isEmpty else { save(); return }
         alert = .confirm(
             title: "Fiscal Year Closed",

@@ -22,10 +22,15 @@ struct TransactionFormValues {
     var currency = "CHF"
     /// Amount in `currency`; nil while the field is empty.
     var amount: Double?
-    /// CHF per one unit of `currency`; ignored for CHF.
-    var rate = 1.0
+    /// CHF per one unit of `currency`; ignored for CHF. Nil while not entered:
+    /// there is no sensible default, and 1.0 used to book a foreign amount as if
+    /// it were francs.
+    var rate: Double?
     var kilometres: Double?
     var tripDetails = ""
+    /// Number of the archived invoice this entry settles, if any. Such an entry
+    /// is vouched for by the invoice, so it needs no receipt of its own.
+    var linkedInvoiceNumber: String?
 
     var receiptData: Data?
     var receiptType: String?
@@ -51,11 +56,14 @@ struct TransactionFormValues {
             amount = item.originalAmount
             rate = item.amount / item.originalAmount
         } else {
-            // A foreign-currency row without its original: show the CHF figure.
+            // A foreign-currency row without its original: show the CHF figure,
+            // which a rate of 1 reproduces.
             amount = item.amount
+            rate = 1
         }
         if item.carKilometers > 0 { kilometres = item.carKilometers }
         tripDetails = item.tripDetails ?? ""
+        linkedInvoiceNumber = item.linkedInvoiceNumber
         receiptData = item.billImage
         receiptType = item.billType
         receiptFilename = item.billFilename
@@ -81,7 +89,9 @@ struct TransactionFormValues {
     /// reports sum and the list displays. Nil while there is no amount.
     var chfAmount: Double? {
         guard let amount else { return nil }
-        return Money.roundToCents(currency == "CHF" ? amount : amount * rate)
+        if currency == "CHF" { return Money.roundToCents(amount) }
+        guard let rate else { return nil }
+        return Money.roundToCents(amount * rate)
     }
 
     /// Car costs are the only entries that carry kilometres and a trip log.
@@ -91,7 +101,12 @@ struct TransactionFormValues {
 
     /// A receipt is expected for income and expenses; private bookings are
     /// internal vouchers.
-    var expectsReceipt: Bool { kind.isOperating }
+    var expectsReceipt: Bool { kind.isOperating && !hasInvoiceVoucher }
+
+    /// Whether an archived invoice stands in for the receipt.
+    var hasInvoiceVoucher: Bool {
+        !(linkedInvoiceNumber ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     var hasReceipt: Bool { receiptData != nil }
 
@@ -107,7 +122,9 @@ struct TransactionFormValues {
         case descriptionMissing
         case amountMissing
         case amountNotPositive
+        case rateMissing
         case rateNotPositive
+        case kilometresNegative
         case categoryMissing
     }
 
@@ -124,7 +141,14 @@ struct TransactionFormValues {
         } else {
             result.append(.amountMissing)
         }
-        if currency != "CHF", !(rate > 0) { result.append(.rateNotPositive) }
+        if currency != "CHF" {
+            if let rate {
+                if !(rate > 0) { result.append(.rateNotPositive) }
+            } else {
+                result.append(.rateMissing)
+            }
+        }
+        if isCarExpense, let kilometres, kilometres < 0 { result.append(.kilometresNegative) }
         if kind.usesCategory, category.trimmingCharacters(in: .whitespaces).isEmpty {
             result.append(.categoryMissing)
         }
@@ -141,6 +165,29 @@ struct TransactionFormValues {
         return code
     }
 
+    // MARK: - Currency
+
+    /// Switches to `code`. A rate belongs to one currency, so changing the code
+    /// clears it and the user has to enter the new one. Choosing the same code
+    /// again keeps what was entered.
+    mutating func setCurrency(_ code: String) {
+        guard code != currency else { return }
+        currency = code
+        rate = nil
+    }
+
+    /// The codes the currency picker offers: the ones used before that are valid
+    /// codes (junk saved by older builds is dropped), without duplicates, plus
+    /// the one selected now.
+    static func currencyOptions(used: [String], selected: String) -> [String] {
+        var result: [String] = []
+        for raw in used + [selected] {
+            let code = raw == selected ? raw : normalizedCurrencyCode(raw)
+            if let code, !result.contains(code) { result.append(code) }
+        }
+        return result
+    }
+
     // MARK: - Changes
 
     /// Whether anything differs from `initial`, the values the form opened with.
@@ -155,6 +202,7 @@ struct TransactionFormValues {
             || rate != initial.rate
             || kilometres != initial.kilometres
             || tripDetails != initial.tripDetails
+            || linkedInvoiceNumber != initial.linkedInvoiceNumber
             || receiptRevision != initial.receiptRevision
     }
 
