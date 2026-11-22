@@ -179,9 +179,11 @@ struct InvoiceFormCheck: Hashable {
 
     /// Worth knowing; does not prevent generating.
     enum Warning: Hashable {
-        /// Required for a debtor on the QR-bill; without them "Payable by" is
-        /// left blank for the client to fill in.
-        case clientAddressIncomplete([SwissAddress.Field])
+        /// The QR-bill leaves "Payable by" blank for the client to fill in,
+        /// because the debtor lacks fields it requires: `missing` are empty,
+        /// `unusable` hold nothing the QR-bill can carry (characters outside
+        /// its character set, or a country that is not a two-letter code).
+        case clientAddressIncomplete(missing: [SwissAddress.Field], unusable: [SwissAddress.Field])
         /// Another archived invoice has exactly this number: saving asks
         /// before replacing it.
         case numberInArchive
@@ -247,9 +249,20 @@ struct InvoiceFormCheck: Hashable {
         qrProblems = SwissQRBuilder.problems(for: invoice).filter { $0 != .amountOutOfRange }
         if !qrProblems.isEmpty { blockers.append(.qrBill) }
 
-        let missing = invoice.client.missingFieldsForQR.filter { $0 != .name }
-        if !invoice.client.isEmpty, !missing.isEmpty {
-            warnings.append(.clientAddressIncomplete(missing))
+        // Judged on the address as the QR code carries it (cleaned, country
+        // uppercased), so the warning appears exactly when the debtor is left
+        // out of the QR-bill.
+        if !invoice.client.isEmpty, SwissQRBuilder.qrDebtor(invoice.client) == nil {
+            let lacking = SwissQRBuilder.sanitized(invoice.client).missingFieldsForQR
+            let isEmpty = { (field: SwissAddress.Field) in
+                invoice.client.value(of: field).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            // An empty name has its own blocker.
+            let missing = lacking.filter { isEmpty($0) && $0 != .name }
+            let unusable = lacking.filter { !isEmpty($0) }
+            if !missing.isEmpty || !unusable.isEmpty {
+                warnings.append(.clientAddressIncomplete(missing: missing, unusable: unusable))
+            }
         }
 
         let key = Self.key(invoice.number)

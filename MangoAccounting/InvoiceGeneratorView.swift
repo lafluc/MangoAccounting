@@ -111,20 +111,22 @@ struct InvoiceGeneratorView: View {
             TextField(SwissAddress.Field.postalCode.label, text: $draft.client.postalCode,
                       prompt: Text("Recommended"))
             TextField(SwissAddress.Field.town.label, text: $draft.client.town, prompt: Text("Recommended"))
-            TextField(SwissAddress.Field.countryCode.label, text: $draft.client.countryCode,
-                      prompt: Text(verbatim: "CH"))
+            TextField(SwissAddress.Field.countryCode.label, text: countryCode, prompt: Text(verbatim: "CH"))
                 .help(Text("Two-letter country code, e.g. CH or LI"))
 
             if check.blockers.contains(.clientNameMissing) {
                 FieldMessage("Enter the client's name.", kind: .info)
             }
-            if check.warnings.contains(where: { if case .clientAddressIncomplete = $0 { return true }; return false }) {
-                FieldMessage("The address is incomplete, so the QR-bill leaves \u{201C}Payable by\u{201D} blank for the client to fill in.",
-                             kind: .warning)
-            }
-            if check.warnings.contains(.textCut(.recipient)) {
-                FieldMessage("The client's name or address is too long for the envelope window and would be cut off on the PDF.",
-                             kind: .warning)
+            ForEach(check.warnings, id: \.self) { warning in
+                switch warning {
+                case .clientAddressIncomplete(let missing, let unusable):
+                    FieldMessage(Self.debtorMessage(missing: missing, unusable: unusable), kind: .warning)
+                case .textCut(.recipient):
+                    FieldMessage("The client's name or address is too long for the envelope window and would be cut off on the PDF.",
+                                 kind: .warning)
+                default:
+                    EmptyView()
+                }
             }
             if !draft.legacyClientAddressPartsDropped.isEmpty {
                 HStack(alignment: .firstTextBaseline) {
@@ -171,6 +173,28 @@ struct InvoiceGeneratorView: View {
         draft.client = client.address
         draft.confirmClientAddress()
         changeLanguage(to: client.language)
+    }
+
+    /// The country code in capitals as it is typed, as the QR-bill needs it.
+    private var countryCode: Binding<String> {
+        Binding {
+            draft.client.countryCode
+        } set: {
+            draft.client.countryCode = $0.uppercased()
+        }
+    }
+
+    /// Why "Payable by" stays blank on the QR-bill, naming the fields.
+    private static func debtorMessage(missing: [SwissAddress.Field], unusable: [SwissAddress.Field]) -> Text {
+        var text = Text("The QR-bill leaves \u{201C}Payable by\u{201D} blank for the client to fill in.")
+        if !missing.isEmpty {
+            text = text + Text(verbatim: " ") + Text("Missing:") + Text(verbatim: " ") + QRBillError.list(missing)
+        }
+        if !unusable.isEmpty {
+            text = text + Text(verbatim: missing.isEmpty ? " " : ". ")
+                + Text("Not usable on the QR-bill:") + Text(verbatim: " ") + QRBillError.list(unusable)
+        }
+        return text
     }
 
     // MARK: - Invoice details
@@ -923,7 +947,8 @@ extension QRBillError {
         }
     }
 
-    private static func list(_ fields: [SwissAddress.Field]) -> Text {
+    /// "Postal Code, Town", each field's label localised.
+    static func list(_ fields: [SwissAddress.Field]) -> Text {
         fields.enumerated().reduce(Text(verbatim: "")) { text, element in
             text + Text(verbatim: element.offset == 0 ? "" : ", ") + Text(element.element.label)
         }

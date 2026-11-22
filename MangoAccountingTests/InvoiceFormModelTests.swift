@@ -212,8 +212,29 @@ struct InvoiceFormCheckTests {
     func incompleteClient() {
         var draft = completeInvoice()
         draft.client = SwissAddress(name: "Acme AG", street: "Weg")
-        #expect(check(draft).warnings == [.clientAddressIncomplete([.postalCode, .town])])
+        #expect(check(draft).warnings == [.clientAddressIncomplete(missing: [.postalCode, .town], unusable: [])])
         #expect(check(draft).canGenerate)
+    }
+
+    @Test("the address warning follows what the QR code carries, and names the fields")
+    func debtorAsCarried() throws {
+        var draft = completeInvoice()
+
+        // The QR-bill uppercases the country, so "ch" is fine.
+        draft.client.countryCode = "ch"
+        #expect(check(draft).warnings.isEmpty)
+        #expect(try SwissQRBuilder.payload(for: draft).get().debtor != nil)
+
+        // A name the QR-bill cannot carry leaves the debtor out, so it is named.
+        draft.client.countryCode = "CH"
+        draft.client.name = "北京公司"
+        #expect(check(draft).warnings == [.clientAddressIncomplete(missing: [], unusable: [.name])])
+        #expect(try SwissQRBuilder.payload(for: draft).get().debtor == nil)
+
+        draft.client.name = "Acme AG"
+        draft.client.countryCode = "Schweiz"
+        draft.client.town = ""
+        #expect(check(draft).warnings == [.clientAddressIncomplete(missing: [.town], unusable: [.countryCode])])
     }
 
     @Test("texts the PDF would cut off are named, by the row number the form shows")

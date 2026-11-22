@@ -8,10 +8,12 @@
   "Optional": { "de": "Optional", "frk": "Optional" },
   "Recommended": { "de": "Empfohlen", "frk": "Empfohln" },
   "Enter the client's name.": { "de": "Gib den Namen des Empfängers ein.", "frk": "Gib an Nama vom Empfänger ei." },
-  "The address is incomplete, so the QR-bill leaves “Payable by” blank for the client to fill in.": {
-    "de": "Die Adresse ist unvollständig. Auf der QR-Rechnung bleibt «Zahlbar durch» deshalb leer und wird vom Empfänger von Hand ausgefüllt.",
-    "frk": "Die Adress is ned vollständich. Auf der QR-Rechnung bleibt «Zahlbar durch» drum leer, des füllt der Empfänger selber aus."
+  "The QR-bill leaves “Payable by” blank for the client to fill in.": {
+    "de": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer und wird vom Empfänger von Hand ausgefüllt.",
+    "frk": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer, des füllt der Empfänger selber aus."
   },
+  "Missing:": { "de": "Fehlend:", "frk": "Fehlt:" },
+  "Not usable on the QR-bill:": { "de": "Auf der QR-Rechnung nicht verwendbar:", "frk": "Auf der QR-Rechnung ned zum braucha:" },
   "The client's name or address is too long for the envelope window and would be cut off on the PDF.": {
     "de": "Name oder Adresse des Empfängers sind zu lang für das Fenster des Briefumschlags und würden im PDF abgeschnitten.",
     "frk": "Nam oder Adress vom Empfänger sinn z'lang fürs Fenster vom Kuvert und würdn im PDF abgschnittn."
