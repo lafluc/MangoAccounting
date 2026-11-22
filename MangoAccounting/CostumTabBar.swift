@@ -7,44 +7,63 @@ struct CustomTabBar: View {
     let tabs: [TabItem]
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                Button {
+                TabBarButton(tab: tab, isSelected: selectedTab == tab) {
                     selectedTab = tab
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: 18))
-                        Text(LocalizedStringKey(tab.rawValue))
-                            .font(.system(size: 11))
-                            // Seven tabs at 11pt truncate on a narrow window.
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .foregroundColor(selectedTab == tab ? AppTheme.accent : AppTheme.textSecondary)
-                    .background {
-                        if selectedTab == tab {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(AppTheme.cardBackground)
-                                .padding(.horizontal, 4)
-                        }
-                    }
                 }
-                .buttonStyle(.plain)
-                .help(LocalizedStringKey(tab.rawValue))
-                .accessibilityLabel(LocalizedStringKey(tab.rawValue))
-                .accessibilityAddTraits(selectedTab == tab ? [.isButton, .isSelected] : .isButton)
                 // Cmd-1 through Cmd-9 jump straight to a tab.
                 .modifier(TabKeyboardShortcut(index: index))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .background(AppTheme.background.ignoresSafeArea(edges: .top))
-        .animation(.easeInOut(duration: 0.2), value: selectedTab)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(AppTheme.background)
+        .animation(.easeInOut(duration: 0.15), value: selectedTab)
+    }
+}
+
+/// One tab: icon above label. The selected tab is tinted and sits on a soft
+/// accent-coloured plate, which reads in light and dark mode; a hovered tab
+/// gets a faint plate so the bar feels clickable.
+private struct TabBarButton: View {
+    let tab: TabItem
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: tab.systemImage)
+                    .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                    .frame(height: 18)
+                Text(LocalizedStringKey(tab.rawValue))
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                    // Seven tabs truncate on a narrow window.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.textSecondary)
+            .background {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(plate)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(LocalizedStringKey(tab.rawValue))
+        .accessibilityLabel(LocalizedStringKey(tab.rawValue))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var plate: Color {
+        if isSelected { return AppTheme.accent.opacity(0.16) }
+        return isHovering ? AppTheme.textSecondary.opacity(0.10) : .clear
     }
 }
 
