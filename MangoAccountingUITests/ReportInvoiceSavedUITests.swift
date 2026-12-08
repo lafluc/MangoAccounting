@@ -371,13 +371,38 @@ final class DashboardUITests: UITestCase {
 
     func testSummaryCardsShowSeededTotals() throws {
         // Each card is one combined accessibility element, found by identifier.
-        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalIncome"].firstMatch.waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.panel.totalIncome"].firstMatch.waitForExistence(timeout: 10),
                       "the dashboard did not render")
-        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalExpense"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["dashboard.result"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.panel.totalExpense"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.panel.result"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Open invoices"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Revenue thresholds"].firstMatch.exists)
         attachScreenshot("dashboard")
+    }
+
+    func testHidingAPanelThroughCustomizeAndShowingItAgain() throws {
+        func element(_ identifier: String) -> XCUIElement {
+            app.descendants(matching: .any)[identifier].firstMatch
+        }
+        let trend = element("dashboard.panel.resultTrend")
+        XCTAssertTrue(trend.waitForExistence(timeout: 10), "the Result trend panel did not render")
+
+        let customize = app.buttons["dashboard.customize"].firstMatch
+        XCTAssertTrue(customize.waitForExistence(timeout: 5), "the Customize Dashboard button is missing")
+        customize.click()
+
+        let toggle = element("dashboard.toggle.resultTrend")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the switch for the Result trend panel is missing")
+        toggle.click()
+        XCTAssertTrue(trend.waitForNonExistence(timeout: 5), "the panel is still shown after it was switched off")
+        // The other panels stay.
+        XCTAssertTrue(element("dashboard.panel.recentTransactions").exists)
+
+        let showAll = app.buttons["dashboard.showAll"].firstMatch
+        XCTAssertTrue(showAll.waitForExistence(timeout: 5))
+        showAll.click()
+        XCTAssertTrue(trend.waitForExistence(timeout: 5), "Show All did not bring the panel back")
+        attachScreenshot("dashboard-customize")
     }
 
     func testTimeframePickerSwitches() throws {

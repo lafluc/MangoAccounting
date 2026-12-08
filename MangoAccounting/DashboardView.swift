@@ -8,10 +8,9 @@ import AppKit
 #endif
 
 struct DashboardView: View {
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: true)],
-        animation: .default)
-    private var transactions: FetchedResults<TransactionItem>
+    /// Every entry, oldest first, without its receipt data: the start screen
+    /// does not read the receipts (`LedgerQuery.everyEntryRequest`).
+    @FetchRequest private var transactions: FetchedResults<TransactionItem>
 
     // The tab stack keeps this view alive while another tab is shown. A
     // change that arrives meanwhile marks the figures stale; they are read
@@ -26,14 +25,32 @@ struct DashboardView: View {
     /// receivables and work in progress of the year-end lists count towards
     /// the revenue thresholds.
     @AppStorage private var balanceSheetData: Data
+    /// The hidden panels (`DashboardPanelVisibility`).
+    @AppStorage private var hiddenPanels: String
 
     private let store: DocumentStore
     private let balanceStore: BalanceSheetStore
+    private let panelDefaults: UserDefaults
 
-    init(store: DocumentStore = .shared, balanceStore: BalanceSheetStore = BalanceSheetStore()) {
+    /// The defaults are the app's stores; tests and snapshots pass their own.
+    init(
+        store: DocumentStore = .shared, balanceStore: BalanceSheetStore = BalanceSheetStore(),
+        panelDefaults: UserDefaults = .standard
+    ) {
         self.store = store
         self.balanceStore = balanceStore
+        self.panelDefaults = panelDefaults
         _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
+        _hiddenPanels = AppStorage(wrappedValue: "", DashboardPanelVisibility.storageKey, store: panelDefaults)
+        _transactions = FetchRequest(fetchRequest: LedgerQuery.everyEntryRequest(), animation: .default)
+    }
+
+    private var visibility: DashboardPanelVisibility { DashboardPanelVisibility(storedValue: hiddenPanels) }
+
+    private func setVisible(_ visible: Bool, _ panel: DashboardPanel) {
+        var updated = visibility
+        updated.setVisible(visible, panel)
+        hiddenPanels = updated.storedValue
     }
 
     private var currentYear: Int { FiscalCalendar.year(of: .now) }
@@ -53,32 +70,24 @@ struct DashboardView: View {
     }
 
     var body: some View {
+        let visibility = self.visibility
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                CustomTimeframePicker(selection: $selectedTimeframe)
-
-                SummaryView(totals: DashboardMetrics.totals(periodEntries))
-
-                twoColumns {
-                    ReceivablesCard(figures: receivables)
-                } second: {
-                    ThresholdsCard(standings: standings, year: currentYear, figures: receivables)
+                // Only while the Revenue thresholds panel is hidden.
+                let warnings = ThresholdSafetyNet.warnings(for: hiddenPanelStandings(visibility), visibility: visibility)
+                if !warnings.isEmpty {
+                    ThresholdSafetyNetRow(warnings: warnings) { setVisible(true, .revenueThresholds) }
                 }
 
-                ResultTrendCard(points: DashboardMetrics.cumulativeResult(periodEntries))
-
-                twoColumns {
-                    MonthlyChartCard(
-                        buckets: DashboardMetrics.monthly(allEntries, year: currentYear),
-                        year: currentYear, language: language
-                    )
-                } second: {
-                    ExpenseCategoriesCard(
-                        slices: DashboardMetrics.expenseCategories(periodEntries), language: language
-                    )
+                if visibility.isEverythingHidden {
+                    DashboardAllHiddenNote { hiddenPanels = "" }
+                } else {
+                    CustomTimeframePicker(selection: $selectedTimeframe)
+                    // The figures of a panel are computed only when its row is built.
+                    ForEach(DashboardLayout.rows(for: visibility), id: \.first) { row in
+                        rowView(row)
+                    }
                 }
-
-                RecentTransactionsSection(transactions: recentTransactions)
             }
             .padding(AppTheme.sectionSpacing)
             .frame(maxWidth: 1_400)
@@ -86,6 +95,12 @@ struct DashboardView: View {
         }
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("Dashboard")
+        .toolbar {
+            // Nothing while the Dashboard is kept alive behind another tab.
+            if isActiveTab {
+                ToolbarItem(placement: .primaryAction) { DashboardCustomizeButton(defaults: panelDefaults) }
+            }
+        }
         .onAppear(perform: reloadReceivables)
         .onChange(of: isActiveTab) { _, active in
             if refresh.activeChanged(to: active) { reloadReceivables() }
@@ -125,6 +140,59 @@ struct DashboardView: View {
             transactions: Array(transactions),
             receivablesAtYearEnd: receivables.atYearEnd
         )
+    }
+
+    /// The standings for the safety net: computed only while the Revenue
+    /// thresholds panel is hidden, because only then the net needs them.
+    private func hiddenPanelStandings(_ visibility: DashboardPanelVisibility) -> [ThresholdYearStanding] {
+        visibility.isVisible(.revenueThresholds) ? [] : standings
+    }
+
+    // MARK: Rows
+
+    @ViewBuilder
+    private func rowView(_ row: [DashboardPanel]) -> some View {
+        if row.first?.group == .summaryCards {
+            SummaryView(panels: row, totals: DashboardMetrics.totals(periodEntries)) { setVisible(false, $0) }
+        } else if row.count == 2 {
+            twoColumns {
+                panelView(row[0])
+            } second: {
+                panelView(row[1])
+            }
+        } else if let panel = row.first {
+            panelView(panel)
+        }
+    }
+
+    @ViewBuilder
+    private func panelView(_ panel: DashboardPanel) -> some View {
+        Group {
+            switch panel {
+            case .openInvoices:
+                ReceivablesCard(figures: receivables)
+            case .revenueThresholds:
+                ThresholdsCard(standings: standings, year: currentYear, figures: receivables)
+            case .resultTrend:
+                ResultTrendCard(points: DashboardMetrics.cumulativeResult(periodEntries))
+            case .monthlyChart:
+                MonthlyChartCard(
+                    buckets: DashboardMetrics.monthly(allEntries, year: currentYear),
+                    year: currentYear, language: language
+                )
+            case .expenseCategories:
+                ExpenseCategoriesCard(
+                    slices: DashboardMetrics.expenseCategories(periodEntries), language: language
+                )
+            case .recentTransactions:
+                RecentTransactionsSection(transactions: recentTransactions)
+            case .totalIncome, .totalExpense, .result:
+                EmptyView()  // built by SummaryView
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(panel.accessibilityIdentifier)
+        .dashboardPanelMenu { setVisible(false, panel) }
     }
 
     /// Two cards side by side in a wide window, stacked in a narrow one.
@@ -241,28 +309,50 @@ struct CustomTimeframePicker: View {
 
 // MARK: - Summary
 
+/// The summary cards that are shown, in one row that they share equally.
 struct SummaryView: View {
+    let panels: [DashboardPanel]
     let totals: DashboardMetrics.Totals
+    /// Hides a card (its context menu).
+    let hide: (DashboardPanel) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { cards }
-                    .frame(minWidth: 600)
+                    .frame(minWidth: 200 * CGFloat(panels.count))
                 VStack(spacing: 12) { cards }
             }
-            Text("The result is income minus expenses before depreciation. The official figure is in the Annual Report.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if panels.contains(.result) {
+                Text("The result is income minus expenses before depreciation. The official figure is in the Annual Report.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
     @ViewBuilder
     private var cards: some View {
-        SummaryCard(title: "Total Income", value: totals.income, color: AppTheme.positive, style: .plain, identifier: "dashboard.totalIncome")
-        SummaryCard(title: "Total Expense", value: totals.expense, color: AppTheme.negative, style: .plain, identifier: "dashboard.totalExpense")
-        SummaryCard(title: "Result before depreciation", value: totals.result, color: AppTheme.accentSecondary, style: .signed, identifier: "dashboard.result")
+        ForEach(panels) { panel in
+            card(panel)
+                .frame(maxWidth: .infinity)
+                .dashboardPanelMenu { hide(panel) }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ panel: DashboardPanel) -> some View {
+        switch panel {
+        case .totalIncome:
+            SummaryCard(title: panel.title, value: totals.income, color: AppTheme.positive, style: .plain, identifier: panel.accessibilityIdentifier)
+        case .totalExpense:
+            SummaryCard(title: panel.title, value: totals.expense, color: AppTheme.negative, style: .plain, identifier: panel.accessibilityIdentifier)
+        case .result:
+            SummaryCard(title: panel.title, value: totals.result, color: AppTheme.accentSecondary, style: .signed, identifier: panel.accessibilityIdentifier)
+        default:
+            EmptyView()
+        }
     }
 }
 
@@ -365,7 +455,7 @@ struct ThresholdsCard: View {
 
     private func thresholdRow(_ threshold: RevenueThreshold) -> some View {
         let current = ThresholdStanding(threshold: threshold, revenue: standings.first { $0.year == year }?.revenue ?? 0)
-        let reachedYears = standings.filter { threshold.isReached(by: $0.revenue) }.map(\.year)
+        let reachedYears = ThresholdSafetyNet.reachedYears(of: threshold, in: standings)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(threshold.label).font(.callout)

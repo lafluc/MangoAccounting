@@ -277,6 +277,7 @@ final class ScreenSnapshotTests: XCTestCase {
                 ReportSnapshots.legacyListPages(for: fixture, screenName: "annual-report-pdf-legacy-lists")
             },
         ]
+        list += DashboardPanelSnapshots.screens
         return list
     }()
 
