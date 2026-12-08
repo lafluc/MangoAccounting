@@ -1,11 +1,111 @@
 {
+  "Change in stock of goods and materials (start minus end)": {
+    "de": "Bestandesänderung Waren- und Materialvorräte (Anfangs- minus Endbestand)",
+    "frk": "Bestandsänderung Warn- und Materialvorrät (Anfangs- minus Endbestand)"
+  },
+  "During %@": {
+    "de": "Im Lauf des Jahres %@",
+    "frk": "Im Lauf vom Johr %@"
+  },
+  "Goods from your business that you, your family or your household staff used privately during the year (Naturalbezüge, ESTV Form 15a, item 1 b). Enter them at the price you would have paid for them elsewhere (ESTV Merkblatt N 1/2007, item 1); for bakeries, food shops, dairies, butchers, restaurants and hotels, the Merkblatt gives yearly flat rates per adult and child. They count as revenue and as a private withdrawal, but not towards the revenue thresholds.": {
+    "de": "Waren aus deinem Geschäft, die du, deine Familie oder deine Hausangestellten im Lauf des Jahres privat verbraucht haben (Naturalbezüge, ESTV-Formular 15a, Ziffer 1 b). Erfasse sie zu dem Preis, den du anderswo dafür hättest bezahlen müssen (ESTV-Merkblatt N 1/2007, Ziffer 1); für Bäckereien, Lebensmittelgeschäfte, Milchhandlungen, Metzgereien, Restaurants und Hotels nennt das Merkblatt jährliche Pauschalen pro erwachsene Person und pro Kind. Sie zählen als Ertrag und als Privatentnahme, aber nicht zu den Umsatzschwellen.",
+    "frk": "Waar ausm eichna Gschäft, die du, dei Familie oder dei Hausangstelltn im Lauf vom Johr privat verbraucht habt (Naturalbezüch, ESTV-Formular 15a, Ziffer 1 b). Gib's zu dem Preis ei, den'st woanders dafür hätst zahln müssn (ESTV-Merkblatt N 1/2007, Ziffer 1); für Bäckereia, Lebensmittlgschäfte, Milchhandlunga, Metzgereia, Wirtschaftn und Hotels hot's Merkblatt Pauschaln für's Johr, pro Erwachsna und pro Kind. Die zähln als Ertrag und als Privatentnahm, aber ned zu de Umsatzschwelln."
+  },
+  "Goods or material": {
+    "de": "Ware oder Material",
+    "frk": "Waar oder Material"
+  },
+  "Goods taken": {
+    "de": "Bezogene Ware",
+    "frk": "Gnummne Waar"
+  },
+  "Goods taken for private use count as revenue and as a private withdrawal, but not towards the revenue thresholds.": {
+    "de": "Naturalbezüge zählen als Ertrag und als Privatentnahme, aber nicht zu den Umsatzschwellen.",
+    "frk": "Naturalbezüch zähln als Ertrag und als Privatentnahm, aber ned zu de Umsatzschwelln."
+  },
+  "List of own goods for private use": {
+    "de": "Aufstellung Naturalbezüge",
+    "frk": "Aufstellung Naturalbezüch"
+  },
+  "List of the stock of goods and materials": {
+    "de": "Aufstellung Waren- und Materialvorräte",
+    "frk": "Aufstellung Warn- und Materialvorrät"
+  },
+  "List of the stock of goods and materials on 1 January": {
+    "de": "Aufstellung Waren- und Materialvorräte per 1. Januar",
+    "frk": "Aufstellung Warn- und Materialvorrät zum 1. Januar"
+  },
+  "Note, e.g. period or flat rate (optional)": {
+    "de": "Bemerkung, z. B. Zeitraum oder Pauschale (optional)",
+    "frk": "Bemerkung, z. B. Zeitraum oder Pauschal (wennst magst)"
+  },
+  "Note, e.g. quantity and unit cost (optional)": {
+    "de": "Bemerkung, z. B. Menge und Kosten pro Stück (optional)",
+    "frk": "Bemerkung, z. B. Menge und was's Stück kost (wennst magst)"
+  },
+  "One line for each kind of goods or materials on hand on 31 December: merchandise, raw materials, and finished or unfinished products. Value each at most at what it cost to buy or make (Art. 960a OR); if it will sell for less, after the costs still to come, enter that lower value (Art. 960c OR). The stock at the start of the year minus the stock at its end counts towards the cost of goods.": {
+    "de": "Eine Position für jede Art von Waren oder Material, die am 31. Dezember vorhanden ist: Handelswaren, Rohmaterial sowie fertige und unfertige Erzeugnisse. Bewerte jede höchstens zu dem, was ihre Anschaffung oder Herstellung gekostet hat (Art. 960a OR); bringt sie beim Verkauf nach Abzug der noch anfallenden Kosten weniger ein, erfasse diesen tieferen Wert (Art. 960c OR). Der Bestand am Jahresanfang minus jener am Jahresende zählt zum Waren- und Materialaufwand.",
+    "frk": "A Postn für jede Sort Waar oder Material, die am 31. Dezember do is: Handelswaar, Rohmaterial und fertiche und halbfertiche Sachn. Bewert jede höchstns mit dem, was's Kaafn oder Machn kost hot (Art. 960a OR); bringt's beim Verkaafn weniger, wenn mer die Kostn abziecht, die nu kumma, dann gib den niedrichern Wert ei (Art. 960c OR). Der Bestand am Johresanfang minus der am Johresend zählt zum Warn- und Materialaufwand."
+  },
+  "Own goods for private use: %@": {
+    "de": "Naturalbezug: %@",
+    "frk": "Naturalbezuch: %@"
+  },
+  "Own goods for private use: %@ (%@)": {
+    "de": "Naturalbezug: %@ (%@)",
+    "frk": "Naturalbezuch: %@ (%@)"
+  },
+  "Private use of own goods": {
+    "de": "Naturalbezüge aus dem eigenen Geschäft",
+    "frk": "Naturalbezüch ausm eichna Gschäft"
+  },
+  "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. If you are registered for VAT, the figures include the VAT that the payments contained, because the app does not record VAT separately. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Bist du MWST-pflichtig, enthalten die Zahlen die MWST, die in den Zahlungen enthalten war, weil die App die MWST nicht getrennt erfasst. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Bist MWST-pflichtich, dann is in de Zahln die MWST drin, die in de Zahlunga drin woar, weil die App die MWST ned extra erfasst. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+  },
+  "Stock of goods and materials": {
+    "de": "Waren- und Materialvorräte",
+    "frk": "Warn- und Materialvorrät"
+  },
+  "Stock of goods and materials on 1 January": {
+    "de": "Waren- und Materialvorräte per 1. Januar",
+    "frk": "Warn- und Materialvorrät zum 1. Januar"
+  },
+  "Stock on 1 January not entered": {
+    "de": "Vorräte per 1. Januar nicht erfasst",
+    "frk": "Vorrät zum 1. Januar ned eigebn"
+  },
+  "Stock on 31 December not entered": {
+    "de": "Vorräte per 31. Dezember nicht erfasst",
+    "frk": "Vorrät zum 31. Dezember ned eigebn"
+  },
+  "The app does not record VAT separately: for a VAT-registered business, these figures include the VAT that the payments contained. ESTV Form 15a and the VAT threshold count revenue without VAT.": {
+    "de": "Die App erfasst die MWST nicht getrennt: Bei einem MWST-pflichtigen Geschäft enthalten diese Zahlen die MWST, die in den Zahlungen enthalten war. ESTV-Formular 15a und die Umsatzgrenze der MWST-Pflicht zählen den Umsatz ohne MWST.",
+    "frk": "Die App erfasst die MWST ned extra: Bei am MWST-pflichtichn Gschäft is in dena Zahln die MWST drin, die in de Zahlunga drin woar. ESTV-Formular 15a und die Umsatzgrenz für die MWST-Pflicht zähln den Umsatz ohne MWST."
+  },
+  "The change in the stock of goods and materials, the stock at the start of the year minus that at its end, is part of the cost of goods.": {
+    "de": "Die Bestandesänderung der Waren- und Materialvorräte, also der Bestand am Jahresanfang minus jener am Jahresende, gehört zum Waren- und Materialaufwand.",
+    "frk": "Die Bestandsänderung vo de Warn- und Materialvorrät, also der Bestand am Johresanfang minus der am Johresend, ghört zum Warn- und Materialaufwand."
+  },
+  "The stock of goods and materials on 1 January, valued as on 31 December of the year before.": {
+    "de": "Die Waren- und Materialvorräte am 1. Januar, bewertet wie am 31. Dezember des Vorjahres.",
+    "frk": "Die Warn- und Materialvorrät am 1. Januar, bewert wie am 31. Dezember vom Johr davor."
+  },
+  "The stock on 31 December %@ is not entered, so the whole stock at the end of this year lowers its cost of goods. If the business had goods or materials then, enter them: in the lists of %@, or as opening values if that year has no year-end figures.": {
+    "de": "Die Vorräte per 31. Dezember %@ sind nicht erfasst, darum senkt der ganze Bestand am Ende dieses Jahres seinen Waren- und Materialaufwand. Hatte das Geschäft damals Waren oder Material, erfasse sie: in den Aufstellungen von %@ oder als Eröffnungswerte, wenn jenes Jahr keine Jahresendwerte hat.",
+    "frk": "Die Vorrät zum 31. Dezember %@ sin ned eigebn, drum drückt der ganze Bestand am End vo dem Johr sein Warn- und Materialaufwand. Hot's Gschäft damals Waar oder Material ghabt, dann gib's ei: in de Aufstellunga vo %@ oder als Eröffnungswerte, wenn des Johr kaane Johresendwerte hot."
+  },
   "The stored figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here.": {
     "de": "Diese Version der App kann die gespeicherten Werte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden.",
     "frk": "Die Version vo der App ko die gspeicherten Werte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn."
   },
-  "The stored year-end figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress and debts are left out, so the result and the revenue are incomplete.": {
-    "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden. Die Bilanz zeigt sie als «nicht lesbar»; die Veränderungen der Guthaben, der angefangenen Arbeiten und der Schulden fehlen, darum sind Ergebnis und Umsatz unvollständig.",
-    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn. Die Bilanz zeicht's als «ned lesbar»; die Veränderunga vo de Guthabn, vo de angfangne Arbeitn und vo de Schuldn fehln, drum sin Ergebnis und Umsatz ned vollständich."
+  "The stored year-end figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.": {
+    "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden. Die Bilanz zeigt sie als «nicht lesbar»; die Veränderungen der Guthaben, der angefangenen Arbeiten, der Vorräte und der Schulden sowie die Naturalbezüge fehlen, darum sind Ergebnis und Umsatz unvollständig.",
+    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn. Die Bilanz zeicht's als «ned lesbar»; die Veränderunga vo de Guthabn, vo de angfangne Arbeitn, vo de Vorrät und vo de Schuldn, und die Naturalbezüch fehln, drum sin Ergebnis und Umsatz ned vollständich."
+  },
+  "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.": {
+    "de": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Speichere eine leere Aufstellung, wenn nichts übrig ist.",
+    "frk": "Des Johr hot mit Warn- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Warn- und Materialaufwand als ganz verbraucht. Speicher a leere Aufstellung, wenn nix übrich is."
   },
   "Year-end figures cannot be read": {
     "de": "Jahresendwerte nicht lesbar",
