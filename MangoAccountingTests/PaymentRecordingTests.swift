@@ -2,8 +2,8 @@
 //  PaymentRecordingTests.swift
 //  MangoAccountingTests
 //
-//  The rules behind the record-payment sheet, the effect of archive changes on
-//  closed years, and the dashboard's receivable and threshold figures.
+//  The rules of recording a customer payment: the booking text, parsing the
+//  typed amount, and the income booking that is added to the ledger.
 //
 
 import CoreData
@@ -11,7 +11,7 @@ import Foundation
 import Testing
 @testable import MangoAccounting
 
-private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+private func zurichDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
     var components = DateComponents()
     components.year = year
     components.month = month
@@ -20,206 +20,59 @@ private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
     return FiscalCalendar.calendar.date(from: components)!
 }
 
-private func invoice(
-    _ number: String, total: Double? = 1_000, issued: Date, paid: Date? = nil, cancelled: Date? = nil,
-    tracked: Bool? = true
-) -> SavedDocument {
-    SavedDocument(
-        number: number, fileName: "Invoice-\(number).pdf", date: issued, type: .invoice, clientName: "Acme AG",
-        total: total, currency: "CHF", invoiceDate: issued, dueDate: nil,
-        paidDate: paid, paidAmount: paid == nil ? nil : total, cancelledDate: cancelled, paymentStatusTracked: tracked
-    )
-}
+private let invoice = SavedDocument(
+    number: "RE-2026-014", fileName: "Invoice-RE-2026-014.pdf", date: zurichDate(2026, 3, 1), type: .invoice,
+    clientName: "Bäckerei Muster AG", total: 4_200, currency: "CHF", invoiceDate: zurichDate(2026, 3, 1),
+    paymentStatusTracked: true
+)
 
-@Suite("Payment recording rules")
-struct PaymentRecordingRuleTests {
+@Suite("Recording a payment")
+struct PaymentRecordingTests {
 
-    @Test("an invoice archived before 2.0 starts with the booking switched off")
-    func legacyDefaults() {
-        #expect(!PaymentRecording.defaultCreatesBooking(isLegacy: true, hasBooking: false))
-        #expect(PaymentRecording.defaultCreatesBooking(isLegacy: false, hasBooking: false))
-        #expect(!PaymentRecording.defaultCreatesBooking(isLegacy: false, hasBooking: true))
+    @Test("the booking text is German: Rechnung <number> – <client>")
+    func bookingText() {
+        #expect(PaymentRecording.bookingText(number: "RE-1", client: "Acme AG") == "Rechnung RE-1 – Acme AG")
+        #expect(PaymentRecording.bookingText(number: "RE-1", client: nil) == "Rechnung RE-1")
+        #expect(PaymentRecording.bookingText(number: "RE-1", client: "  ") == "Rechnung RE-1")
     }
 
-    @Test("a short payment reports what is left; full, over and unknown totals report nothing")
-    func shortfall() {
-        #expect(PaymentRecording.shortfall(amount: 600, total: 1_000) == 400)
-        #expect(PaymentRecording.shortfall(amount: 1_000, total: 1_000) == nil)
-        #expect(PaymentRecording.shortfall(amount: 1_200, total: 1_000) == nil)
-        #expect(PaymentRecording.shortfall(amount: 600, total: nil) == nil)
-        #expect(PaymentRecording.shortfall(amount: 600, total: 0) == nil)
-    }
-
-    @Test("a payment dated after the invoice year is flagged with that year")
-    func yearPassed() {
-        #expect(PaymentRecording.yearPassedBefore(paidDate: day(2026, 12, 8), invoiceDate: day(2025, 10, 18)) == 2025)
-        #expect(PaymentRecording.yearPassedBefore(paidDate: day(2025, 11, 15), invoiceDate: day(2025, 10, 18)) == nil)
-        #expect(PaymentRecording.yearPassedBefore(paidDate: day(2026, 1, 1), invoiceDate: day(2025, 12, 31)) == 2025)
-    }
-
-    @Test("closed years whose year-end receivables a change alters")
-    func closedYears() {
-        let now = day(2026, 12, 8)
-        let closed: (Int) -> Bool = { $0 <= 2025 }
-        // Issued 20.11.2025, paid 15.12.2025: not open at 31.12.2025. Unpaid again: open then.
-        let paid = invoice("A", issued: day(2025, 11, 20), paid: day(2025, 12, 15))
-        #expect(ReceivableImpact.closedYearsChanged(from: paid, to: paid.afterUnpaid, isClosed: closed, now: now) == [2025])
-        // Paid in the following year: open at 31.12.2025, not afterwards.
-        let late = invoice("B", issued: day(2025, 11, 20))
-        #expect(ReceivableImpact.closedYearsChanged(from: late, to: late.afterPayment(on: day(2026, 1, 10), amount: 1_000), isClosed: closed, now: now) == [])
-        #expect(ReceivableImpact.closedYearsChanged(from: late, to: late.afterPayment(on: day(2025, 12, 20), amount: 1_000), isClosed: closed, now: now) == [2025])
-        // Deleting an invoice that was open at 31.12.2025.
-        #expect(ReceivableImpact.closedYearsChanged(from: late, to: nil, isClosed: closed, now: now) == [2025])
-        // A legacy invoice set to open counts in every closed year from its issue on.
-        let legacy = invoice("C", issued: day(2024, 3, 1), tracked: nil)
-        #expect(ReceivableImpact.closedYearsChanged(from: legacy, to: legacy.afterTracking, isClosed: closed, now: now) == [2024, 2025])
-        // A cancellation dated in an open year leaves closed years alone.
-        #expect(ReceivableImpact.closedYearsChanged(from: late, to: late.afterCancellation(on: day(2026, 3, 1)), isClosed: closed, now: now) == [])
-        #expect(ReceivableImpact.closedYearsChanged(from: late, to: late.afterCancellation(on: day(2025, 12, 15)), isClosed: closed, now: now) == [2025])
-        // Nothing is closed: nothing to report.
-        #expect(ReceivableImpact.closedYearsChanged(from: paid, to: paid.afterUnpaid, isClosed: { _ in false }, now: now).isEmpty)
-    }
-}
-
-@Suite("Dashboard figures")
-struct DashboardFigureTests {
-
-    @Test("receivables are counted at the same instant for the open figure and each year end")
-    func receivableFigures() {
-        let now = day(2026, 6, 15)
-        let documents = [
-            invoice("OPEN", total: 1_000, issued: day(2026, 3, 1)),
-            invoice("PAID-2026", total: 500, issued: day(2026, 2, 1), paid: day(2026, 4, 1)),
-            invoice("PAID-2026-NEXT", total: 250, issued: day(2025, 11, 1), paid: day(2026, 1, 20)),
-            invoice("CANCELLED", total: 80, issued: day(2025, 5, 1), cancelled: day(2025, 5, 5)),
-            invoice("LEGACY", total: 70, issued: day(2025, 2, 1), tracked: nil),
-            invoice("NO-AMOUNT", total: nil, issued: day(2025, 2, 1)),
-        ]
-        let figures = ReceivableFigures(documents: documents, year: 2026, now: now)
-        #expect(figures.open.count == 1)
-        #expect(figures.open.total == 1_000)
-        #expect(figures.atYearEnd[2025] == 250)
-        #expect(figures.atYearEnd[2024] == 0)
-        #expect(figures.atYearEnd[2026] == 1_000)
-        #expect(figures.untrackedCount == 1)
-        #expect(figures.withoutAmountCount == 1)
+    @Test("typed amounts: plain, grouped, with a decimal comma; anything else is rejected")
+    func parseAmount() {
+        #expect(PaymentRecording.parseAmount("4200") == 4_200)
+        #expect(PaymentRecording.parseAmount("4’200.50") == 4_200.5)
+        #expect(PaymentRecording.parseAmount("4'200.50") == 4_200.5)
+        #expect(PaymentRecording.parseAmount("4 200,50") == 4_200.5)
+        #expect(PaymentRecording.parseAmount("1.005") == 1.01, "rounded half up to whole rappen")
+        #expect(PaymentRecording.parseAmount("") == nil)
+        #expect(PaymentRecording.parseAmount("abc") == nil)
+        #expect(PaymentRecording.parseAmount("12abc") == nil)
+        #expect(PaymentRecording.parseAmount("inf") == nil)
     }
 
     @MainActor
-    @Test("threshold revenue is payments plus year-end receivables minus year-start receivables")
-    func thresholdStandings() {
-        let context = PersistenceController(inMemory: true).container.viewContext
-        func income(_ amount: Double, _ date: Date) -> TransactionItem {
-            let item = TransactionItem(context: context)
-            item.id = UUID()
-            item.kind = .income
-            item.amount = amount
-            item.date = date
-            return item
-        }
-        let transactions = [income(900, day(2025, 5, 1)), income(400, day(2026, 2, 1))]
-        let standings = ThresholdYearStanding.make(
-            years: [2026, 2025], transactions: transactions, receivablesAtYearEnd: [2024: 0, 2025: 250, 2026: 1_000]
+    @Test("the income booking carries client, invoice number and text, and is numbered when saved")
+    func incomeBooking() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        #expect(!PaymentRecording.hasBooking(for: invoice.number, in: context))
+        let item = PaymentRecording.insertIncome(
+            for: invoice, paidDate: zurichDate(2026, 4, 2), amount: 4_199.995, category: "Service revenue", in: context
         )
-        // 2026: 400 received + 1000 open at its end - 250 open at its start.
-        #expect(standings.first { $0.year == 2026 }?.revenue == 1_150)
-        // 2025: 900 received + 250 open at its end - 0 at its start.
-        #expect(standings.first { $0.year == 2025 }?.revenue == 1_150)
-    }
+        #expect(item.kind == .income)
+        #expect(item.amount == 4_200)
+        #expect(item.currencyCode == "CHF" && item.originalAmount == 4_200)
+        #expect(item.counterparty == "Bäckerei Muster AG")
+        #expect(item.linkedInvoiceNumber == "RE-2026-014")
+        #expect(item.details == "Rechnung RE-2026-014 – Bäckerei Muster AG")
+        #expect(item.category == "Service revenue")
+        #expect(item.voucherNumber == 0, "the view does not number it")
 
-    @Test("the running result adds days in order and skips undated and private entries")
-    func cumulativeResult() {
-        let entries = [
-            DashboardEntry(date: day(2026, 1, 5), amount: 100, kind: .income, category: nil),
-            DashboardEntry(date: day(2026, 1, 5), amount: 30.10, kind: .expense, category: nil),
-            DashboardEntry(date: day(2026, 1, 2), amount: 500, kind: .privateContribution, category: nil),
-            DashboardEntry(date: nil, amount: 999, kind: .income, category: nil),
-            DashboardEntry(date: day(2026, 2, 1), amount: 50, kind: .expense, category: nil),
-        ]
-        let points = DashboardMetrics.cumulativeResult(entries)
-        #expect(points.map(\.cumulative) == [69.90, 19.90])
-        #expect(points.count == 2)
-        #expect(points.last?.cumulative == DashboardMetrics.totals(entries.filter { $0.date != nil }).result)
-    }
-}
-
-@MainActor
-@Suite("Recording a payment", .serialized)
-struct RecordPaymentFlowTests {
-
-    private func withStore(_ body: (DocumentStore) throws -> Void) throws {
-        let root = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("MangoRecordPayment-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        try body(DocumentStore(rootDirectory: root))
-    }
-
-    private func save(_ store: DocumentStore, _ number: String) throws -> SavedDocument {
-        try store.save(
-            invoice: InvoiceDraft(
-                number: number, invoiceDate: day(2026, 1, 1), client: SwissAddress(name: "Acme AG"),
-                lineItems: [InvoiceLineItem(description: "Work", amount: 100)]
-            ),
-            pdf: ArchiveSnapshotSupport.samplePDF(title: number, lines: []), replacing: nil
-        )
-    }
-
-    private func bookingCount(_ context: NSManagedObjectContext) -> Int {
-        (try? context.count(for: TransactionItem.fetchRequest())) ?? -1
-    }
-
-    @Test("success: the archive has the payment and the booking is saved without voucher number set here")
-    func success() throws {
-        try withStore { store in
-            let context = PersistenceController(inMemory: true).container.viewContext
-            let document = try save(store, "RE-1")
-            let result = PaymentRecording.record(
-                document: document, paidDate: day(2026, 2, 1), amount: 100, createsBooking: true, category: nil,
-                store: store, context: context
-            )
-            guard case .success(let updated) = result else { Issue.record("expected success"); return }
-            #expect(updated.paidDate != nil)
-            #expect(store.listDocuments().first?.paidAmount == 100)
-            #expect(bookingCount(context) == 1)
-        }
-    }
-
-    @Test("archive failure: no booking is left behind")
-    func archiveFailure() throws {
-        try withStore { store in
-            let context = PersistenceController(inMemory: true).container.viewContext
-            let missing = invoice("NOT-IN-ARCHIVE", issued: day(2026, 1, 1))
-            let result = PaymentRecording.record(
-                document: missing, paidDate: day(2026, 2, 1), amount: 100, createsBooking: true, category: nil,
-                store: store, context: context
-            )
-            guard case .failure = result else { Issue.record("expected failure"); return }
-            #expect(context.insertedObjects.isEmpty)
-            #expect(bookingCount(context) == 0)
-        }
-    }
-
-    @Test("booking failure: the payment and the tracking flag are taken back out of the archive")
-    func bookingFailureRestoresArchive() throws {
-        try withStore { store in
-            let context = PersistenceController(inMemory: true).container.viewContext
-            let saved = try save(store, "RE-1")
-            // An invoice from before 2.0: not tracked.
-            let legacy = try store.setStatusTracked(saved, tracked: false)
-            #expect(!legacy.isTracked)
-            let result = PaymentRecording.record(
-                document: legacy, paidDate: day(2026, 2, 1), amount: 100, createsBooking: true, category: nil,
-                store: store, context: context, save: { _ in "disk full" }
-            )
-            guard case .failure(let failure) = result else { Issue.record("expected failure"); return }
-            #expect(failure.message == "disk full")
-            let stored = try #require(store.listDocuments().first)
-            #expect(stored.paidDate == nil)
-            #expect(stored.paidAmount == nil)
-            #expect(!stored.isTracked)
-            #expect(stored.paymentStatus == .unknown)
-            #expect(bookingCount(context) == 0)
-        }
+        try context.save()
+        #expect(item.voucherYear == 2026)
+        #expect(item.voucherNumber == 1, "the change log numbers it")
+        #expect(PaymentRecording.hasBooking(for: invoice.number, in: context))
+        #expect(!PaymentRecording.hasBooking(for: "RE-2026-015", in: context))
     }
 }
