@@ -29,6 +29,11 @@ struct AlertRequest: Identifiable {
         AlertRequest(title: title, message: Text(message), confirm: nil)
     }
 
+    /// A result the user should see but does not need to act on.
+    static func info(_ title: LocalizedStringKey, _ message: String) -> AlertRequest {
+        AlertRequest(title: title, message: Text(message), confirm: nil)
+    }
+
     /// A question with a destructive answer.
     static func confirm(
         title: LocalizedStringKey,

@@ -5,83 +5,307 @@ import UniformTypeIdentifiers
 import CoreData
 
 struct SettingsView: View {
-    @Environment(\.managedObjectContext) private var viewContext
-    @StateObject private var settings = UserSettings()
-    @AppStorage(AppAppearance.storageKey) private var appearanceRaw: String =
-        AppAppearance.defaultValue.rawValue
-    
-    var body: some View {
-        settingsForm
-            .background(AppTheme.background.ignoresSafeArea())
-            .navigationTitle(Text("Settings"))
-    }
-    
-    private var settingsForm: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                SectionView(title: "Your Information") {
-                    CardView {
-                        VStack {
-                            TextField("Name", text: $settings.name)
-                            Divider()
-                            TextField("Address", text: $settings.address, axis: .vertical).lineLimit(1...4)
-                            Divider()
-                            // ADDITION: New TextField for the UID
-                            TextField("UID (CHE-...)", text: $settings.uid)
-                            Divider()
-                            TextField("IBAN (CH…)", text: $settings.iban)
-                        }
-                    }
-                }
-                
-                SectionView(title: "Language") {
-                    Picker("Language", selection: $settings.language) {
-                        Text("English").tag("en")
-                        Text("German").tag("de")
-                        Text("Oberfränkisch").tag("frk")
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(4)
-                    .background(AppTheme.cardBackground)
-                    .cornerRadius(12)
-                }
-                
-                SectionView(title: "Appearance") {
-                    Picker("Appearance", selection: $appearanceRaw) {
-                        ForEach(AppAppearance.allCases) { option in
-                            Label(option.label, systemImage: option.symbolName)
-                                .tag(option.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(4)
-                    .background(AppTheme.cardBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
-                }
+    /// Whether this instance performs the File > Export All Data… command. The
+    /// Settings window (Cmd-,) shows the same screen without it, so the command
+    /// is performed once, by the Settings tab.
+    var handlesMenuCommands = true
 
-                // Was gated to iOS, yet macOS is the only platform that actually
-                // uses tabOrder — through the custom tab bar — so macOS users had
-                // no way to reorder their tabs at all.
-                SectionView(title: "Tabs") {
-                    CardView {
-                        NavigationLink(destination: TabOrderSettingsView(settings: settings)) {
-                            HStack {
-                                Text("Customize Tab Order")
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .foregroundColor(AppTheme.accent)
-                            // Most of this row is Spacer, which is not
-                            // hit-testable. Clicking the row did nothing unless
-                            // the pointer happened to be over the words.
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    // Created here so the one-time split of a pre-2.0 free-text address runs
+    // when Settings is first opened, whichever screen came first.
+    @StateObject private var settings = UserSettings()
+
+    @AppStorage(AppLanguage.storageKey) private var language = "en"
+    @AppStorage(AppAppearance.storageKey) private var appearanceRaw = AppAppearance.defaultValue.rawValue
+
+    var body: some View {
+        Form {
+            BusinessSettingsSection()
+            PaymentSettingsSection()
+            VATSettingsSection()
+            InvoiceSettingsSection()
+            BookkeepingSettingsSection()
+
+            Section {
+                Picker("Language", selection: $language) {
+                    Text("English").tag("en")
+                    Text("German").tag("de")
+                    Text("Oberfränkisch").tag("frk")
+                }
+                .pickerStyle(.segmented)
+
+                Picker("Appearance", selection: $appearanceRaw) {
+                    ForEach(AppAppearance.allCases) { option in
+                        Text(option.label).tag(option.rawValue)
                     }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Appearance & Language")
+            }
+
+            Section {
+                NavigationLink("Customize Tab Order") {
+                    TabOrderSettingsView()
+                }
+            } header: {
+                Text("Tabs")
+            }
+
+            DataSettingsSection(handlesMenuCommands: handlesMenuCommands)
+            AboutSettingsSection()
+        }
+        .formStyle(.grouped)
+        .background(AppTheme.background.ignoresSafeArea())
+        .navigationTitle(Text("Settings"))
+    }
+}
+
+// MARK: - Data
+
+/// Export, change log, closed fiscal years and where the data lives.
+private struct DataSettingsSection: View {
+    let handlesMenuCommands: Bool
+
+    @Environment(\.managedObjectContext) private var viewContext
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    @ObservedObject private var lock = FiscalYearLock.shared
+
+    @State private var isChoosingFolder = false
+    /// (files done, files expected) while an export runs.
+    @State private var exportProgress: (done: Int, total: Int)?
+    @State private var alert: AlertRequest?
+
+    var body: some View {
+        Section {
+            if let exportProgress {
+                LabeledContent("Exporting…") {
+                    ProgressView(value: Double(exportProgress.done), total: Double(max(exportProgress.total, 1)))
+                        .frame(width: 160)
+                }
+            } else {
+                Button("Export All Data…") { isChoosingFolder = true }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
+            NavigationLink("Change Log") { AuditLogView() }
+            closedYears
+            locationRow("Database", url: storeFolderURL, reveal: storeFileURL)
+            locationRow("Archive", url: archiveURL, reveal: archiveURL)
+        } header: {
+            Text("Data")
+        } footer: {
+            Text("The export is a folder with every booking, asset, receipt, archived document and the change log, readable without this app.")
+        }
+        // The destination is chosen first; the export folder is then written
+        // inside it, in the background, so a cancelled dialog costs nothing.
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            switch result {
+            case .success(let parent): runExport(into: parent)
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError {
+                    alert = .error("Could Not Export", error.localizedDescription)
                 }
             }
-            .padding()
+        }
+        .appAlert($alert)
+        .modifier(ExportCommandHandler(enabled: handlesMenuCommands, manager: tabManager) {
+            if exportProgress == nil { isChoosingFolder = true }
+        })
+    }
+
+    // MARK: Closed years
+
+    @ViewBuilder private var closedYears: some View {
+        if lock.closedYears.isEmpty {
+            LabeledContent("Closed fiscal years") {
+                Text("None").foregroundStyle(.secondary)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Closed fiscal years")
+                ForEach(lock.closedYears.reversed(), id: \.self) { year in
+                    HStack {
+                        Text(verbatim: FiscalCalendar.yearText(year)).monospacedDigit()
+                        if let closed = lock.closedDate(year) {
+                            Text(verbatim: "· " + SwissFormat.date(closed))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Reopen…") { confirmReopen(year) }
+                            .buttonStyle(.borderless)
+                    }
+                    .font(.callout)
+                }
+            }
+        }
+    }
+
+    private func confirmReopen(_ year: Int) {
+        alert = .confirm(
+            title: "Reopen this fiscal year?",
+            message: Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+            label: "Reopen"
+        ) {
+            lock.reopen(year, context: viewContext)
+        }
+    }
+
+    // MARK: Location
+
+    private var storeFileURL: URL? {
+        viewContext.persistentStoreCoordinator?.persistentStores.first?.url?.nonDevNull
+    }
+
+    private var storeFolderURL: URL? {
+        storeFileURL?.deletingLastPathComponent()
+    }
+
+    private var archiveURL: URL? {
+        try? DocumentStore.shared.archiveDirectoryURL()
+    }
+
+    @ViewBuilder private func locationRow(_ title: LocalizedStringKey, url: URL?, reveal: URL?) -> some View {
+        LabeledContent(title) {
+            if let url {
+                HStack(spacing: 8) {
+                    Text(verbatim: Self.abbreviatedPath(url))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                    #if os(macOS)
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([reveal ?? url])
+                    }
+                    .buttonStyle(.borderless)
+                    #endif
+                }
+            } else {
+                Text("Not available").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The path with the real home folder shown as "~". `abbreviatingWithTildeInPath`
+    /// would abbreviate against the sandbox container's home and show
+    /// "~/Documents/…" for a folder that is really inside the container.
+    static func abbreviatedPath(_ url: URL) -> String {
+        let path = url.path
+        guard let entry = getpwuid(getuid()), let home = entry.pointee.pw_dir.map({ String(cString: $0) }),
+              path == home || path.hasPrefix(home + "/")
+        else { return path }
+        return "~" + path.dropFirst(home.count)
+    }
+
+    // MARK: Export
+
+    /// Writes the export folder inside `parent` on a background context, with
+    /// progress, so a large archive neither freezes the window nor sits in memory.
+    private func runExport(into parent: URL) {
+        guard let coordinator = viewContext.persistentStoreCoordinator else { return }
+        let archive = try? DocumentStore.shared.archiveDirectoryURL()
+        let scoped = parent.startAccessingSecurityScopedResource()
+        exportProgress = (0, 1)
+        Task.detached(priority: .userInitiated) {
+            defer { if scoped { parent.stopAccessingSecurityScopedResource() } }
+            let background = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            background.persistentStoreCoordinator = coordinator
+            let outcome = Result {
+                try DataExport.exportFolder(in: parent, context: background, archiveDirectory: archive) { done, total in
+                    Task { @MainActor in exportProgress = (done, total) }
+                }
+            }
+            await MainActor.run {
+                exportProgress = nil
+                finishExport(outcome)
+            }
+        }
+    }
+
+    private func finishExport(_ result: Result<(folder: URL, summary: ExportSummary), Error>) {
+        switch result {
+        case .success(let exported):
+            let summary = exported.summary
+            // A permanent record, so it is in German like the other fixed audit texts.
+            let details = (try? JSONSerialization.data(withJSONObject: [
+                "bookings": summary.transactionCount, "assets": summary.assetCount,
+                "receipts": summary.receiptCount, "archiveFiles": summary.archiveFileCount,
+                "skipped": summary.skipped.count,
+            ], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) }
+            AuditTrail.record(
+                action: .exportData, entityKind: .app,
+                summary: "Datenexport: \(summary.transactionCount) Buchungen, \(summary.assetCount) Anlagen, \(summary.receiptCount) Belege, \(summary.archiveFileCount) Archivdateien",
+                details: details,
+                in: viewContext
+            )
+            if summary.skipped.isEmpty {
+                alert = .info(
+                    "Export Complete",
+                    String(
+                        format: AppLanguage.localized("%lld bookings, %lld assets, %lld receipts and %lld archive files were exported."),
+                        summary.transactionCount, summary.assetCount, summary.receiptCount, summary.archiveFileCount
+                    )
+                )
+            } else {
+                alert = .error(
+                    "Export Incomplete",
+                    String(
+                        format: AppLanguage.localized("%lld files could not be read and are missing from the export. They are listed in README.txt: %@"),
+                        summary.skipped.count, summary.skipped.prefix(3).joined(separator: "; ")
+                    )
+                )
+            }
+        case .failure(let error):
+            alert = .error("Could Not Export", error.localizedDescription)
+        }
+    }
+}
+
+/// Performs File > Export All Data… when this section is the one that owns it.
+private struct ExportCommandHandler: ViewModifier {
+    let enabled: Bool
+    let manager: TabSelectionManager
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onPendingCommand(.exportAllData, in: manager, perform: action)
+        } else {
+            content
+        }
+    }
+}
+
+private extension URL {
+    /// nil for the placeholder location of an in-memory store.
+    var nonDevNull: URL? {
+        path == "/dev" || path.hasPrefix("/dev/") ? nil : self
+    }
+}
+
+// MARK: - About
+
+private struct AboutSettingsSection: View {
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    var body: some View {
+        Section {
+            LabeledContent("Version") {
+                Text(verbatim: versionText).textSelection(.enabled)
+            }
+            Text("MangoAccounting helps you prepare simplified bookkeeping under Swiss law; it does not replace advice from a tax adviser.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } header: {
+            Text("About")
         }
     }
 }

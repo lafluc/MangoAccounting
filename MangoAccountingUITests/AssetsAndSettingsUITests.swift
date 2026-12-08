@@ -103,12 +103,14 @@ final class SettingsUITests: UITestCase {
     }
 
     func testBusinessDetailFieldsAreEditable() throws {
-        let name = field(placeholder: "Name")
+        // In the grouped form every field is labelled; the label is the title
+        // of the text field.
+        let name = app.textFields["Name"].firstMatch
         type("Test Issuer", into: name)
         XCTAssertEqual(name.value as? String, "Test Issuer", "the name field did not accept input")
-        for placeholder in ["Address", "UID (CHE-...)", "IBAN (CH…)"] {
-            XCTAssertTrue(field(placeholder: placeholder).exists,
-                          "the '\(placeholder)' field is missing from Settings")
+        for label in ["Street", "Postal Code", "Town", "UID", "IBAN"] {
+            XCTAssertTrue(app.textFields[label].firstMatch.exists,
+                          "the '\(label)' field is missing from Settings")
         }
         attachScreenshot("settings")
     }
@@ -152,6 +154,9 @@ final class SettingsUITests: UITestCase {
             || app.outlines.firstMatch.waitForExistence(timeout: 5),
             "the tab-order editor did not open"
         )
+        XCTAssertTrue(app.buttons["Reset to Default"].firstMatch.waitForExistence(timeout: 5),
+                      "the tab-order editor has no reset button")
+        XCTAssertTrue(app.buttons["Move Down"].firstMatch.exists, "the tab-order editor has no move buttons")
         attachScreenshot("tab-order")
     }
 }

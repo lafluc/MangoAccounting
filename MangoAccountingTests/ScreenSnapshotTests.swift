@@ -198,6 +198,13 @@ final class ScreenSnapshotTests: XCTestCase {
             list.append(Screen(name: slug) { _ in AnyView(tab.view) })
         }
         list += [
+            Screen(name: "settings-full", size: CGSize(width: 1280, height: 2300)) { _ in
+                AnyView(NavigationStack { SettingsView() })
+            },
+            Screen(name: "change-log") { _ in AnyView(NavigationStack { AuditLogView() }) },
+            Screen(name: "tab-order", size: sheetSize) { _ in AnyView(NavigationStack { TabOrderSettingsView() }) },
+        ]
+        list += [
             Screen(name: "add-transaction", size: sheetSize) { _ in AnyView(AddTransactionView()) },
             Screen(name: "edit-transaction", size: sheetSize) { fixture in
                 AnyView(AddTransactionView(transactionToEdit: fixture.transactions["Fuel"]))

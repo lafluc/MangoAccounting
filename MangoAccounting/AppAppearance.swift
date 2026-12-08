@@ -4,10 +4,8 @@ import SwiftUI
 
 /// Which light/dark appearance the app uses.
 ///
-/// The app used to be pinned to dark with `.preferredColorScheme(.dark)`, because
-/// the palette was a set of fixed dark colours and light mode looked wrong. Now
-/// that the palette adapts, this becomes a choice — and it defaults to `.dark`, so
-/// nobody's app changes appearance on update unless they ask for it.
+/// The palette adapts to light and dark, so this is a choice. New installs follow
+/// the system setting; an install from before that default keeps the dark look it had (see `migrateLegacyDefault`).
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system
     case light
@@ -15,10 +13,34 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     static let storageKey = "appearance"
 
-    /// Existing installs have no stored value and must keep the look they know.
-    static let defaultValue = AppAppearance.dark
+    /// Used while nothing is stored: follow the system.
+    static let defaultValue = AppAppearance.system
 
     var id: String { rawValue }
+
+    /// Settings a 1.x install has written. Version 1 never stored an appearance
+    /// (Dark was the implicit default), so these identify an install that
+    /// predates the System default.
+    static let legacyInstallKeys = ["language", "tabOrder", "name", "firmName", "iban", "address", "street"]
+
+    /// What to store once, at the first launch of a version with the System
+    /// default: "dark" for an existing install that never chose an appearance,
+    /// nil (leave unset, so System) otherwise.
+    static func migratedValue(storedAppearance: String?, isExistingInstall: Bool) -> String? {
+        guard storedAppearance == nil, isExistingInstall else { return nil }
+        return AppAppearance.dark.rawValue
+    }
+
+    /// Runs `migratedValue` once per install.
+    static func migrateLegacyDefault(defaults: UserDefaults = .standard) {
+        let doneKey = "appearanceDefaultMigrated"
+        guard !defaults.bool(forKey: doneKey) else { return }
+        defaults.set(true, forKey: doneKey)
+        let existing = legacyInstallKeys.contains { defaults.object(forKey: $0) != nil }
+        if let value = migratedValue(storedAppearance: defaults.string(forKey: storageKey), isExistingInstall: existing) {
+            defaults.set(value, forKey: storageKey)
+        }
+    }
 
     var label: LocalizedStringKey {
         switch self {
