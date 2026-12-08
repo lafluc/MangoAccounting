@@ -231,10 +231,11 @@ final class DashboardUITests: UITestCase {
     }
 
     func testSummaryCardsShowSeededTotals() throws {
-        XCTAssertTrue(app.staticTexts["Total Income"].firstMatch.waitForExistence(timeout: 10),
+        // Each card is one combined accessibility element, found by identifier.
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalIncome"].firstMatch.waitForExistence(timeout: 10),
                       "the dashboard did not render")
-        XCTAssertTrue(app.staticTexts["Total Expense"].firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["Result before depreciation"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalExpense"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.result"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Open invoices"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Revenue thresholds"].firstMatch.exists)
         attachScreenshot("dashboard")
