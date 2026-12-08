@@ -154,7 +154,7 @@ struct VATSettingsSection: View {
         } header: {
             Text("VAT")
         } footer: {
-            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.")
+            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.")
         }
     }
 }

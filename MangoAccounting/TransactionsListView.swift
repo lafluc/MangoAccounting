@@ -189,7 +189,7 @@ struct TransactionsListView: View {
 
     private var fiscalYearHeader: some View {
         HStack(spacing: 8) {
-            Text(isSearching ? "All Fiscal Years" : "Fiscal year:")
+            Text(isSearching ? "All fiscal years" : "Fiscal year:")
                 .font(.headline)
                 .foregroundStyle(AppTheme.textSecondary)
 

@@ -242,7 +242,7 @@ private struct DataSettingsSection: View {
                 alert = .info(
                     "Export Complete",
                     String(
-                        format: AppLanguage.localized("%@ bookings, %@ assets, %@ receipts and %@ archive files were exported."),
+                        format: AppLanguage.localized("%@ transactions, %@ assets, %@ receipts and %@ archive files were exported."),
                         SwissFormat.count(summary.transactionCount), SwissFormat.count(summary.assetCount),
                         SwissFormat.count(summary.receiptCount), SwissFormat.count(summary.archiveFileCount)
                     )

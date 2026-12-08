@@ -199,7 +199,7 @@ struct ReportKeyFigures: View {
                 previous: report.previous?.totalRevenue, color: AppTheme.positive
             )
             figure(
-                "Total expenses", value: report.current.totalExpenses,
+                "Total operating expenses", value: report.current.totalExpenses,
                 previous: report.previous?.totalExpenses, color: AppTheme.negative
             )
             figure(
@@ -610,7 +610,7 @@ struct ReportStatementSections: View {
         rows += report.expenseLines.map {
             ReportStatementRow(id: "e-\($0.id)", label: $0.uiLabel, values: lineValues($0), indent: 12)
         }
-        rows.append(ReportStatementRow(id: "expenses-total", label: Text("Total expenses"),
+        rows.append(ReportStatementRow(id: "expenses-total", label: Text("Total operating expenses"),
                                        values: values(current.totalExpenses, previous?.totalExpenses), style: .total))
         rows.append(ReportStatementRow(id: "result", label: Self.resultLabel(current.result, previous?.result),
                                        values: values(current.result, previous?.result), style: .result))
