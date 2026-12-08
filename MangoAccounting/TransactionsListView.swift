@@ -51,9 +51,13 @@ struct TransactionsListView: View {
     init() {
         // Predicated from the start. Built unfiltered before, so the first frame
         // rendered every transaction of every year and then animated them away.
-        _transactions = FetchRequest<TransactionItem>(
-            sortDescriptors: LedgerSortOption.dateDescending.sortDescriptors,
-            predicate: LedgerQuery.predicate(year: FiscalCalendar.year(of: Date()), kind: .all, category: nil),
+        // Without the receipt data, which a search across every year read for
+        // every entry; `updateFetchRequest` keeps that when it changes the
+        // predicate and the order.
+        _transactions = FetchRequest(
+            fetchRequest: LedgerQuery.fetchRequest(
+                year: FiscalCalendar.year(of: Date()), kind: .all, category: nil, sort: .dateDescending
+            ),
             animation: .default
         )
     }
