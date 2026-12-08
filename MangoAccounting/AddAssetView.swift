@@ -121,12 +121,12 @@ struct AddAssetView: View {
             LabeledContent("Purchase Date") {
                 DatePicker("Purchase Date", selection: $draft.purchaseDate, displayedComponents: .date)
                     .labelsHidden()
-                    .environment(\.locale, SwissFormat.uiLocale)
+                    .swissDateFormatting()
             }
             currencyRow
             LabeledContent("Purchase Price") {
                 HStack(spacing: 6) {
-                    TextField("Purchase Price", value: $draft.originalPrice, format: .number,
+                    TextField("Purchase Price", value: $draft.originalPrice, format: .swissNumber(fractionDigits: 0...2),
                               prompt: Text(verbatim: "0.00"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
@@ -137,7 +137,7 @@ struct AddAssetView: View {
             fieldIssues(.priceMissing)
             if draft.isForeignCurrency && !draft.currencyIsUnset {
                 LabeledContent("Rate (1 \(draft.currency) = ? CHF)") {
-                    TextField("Rate", value: $draft.exchangeRate, format: .number, prompt: Text("e.g. 0.93"))
+                    TextField("Rate", value: $draft.exchangeRate, format: .swissNumber(fractionDigits: 0...6), prompt: Text("e.g. 0.93"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
@@ -243,7 +243,7 @@ struct AddAssetView: View {
 
             LabeledContent("Yearly Rate (%)") {
                 TextField("Yearly Rate (%)", value: $draft.rate,
-                          format: .number.precision(.fractionLength(0...3)), prompt: Text("e.g. 40"))
+                          format: .swissNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 100)
@@ -313,12 +313,12 @@ struct AddAssetView: View {
                 LabeledContent("Disposal date") {
                     DatePicker("Disposal date", selection: $draft.disposalDate, displayedComponents: .date)
                         .labelsHidden()
-                        .environment(\.locale, SwissFormat.uiLocale)
+                        .swissDateFormatting()
                 }
                 fieldIssues(.disposalBeforePurchase)
                 LabeledContent(proceedsLabel(kind)) {
                     HStack(spacing: 6) {
-                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .number,
+                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissNumber(fractionDigits: 0...2),
                                   prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)

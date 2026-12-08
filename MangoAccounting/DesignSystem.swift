@@ -6,6 +6,58 @@
 
 import SwiftUI
 
+// MARK: - Locale of dates and numbers
+
+/// Dates and numbers that the system formats (date pickers, number fields)
+/// follow the app's language, not the language of macOS.
+///
+/// Why a modifier and not one locale for the whole window: the window's locale
+/// also selects the language of every localized string, and Oberfränkisch
+/// ("frk") has no formatting data of its own. So only the control that formats
+/// gets the Swiss locale (`SwissFormat.uiLocale`: de_CH for de and frk, en_CH
+/// for en) and Swiss time. Put it on a control whose label is shown by a
+/// surrounding `LabeledContent`; a label inside the control would be looked up
+/// in the Swiss locale as well, which is German for frk.
+private struct SwissDateFormatting: ViewModifier {
+    @AppStorage(AppLanguage.storageKey) private var language = "en"
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.locale, SwissFormat.uiLocale(for: language))
+            .environment(\.timeZone, FiscalCalendar.timeZone)
+    }
+}
+
+extension View {
+    /// Shows a date picker in Swiss date format and Swiss time.
+    func swissDateFormatting() -> some View {
+        modifier(SwissDateFormatting())
+    }
+}
+
+/// Number-field formats in the app's Swiss locale. A format style that is not
+/// given a locale uses the system's, so a Mac set to German (Germany) would
+/// show and parse "9.550,50" in a field next to "9’550.50" elsewhere.
+extension FormatStyle where Self == FloatingPointFormatStyle<Double> {
+    /// A number with the given number of decimals at most and at least `fractionDigits.lowerBound`.
+    static func swissNumber(
+        fractionDigits: ClosedRange<Int> = 0...6,
+        language: String = AppLanguage.current
+    ) -> FloatingPointFormatStyle<Double> {
+        .number
+            .precision(.fractionLength(fractionDigits))
+            .locale(SwissFormat.uiLocale(for: language))
+    }
+
+    /// A number with exactly `fractionDigits` decimals.
+    static func swissNumber(
+        exactFractionDigits fractionDigits: Int,
+        language: String = AppLanguage.current
+    ) -> FloatingPointFormatStyle<Double> {
+        swissNumber(fractionDigits: fractionDigits...fractionDigits, language: language)
+    }
+}
+
 // MARK: - Amounts
 
 /// An amount in Swiss format ("CHF 1’234.50") with tabular digits, for

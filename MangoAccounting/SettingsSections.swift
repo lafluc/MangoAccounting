@@ -215,7 +215,7 @@ struct BookkeepingSettingsSection: View {
                 HStack(spacing: 4) {
                     Text(verbatim: "CHF")
                     TextField("Rate per kilometre", value: $kilometreRate,
-                              format: .number.precision(.fractionLength(2)).locale(SwissFormat.uiLocale))
+                              format: .swissNumber(exactFractionDigits: 2))
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .frame(width: 70)

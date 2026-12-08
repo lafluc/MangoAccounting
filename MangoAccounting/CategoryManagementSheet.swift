@@ -97,7 +97,7 @@ struct CategoryManagementSheet: View {
             }
             Spacer()
             if uses > 0 {
-                Text(uses, format: .number)
+                Text(verbatim: SwissFormat.decimal(Double(uses), maxFractionDigits: 0))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textSecondary)
                     .help("Entries using this category")
