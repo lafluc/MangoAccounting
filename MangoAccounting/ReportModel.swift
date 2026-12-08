@@ -591,7 +591,8 @@ struct AnnualReport {
     /// Revenue for the thresholds: payments received plus the change in
     /// customer receivables and work in progress, the same computation as the
     /// dashboard's (`ThresholdRevenue`). Unlike ESTV Form 15a, without the
-    /// goods taken for private use, which `current.totalRevenue` includes.
+    /// goods taken for private use, which `current.totalRevenue` includes,
+    /// and without deducting VAT.
     let revenue: Double
     let previousRevenue: Double?
 

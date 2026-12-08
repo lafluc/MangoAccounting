@@ -50,6 +50,12 @@ struct ReportBlockBuilder {
         showsStock ? Self.yearEndListsWithStockTitle : Self.yearEndListsTitle
     }
 
+    /// Printed for a VAT-registered business: the bookings carry no VAT of
+    /// their own, so the app cannot take it out of the figures.
+    static let vatNote = "MWST: Die App erfasst die MWST nicht getrennt. Die Beträge enthalten sie, soweit die "
+        + "Zahlungen sie enthielten. ESTV-Formular 15a verlangt den Umsatz und den Waren- und Materialaufwand ohne "
+        + "MWST (Ziffern 1 e und 2 d); auch die Umsatzgrenze der MWST-Pflicht gilt ohne MWST (Art. 10 Abs. 2bis MWSTG)."
+
     /// The sections in print order, numbered; the journal is an appendix.
     private func plannedSections() -> [ReportContentsEntry] {
         var titles: [(ReportSectionID, String)] = [
@@ -160,6 +166,9 @@ struct ReportBlockBuilder {
                     + "Privatentnahme."
             )
         }
+        if report.identity.isVATRegistered {
+            notes.append(Self.vatNote)
+        }
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
                 "Hinweis: Der Umsatz \(previousYearText) betrug \(SwissFormat.chf(previousRevenue)). Ab \(yearText) "
@@ -178,7 +187,8 @@ struct ReportBlockBuilder {
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
-                    + "der angefangenen Arbeiten\(report.current.ownGoodsUse != 0 ? ", ohne Naturalbezüge" : "")): "
+                    + "der angefangenen Arbeiten\(report.current.ownGoodsUse != 0 ? ", ohne Naturalbezüge" : "")"
+                    + "\(report.identity.isVATRegistered ? ", inklusive MWST" : "")): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
             notes += report.reachedThresholds.map { "– \($0.germanDescription)" }

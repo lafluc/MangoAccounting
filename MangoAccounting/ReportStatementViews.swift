@@ -639,6 +639,9 @@ struct ReportStatementSections: View {
             if report.hasOwnGoodsUse {
                 footnote("Goods taken for private use count as revenue and as a private withdrawal, but not towards the revenue thresholds.")
             }
+            if report.identity.isVATRegistered {
+                footnote("The app does not record VAT separately: for a VAT-registered business, these figures include the VAT that the payments contained. ESTV Form 15a and the VAT threshold count revenue without VAT.")
+            }
         }
     }
 

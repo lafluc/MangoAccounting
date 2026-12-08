@@ -12,7 +12,10 @@
 // statement (ESTV Form 15a, Ziffer 1 b) but no supply to others, so this
 // revenue leaves them out. OR Art. 931 and 957 count the "Umsatzerlös"; that
 // it leaves them out as well is the app's reading, not verified, and the
-// dashboard leaves the decision to the tax adviser.
+// dashboard leaves the decision to the tax adviser. MWSTG Art. 10 Abs. 2bis
+// counts the turnover without VAT; the app does not record VAT on bookings,
+// so for a VAT-registered business this revenue includes the VAT that its
+// payments contained.
 
 import SwiftUI
 
@@ -84,8 +87,8 @@ enum ThresholdRevenue {
     /// bookkeeping: customer payments received (income bookings), plus the
     /// receivables that count as revenue at the end of the year, minus those
     /// at its start (`receivablesAtEnd(of:documents:balanceStore:)`). Unlike
-    /// Form 15a, without the goods taken for private use (Ziffer 1 b); see
-    /// the comment at the top.
+    /// Form 15a, without the goods taken for private use (Ziffer 1 b) and
+    /// without deducting VAT (Ziffer 1 e); see the comment at the top.
     static func revenue(incomeBookings: Double, receivablesAtEnd: Double, receivablesAtStart: Double) -> Double {
         Money.roundToCents(incomeBookings + receivablesAtEnd - receivablesAtStart)
     }
