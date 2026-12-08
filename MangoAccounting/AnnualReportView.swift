@@ -35,6 +35,9 @@ struct AnnualReportView: View {
     @AppStorage("annualReport.includesJournal") private var includesJournal = false
 
     @State private var documents: [SavedDocument] = []
+    /// The stored invoice data of the archived invoices, by document id, for
+    /// the VAT they show.
+    @State private var invoiceDrafts: [String: InvoiceDraft] = [:]
     @State private var expanded: Set<ReportSectionID>
     @State private var preview: ReportPreview?
     @State private var alert: AlertRequest?
@@ -262,24 +265,37 @@ struct AnnualReportView: View {
     }
 
     private func makeReport() -> AnnualReport {
-        AnnualReportBuilder(
+        let identity = ReportIdentity(settings: userSettings)
+        var builder = AnnualReportBuilder(
             year: selectedYear,
             transactions: Array(transactions),
             assets: Array(assets),
             invoices: documents,
             balanceStore: balanceStore,
-            identity: ReportIdentity(settings: userSettings),
+            identity: identity,
             closedOn: yearLock.closedDate(selectedYear),
             // A year whose closing entry cannot be read counts as closed, as
             // the editors of its entries treat it.
             isClosed: yearLock.isClosed(selectedYear),
             closedYearsUnreadable: yearLock.isStoredValueDamaged
-        ).build()
+        )
+        if identity.isVATRegistered {
+            builder.invoicedVAT = InvoicedVAT.of(year: selectedYear, documents: documents) { invoiceDrafts[$0.id] }
+        }
+        return builder.build()
     }
 
     private func reloadDocuments() {
         let current = documentStore.listDocuments()
-        if current != documents { documents = current }
+        guard current != documents else { return }
+        documents = current
+        // Read with the archive, not on every redraw.
+        invoiceDrafts = Dictionary(
+            current.filter { $0.type == .invoice }.compactMap { document in
+                documentStore.draft(for: document).map { (document.id, $0) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     /// Reads the archive again now if the tab is shown, or once it is shown.

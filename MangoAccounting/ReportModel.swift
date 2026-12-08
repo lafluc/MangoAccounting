@@ -305,6 +305,36 @@ struct ReportLine: Identifiable, Hashable {
     }
 }
 
+/// The VAT shown on the invoices the app wrote with an invoice date in a
+/// fiscal year, cancelled ones left out, read from their stored invoice
+/// data. An invoice without that data (archived before invoices kept it) or
+/// not in CHF is counted apart: its VAT is not known here.
+struct InvoicedVAT: Hashable {
+    var amount: Double = 0
+    /// Invoices whose VAT is in `amount`.
+    var invoiceCount = 0
+    /// Invoices of the year whose VAT is not known.
+    var unknownCount = 0
+
+    var hasInvoices: Bool { invoiceCount + unknownCount > 0 }
+
+    static func of(year: Int, documents: [SavedDocument], draft: (SavedDocument) -> InvoiceDraft?) -> InvoicedVAT {
+        var result = InvoicedVAT()
+        var amounts: [Double] = []
+        for document in documents where document.type == .invoice && document.cancelledDate == nil
+            && FiscalCalendar.year(of: document.invoiceDate ?? document.date) == year {
+            if (document.currency ?? "CHF") == "CHF", let draft = draft(document) {
+                amounts.append(draft.vatTotal)
+                result.invoiceCount += 1
+            } else {
+                result.unknownCount += 1
+            }
+        }
+        result.amount = Money.sumOfRounded(amounts)
+        return result
+    }
+}
+
 // MARK: - Balance sheet
 
 /// The balance sheet on 31 December of `year`.
@@ -626,6 +656,9 @@ struct AnnualReport {
     let isClosed: Bool
     /// Archived PDFs of this year's report, oldest first.
     let archivedVersions: [SavedDocument]
+    /// The VAT shown on the year's invoices from the app; nil when the
+    /// report was built without reading the invoice data.
+    var invoicedVAT: InvoicedVAT? = nil
 
     var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
 

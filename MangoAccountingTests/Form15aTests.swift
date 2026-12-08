@@ -446,6 +446,50 @@ struct Form15aVATTests {
         #expect(registered.contains(ReportBlockBuilder.vatNote))
         #expect(!unregistered.contains(ReportBlockBuilder.vatNote))
         #expect(ReportBlockBuilder.vatNote.contains("Art. 10 Abs. 2bis MWSTG"))
+        // Bookings count as entered; open invoices with their total including VAT.
+        #expect(ReportBlockBuilder.vatNote.contains("Buchungen zählen mit dem erfassten Betrag"))
+        #expect(ReportBlockBuilder.vatNote.contains("offene Rechnungen aus der App zählen mit ihrem Rechnungsbetrag einschliesslich MWST"))
+    }
+
+    @Test("the VAT shown on the year's invoices is summed from their invoice data; the others are counted apart")
+    func invoicedVAT() {
+        var draft = InvoiceDraft.newInvoice(issuer: InvoiceIssuer(name: "Luc", vatRegistered: true))
+        draft.lineItems = [
+            InvoiceLineItem(description: "Fotos", quantity: 2, unitPrice: 500, vatRate: 8.1),
+            InvoiceLineItem(description: "Spesen", quantity: 1, unitPrice: 40, vatRate: 0),
+        ]
+        let day = ReportTestSupport.day
+        var euro = ReportTestSupport.invoice("RE-4", total: 500, issued: day(2026, 4, 1))
+        euro.currency = "EUR"
+        let documents = [
+            ReportTestSupport.invoice("RE-1", total: 1_121, issued: day(2026, 3, 1)),
+            ReportTestSupport.invoice("RE-2", total: 1_121, issued: day(2026, 3, 2), cancelled: day(2026, 3, 9)),
+            ReportTestSupport.invoice("RE-3", total: 800, issued: day(2026, 3, 3), tracked: nil),
+            euro,
+            ReportTestSupport.invoice("RE-0", total: 1_121, issued: day(2025, 12, 30)),
+        ]
+        // RE-3 was archived without invoice data.
+        let vat = InvoicedVAT.of(year: 2026, documents: documents) { $0.number == "RE-3" ? nil : draft }
+        #expect(vat == InvoicedVAT(amount: 81, invoiceCount: 1, unknownCount: 2))
+        #expect(!InvoicedVAT.of(year: 2024, documents: documents) { _ in draft }.hasInvoices)
+    }
+
+    @Test("a registered business's PDF states the VAT on the year's invoices, and which are missing")
+    func invoicedVATNote() {
+        for registered in [true, false] {
+            let scenario = scenario(registered: registered)
+            var builder = AnnualReportBuilder(
+                year: 2026, bookings: scenario.bookings, assets: scenario.assets, invoices: scenario.invoices,
+                balanceStore: scenario.store, identity: scenario.identity, generatedAt: TwoYearScenario.generatedAt
+            )
+            builder.invoicedVAT = InvoicedVAT(amount: 81, invoiceCount: 1, unknownCount: 2)
+            let paragraphs = PrintedReport.paragraphs(builder.build())
+            let expected = "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum 2026, ohne stornierte: "
+                + "\(SwissFormat.chf(81)). Darin fehlen Rechnungen ohne gespeicherte Rechnungsdaten oder nicht in CHF: 2."
+            #expect(paragraphs.contains(expected) == registered)
+        }
+        #expect(ReportBlockBuilder.invoicedVATNote(InvoicedVAT(), yearText: "2026") == nil)
+        #expect(ReportBlockBuilder.invoicedVATNote(nil, yearText: "2026") == nil)
     }
 
     @Test("the threshold note says “inklusive MWST” for a registered business")

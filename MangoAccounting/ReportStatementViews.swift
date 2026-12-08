@@ -679,7 +679,13 @@ struct ReportStatementSections: View {
                 footnote("Goods taken for private use count as revenue and as a private withdrawal, but not towards the revenue thresholds.")
             }
             if report.identity.isVATRegistered {
-                footnote("The app does not record VAT separately: for a VAT-registered business, these figures include the VAT that the payments contained. ESTV Form 15a and the VAT threshold count revenue without VAT.")
+                footnote("The app does not split off VAT: bookings count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.")
+                if let vat = report.invoicedVAT, vat.hasInvoices {
+                    footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: \(SwissFormat.chf(vat.amount)).")
+                    if vat.unknownCount > 0 {
+                        footnote("Not included: invoices without stored invoice data or not in CHF, \(String(vat.unknownCount)).")
+                    }
+                }
             }
         }
     }

@@ -36,6 +36,10 @@ struct AnnualReportBuilder {
     /// reads as open (`FiscalYearLock.isStoredValueDamaged`).
     let closedYearsUnreadable: Bool
     let generatedAt: Date
+    /// The VAT on the year's invoices from the app, which the caller reads
+    /// from the archive (`InvoicedVAT.of`); the report states it for a
+    /// VAT-registered business.
+    var invoicedVAT: InvoicedVAT? = nil
 
     /// `isClosed` defaults to whether there is a closing date.
     init(
@@ -203,7 +207,8 @@ struct AnnualReportBuilder {
             checks: ReportCheck.sorted(checks),
             closedOn: isClosed ? closedOn : nil,
             isClosed: isClosed,
-            archivedVersions: archivedVersions
+            archivedVersions: archivedVersions,
+            invoicedVAT: invoicedVAT
         )
     }
 

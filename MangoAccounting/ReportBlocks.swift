@@ -76,9 +76,22 @@ struct ReportBlockBuilder {
 
     /// Printed for a VAT-registered business: the bookings carry no VAT of
     /// their own, so the app cannot take it out of the figures.
-    static let vatNote = "MWST: Die App erfasst die MWST nicht getrennt. Die Beträge enthalten sie, soweit die "
-        + "Zahlungen sie enthielten. ESTV-Formular 15a verlangt den Umsatz und den Waren- und Materialaufwand ohne "
-        + "MWST (Ziffern 1 e und 2 d); auch die Umsatzgrenze der MWST-Pflicht gilt ohne MWST (Art. 10 Abs. 2bis MWSTG)."
+    static let vatNote = "MWST: Die App trennt die MWST nicht ab. Buchungen zählen mit dem erfassten Betrag, "
+        + "Zahlungen also mit der MWST, die sie enthielten; offene Rechnungen aus der App zählen mit ihrem "
+        + "Rechnungsbetrag einschliesslich MWST. ESTV-Formular 15a verlangt den Umsatz und den Waren- und "
+        + "Materialaufwand ohne MWST (Ziffern 1 e und 2 d); auch die Umsatzgrenze der MWST-Pflicht gilt ohne MWST "
+        + "(Art. 10 Abs. 2bis MWSTG)."
+
+    /// The VAT shown on the year's invoices from the app, when it has any.
+    static func invoicedVATNote(_ vat: InvoicedVAT?, yearText: String) -> String? {
+        guard let vat, vat.hasInvoices else { return nil }
+        var text = "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum \(yearText), ohne stornierte: "
+            + "\(SwissFormat.chf(vat.amount))."
+        if vat.unknownCount > 0 {
+            text += " Darin fehlen Rechnungen ohne gespeicherte Rechnungsdaten oder nicht in CHF: \(vat.unknownCount)."
+        }
+        return text
+    }
 
     /// The sections in print order, numbered; the journal is an appendix.
     private func plannedSections() -> [ReportContentsEntry] {
@@ -197,6 +210,7 @@ struct ReportBlockBuilder {
         }
         if report.identity.isVATRegistered {
             notes.append(Self.vatNote)
+            if let invoiced = Self.invoicedVATNote(report.invoicedVAT, yearText: yearText) { notes.append(invoiced) }
         }
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
