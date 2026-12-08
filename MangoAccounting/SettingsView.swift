@@ -53,6 +53,8 @@ struct SettingsView: View {
                 Text("Tabs")
             }
 
+            DashboardSettingsSection()
+
             DataSettingsSection(handlesMenuCommands: handlesMenuCommands)
             AboutSettingsSection()
         }

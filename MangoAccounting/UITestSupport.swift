@@ -48,7 +48,7 @@ enum UITestSupport {
     /// starts from the same place; nothing else in the defaults is touched.
     static let resettableDefaultsKeys: [String] = [
         // Shell and appearance
-        "tabOrder", "appearance", "language",
+        "tabOrder", "appearance", "language", "dashboardHiddenPanels",
         // Ledger
         "usedCurrencies", "income_categories", "expense_categories",
         // Business details

@@ -101,6 +101,14 @@ enum LedgerQuery {
         return request
     }
 
+    /// Every entry of every year, oldest first, without receipt data: what
+    /// the Dashboard and the Annual Report read their figures from. The figures
+    /// never use the receipt itself; a row's receipt is read only when
+    /// something asks for it.
+    static func everyEntryRequest() -> NSFetchRequest<TransactionItem> {
+        fetchRequest(year: nil, kind: .all, category: nil, sort: .dateAscending)
+    }
+
     /// Category names to offer in the filter: the ones the user manages plus any
     /// a transaction in the shown year still carries, so a category that was
     /// deleted or renamed elsewhere stays reachable.

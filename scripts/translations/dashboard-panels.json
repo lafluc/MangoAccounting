@@ -1,0 +1,58 @@
+{
+  "Summary cards": {
+    "de": "Kennzahlen-Karten",
+    "frk": "Kennzahln-Karten"
+  },
+  "Panels": {
+    "de": "Bereiche",
+    "frk": "Bereiche"
+  },
+  "Show or hide this panel on the Dashboard": {
+    "de": "Diesen Bereich in der Übersicht ein- oder ausblenden",
+    "frk": "Den Bereich in der Übersicht ei- oder ausblendn"
+  },
+  "Show All": {
+    "de": "Alle einblenden",
+    "frk": "Alle eiblendn"
+  },
+  "Show every Dashboard panel": {
+    "de": "Alle Bereiche der Übersicht einblenden",
+    "frk": "Alle Bereiche vo der Übersicht eiblendn"
+  },
+  "Choose which panels the Dashboard shows. The Customize button on the Dashboard changes the same setting.": {
+    "de": "Wähle, welche Bereiche die Übersicht zeigt. Die Schaltfläche «Übersicht anpassen» in der Übersicht ändert dieselbe Einstellung.",
+    "frk": "Wähl aus, welche Bereiche die Übersicht zeigt. Der Knopf «Übersicht anpassn» in der Übersicht ändert die gleiche Einstellung."
+  },
+  "Customize Dashboard": {
+    "de": "Übersicht anpassen",
+    "frk": "Übersicht anpassn"
+  },
+  "Choose which panels the Dashboard shows": {
+    "de": "Wählen, welche Bereiche die Übersicht zeigt",
+    "frk": "Auswähln, welche Bereiche die Übersicht zeigt"
+  },
+  "Hide Panel": {
+    "de": "Bereich ausblenden",
+    "frk": "Bereich ausblendn"
+  },
+  "All Dashboard panels are hidden.": {
+    "de": "Alle Bereiche der Übersicht sind ausgeblendet.",
+    "frk": "Alle Bereiche vo der Übersicht sin ausgeblendt."
+  },
+  "Show All Panels": {
+    "de": "Alle Bereiche einblenden",
+    "frk": "Alle Bereiche eiblendn"
+  },
+  "Revenue threshold reached:": {
+    "de": "Umsatzschwelle erreicht:",
+    "frk": "Umsatzschwelln erreicht:"
+  },
+  "Show Panel": {
+    "de": "Bereich einblenden",
+    "frk": "Bereich eiblendn"
+  },
+  "Show the Revenue thresholds panel": {
+    "de": "Den Bereich «Umsatzschwellen» einblenden",
+    "frk": "Den Bereich «Umsatzschwelln» eiblendn"
+  }
+}
