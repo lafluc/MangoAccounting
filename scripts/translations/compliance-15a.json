@@ -4,15 +4,15 @@
     "frk": "%@ is abgschlossn; des Abschlussdatum is ned lesbar."
   },
   "A stored category list could not be read by this version of the app. It is kept unchanged, and Export All Data… includes it.": {
-    "de": "Diese Version der App konnte eine gespeicherte Kategorienliste nicht lesen. Sie bleibt unverändert erhalten, und «Alle Daten exportieren …» nimmt sie mit.",
-    "frk": "Die Version vo der App hot a gspeicherte Kategorienlistn ned lesn kenna. Die bleibt, wie's is, und «Alle Daten exportiern …» nimmt's mit."
+    "de": "Diese Version der App konnte eine gespeicherte Kategorienliste nicht lesen. Sie bleibt unverändert erhalten, und «Alle Daten exportieren…» nimmt sie mit.",
+    "frk": "Die Version vo der App hot a gspeicherte Kategorienlistn ned lesn kenna. Die bleibt, wie's is, und «Alle Daten exportiern…» nimmt's mit."
   },
   "Balance sheet unreadable": {
     "de": "Bilanz nicht lesbar",
     "frk": "Bilanz ned lesbar"
   },
-  "Bills received but not yet paid on 1 January. Mark bills for goods and materials as such.": {
-    "de": "Am 1. Januar erhaltene, aber noch nicht bezahlte Rechnungen. Kennzeichne Rechnungen für Waren und Material als solche.",
+  "Supplier invoices received but not yet paid on 1 January. Mark invoices for goods and materials as such.": {
+    "de": "Am 1. Januar erhaltene, aber noch nicht bezahlte Lieferantenrechnungen. Kennzeichne Rechnungen für Waren und Material als solche.",
     "frk": "Am 1. Januar kriegte, aber nu ned zahlte Rechnunga. Die für Waar und Material kennzeichnst als solche."
   },
   "Change in stock of goods and materials (start minus end)": {
@@ -39,7 +39,7 @@
     "de": "Waren und Material",
     "frk": "Waar und Material"
   },
-  "Goods and materials: a bill for goods or materials the business bought to sell or to use in its products.": {
+  "Goods and materials: an invoice for goods or materials the business bought to sell or to use in its products.": {
     "de": "Waren und Material: eine Rechnung für Waren oder Material, die das Geschäft zum Verkauf oder für seine Produkte gekauft hat.",
     "frk": "Waar und Material: a Rechnung für Waar oder Material, des wo's Gschäft zum Verkaafn oder für seine Produkte kaaft hot."
   },
@@ -91,15 +91,15 @@
     "de": "Per 1. Januar %@",
     "frk": "Zum 1. Januar %@"
   },
-  "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense. Mark bills for goods and materials as such: ESTV Form 15a counts them in the cost of goods (item 2).": {
-    "de": "Eine Position für jede Rechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand. Kennzeichne Rechnungen für Waren und Material als solche: ESTV-Formular 15a zählt sie zum Waren- und Materialaufwand (Ziffer 2).",
-    "frk": "A Postn für jede Rechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand. Die für Waar und Material kennzeichnst als solche: ESTV-Formular 15a zählt die zum Warn- und Materialaufwand (Ziffer 2)."
+  "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense. Mark invoices for goods and materials as such: ESTV Form 15a counts them in the cost of goods (item 2).": {
+    "de": "Eine Position für jede Lieferantenrechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest. Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand. Kennzeichne Rechnungen für Waren und Material als solche: ESTV-Formular 15a zählt sie zum Waren- und Materialaufwand (Ziffer 2).",
+    "frk": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand. Die für Waar und Material kennzeichnst als solche: ESTV-Formular 15a zählt die zum Warn- und Materialaufwand (Ziffer 2)."
   },
   "One line for each kind of goods or materials on hand on 31 December: merchandise, raw materials, and finished or unfinished products. Value each at most at what it cost to buy or make (Art. 960a OR); if it will sell for less, after the costs still to come, enter that lower value (Art. 960c OR). The stock at the start of the year minus the stock at its end counts towards the cost of goods.": {
     "de": "Eine Position für jede Art von Waren oder Material, die am 31. Dezember vorhanden ist: Handelswaren, Rohmaterial sowie fertige und unfertige Erzeugnisse. Bewerte jede höchstens zu dem, was ihre Anschaffung oder Herstellung gekostet hat (Art. 960a OR); bringt sie beim Verkauf nach Abzug der noch anfallenden Kosten weniger ein, erfasse diesen tieferen Wert (Art. 960c OR). Der Bestand am Jahresanfang minus jener am Jahresende zählt zum Waren- und Materialaufwand.",
     "frk": "A Postn für jede Sort Waar oder Material, die am 31. Dezember do is: Handelswaar, Rohmaterial und fertiche und halbfertiche Sachn. Bewert jede höchstns mit dem, was's Kaafn oder Machn kost hot (Art. 960a OR); bringt's beim Verkaafn weniger, wenn mer die Kostn abziecht, die nu kumma, dann gib den niedrichern Wert ei (Art. 960c OR). Der Bestand am Johresanfang minus der am Johresend zählt zum Warn- und Materialaufwand."
   },
-  "Other bills": {
+  "Other invoices": {
     "de": "Übrige Rechnungen",
     "frk": "Übriche Rechnunga"
   },
@@ -116,12 +116,12 @@
     "frk": "Naturalbezüch ausm eichna Gschäft"
   },
   "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
-    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
-    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
   },
   "Some stored values cannot be read by this version of the app. They are kept unchanged, and Export All Data… includes them:": {
-    "de": "Einige gespeicherte Werte kann diese Version der App nicht lesen. Sie bleiben unverändert erhalten, und «Alle Daten exportieren …» nimmt sie mit:",
-    "frk": "A paar gspeicherte Werte ko die Version vo der App ned lesn. Die bleibn, wie's sin, und «Alle Daten exportiern …» nimmt's mit:"
+    "de": "Einige gespeicherte Werte kann diese Version der App nicht lesen. Sie bleiben unverändert erhalten, und «Alle Daten exportieren…» nimmt sie mit:",
+    "frk": "A paar gspeicherte Werte ko die Version vo der App ned lesn. Die bleibn, wie's sin, und «Alle Daten exportiern…» nimmt's mit:"
   },
   "Stock of goods and materials": {
     "de": "Waren- und Materialvorräte",
@@ -143,7 +143,11 @@
     "de": "Vorräte per 31. Dezember nicht erfasst",
     "frk": "Vorrät zum 31. Dezember ned eigebn"
   },
-  "The app does not split off VAT: bookings count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.": {
+  "Stored entry": {
+    "de": "Gespeicherter Eintrag",
+    "frk": "Gspeicherter Eintrach"
+  },
+  "The app does not split off VAT: transactions count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.": {
     "de": "Die App trennt die MWST nicht ab: Buchungen zählen mit dem erfassten Betrag, Zahlungen also mit der MWST, die sie enthielten, und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. ESTV-Formular 15a und die Umsatzgrenze der MWST-Pflicht zählen den Umsatz ohne MWST.",
     "frk": "Die App trennt die MWST ned raus: Buchunga zähln mit'm eigebna Betrag, Zahlunga also mit der MWST, die drin woar, und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. ESTV-Formular 15a und die Umsatzgrenz für die MWST-Pflicht zähln den Umsatz ohne MWST."
   },

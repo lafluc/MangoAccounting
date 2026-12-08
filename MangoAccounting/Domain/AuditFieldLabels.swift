@@ -217,6 +217,7 @@ extension AuditEvent {
         "amount", "originalAmount", "purchasePrice", "originalPrice", "disposalProceeds", "total",
         "previousAmount", "liquidAssets", "otherReceivables", "payables", "liabilities",
         "openingLiquidAssets", "openingOtherReceivables", "openingPayables", "openingLiabilities",
+        "stock", "openingStock", "ownGoodsUse",
     ]
     private static let dateKeys: Set<String> = [
         "date", "purchaseDate", "disposalDate", "dueDate", "paidDate", "previousPaidDate",

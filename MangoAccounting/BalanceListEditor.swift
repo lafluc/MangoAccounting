@@ -302,7 +302,7 @@ struct BalanceListEditorSheet: View {
                     }
                     .fixedSize()
                     .frame(width: Self.kindWidth, alignment: .trailing)
-                    .help(Text("Goods and materials: a bill for goods or materials the business bought to sell or to use in its products."))
+                    .help(Text("Goods and materials: an invoice for goods or materials the business bought to sell or to use in its products."))
                     .accessibilityLabel(Text("Kind"))
                 }
                 Color.clear.frame(width: Self.actionsWidth, height: 1)

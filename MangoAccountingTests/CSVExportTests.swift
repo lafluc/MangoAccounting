@@ -203,6 +203,33 @@ struct JournalCSVTests {
         #expect(!text.contains("ID ="))
     }
 
+    @Test("every balance-sheet figure of the change log, stock and own goods included, reads as an amount")
+    func auditReadableBalanceFigures() throws {
+        for field in ReportBalanceField.allCases {
+            #expect(AuditEvent.readableValue(NSNumber(value: 1_200.5), key: field.rawValue) == "1200.50", "\(field.rawValue)")
+        }
+
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        var before = BalanceSheetInputs()
+        before.stock = 1_200
+        var after = before
+        after.stock = 900
+        after.openingStock = 1_200
+        after.ownGoodsUse = 350.5
+        let change = ReportBalanceChange(year: 2026, before: before, after: after)
+        let event = try #require(AuditTrail.record(
+            action: .update, entityKind: .fiscalYear, entityID: "fiscalYear:2026", reference: "2026",
+            summary: change.summary, details: change.details, in: context
+        ))
+        let text = event.readableDetails
+        #expect(text.contains("\(AuditField.germanLabel(for: "stock")): 1200.00 → 900.00"))
+        #expect(text.contains("\(AuditField.germanLabel(for: "openingStock")): – → 1200.00"))
+        #expect(text.contains("\(AuditField.germanLabel(for: "ownGoodsUse")): – → 350.50"))
+    }
+
     @Test("an event without details has an empty readable column")
     func auditReadableEmpty() throws {
         let container = try makeAuditedContainer()

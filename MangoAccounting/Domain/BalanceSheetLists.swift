@@ -72,7 +72,7 @@ enum PayableKind: String, CaseIterable, Identifiable {
     var label: LocalizedStringKey {
         switch self {
         case .goodsAndMaterials: return "Goods and materials"
-        case .other: return "Other bills"
+        case .other: return "Other invoices"
         }
     }
 
