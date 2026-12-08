@@ -150,6 +150,8 @@ struct DocumentListView: View {
     @State private var paymentTarget: SavedDocument?
     @State private var cancelTarget: SavedDocument?
     @State private var amountTarget: InvoiceAmountTarget?
+    /// Archive changes that arrived while this tab was hidden.
+    @State private var refresh = TabRefresh()
 
     init(store: DocumentStore = .shared) {
         _viewModel = StateObject(wrappedValue: DocumentListViewModel(store: store))
@@ -166,13 +168,13 @@ struct DocumentListView: View {
         }
         .onAppear { viewModel.reload() }
         // Changes made elsewhere: an invoice saved in the editor, a payment
-        // recorded on the dashboard or in the report.
+        // recorded on the dashboard or in the report. Shown, the list reads
+        // the archive again at once; hidden, once when it is shown again.
         .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange, object: viewModel.store)) { _ in
-            viewModel.reload()
+            if refresh.changed(isActive: isActiveTab) { viewModel.reload() }
         }
-        // The archive changes in other tabs while this one is hidden.
         .onChange(of: isActiveTab) { _, active in
-            if active { viewModel.reload() }
+            if refresh.activeChanged(to: active) { viewModel.reload() }
         }
         .onChange(of: viewModel.query) { viewModel.ensureSelection() }
         .sheet(item: $invoiceEditorTarget, onDismiss: { viewModel.reload() }) { target in

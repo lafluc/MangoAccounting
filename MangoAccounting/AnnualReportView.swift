@@ -15,6 +15,8 @@ import UniformTypeIdentifiers
 struct AnnualReportView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @StateObject private var userSettings = UserSettings()
     @ObservedObject private var yearLock: FiscalYearLock
 
@@ -38,12 +40,14 @@ struct AnnualReportView: View {
     @State private var isExportingJournal = false
     @State private var toast: ToastMessage?
     @State private var scrollTarget: ScrollTarget?
+    /// Archive changes that arrived while this tab was hidden.
+    @State private var refresh = TabRefresh()
 
     private let balanceStore: BalanceSheetStore
     private let documentStore: DocumentStore
 
-    /// The year last shown, kept for the session: the tab's view is rebuilt
-    /// on every visit.
+    /// The year last shown, kept for the session: the tab stays built while
+    /// another tab is shown, but a change of the app's language rebuilds it.
     @MainActor private static var lastSelectedYear: Int?
 
     private enum ScrollTarget: Hashable {
@@ -116,24 +120,25 @@ struct AnnualReportView: View {
         .background(AppTheme.background)
         .navigationTitle("Annual Report")
         // The archive changes in other tabs and windows (payments, new or
-        // deleted invoices and reports). The tab stays alive while hidden, so
-        // it reads the archive again whenever it is shown or the app or a
-        // window comes to the front.
+        // deleted invoices and reports): the store announces each change, and
+        // the app or a window coming to the front may follow changes made
+        // outside the app. Shown, the tab reads the archive again at once;
+        // hidden, it reads it once when it is shown again.
         .onAppear(perform: reloadDocuments)
-        .onChange(of: tabManager.selectedTab) { _, tab in
-            if tab == .annualReport { reloadDocuments() }
+        .onChange(of: isActiveTab) { _, active in
+            if refresh.activeChanged(to: active) { reloadDocuments() }
         }
         #if os(macOS)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            reloadDocuments()
+            archiveMayHaveChanged()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            reloadDocuments()
+            archiveMayHaveChanged()
         }
         #endif
         .onChange(of: selectedYear) { _, year in Self.lastSelectedYear = year }
         .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange, object: documentStore)) { _ in
-            reloadDocuments()
+            archiveMayHaveChanged()
         }
         .sheet(item: $preview) { item in
             ReportPreviewSheet(
@@ -266,6 +271,11 @@ struct AnnualReportView: View {
     private func reloadDocuments() {
         let current = documentStore.listDocuments()
         if current != documents { documents = current }
+    }
+
+    /// Reads the archive again now if the tab is shown, or once it is shown.
+    private func archiveMayHaveChanged() {
+        if refresh.changed(isActive: isActiveTab) { reloadDocuments() }
     }
 
     /// Writes the year's balance-sheet figures and logs each change; read-only

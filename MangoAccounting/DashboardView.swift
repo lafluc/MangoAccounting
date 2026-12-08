@@ -13,13 +13,19 @@ struct DashboardView: View {
         animation: .default)
     private var transactions: FetchedResults<TransactionItem>
 
-    // The tab stack keeps this view alive while another tab is shown, so its
-    // figures are refreshed when the tab is selected again.
+    // The tab stack keeps this view alive while another tab is shown. A
+    // change that arrives meanwhile marks the figures stale; they are read
+    // again once, when the tab is selected again.
     /// False while the Dashboard is kept alive behind another tab.
     @Environment(\.isActiveTab) private var isActiveTab
     @AppStorage(AppLanguage.storageKey) private var language = "en"
     @State private var selectedTimeframe: DashboardTimeframe = .allTime
     @State private var receivables = ReceivableFigures()
+    @State private var refresh = TabRefresh()
+    /// The stored balance-sheet figures, observed because the customer
+    /// receivables and work in progress of the year-end lists count towards
+    /// the revenue thresholds.
+    @AppStorage private var balanceSheetData: Data
 
     private let store: DocumentStore
     private let balanceStore: BalanceSheetStore
@@ -27,6 +33,7 @@ struct DashboardView: View {
     init(store: DocumentStore = .shared, balanceStore: BalanceSheetStore = BalanceSheetStore()) {
         self.store = store
         self.balanceStore = balanceStore
+        _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
     }
 
     private var currentYear: Int { FiscalCalendar.year(of: .now) }
@@ -80,22 +87,34 @@ struct DashboardView: View {
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("Dashboard")
         .onAppear(perform: reloadReceivables)
-        .onChange(of: isActiveTab) { _, active in if active { reloadReceivables() } }
-        .onChange(of: transactions.count) { reloadReceivables() }
-        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange)) { _ in reloadReceivables() }
+        .onChange(of: isActiveTab) { _, active in
+            if refresh.activeChanged(to: active) { reloadReceivables() }
+        }
+        .onChange(of: transactions.count) { figuresMayHaveChanged() }
+        .onChange(of: balanceSheetData) { figuresMayHaveChanged() }
+        // Open invoices, payments and the receivables at each year end.
+        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange)) { _ in figuresMayHaveChanged() }
+        // Overdue status and the current year follow the date.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            figuresMayHaveChanged()
+        }
         #if os(macOS)
-        // Overdue status follows the date, so a Mac left running overnight
-        // shows today's figures when the app is brought back.
+        // A Mac left running overnight shows today's figures when the app is
+        // brought back.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            reloadReceivables()
+            figuresMayHaveChanged()
         }
         #endif
     }
 
     private func reloadReceivables() {
-        // A hidden Dashboard waits; it reloads when it is shown again.
-        guard isActiveTab else { return }
         receivables = ReceivableFigures(store: store, year: currentYear, balanceStore: balanceStore)
+    }
+
+    /// Reads the figures again now if the Dashboard is shown; a hidden
+    /// Dashboard reads them once, when it is shown again.
+    private func figuresMayHaveChanged() {
+        if refresh.changed(isActive: isActiveTab) { reloadReceivables() }
     }
 
     /// Revenue of this year and last year against the three thresholds, as
