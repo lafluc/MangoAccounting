@@ -14,6 +14,8 @@ import PDFKit
 struct InvoiceGeneratorView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @StateObject private var settings = UserSettings()
 
     /// The archived invoice being edited, or `nil` when composing a new one.
@@ -89,7 +91,8 @@ struct InvoiceGeneratorView: View {
         }
         .navigationTitle(Text(mode == .edit ? "Edit Invoice" : "New Invoice"))
         .toolbar {
-            if mode != .compose {
+            // Nothing while the New Invoice tab is kept alive behind another one.
+            if isActiveTab, mode != .compose {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                         .keyboardShortcut(.cancelAction)
@@ -320,7 +323,8 @@ struct InvoiceGeneratorView: View {
 
             LabeledContent("Payment Term") {
                 HStack(spacing: 6) {
-                    TextField("Payment Term", value: paymentTermDays, format: .number)
+                    TextField("Payment Term", value: paymentTermDays,
+                              format: .number.grouping(.never).locale(SwissFormat.uiLocale))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 56)
@@ -385,8 +389,7 @@ struct InvoiceGeneratorView: View {
     private func swissDatePicker(_ label: LocalizedStringKey, selection: Binding<Date>) -> some View {
         DatePicker(label, selection: selection, displayedComponents: .date)
             .labelsHidden()
-            .environment(\.timeZone, FiscalCalendar.timeZone)
-            .environment(\.locale, SwissFormat.uiLocale)
+            .swissDateFormatting()
             .fixedSize()
     }
 
@@ -567,6 +570,16 @@ struct InvoiceGeneratorView: View {
             ForEach(problems, id: \.self) { problem in
                 FieldMessage(problem.message(for: issuerSource), kind: .error)
             }
+            if check.warnings.contains(.textCut(.letterhead)) {
+                switch issuerSource {
+                case .settings:
+                    FieldMessage("Your name or a contact line is too long for the letterhead and would be cut off on the PDF. Shorten it in Settings.",
+                                 kind: .warning)
+                case .savedInvoice:
+                    FieldMessage("The name or a contact line of this invoice is too long for the letterhead and would be cut off on the PDF.",
+                                 kind: .warning)
+                }
+            }
             if check.warnings.contains(.vatNumberMissing) {
                 switch issuerSource {
                 case .settings:
@@ -580,7 +593,8 @@ struct InvoiceGeneratorView: View {
 
             switch mode {
             case .edit:
-                if !problems.isEmpty || check.warnings.contains(.vatNumberMissing) {
+                if !problems.isEmpty || check.warnings.contains(.vatNumberMissing)
+                    || check.warnings.contains(.textCut(.letterhead)) {
                     FieldMessage("This invoice keeps the business details it was saved with. \u{201C}Use Current Settings\u{201D} replaces them with those in Settings.",
                                  kind: .info)
                 }
@@ -773,7 +787,8 @@ struct InvoiceGeneratorView: View {
     private func handlePendingCommand() {
         guard mode == .compose, tabManager.consume(.newInvoice) else { return }
         refreshFromArchive()
-        clientNameFocused = true
+        // After the tab became enabled: a hidden tab cannot take the focus.
+        DispatchQueue.main.async { clientNameFocused = true }
     }
 
     private func autosave(_ current: InvoiceDraft) {
@@ -908,8 +923,6 @@ struct InvoiceLineItemRow: View {
     /// Room for the position number; the second line starts here too.
     private static let indent: CGFloat = 28
 
-    private var locale: Locale { SwissFormat.uiLocale }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -924,7 +937,7 @@ struct InvoiceLineItemRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Color.clear.frame(width: Self.indent - 6, height: 1)
                 TextField("Quantity", value: $item.quantity,
-                          format: .number.precision(.fractionLength(0...3)).locale(locale),
+                          format: .swissNumber(fractionDigits: 0...3),
                           prompt: Text("Quantity"))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 64)
@@ -934,7 +947,7 @@ struct InvoiceLineItemRow: View {
                     .help(Text("Unit, for example h, Stk. or Pauschal"))
                 Text(verbatim: "×").foregroundStyle(.secondary)
                 TextField("Unit Price", value: $item.unitPrice,
-                          format: .number.precision(.fractionLength(2...4)).locale(locale),
+                          format: .swissNumber(fractionDigits: 2...4),
                           prompt: Text("Unit Price"))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
@@ -1109,14 +1122,14 @@ struct InvoicePreviewSheet: View {
 }
 
 #if os(macOS)
-/// A PDF filling its space, scaled to the width. Unlike `PDFKitView` it loads
-/// the document again only when the data changes, so the scroll position
-/// survives an alert or a resize.
+/// A PDF filling its space, scaled to the width, in continuous pages. Like
+/// `PDFKitView` it loads the document again only when the data changes, so the
+/// scroll position survives an alert or a resize.
 struct InvoicePDFDocumentView: NSViewRepresentable {
     let data: Data
 
     final class Coordinator {
-        var loadedData: Data?
+        var cache = PDFDocumentCache()
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -1136,9 +1149,8 @@ struct InvoicePDFDocumentView: NSViewRepresentable {
     }
 
     private func load(into view: PDFView, context: Context) {
-        guard context.coordinator.loadedData != data else { return }
-        context.coordinator.loadedData = data
-        view.document = PDFDocument(data: data)
+        let document = context.coordinator.cache.document(for: data)
+        if view.document !== document { view.document = document }
     }
 }
 #else
