@@ -278,6 +278,15 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "annual-report-equity-blocked", size: CGSize(width: 420, height: 420)) { fixture in
                 ReportSnapshots.blockedEquityCard(for: fixture)
             },
+            Screen(name: "annual-report-list-editor", size: sheetSize) { fixture in
+                ReportSnapshots.listEditorSheet(for: fixture)
+            },
+            Screen(name: "annual-report-list-not-itemised", size: sheetSize) { fixture in
+                ReportSnapshots.notItemisedListSheet(for: fixture)
+            },
+            Screen(name: "annual-report-pdf-legacy-lists", isDocumentPage: true) { fixture in
+                ReportSnapshots.legacyListPages(for: fixture, screenName: "annual-report-pdf-legacy-lists")
+            },
         ]
         return list
     }()

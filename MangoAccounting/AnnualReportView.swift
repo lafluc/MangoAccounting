@@ -313,9 +313,8 @@ struct AnnualReportView: View {
     }
 
     private func requestCloseOrReopen() {
-        // A figure being typed is committed, and logged, before the year's
-        // state changes; then decide on the archive as it is now.
-        endEditing()
+        // Decide on the archive as it is now. The year-end lists are edited
+        // in a sheet, so no figure can be half typed here.
         reloadDocuments()
         let report = makeReport()
         let year = report.year
@@ -343,13 +342,6 @@ struct AnnualReportView: View {
         alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
             yearLock.close(year, context: viewContext)
         }
-    }
-
-    /// Ends the edit of a text field, so the field commits it.
-    private func endEditing() {
-        #if os(macOS)
-        NSApp.keyWindow?.makeFirstResponder(nil)
-        #endif
     }
 
     private func showToast(_ title: LocalizedStringKey) {

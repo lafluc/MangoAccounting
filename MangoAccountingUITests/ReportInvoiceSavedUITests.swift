@@ -27,32 +27,46 @@ final class AnnualReportUITests: UITestCase {
         attachScreenshot("annual-report")
     }
 
-    func testBalanceSheetInputsPersistAcrossTabs() throws {
-        let liquid = app.textFields["Liquid assets (bank and cash)"].firstMatch
-        XCTAssertTrue(liquid.waitForExistence(timeout: 5), "the liquid-assets field is missing")
-        liquid.click()
-        liquid.typeText("1234")
-        app.typeKey(.tab, modifierFlags: [])
+    /// The button that opens the list of liquid assets on 31 December.
+    private var liquidAssetsListButton: XCUIElement {
+        app.buttons["balance-list-liquidAssets"].firstMatch
+    }
+
+    /// Opens the liquid-assets list and enters one line.
+    private func enterLiquidAssetsLine(name: String, amount: String) {
+        XCTAssertTrue(liquidAssetsListButton.waitForExistence(timeout: 5), "the liquid-assets list button is missing")
+        liquidAssetsListButton.click()
+        let sheet = sheet()
+        let nameField = sheet.textFields["balance-line-name-0"].firstMatch
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "the list has no line to fill in")
+        nameField.click()
+        nameField.typeText(name)
+        let amountField = sheet.textFields["balance-line-amount-0"].firstMatch
+        amountField.click()
+        amountField.typeText(amount)
+    }
+
+    func testBalanceSheetListsPersistAcrossTabs() throws {
+        enterLiquidAssetsLine(name: "UBS", amount: "1234")
+        dialogButton("Save List").click()
 
         openTab("Dashboard")
         openTab("Annual Report")
 
-        let reloaded = app.textFields["Liquid assets (bank and cash)"].firstMatch
-        XCTAssertTrue(reloaded.waitForExistence(timeout: 5))
-        let value = reloaded.value as? String ?? ""
-        XCTAssertTrue(value.contains("1234") || value.contains("1’234") || value.contains("1'234"),
-                      "the balance-sheet figure was lost on a tab switch (was '\(value)')")
+        // A static text carries its string as label or, on macOS, as value.
+        let line = app.staticTexts.matching(NSPredicate(format: "label == 'UBS' OR value == 'UBS'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the saved list line was lost on a tab switch")
+        XCTAssertTrue(app.buttons["Edit List…"].firstMatch.exists, "a saved list does not offer to edit it")
     }
 
     func testAnInvalidAmountIsExplained() throws {
-        let field = app.textFields["Unpaid supplier invoices"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the payables field is missing")
-        field.click()
-        field.typeText("12a")
+        enterLiquidAssetsLine(name: "Kasse", amount: "12a")
         XCTAssertTrue(
             app.staticTexts["Enter an amount, for example 12’500.00."].firstMatch.waitForExistence(timeout: 3),
             "an invalid amount is not explained"
         )
+        XCTAssertFalse(dialogButton("Save List").isEnabled, "a list with an invalid amount can be saved")
+        dialogButton("Cancel").click()
     }
 
     func testGeneratingTheReportOpensAPreview() throws {
@@ -81,9 +95,8 @@ final class AnnualReportUITests: UITestCase {
                       "cancelling still closed the year")
     }
 
-    func testAClosedYearsFiguresCannotBeTypedOver() throws {
-        let liquid = app.textFields["Liquid assets (bank and cash)"].firstMatch
-        XCTAssertTrue(liquid.waitForExistence(timeout: 5), "the liquid-assets field is missing")
+    func testAClosedYearsListsCannotBeChanged() throws {
+        XCTAssertTrue(liquidAssetsListButton.waitForExistence(timeout: 5), "the liquid-assets list button is missing")
 
         app.buttons["Close Year…"].firstMatch.click()
         waitForConfirmation("Close Year").click()
@@ -94,8 +107,7 @@ final class AnnualReportUITests: UITestCase {
                 .firstMatch.waitForExistence(timeout: 5),
             "a closed year does not say how to change its figures"
         )
-        XCTAssertFalse(app.textFields["Liquid assets (bank and cash)"].exists,
-                       "a closed year's figure can still be typed over")
+        XCTAssertFalse(liquidAssetsListButton.exists, "a closed year's list can still be edited")
         let differenceChoice = app.checkBoxes["Show the difference as private"].firstMatch
         XCTAssertFalse(differenceChoice.exists && differenceChoice.isEnabled,
                        "a closed year's private-difference choice can still change")
@@ -103,8 +115,8 @@ final class AnnualReportUITests: UITestCase {
         // Reopening (also confirmed and logged) makes the figures editable again.
         app.buttons["Reopen Year…"].firstMatch.click()
         waitForConfirmation("Reopen").click()
-        XCTAssertTrue(app.textFields["Liquid assets (bank and cash)"].firstMatch.waitForExistence(timeout: 5),
-                      "reopening did not make the figures editable")
+        XCTAssertTrue(liquidAssetsListButton.waitForExistence(timeout: 5),
+                      "reopening did not make the lists editable")
     }
 }
 

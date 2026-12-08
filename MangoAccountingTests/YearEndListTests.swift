@@ -138,6 +138,141 @@ struct YearEndListStorageTests {
         #expect(read.figure(.payables).lines.map(\.name) == ["Swisscom"])
         #expect(read.payables == 150)
     }
+
+    @Test("figures stored by 1.2 and by an earlier 2.0 build survive itemising a list, and the reports stay the same")
+    func upgradeKeepsStoredFigures() throws {
+        let scenario = TwoYearScenario()
+        // 2024 and 2025 as 1.2 wrote them (two figures), 2026 as an earlier
+        // 2.0 build did (more figures and the switch, no lists).
+        let stored = #"{"2024":{"liquidAssets":800},"2025":{"liabilities":25000,"liquidAssets":12605},"#
+            + #""2026":{"liabilities":20000,"liquidAssets":42225,"otherReceivables":0,"payables":150,"#
+            + #""treatDifferenceAsPrivate":true}}"#
+        scenario.balance.defaults.set(Data(stored.utf8), forKey: BalanceSheetStore.storageKey)
+        let before = [2025, 2026].map { scenario.report($0) }
+
+        let editor = ReportBalanceEditor(year: 2026, store: scenario.store, isLocked: false)
+        #expect(editor.figure(.liquidAssets) == .notItemised(42_225))
+        #expect(editor.figure(.otherReceivables) == .itemised([]))
+        #expect(editor.setLines([
+            BalanceSheetLine(name: "UBS Geschäftskonto", amount: 40_000),
+            BalanceSheetLine(name: "Kasse", amount: 2_225),
+        ], for: .liquidAssets))
+
+        let after = [2025, 2026].map { scenario.report($0) }
+        for (old, new) in zip(before, after) {
+            #expect(old.balance == new.balance)
+            #expect(old.openingBalance == new.openingBalance)
+            #expect(old.current == new.current)
+            #expect(old.equity == new.equity)
+            #expect(old.revenue == new.revenue)
+        }
+        #expect(after[1].yearEndLists.liquidAssets.lines.map(\.name) == ["UBS Geschäftskonto", "Kasse"])
+
+        // Every stored value is still there, unchanged; 2026 has its lists in addition.
+        let original = try #require(JSONSerialization.jsonObject(with: Data(stored.utf8)) as? [String: [String: Any]])
+        let data = try #require(scenario.balance.defaults.data(forKey: BalanceSheetStore.storageKey))
+        let written = try #require(JSONSerialization.jsonObject(with: data) as? [String: [String: Any]])
+        #expect(Set(written.keys) == ["2024", "2025", "2026"])
+        for year in ["2024", "2025"] {
+            #expect(NSDictionary(dictionary: written[year] ?? [:]) == NSDictionary(dictionary: original[year] ?? [:]), "\(year)")
+        }
+        var year2026 = try #require(written["2026"])
+        #expect(year2026.removeValue(forKey: "lines") != nil)
+        #expect(NSDictionary(dictionary: year2026) == NSDictionary(dictionary: original["2026"] ?? [:]))
+    }
+}
+
+// MARK: - Draft
+
+@Suite("Year-end lists: the editing sheet's draft")
+struct BalanceListDraftTests {
+
+    @Test("a figure not entered starts with one blank line; saving it says there are none")
+    func notEntered() throws {
+        let draft = BalanceListDraft(list: .payables, figure: .notEntered)
+        #expect(draft.lines.count == 1)
+        #expect(draft.isEmpty)
+        #expect(draft.isValid)
+        #expect(try #require(draft.savedLines).isEmpty)
+    }
+
+    @Test("a total that is not itemised starts as a line still to be named, with its amount")
+    func notItemised() throws {
+        var draft = BalanceListDraft(list: .liquidAssets, figure: .notItemised(12_605))
+        #expect(draft.notItemisedTotal == 12_605)
+        #expect(draft.lines.first?.problems == [.nameMissing])
+        #expect(draft.savedLines == nil)
+        #expect(draft.total == 12_605)
+
+        draft.lines[0].name = "UBS Geschäftskonto"
+        let saved = try #require(draft.savedLines)
+        #expect(saved.map(\.amount) == [12_605])
+        #expect(saved.map(\.name) == ["UBS Geschäftskonto"])
+    }
+
+    @Test("stored lines come back unchanged, with their ids")
+    func roundTrip() {
+        let lines = [
+            BalanceSheetLine(name: "Hotel Alpenblick", note: "Rechnung 2026-03", amount: 1_234.5, kind: .customer),
+            BalanceSheetLine(name: "Mietkaution", amount: -0.05, kind: .other),
+        ]
+        let draft = BalanceListDraft(list: .otherReceivables, figure: .itemised(lines))
+        #expect(draft.savedLines == lines)
+    }
+
+    @Test("each line says what keeps it from being saved")
+    func problems() {
+        var draft = BalanceListDraft(list: .payables, figure: .notEntered)
+        draft.lines[0].name = "Swisscom"
+        #expect(draft.lines[0].problems == [.amountMissing])
+        draft.lines[0].amountText = "12a"
+        #expect(draft.lines[0].problems == [.amountInvalid])
+        draft.lines[0].amountText = "1.250"
+        #expect(draft.lines[0].problems == [.amountAmbiguous])
+        draft.lines[0].amountText = "1’250.40"
+        #expect(draft.lines[0].problems.isEmpty)
+        draft.lines[0].name = " "
+        draft.lines[0].note = "only a note"
+        #expect(draft.lines[0].problems == [.nameMissing])
+        #expect(!draft.isValid)
+    }
+
+    @Test("blank lines are left out, a new line takes the kind before it, and kinds stay on receivables")
+    func linesAndKinds() throws {
+        var draft = BalanceListDraft(list: .otherReceivables, figure: .notEntered)
+        draft.lines[0] = BalanceListDraft.Line(name: "Website Bäckerei", amountText: "800", kind: .workInProgress)
+        draft.addLine()
+        #expect(draft.lines[1].kind == .workInProgress)
+        draft.addLine()
+        draft.lines[2].name = "Kaution"
+        draft.lines[2].amountText = "3000"
+        draft.lines[2].kind = .other
+        let saved = try #require(draft.savedLines)
+        #expect(saved.map(\.kind) == [.workInProgress, .other])
+        #expect(draft.total == 3_800)
+
+        draft.removeLine(draft.lines[0].id)
+        #expect(draft.lines.count == 2)
+
+        var payables = BalanceListDraft(list: .payables, figure: .notEntered)
+        payables.lines[0] = BalanceListDraft.Line(name: "Druckerei", amountText: "250", kind: .other)
+        #expect(try #require(payables.savedLines).map(\.kind) == [nil])
+    }
+
+    @Test("a line moves one place up or down, not past either end; the saved order is the printed order")
+    func moveLines() {
+        var draft = BalanceListDraft(list: .liquidAssets, figure: .itemised([
+            BalanceSheetLine(name: "UBS", amount: 1), BalanceSheetLine(name: "PostFinance", amount: 2),
+            BalanceSheetLine(name: "Kasse", amount: 3),
+        ]))
+        draft.moveLine(draft.lines[2].id, by: -1)
+        #expect(draft.lines.map(\.name) == ["UBS", "Kasse", "PostFinance"])
+        draft.moveLine(draft.lines[0].id, by: -1)
+        draft.moveLine(draft.lines[2].id, by: 1)
+        #expect(draft.lines.map(\.name) == ["UBS", "Kasse", "PostFinance"])
+        draft.moveLine(draft.lines[0].id, by: 1)
+        #expect(draft.savedLines?.map(\.name) == ["Kasse", "UBS", "PostFinance"])
+    }
 }
 
 // MARK: - Annual report
