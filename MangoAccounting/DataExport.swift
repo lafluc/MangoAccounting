@@ -92,6 +92,8 @@ enum DataExport {
     static let auditLogFile = "audit-log.csv"
     static let balanceSheetFile = "balance-sheet.csv"
     static let balanceSheetListsFile = "balance-sheet-lists.csv"
+    /// Written only when stored balance-sheet figures cannot be read.
+    static let balanceSheetUnreadableFile = "balance-sheet-unreadable.json"
     static let closedYearsFile = "closed-years.csv"
     static let businessFile = "business.json"
     static let categoriesFile = "categories.csv"
@@ -239,8 +241,12 @@ enum DataExport {
         CSVFormat.data(header: balanceSheetListsHeader, rows: balanceSheetListsRows(inputs))
     }
 
-    static func closedYearsCSV(_ closed: [Int: Date]) -> Data {
-        let rows = closed.keys.sorted().map { [FiscalCalendar.yearText($0), closed[$0].map(CSVFormat.timestamp) ?? ""] }
+    /// A year whose stored closing entry cannot be read counts as closed; its
+    /// date reads "nicht lesbar".
+    static func closedYearsCSV(_ closed: [Int: Date], unreadable: [Int] = []) -> Data {
+        let rows = Set(closed.keys).union(unreadable).sorted().map { year in
+            [FiscalCalendar.yearText(year), closed[year].map(CSVFormat.timestamp) ?? "nicht lesbar"]
+        }
         return CSVFormat.data(header: ["Geschäftsjahr", "Abgeschlossen am"], rows: rows)
     }
 
@@ -442,9 +448,10 @@ enum DataExport {
 
         try sink.write(balanceSheetCSVData(defaults: defaults, summary: &summary), to: balanceSheetFile)
         try sink.write(balanceSheetListsCSVData(defaults: defaults, summary: &summary), to: balanceSheetListsFile)
-        let closed = FiscalYearLock(defaults: defaults).closedDates
-        summary.closedYearCount = closed.count
-        try sink.write(closedYearsCSV(closed), to: closedYearsFile)
+        try writeUnreadableBalanceSheet(defaults: defaults, sink: sink, summary: &summary)
+        let lock = FiscalYearLock(defaults: defaults)
+        summary.closedYearCount = lock.closedYears.count
+        try sink.write(closedYearsCSV(lock.closedDates, unreadable: lock.unreadableYears), to: closedYearsFile)
         try sink.write(businessJSON(defaults: defaults), to: businessFile)
         try sink.write(
             categoriesCSV(
@@ -461,6 +468,22 @@ enum DataExport {
         let inputs = BalanceSheetStore(defaults: defaults).all()
         summary.balanceSheetYearCount = inputs.count
         return balanceSheetCSV(inputs)
+    }
+
+    /// The stored balance-sheet figures exactly as kept, when a year (or the
+    /// whole value) cannot be read: the CSV files leave such a year out, so
+    /// the export carries the stored bytes and the README says why.
+    private static func writeUnreadableBalanceSheet(defaults: UserDefaults, sink: ExportSink,
+                                                    summary: inout ExportSummary) throws {
+        let stored = BalanceSheetStore(defaults: defaults).contents()
+        guard stored.isDamaged || !stored.unreadable.isEmpty,
+              let raw = defaults.data(forKey: BalanceSheetStore.storageKey) else { return }
+        try sink.write(raw, to: balanceSheetUnreadableFile)
+        let years = stored.isDamaged ? "all years" : stored.unreadable.keys.sorted().joined(separator: ", ")
+        summary.skipped.append(
+            "\(balanceSheetFile): figures that cannot be read (\(years)) are left out; "
+                + "the stored data is in \(balanceSheetUnreadableFile), unchanged"
+        )
     }
 
     private static func balanceSheetListsCSVData(defaults: UserDefaults, summary: inout ExportSummary) -> Data {

@@ -321,6 +321,10 @@ struct BalanceSheet: Hashable {
     let fixedAssets: Double
     let payables: Double?
     let liabilities: Double?
+    /// The stored figures behind this date cannot be read (see
+    /// `BalanceSheetStore.isUnreadable`): every figure but the fixed assets
+    /// is unknown, and the statements say so instead of showing 0.
+    var isUnreadable = false
 
     /// Forderungen aus Lieferungen und Leistungen: open invoices from the
     /// archive plus the customer receivables on the list.
@@ -497,8 +501,11 @@ struct YearEndLists: Hashable {
     /// The year-end figures that are one total without a list, in
     /// balance-sheet order.
     let notItemised: [BalanceSheetList]
+    /// The year's stored figures cannot be read; the lists are unknown.
+    let isUnreadable: Bool
 
-    init(inputs: BalanceSheetInputs) {
+    init(inputs: BalanceSheetInputs, isUnreadable: Bool = false) {
+        self.isUnreadable = isUnreadable
         let receivables = inputs.figure(.otherReceivables)
         liquidAssets = inputs.figure(.liquidAssets)
         workInProgress = receivables.receivables(of: .workInProgress)

@@ -144,6 +144,13 @@ struct ReportBlockBuilder {
                     + "(\(RevenueThreshold.fullBookkeeping.legalReference))."
             )
         }
+        if report.balance.isUnreadable || report.openingBalance.isUnreadable {
+            notes.append(
+                "Die Bilanzwerte \(Self.unreadableYearsText(report)) sind nicht lesbar (Abschnitt "
+                    + "\(sectionNumber(.balanceSheet))). Die Veränderungen der Guthaben, der angefangenen Arbeiten "
+                    + "und der Schulden sind darum im Ergebnis nicht enthalten."
+            )
+        }
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
@@ -170,12 +177,17 @@ struct ReportBlockBuilder {
             "", texts: [yearEndText] + (showsPrevious ? ["31.12.\(previousYearText)"] : []), style: .columnHeader
         )
 
+        /// A sheet whose stored figures cannot be read prints every figure
+        /// as «nicht lesbar», except the fixed assets.
         func values(_ value: (BalanceSheet) -> Double?, style: ReportRow.Style = .line, label: String,
-                    indent: CGFloat = 10) -> ReportRow {
+                    indent: CGFloat = 10, fromInputs: Bool = true) -> ReportRow {
             let sheets = showsPrevious ? [balance, opening] : [balance]
             return amountRow(
                 label,
-                texts: sheets.map { sheet in value(sheet).map(SwissFormat.amount) ?? "nicht erfasst" },
+                texts: sheets.map { sheet in
+                    if fromInputs, sheet.isUnreadable { return Self.unreadableText }
+                    return value(sheet).map(SwissFormat.amount) ?? "nicht erfasst"
+                },
                 style: style, indent: indent
             )
         }
@@ -202,8 +214,8 @@ struct ReportBlockBuilder {
         rows += [
             values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
             groupRow("Anlagevermögen", table, indent: 10),
-            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20),
-            values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen"),
+            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20, fromInputs: false),
+            values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen", fromInputs: false),
             values({ $0.totalAssets }, style: .total, label: "Total Aktiven", indent: 0),
             groupRow("Passiven", table),
             groupRow("Fremdkapital", table, indent: 10),
@@ -215,8 +227,12 @@ struct ReportBlockBuilder {
         ]
 
         var notes: [String] = []
-        if balance.missingInputs > 0 || (showsPrevious && opening.missingInputs > 0) {
+        if (balance.missingInputs > 0 && !balance.isUnreadable)
+            || (showsPrevious && opening.missingInputs > 0 && !opening.isUnreadable) {
             notes.append("«nicht erfasst»: Wert nicht eingegeben, mit 0 gerechnet.")
+        }
+        if balance.isUnreadable || (showsPrevious && opening.isUnreadable) {
+            notes.append(Self.unreadableNote)
         }
         notes.append(
             "Forderungen aus Lieferungen und Leistungen: gemäss Debitorenliste (Abschnitt "
@@ -509,6 +525,15 @@ struct ReportBlockBuilder {
     // MARK: - 6 Year-end lists
 
     static let yearEndListsTitle = "Guthaben und Schulden"
+    static let unreadableText = "nicht lesbar"
+    static let unreadableNote = "«nicht lesbar»: Die gespeicherten Bilanzwerte können von dieser Version der App "
+        + "nicht gelesen werden. Sie sind unverändert aufbewahrt; die betroffenen Werte und Totale sind unbekannt."
+
+    /// The years whose stored balance-sheet figures this report cannot read.
+    static func unreadableYearsText(_ report: AnnualReport) -> String {
+        Set([report.balance, report.openingBalance].filter(\.isUnreadable).map(\.year))
+            .sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
+    }
     static let notItemisedLabel = "nicht aufgeschlüsselt"
     static let notItemisedNote = "«nicht aufgeschlüsselt»: als ein Betrag erfasst, bevor die App Aufstellungen "
         + "führte; die einzelnen Positionen sind nicht erfasst."
@@ -530,6 +555,11 @@ struct ReportBlockBuilder {
         var hasMissing = false
         func append(_ title: String, _ figure: BalanceSheetFigure) {
             rows.append(groupRow(title, table))
+            if lists.isUnreadable {
+                rows.append(mutedRow("Nicht lesbar", table))
+                rows.append(spanningTotal("Total \(title)", Self.unreadableText, table))
+                return
+            }
             switch figure {
             case .notEntered:
                 hasMissing = true
@@ -564,6 +594,7 @@ struct ReportBlockBuilder {
         ]
         if !lists.notItemised.isEmpty { notes.append(Self.notItemisedNote) }
         if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
+        if lists.isUnreadable { notes.append(Self.unreadableNote) }
 
         return [sectionTitleBlock(entry, title: Self.yearEndListsTitle,
                                   subtitle: "Aufstellungen per \(yearEndText) · Beträge in CHF")]

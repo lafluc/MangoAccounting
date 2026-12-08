@@ -129,7 +129,7 @@ struct AnnualReportBuilder {
             customerReceivables: inputs.figure(.otherReceivables).receivables(of: .customer),
             untrackedInvoiceCount: untrackedInvoices(upTo: year)
         )
-        let yearEndLists = YearEndLists(inputs: inputs)
+        let yearEndLists = YearEndLists(inputs: inputs, isUnreadable: balanceStore.isUnreadable(year))
 
         let yearBookings = bookings(in: year)
         let logbook = LogbookSummary(trips: yearBookings.filter { $0.isCarExpense && $0.kilometres > 0 })
@@ -208,14 +208,18 @@ struct AnnualReportBuilder {
         let closing = yearEnd ?? closingBalance(of: year)
         let opening = openingBalance(of: year)
         let disposalResults = assets.map { $0.disposalGainOrLoss(forYear: year) }
+        // A change against figures that cannot be read is unknown; it is left
+        // out rather than computed against 0.
+        let isKnown = !closing.isUnreadable && !opening.isUnreadable
+        func change(_ end: Double, _ start: Double) -> Double { isKnown ? Money.roundToCents(end - start) : 0 }
 
         return IncomeFigures(
             year: year,
             incomeByCategory: income.mapValues { Money.sumOfRounded($0) },
             expenseByCategory: expenses.mapValues { Money.sumOfRounded($0) },
-            receivablesChange: Money.roundToCents(closing.receivables - opening.receivables),
-            workInProgressChange: Money.roundToCents(closing.workInProgress - opening.workInProgress),
-            payablesChange: Money.roundToCents((closing.payables ?? 0) - (opening.payables ?? 0)),
+            receivablesChange: change(closing.receivables, opening.receivables),
+            workInProgressChange: change(closing.workInProgress, opening.workInProgress),
+            payablesChange: change(closing.payables ?? 0, opening.payables ?? 0),
             depreciation: Money.sumOfRounded(assets.map { $0.depreciation(forYear: year) }),
             disposalGain: Money.sumOfRounded(disposalResults.filter { $0 > 0 }),
             disposalLoss: Money.sumOfRounded(disposalResults.filter { $0 < 0 }.map(abs)),
@@ -289,7 +293,8 @@ struct AnnualReportBuilder {
             listedReceivables: listedReceivables(inputs, opening: false),
             fixedAssets: fixedAssets(atEndOf: year),
             payables: inputs.figure(.payables).total,
-            liabilities: inputs.figure(.liabilities).total
+            liabilities: inputs.figure(.liabilities).total,
+            isUnreadable: balanceStore.isUnreadable(year)
         )
     }
 
@@ -306,7 +311,8 @@ struct AnnualReportBuilder {
             listedReceivables: listedReceivables(inputs, opening: true),
             fixedAssets: fixedAssets(atEndOf: year - 1),
             payables: inputs.figure(.payables, opening: true).total,
-            liabilities: inputs.figure(.liabilities, opening: true).total
+            liabilities: inputs.figure(.liabilities, opening: true).total,
+            isUnreadable: balanceStore.isUnreadable(year)
         )
     }
 
@@ -456,14 +462,23 @@ struct AnnualReportBuilder {
                 : ReportCheck(.equityDifference(equity.unexplainedDifference), .warning, action: .reviewEquity))
         }
 
-        if balance.liquidAssets == nil {
+        // Figures that cannot be read are unknown, not missing: one error
+        // instead of the checks for figures not entered.
+        let unreadableYears = (balance.isUnreadable ? [balance.year] : []) + (opening.isUnreadable ? [opening.year] : [])
+        if !unreadableYears.isEmpty {
+            checks.append(ReportCheck(
+                .balanceFiguresUnreadable(years: Array(Set(unreadableYears)).sorted()), .error, action: .enterBalanceSheet
+            ))
+        }
+
+        if balance.liquidAssets == nil, !balance.isUnreadable {
             checks.append(ReportCheck(.liquidAssetsMissing, .warning, action: .enterBalanceSheet))
         }
-        if balance.payables == nil || balance.liabilities == nil {
+        if balance.payables == nil || balance.liabilities == nil, !balance.isUnreadable {
             checks.append(ReportCheck(.debtsNotEntered, .info, action: .enterBalanceSheet))
         }
 
-        if isOpeningBalanceMissing(opening) {
+        if isOpeningBalanceMissing(opening), !opening.isUnreadable {
             checks.append(ReportCheck(.openingBalanceMissing(previousYear: year - 1), .warning, action: .enterBalanceSheet))
         }
 

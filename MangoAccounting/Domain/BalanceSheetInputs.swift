@@ -89,16 +89,22 @@ struct BalanceSheetInputs: Codable, Hashable {
         openingOtherReceivables = try container.decodeIfPresent(Double.self, forKey: .openingOtherReceivables)
         treatDifferenceAsPrivate = try container.decodeIfPresent(Bool.self, forKey: .treatDifferenceAsPrivate) ?? false
         // Lists of an unknown figure are dropped; each known list sets its
-        // figure, so the totals always equal the sums of the lines. A list
-        // that cannot be read is dropped on its own: its figure keeps the
-        // stored total (shown as not itemised), and the other lists stay.
-        let storedLines = (try? container.decodeIfPresent([String: StoredList].self, forKey: .lines)) ?? [:]
+        // figure, so the totals always equal the sums of the lines. A known
+        // list that cannot be read makes the whole entry unreadable: the
+        // store then keeps the year's JSON as it is, where dropping the list
+        // would lose its lines on the next save.
+        let storedLines = try container.decodeIfPresent([String: StoredList].self, forKey: .lines) ?? [:]
         lines = [:]
         for list in BalanceSheetList.allCases {
             for opening in [false, true] {
-                if let listLines = storedLines[list.key(opening: opening)]?.lines {
-                    setLines(listLines, for: list, opening: opening)
+                guard let stored = storedLines[list.key(opening: opening)] else { continue }
+                guard let listLines = stored.lines else {
+                    throw DecodingError.dataCorruptedError(
+                        forKey: .lines, in: container,
+                        debugDescription: "The list \(list.key(opening: opening)) cannot be read."
+                    )
                 }
+                setLines(listLines, for: list, opening: opening)
             }
         }
     }
@@ -149,15 +155,49 @@ struct BalanceSheetInputs: Codable, Hashable {
 /// Balance-sheet inputs per fiscal year, stored in UserDefaults under
 /// "balanceSheetInputs" as JSON `{ "2025": { … }, … }` — the format used since
 /// the balance sheet was introduced.
+///
+/// Each year is decoded on its own. A year whose JSON cannot be decoded (a
+/// damaged entry, or a shape this version does not know) is kept byte for
+/// byte and written back unchanged on every save; it reads as unreadable,
+/// not as empty, and cannot be changed. When the stored value is not a JSON
+/// object at all, every year reads as unreadable and nothing is written, so
+/// the stored bytes stay as they are. Reading never writes.
 struct BalanceSheetStore {
 
     static let storageKey = "balanceSheetInputs"
 
     var defaults: UserDefaults = .standard
 
-    /// Every stored year. An unreadable value reads as empty.
+    /// What the stored JSON holds, year by year.
+    struct Contents: Equatable {
+        /// The years that could be read, keyed like the JSON ("2025").
+        var years: [String: BalanceSheetInputs] = [:]
+        /// The stored JSON of each year that could not be read.
+        var unreadable: [String: Data] = [:]
+        /// The stored value is not a JSON object: no year can be read or written.
+        var isDamaged = false
+    }
+
+    func contents() -> Contents {
+        Self.contents(of: defaults.data(forKey: Self.storageKey) ?? Data())
+    }
+
+    /// Every stored year that could be read.
     func all() -> [String: BalanceSheetInputs] {
-        Self.decode(defaults.data(forKey: Self.storageKey) ?? Data())
+        contents().years
+    }
+
+    /// Every year with stored figures, whether they can be read or not.
+    func storedYears() -> [Int] {
+        let stored = contents()
+        return Set(stored.years.keys).union(stored.unreadable.keys).compactMap { Int($0) }.sorted()
+    }
+
+    /// Whether the year's stored figures cannot be read. They are then
+    /// unknown, not missing, and the year cannot be changed.
+    func isUnreadable(_ year: Int) -> Bool {
+        let stored = contents()
+        return stored.isDamaged || stored.unreadable[FiscalCalendar.yearText(year)] != nil
     }
 
     func inputs(for year: Int) -> BalanceSheetInputs? {
@@ -179,33 +219,67 @@ struct BalanceSheetStore {
 
     /// Whether `year` starts from its own opening values: only when the
     /// previous year has no 31 December figure to carry over. A previous year
-    /// holding only the switch or only opening values does not count.
+    /// holding only the switch or only opening values does not count. A
+    /// previous year that cannot be read may have such figures, so the year
+    /// does not start from opening values then.
     func usesOpeningValues(for year: Int) -> Bool {
-        !hasClosingValues(for: year - 1)
+        !hasClosingValues(for: year - 1) && !isUnreadable(year - 1)
     }
 
-    /// Stores the year's inputs; nil or empty inputs remove the year.
-    func set(_ inputs: BalanceSheetInputs?, for year: Int) {
-        var stored = all()
+    /// Stores the year's inputs; nil or empty inputs remove the year. The
+    /// other years are written back as they were read, an unreadable one byte
+    /// for byte. Refused (false) for a year that cannot be read and when the
+    /// stored value is damaged.
+    @discardableResult
+    func set(_ inputs: BalanceSheetInputs?, for year: Int) -> Bool {
+        var stored = contents()
         let key = FiscalCalendar.yearText(year)
+        guard !stored.isDamaged, stored.unreadable[key] == nil else { return false }
         if let inputs, !inputs.isEmpty {
-            stored[key] = inputs
+            stored.years[key] = inputs
         } else {
-            stored.removeValue(forKey: key)
+            stored.years.removeValue(forKey: key)
         }
-        if let data = Self.encode(stored) {
-            defaults.set(data, forKey: Self.storageKey)
-        }
+        guard let data = Self.encode(stored) else { return false }
+        defaults.set(data, forKey: Self.storageKey)
+        return true
     }
 
+    /// The stored JSON, each year decoded on its own.
+    static func contents(of data: Data) -> Contents {
+        guard !data.isEmpty else { return Contents() }
+        guard let members = JSONObjectSlices.members(of: data) else { return Contents(isDamaged: true) }
+        var contents = Contents()
+        for (key, value) in members {
+            if let inputs = try? JSONDecoder().decode(BalanceSheetInputs.self, from: value) {
+                contents.years[key] = inputs
+            } else {
+                contents.unreadable[key] = value
+            }
+        }
+        return contents
+    }
+
+    /// The years that can be read; see `contents(of:)` for the others.
     static func decode(_ data: Data) -> [String: BalanceSheetInputs] {
-        guard !data.isEmpty else { return [:] }
-        return (try? JSONDecoder().decode([String: BalanceSheetInputs].self, from: data)) ?? [:]
+        contents(of: data).years
     }
 
     static func encode(_ inputs: [String: BalanceSheetInputs]) -> Data? {
+        encode(Contents(years: inputs))
+    }
+
+    /// Readable years encoded with sorted keys, as before 2.0, and each
+    /// unreadable year's stored JSON unchanged; nil for damaged contents.
+    static func encode(_ contents: Contents) -> Data? {
+        guard !contents.isDamaged else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        return try? encoder.encode(inputs)
+        var members = contents.unreadable
+        for (key, inputs) in contents.years {
+            guard let data = try? encoder.encode(inputs) else { return nil }
+            members[key] = data
+        }
+        return JSONObjectSlices.object(members)
     }
 }

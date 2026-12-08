@@ -253,7 +253,7 @@ struct AnnualReportView: View {
         var years = Set(transactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
         years.formUnion(assets.compactMap(\.purchaseYear))
         years.formUnion(documents.map(\.fiscalYear))
-        years.formUnion(balanceStore.all().keys.compactMap { Int($0) })
+        years.formUnion(balanceStore.storedYears())
         years.insert(FiscalCalendar.year(of: .now))
         years.insert(selectedYear)
         return years.sorted(by: >)

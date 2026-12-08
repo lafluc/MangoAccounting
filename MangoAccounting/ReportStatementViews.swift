@@ -28,6 +28,8 @@ struct ReportStatementRow: Identifiable {
         case text(String)
         /// A balance-sheet figure the user has not entered.
         case notEntered
+        /// A balance-sheet figure whose stored value cannot be read.
+        case unreadable
         /// Nothing to show in this column.
         case empty
     }
@@ -122,6 +124,9 @@ struct ReportStatementTable: View {
                 .monospacedDigit()
         case .notEntered:
             Text("not entered")
+                .foregroundStyle(.orange)
+        case .unreadable:
+            Text("unreadable")
                 .foregroundStyle(.orange)
         case .empty:
             Text(verbatim: "–")
@@ -383,6 +388,10 @@ struct ReportCheckText {
         case .debtsNotEntered:
             title = Text("Payables or loans not entered")
             detail = Text("The PDF shows them as “nicht erfasst”. Save an empty list if there are none.")
+        case .balanceFiguresUnreadable(let years):
+            let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
+            title = Text("Year-end figures cannot be read")
+            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress and debts are left out, so the result and the revenue are incomplete.")
         case .figuresNotItemised(let count):
             title = Text("Year-end figures without a list: \(count)")
             detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
@@ -628,8 +637,13 @@ struct ReportStatementSections: View {
         let sheets = showsPrevious ? [report.balance, report.openingBalance] : [report.balance]
         let columns = [Text(verbatim: "31.12.\(yearText)")] + (showsPrevious ? [Text(verbatim: "31.12.\(previousYearText)")] : [])
 
-        func values(_ value: (BalanceSheet) -> Double?) -> [ReportStatementRow.Value] {
-            sheets.map { sheet in value(sheet).map { .amount($0) } ?? .notEntered }
+        /// A sheet whose stored figures cannot be read shows every figure
+        /// as unreadable, except the fixed assets from the asset register.
+        func values(fromInputs: Bool = true, _ value: (BalanceSheet) -> Double?) -> [ReportStatementRow.Value] {
+            sheets.map { sheet in
+                if fromInputs, sheet.isUnreadable { return .unreadable }
+                return value(sheet).map { .amount($0) } ?? .notEntered
+            }
         }
 
         // Work in progress and other receivables only where there are any,
@@ -652,7 +666,8 @@ struct ReportStatementSections: View {
                                            values: values { $0.otherReceivables }, indent: 12))
         }
         rows += [
-            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"), values: values { $0.fixedAssets }, indent: 12),
+            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"),
+                               values: values(fromInputs: false) { $0.fixedAssets }, indent: 12),
             ReportStatementRow(id: "assets-total", label: Text("Total assets"), values: values { $0.totalAssets }, style: .total),
             ReportStatementRow(id: "liabilities", label: Text("Liabilities and equity"), style: .group),
             ReportStatementRow(id: "payables", label: Text("Unpaid supplier invoices"), values: values { $0.payables }, indent: 12),
@@ -667,6 +682,9 @@ struct ReportStatementSections: View {
             ReportStatementTable(columns: columns, rows: rows)
             if showsPrevious, report.openingBalance.source == .openingInputs {
                 footnote("The previous-year column shows the opening values entered for 1 January \(yearText).")
+            }
+            if sheets.contains(where: \.isUnreadable) {
+                footnote("“unreadable”: the stored figures cannot be read by this version of the app; they are kept unchanged.")
             }
         }
     }

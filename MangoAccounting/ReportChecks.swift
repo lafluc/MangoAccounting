@@ -33,6 +33,9 @@ struct ReportCheck: Identifiable, Hashable {
         /// The year starts from opening figures, none are entered, and the
         /// business existed before.
         case openingBalanceMissing(previousYear: Int)
+        /// The stored year-end figures of these years cannot be read; they
+        /// are kept unchanged and the statements show them as unreadable.
+        case balanceFiguresUnreadable(years: [Int])
         /// Year-end figures entered as one total before the lists existed;
         /// ESTV Wegleitung 15b asks for the lists themselves.
         case figuresNotItemised(Int)
@@ -90,6 +93,7 @@ struct ReportCheck: Identifiable, Hashable {
         case .liquidAssetsMissing: return "liquidAssetsMissing"
         case .debtsNotEntered: return "debtsNotEntered"
         case .openingBalanceMissing: return "openingBalanceMissing"
+        case .balanceFiguresUnreadable: return "balanceFiguresUnreadable"
         case .figuresNotItemised: return "figuresNotItemised"
         case .untrackedInvoices: return "untrackedInvoices"
         case .expensesWithoutReceipt: return "expensesWithoutReceipt"

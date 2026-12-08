@@ -117,6 +117,9 @@ final class CategoryManager: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        for key in [Self.incomeStorageKey, Self.expenseStorageKey] {
+            Self.keepUnreadableList(key, in: defaults)
+        }
         incomeCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.incomeStorageKey)))
         expenseCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.expenseStorageKey)))
         ensureReservedCategories()
@@ -310,6 +313,17 @@ final class CategoryManager: ObservableObject {
         if let data = try? JSONEncoder().encode(categories) {
             defaults.set(data, forKey: key)
         }
+    }
+
+    /// A stored list that cannot be read reads as empty, and the next change
+    /// writes over it. So it is first copied, once and unchanged, to
+    /// "<key>-unreadable", where it stays for a support case to restore.
+    static func keepUnreadableList(_ key: String, in defaults: UserDefaults) {
+        guard let data = defaults.data(forKey: key),
+              (try? JSONDecoder().decode([String].self, from: data)) == nil,
+              defaults.object(forKey: key + "-unreadable") == nil
+        else { return }
+        defaults.set(data, forKey: key + "-unreadable")
     }
 
     private static func load(_ data: Data?) -> [String] {

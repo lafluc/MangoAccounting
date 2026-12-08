@@ -1,0 +1,22 @@
+{
+  "The stored figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here.": {
+    "de": "Diese Version der App kann die gespeicherten Werte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden.",
+    "frk": "Die Version vo der App ko die gspeicherten Werte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn."
+  },
+  "The stored year-end figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress and debts are left out, so the result and the revenue are incomplete.": {
+    "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden. Die Bilanz zeigt sie als «nicht lesbar»; die Veränderungen der Guthaben, der angefangenen Arbeiten und der Schulden fehlen, darum sind Ergebnis und Umsatz unvollständig.",
+    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn. Die Bilanz zeicht's als «ned lesbar»; die Veränderunga vo de Guthabn, vo de angfangne Arbeitn und vo de Schuldn fehln, drum sin Ergebnis und Umsatz ned vollständich."
+  },
+  "Year-end figures cannot be read": {
+    "de": "Jahresendwerte nicht lesbar",
+    "frk": "Johresendwerte ned lesbar"
+  },
+  "unreadable": {
+    "de": "nicht lesbar",
+    "frk": "ned lesbar"
+  },
+  "“unreadable”: the stored figures cannot be read by this version of the app; they are kept unchanged.": {
+    "de": "«nicht lesbar»: Diese Version der App kann die gespeicherten Werte nicht lesen; sie bleiben unverändert erhalten.",
+    "frk": "«ned lesbar»: Die Version vo der App ko die gspeicherten Werte ned lesn; die bleibn, wie's sin."
+  }
+}

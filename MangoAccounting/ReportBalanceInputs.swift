@@ -229,6 +229,10 @@ struct ReportBalanceEditor {
 
     var inputs: BalanceSheetInputs { store.inputs(for: year) ?? BalanceSheetInputs() }
 
+    /// The year's stored figures cannot be read: they are kept unchanged and
+    /// every change is refused.
+    var isUnreadable: Bool { store.isUnreadable(year) }
+
     func figure(_ list: BalanceSheetList, opening: Bool = false) -> BalanceSheetFigure {
         inputs.figure(list, opening: opening)
     }
@@ -255,14 +259,16 @@ struct ReportBalanceEditor {
         update { $0.treatDifferenceAsPrivate = isOn }
     }
 
+    /// Refused, and nothing logged, in a closed year and in a year whose
+    /// figures cannot be read; logged only once stored.
     private func update(_ change: (inout BalanceSheetInputs) -> Void) -> Bool {
-        guard !isLocked else { return false }
+        guard !isLocked, !isUnreadable else { return false }
         let before = inputs
         var after = before
         change(&after)
         let logged = ReportBalanceChange(year: year, before: before, after: after)
         guard !logged.isEmpty else { return true }
-        store.set(after, for: year)
+        guard store.set(after, for: year) else { return false }
         log(logged)
         return true
     }
@@ -419,7 +425,17 @@ struct ReportBalanceInputsCard: View {
 
     @ViewBuilder
     private var intro: some View {
-        if editor.isLocked {
+        if editor.isUnreadable {
+            Label {
+                Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            .font(.callout)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        } else if editor.isLocked {
             Label {
                 Text("\(yearText) is closed. Reopen the year to change these figures.")
             } icon: {
@@ -453,7 +469,10 @@ struct ReportBalanceInputsCard: View {
                     StatusBadge("Not itemised", tone: editor.isLocked || target.opening ? .neutral : .warning)
                 }
                 Group {
-                    if let total = figure.total {
+                    if editor.isUnreadable {
+                        Text("unreadable")
+                            .foregroundStyle(.orange)
+                    } else if let total = figure.total {
                         AmountText(total)
                     } else {
                         Text("not entered")
@@ -463,10 +482,12 @@ struct ReportBalanceInputsCard: View {
                 .frame(width: 150, alignment: .trailing)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(accessibilityTitle))
-                .accessibilityValue(figure.total.map { Text(verbatim: SwissFormat.chf($0)) } ?? Text("not entered"))
+                .accessibilityValue(editor.isUnreadable
+                    ? Text("unreadable")
+                    : figure.total.map { Text(verbatim: SwissFormat.chf($0)) } ?? Text("not entered"))
             }
             lines(of: figure, list: target.list)
-            if !editor.isLocked {
+            if !editor.isLocked, !editor.isUnreadable {
                 Button(editTitle(for: figure)) { editing = target }
                     .buttonStyle(.link)
                     .font(.callout)
