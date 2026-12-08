@@ -65,22 +65,6 @@
         }
       }
     },
-    "%@ bookings, %@ assets, %@ receipts and %@ archive files were exported.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurden exportiert."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
-          }
-        }
-      }
-    },
     "%@ files could not be read and are missing from the export. They are listed in README.txt: %@": {
       "localizations": {
         "de": {
@@ -269,6 +253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ Buchunga"
+          }
+        }
+      }
+    },
+    "%@ transactions, %@ assets, %@ receipts and %@ archive files were exported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurden exportiert."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
           }
         }
       }
@@ -883,22 +883,6 @@
         }
       }
     },
-    "All Fiscal Years": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Geschäftsjahre"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Gschäftsjahre"
-          }
-        }
-      }
-    },
     "All Statuses": {
       "localizations": {
         "de": {
@@ -959,6 +943,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Typn"
+          }
+        }
+      }
+    },
+    "All fiscal years": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Geschäftsjahre"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Gschäftsjahre"
           }
         }
       }
@@ -1247,22 +1247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt wird."
-          }
-        }
-      }
-    },
-    "Annual Accounts": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jahresrechnung"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jahresrechnung"
           }
         }
       }
@@ -2041,13 +2025,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buchhaltung"
+            "value": "Buchführung"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buchhaltung"
+            "value": "Buchführung"
           }
         }
       }
@@ -2249,13 +2233,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steueramt. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel."
+            "value": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steuerverwaltung. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steueramt. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
+            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
           }
         }
       }
@@ -5545,13 +5529,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die angezeigten Buchungen als CSV-Datei exportieren"
+            "value": "Die angezeigten Einträge als CSV-Datei exportieren"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die angezeigtn Buchunga als CSV-Datei exportiern"
+            "value": "Die angezeigtn Einträch als CSV-Datei exportiern"
           }
         }
       }
@@ -5849,13 +5833,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchhaltung. Die Änderung wird protokolliert."
+            "value": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchhaltung. Die Änderung wärd protokolliert."
+            "value": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
           }
         }
       }
@@ -6009,7 +5993,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei einem privat mitbenutzten Geschäftsfahrzeug akzeptiert die Steuerbehörde %@ des Kaufpreises (ohne MWST) pro Monat, mindestens %@, als Privatanteil an den Fahrzeugkosten. Er wird als Kürzung der Fahrzeugkosten und als Privatentnahme ausgewiesen."
+            "value": "Bei einem privat mitbenutzten Geschäftsfahrzeug akzeptiert die Steuerverwaltung %@ des Kaufpreises (ohne MWST) pro Monat, mindestens %@, als Privatanteil an den Fahrzeugaufwand. Er wird als Kürzung der Fahrzeugaufwand und als Privatentnahme ausgewiesen."
           }
         },
         "frk": {
@@ -6073,13 +6057,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppelte Buchhaltung"
+            "value": "Doppelte Buchführung"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppelte Buchhaltung"
+            "value": "Doppelte Buchführung"
           }
         }
       }
@@ -6089,13 +6073,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ab nächstem Jahr doppelte Buchhaltung"
+            "value": "Ab nächstem Jahr doppelte Buchführung"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ab nächstn Johr doppelte Buchhaltung"
+            "value": "Ab nächstn Johr doppelte Buchführung"
           }
         }
       }
@@ -6105,13 +6089,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppelte Buchhaltung nötig"
+            "value": "Doppelte Buchführung nötig"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppelte Buchhaltung nötich"
+            "value": "Doppelte Buchführung nötich"
           }
         }
       }
@@ -7369,7 +7353,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abzüglich Privatanteil Fahrzeugkosten"
+            "value": "Abzüglich Privatanteil Fahrzeugaufwand"
           }
         },
         "frk": {
@@ -8601,13 +8585,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Rechnungsfoto"
+            "value": "Kein Beleg"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ka Rechnungsbildla"
+            "value": "Kei Beleg"
           }
         }
       }
@@ -9460,7 +9444,7 @@
         }
       }
     },
-    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.": {
+    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -9471,7 +9455,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100 000 Umsatz o."
+            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100’000 Umsatz o."
           }
         }
       }
@@ -11993,13 +11977,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchhaltung mit Rechnungslegung (%@); diese Jahresrechnung ersetzt sie nicht."
+            "value": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchführung mit Rechnungslegung (%@); diese Jahresrechnung ersetzt sie nicht."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchhaltung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
+            "value": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
           }
         }
       }
@@ -12025,13 +12009,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
+            "value": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa. Erreichd der Umsatz in am Gschäftsjahr CHF 500’000, gild ab em folgendn Gschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sachd des bloss; entscheidn duad dei Steuerberatung."
+            "value": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa. Erreichd der Umsatz in am Gschäftsjahr CHF 500’000, gild ab em folgendn Gschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sachd des bloss; entscheidn duad dei Steuerberatung."
           }
         }
       }
@@ -12041,13 +12025,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
+            "value": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
           }
         }
       }
@@ -12425,13 +12409,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespeichert"
+            "value": "Archiv"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gspeichert"
+            "value": "Archiv"
           }
         }
       }
@@ -12905,13 +12889,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Buchungen anzeigen"
+            "value": "Alle Einträge anzeigen"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Buchunga anzeign"
+            "value": "Alle Einträch anzeign"
           }
         }
       }
@@ -14729,13 +14713,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Steueramt kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995)."
+            "value": "Die Steuerverwaltung kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995)."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Steueramt konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
+            "value": "Die Steuerverwaltung konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
           }
         }
       }
@@ -14889,13 +14873,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet das Steueramt Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen."
+            "value": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet die Steuerverwaltung Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die sin als a Betrach erfasst worn. Bei der vereinfachtn Buchführung will des Steueramt Aufstellunga vo Bank und Kass, vo de Forderunga und vo de Schuldn zum 31. Dezember. Mach jeden Wert mit «Ned aufgschlüsselt» auf und gib seine Postn ei."
+            "value": "Die sin als a Betrach erfasst worn. Bei der vereinfachtn Buchführung will die Steuerverwaltung Aufstellunga vo Bank und Kass, vo de Forderunga und vo de Schuldn zum 31. Dezember. Mach jeden Wert mit «Ned aufgschlüsselt» auf und gib seine Postn ei."
           }
         }
       }
@@ -15225,7 +15209,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerbehörde kann den Mehrbetrag aufrechnen."
+            "value": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechnen."
           }
         },
         "frk": {
@@ -15513,13 +15497,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total Aufwand"
+            "value": "Total Ausgaben"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total Aufwand"
+            "value": "Total Ausgabn"
           }
         }
       }
@@ -15616,6 +15600,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gsamt Passivn"
+          }
+        }
+      }
+    },
+    "Total operating expenses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Aufwand"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Aufwand"
           }
         }
       }
@@ -16505,18 +16505,18 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerbehörde berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus."
+            "value": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerverwaltung berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerbehörde rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
+            "value": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerverwaltung rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
           }
         }
       }
     },
-    "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.": {
+    "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation settings.": {
       "localizations": {
         "de": {
           "stringUnit": {
