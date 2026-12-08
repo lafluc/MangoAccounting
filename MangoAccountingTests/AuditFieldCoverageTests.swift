@@ -228,8 +228,7 @@ struct AuditFieldCoverageTests {
         let balance = IsolatedBalanceStore()
         let editor = ReportBalanceEditor.logging(year: 2025, store: balance.store, isLocked: false, context: context)
         for field in ReportBalanceField.allCases {
-            editor.set(field, to: 1_000)
-            editor.commit(field, from: nil)
+            editor.setLines([BalanceSheetLine(name: "Line", amount: 1_000)], for: field.list, opening: field.isOpening)
         }
         editor.setTreatsDifferenceAsPrivate(true)
     }
