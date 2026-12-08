@@ -2281,13 +2281,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steuerverwaltung. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel."
+            "value": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage deine kantonale Steuerverwaltung. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
+            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonale Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
           }
         }
       }
