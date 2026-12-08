@@ -1,10 +1,48 @@
 # MangoAccounting
 
-A macOS bookkeeping app for Swiss self-employment: transactions with receipts,
-assets with ESTV depreciation, an annual report (Erfolgsrechnung and Bilanz) as
-PDF, and invoices with a Swiss QR payment code.
+A macOS bookkeeping app for a Swiss sole proprietor with simplified bookkeeping
+(Art. 957 Abs. 2 OR). It keeps the ledger, the assets and the invoices, and it
+produces the annual report that you attach to your tax return.
 
-Built with SwiftUI and Core Data. macOS 15.5 or later.
+Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
+[changelog](CHANGELOG.md) for what each version changed.
+
+## Features
+
+- **Ledger.** Income, expenses, private withdrawals and private contributions,
+  each with a voucher number, a counterparty, an optional receipt (photo or
+  PDF) and a foreign currency with an exchange rate. Filters, search, a change
+  log of every edit, and a fiscal year that you can close.
+- **Assets.** Depreciation by the standard rates of ESTV Merkblatt A, with a
+  depreciation table, disposals, and the private share of a business vehicle
+  by ESTV Merkblatt N1.
+- **Annual report.** A German PDF with the income statement, the balance sheet,
+  the private withdrawals and contributions, and the year-end lists that ESTV
+  Form 15a asks for (open customer invoices, other receivables, suppliers'
+  invoices, debts, stock of goods), plus checks and a CSV export.
+- **Invoices.** Swiss business letters in German, English, French or Italian
+  with a QR-bill payment slip, VAT lines for registered businesses, and a
+  client directory.
+- **Archive.** Saved invoices and reports with a SHA-256 fingerprint, payment
+  status, and the 10-year retention date.
+- **Dashboard.** Result, open invoices, revenue thresholds and charts. Each
+  panel can be hidden.
+- **Export.** One command writes all records to a folder, so the data stays
+  readable without the app.
+
+The app is available in English, German and Oberfränkisch. The annual report is
+always German. Invoices use the language you choose for each invoice.
+
+## Status
+
+MangoAccounting is a personal project that one person builds and uses. It is
+written to follow the rules named in the changelog, and its authors have not had
+it audited by a tax adviser or a court. It is not tax or legal advice. Check
+the annual report with your tax adviser or your tax office before you file it.
+The app does not record VAT on bookings, so for a VAT-registered business the
+reported figures include VAT. The automated tests cover the calculations, the
+data migration and the QR-bill. The UI tests compile but have not been run for
+this release.
 
 ## Download and install
 
@@ -48,8 +86,12 @@ After that, MangoAccounting opens with a normal double-click.
 4. If macOS blocks the new copy, allow it again as described above.
 
 Replacing the app keeps your records. macOS stores them outside the app, in
-`~/Library/Containers/bingbangbongVibeCoding.MangoAccounting`, so back up that
-folder, or use Time Machine, if you want a copy before updating.
+`~/Library/Containers/bingbangbongVibeCoding.MangoAccounting`. Upgrading from
+any 1.x version keeps all of your data: 2.0 converts the database in place and
+first saves a copy of it next to the original (the file name contains
+`before-upgrade`). Back up that folder, or use Time Machine, if you want your
+own copy before updating. Once a database has been upgraded to 2.0, an older
+version of the app cannot open it.
 
 ## For developers
 
@@ -65,7 +107,8 @@ Everything below is for developing the app. You don't need it to use it.
 | `Localizable.xcstrings` | all UI strings, in English, German and Oberfränkisch |
 | `MangoAccountingTests/` | unit tests |
 | `scripts/` | maintenance scripts for the string catalog and the theme colours |
-| `distribution/` | release build and notarisation instructions |
+| `distribution/` | release build, notarisation and publishing instructions |
+| `CHANGELOG.md` | what each version changed; the release notes come from it |
 
 ### Building and testing
 
@@ -89,6 +132,9 @@ The colour script fails rather than writing a palette that misses WCAG AA.
 
 - **The bundle identifier is load-bearing.** The app is sandboxed, so users' data
   lives in a container keyed by it. Changing it orphans every existing install.
+- **Debug builds and tests use their own data container.** The Debug
+  configuration has the bundle identifier `bingbangbongVibeCoding.MangoAccounting.debug`,
+  so running from Xcode never touches the data of the installed app.
 - **The generated annual report PDF is deliberately German** in every app
   language. It is the statement handed to the tax authority. The in-app summary on
   the same tab *is* localised.
