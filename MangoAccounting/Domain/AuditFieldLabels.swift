@@ -66,6 +66,16 @@ enum AuditField {
         "closedYear": ("Closed fiscal year", "Abgeschlossenes Geschäftsjahr"),
         "voucherNumbersAssigned": ("Voucher numbers assigned", "Vergebene Belegnummern"),
         "perYear": ("Per year", "Pro Jahr"),
+        // The year-end lists behind the balance-sheet figures
+        // ("Bilanzwerte <year>"); the totals have their own keys.
+        "liquidAssetsLines": ("List of liquid assets", "Aufstellung flüssige Mittel"),
+        "otherReceivablesLines": ("List of receivables not invoiced in the app", "Aufstellung Forderungen ohne Rechnung aus der App"),
+        "payablesLines": ("List of unpaid supplier invoices", "Aufstellung Kreditoren"),
+        "liabilitiesLines": ("List of loans and other liabilities", "Aufstellung Darlehen und übrige Verbindlichkeiten"),
+        "openingLiquidAssetsLines": ("List of liquid assets on 1 January", "Aufstellung flüssige Mittel per 1. Januar"),
+        "openingOtherReceivablesLines": ("List of receivables not invoiced in the app on 1 January", "Aufstellung Forderungen ohne Rechnung aus der App per 1. Januar"),
+        "openingPayablesLines": ("List of unpaid supplier invoices on 1 January", "Aufstellung Kreditoren per 1. Januar"),
+        "openingLiabilitiesLines": ("List of loans and other liabilities on 1 January", "Aufstellung Darlehen und übrige Verbindlichkeiten per 1. Januar"),
     ]
 
     /// The English localisation key for `key`, or nil for a key without a
