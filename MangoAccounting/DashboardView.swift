@@ -3,6 +3,9 @@
 import SwiftUI
 import CoreData
 import Charts
+#if os(macOS)
+import AppKit
+#endif
 
 struct DashboardView: View {
     @FetchRequest(
@@ -10,6 +13,9 @@ struct DashboardView: View {
         animation: .default)
     private var transactions: FetchedResults<TransactionItem>
 
+    // The tab stack keeps this view alive while another tab is shown, so its
+    // figures are refreshed when the tab is selected again.
+    @EnvironmentObject private var tabManager: TabSelectionManager
     @AppStorage(AppLanguage.storageKey) private var language = "en"
     @State private var selectedTimeframe: DashboardTimeframe = .allTime
     @State private var receivables = ReceivableFigures()
@@ -31,7 +37,7 @@ struct DashboardView: View {
     private var recentTransactions: [TransactionItem] {
         let start = selectedTimeframe.start(now: .now)
         return transactions
-            .filter { ($0.kind?.isOperating ?? false) && ($0.date ?? .distantPast) >= (start ?? .distantPast) }
+            .filter { ($0.date ?? .distantPast) >= (start ?? .distantPast) }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
             .prefix(5).map { $0 }
     }
@@ -46,8 +52,10 @@ struct DashboardView: View {
                 twoColumns {
                     ReceivablesCard(figures: receivables)
                 } second: {
-                    ThresholdsCard(standings: standings, year: currentYear, untrackedInvoices: receivables.untrackedCount)
+                    ThresholdsCard(standings: standings, year: currentYear, figures: receivables)
                 }
+
+                ResultTrendCard(points: DashboardMetrics.cumulativeResult(periodEntries))
 
                 twoColumns {
                     MonthlyChartCard(
@@ -68,7 +76,21 @@ struct DashboardView: View {
         }
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("Dashboard")
-        .onAppear { receivables = ReceivableFigures(store: store, year: currentYear) }
+        .onAppear(perform: reloadReceivables)
+        .onChange(of: tabManager.selectedTab) { if tabManager.selectedTab == .dashboard { reloadReceivables() } }
+        .onChange(of: transactions.count) { reloadReceivables() }
+        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange)) { _ in reloadReceivables() }
+        #if os(macOS)
+        // Overdue status follows the date, so a Mac left running overnight
+        // shows today's figures when the app is brought back.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            reloadReceivables()
+        }
+        #endif
+    }
+
+    private func reloadReceivables() {
+        receivables = ReceivableFigures(store: store, year: currentYear)
     }
 
     /// Revenue of this year and last year against the three thresholds.
@@ -86,10 +108,12 @@ struct DashboardView: View {
     ) -> some View {
         let first = first(), second = second()
         return ViewThatFits(in: .horizontal) {
+            // The fixed vertical size makes both cards as tall as the taller one.
             HStack(alignment: .top, spacing: 16) {
                 first.frame(maxWidth: .infinity)
                 second.frame(maxWidth: .infinity)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: 760)
             VStack(spacing: 16) { first; second }
         }
@@ -99,7 +123,8 @@ struct DashboardView: View {
 // MARK: - Receivables and thresholds data
 
 /// The open customer invoices and the receivables at each year end, read from
-/// the archive when the dashboard appears.
+/// the archive. All figures come from one reading of the archive and one
+/// instant, so they cannot disagree with each other.
 struct ReceivableFigures: Equatable {
     var open = DashboardMetrics.Receivables(count: 0, total: 0, overdueCount: 0)
     /// Open receivables (Debitoren) at 31.12. of the current and the two
@@ -108,15 +133,28 @@ struct ReceivableFigures: Equatable {
     /// Invoices archived before 2.0 that have no payment status yet; they are
     /// in none of the figures above.
     var untrackedCount = 0
+    /// Invoices set to open that have no amount in the archive (archived
+    /// before 2.0 without a source file); they cannot be counted either.
+    var withoutAmountCount = 0
 
     init() {}
 
     init(store: DocumentStore, year: Int, now: Date = .now) {
-        open = DashboardMetrics.receivables(store.openReceivables(asOf: now), asOf: now)
+        self.init(documents: store.listDocuments(), year: year, now: now)
+    }
+
+    init(documents: [SavedDocument], year: Int, now: Date = .now) {
+        open = DashboardMetrics.receivables(documents.filter { $0.isOpenReceivable(asOf: now) }, asOf: now)
         for yearEnd in (year - 2)...year {
-            atYearEnd[yearEnd] = Money.sumOfRounded(store.openReceivables(atEndOfYear: yearEnd).map { $0.total ?? 0 })
+            let end = FiscalCalendar.yearBounds(yearEnd).end.addingTimeInterval(-1)
+            atYearEnd[yearEnd] = Money.sumOfRounded(
+                documents.filter { $0.isOpenReceivable(asOf: end) }.map { $0.total ?? 0 }
+            )
         }
-        untrackedCount = store.untrackedInvoiceCount
+        untrackedCount = documents.filter { $0.type == .invoice && !$0.isTracked && $0.cancelledDate == nil }.count
+        withoutAmountCount = documents.filter {
+            $0.type == .invoice && $0.isTracked && $0.cancelledDate == nil && $0.paidDate == nil && ($0.total ?? 0) <= 0
+        }.count
     }
 }
 
@@ -195,9 +233,9 @@ struct SummaryView: View {
 
     @ViewBuilder
     private var cards: some View {
-        SummaryCard(title: "Total Income", value: totals.income, color: AppTheme.positive, style: .plain)
-        SummaryCard(title: "Total Expense", value: totals.expense, color: AppTheme.negative, style: .plain)
-        SummaryCard(title: "Result before depreciation", value: totals.result, color: AppTheme.accentSecondary, style: .signed)
+        SummaryCard(title: "Total Income", value: totals.income, color: AppTheme.positive, style: .plain, identifier: "dashboard.totalIncome")
+        SummaryCard(title: "Total Expense", value: totals.expense, color: AppTheme.negative, style: .plain, identifier: "dashboard.totalExpense")
+        SummaryCard(title: "Result before depreciation", value: totals.result, color: AppTheme.accentSecondary, style: .signed, identifier: "dashboard.result")
     }
 }
 
@@ -206,6 +244,7 @@ struct SummaryCard: View {
     let value: Double
     let color: Color
     let style: AmountText.Style
+    let identifier: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -218,6 +257,7 @@ struct SummaryCard: View {
         }
         .modifier(AccentBarCardStyle(accentColor: color))
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -227,14 +267,13 @@ struct ReceivablesCard: View {
     let figures: ReceivableFigures
 
     var body: some View {
-        SectionCard("Open invoices", systemImage: "tray.full") {
+        DashboardCard("Open invoices", systemImage: "tray.full") {
             if figures.open.count == 0 {
-                Text("No open invoices.")
-                    .foregroundStyle(AppTheme.textSecondary)
+                EmptyNote("No open invoices.", systemImage: "checkmark.circle")
             } else {
                 AmountText(figures.open.total)
                     .font(.title2.weight(.semibold))
-                KeyValueRow("Open invoices") { Text(verbatim: "\(figures.open.count)").monospacedDigit() }
+                KeyValueRow("Number") { Text(verbatim: "\(figures.open.count)").monospacedDigit() }
                 KeyValueRow("Overdue") {
                     if figures.open.overdueCount > 0 {
                         StatusBadge(verbatim: "\(figures.open.overdueCount)", tone: .negative, systemImage: "exclamationmark.circle")
@@ -243,12 +282,27 @@ struct ReceivablesCard: View {
                     }
                 }
             }
-            if figures.untrackedCount > 0 {
-                FieldMessage(
-                    Text("Invoices without a payment status are not counted:") + Text(verbatim: " \(figures.untrackedCount)"),
-                    kind: .info
-                )
-            }
+            ReceivableNotes(figures: figures)
+        }
+    }
+}
+
+/// What the receivables figures leave out, shown wherever they are used.
+struct ReceivableNotes: View {
+    let figures: ReceivableFigures
+
+    var body: some View {
+        if figures.untrackedCount > 0 {
+            FieldMessage(
+                Text("Invoices without a payment status are not counted:") + Text(verbatim: " \(figures.untrackedCount)"),
+                kind: .info
+            )
+        }
+        if figures.withoutAmountCount > 0 {
+            FieldMessage(
+                Text("Open invoices without an amount in the archive are not counted:") + Text(verbatim: " \(figures.withoutAmountCount)"),
+                kind: .info
+            )
         }
     }
 }
@@ -256,10 +310,10 @@ struct ReceivablesCard: View {
 struct ThresholdsCard: View {
     let standings: [ThresholdYearStanding]
     let year: Int
-    let untrackedInvoices: Int
+    let figures: ReceivableFigures
 
     var body: some View {
-        SectionCard("Revenue thresholds", systemImage: "gauge.with.dots.needle.33percent") {
+        DashboardCard("Revenue thresholds", systemImage: "gauge.with.dots.needle.33percent") {
             HStack(alignment: .firstTextBaseline) {
                 ForEach(standings) { standing in
                     VStack(alignment: .leading, spacing: 2) {
@@ -272,12 +326,13 @@ struct ThresholdsCard: View {
                 }
                 InfoHint(
                     title: "Revenue thresholds",
-                    message: "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register; from CHF 500’000 full bookkeeping is required. The app only points these out; your tax adviser decides."
+                    message: "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
                 )
             }
             ForEach(RevenueThreshold.allCases) { threshold in
                 thresholdRow(threshold)
             }
+            ReceivableNotes(figures: figures)
         }
     }
 
@@ -308,7 +363,130 @@ struct ThresholdsCard: View {
     }
 }
 
+// MARK: - Card building blocks
+
+/// `SectionCard` that also stretches to the height it is given, so two cards
+/// side by side have the same height.
+struct DashboardCard<Content: View>: View {
+    private let title: LocalizedStringKey
+    private let systemImage: String
+    private let content: Content
+
+    init(_ title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.systemImage = systemImage
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(title, systemImage: systemImage).font(.headline)
+            content
+        }
+        .padding(AppTheme.generalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            AppTheme.cardBackground,
+            in: RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                .strokeBorder(AppTheme.separator.opacity(0.6), lineWidth: 0.5)
+        )
+        .shadow(color: AppTheme.shadow.color, radius: AppTheme.shadow.radius,
+                x: AppTheme.shadow.x, y: AppTheme.shadow.y)
+    }
+}
+
+/// The one style of "nothing here yet" used by every dashboard card.
+struct EmptyNote: View {
+    let text: LocalizedStringKey
+    let systemImage: String
+    var minHeight: CGFloat = 0
+
+    init(_ text: LocalizedStringKey, systemImage: String, minHeight: CGFloat = 0) {
+        self.text = text
+        self.systemImage = systemImage
+        self.minHeight = minHeight
+    }
+
+    var body: some View {
+        Label(text, systemImage: systemImage)
+            .font(.callout)
+            .foregroundStyle(AppTheme.textSecondary)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: minHeight > 0 ? .center : .leading)
+    }
+}
+
 // MARK: - Charts
+
+/// The running result (income minus expenses) over the selected timeframe, with
+/// the value at the hovered or dragged position.
+struct ResultTrendCard: View {
+    let points: [DashboardMetrics.ResultPoint]
+    @State private var selectedDate: Date?
+
+    private var selectedPoint: DashboardMetrics.ResultPoint? {
+        guard let selectedDate else { return nil }
+        return points.min { abs($0.date.timeIntervalSince(selectedDate)) < abs($1.date.timeIntervalSince(selectedDate)) }
+    }
+
+    var body: some View {
+        DashboardCard("Result trend", systemImage: "chart.line.uptrend.xyaxis") {
+            if points.isEmpty {
+                EmptyNote("No transactions in this period.", systemImage: "chart.line.uptrend.xyaxis", minHeight: 120)
+            } else {
+                chart.frame(height: 200)
+            }
+        }
+    }
+
+    private var chart: some View {
+        Chart {
+            ForEach(points) { point in
+                AreaMark(x: .value("Date", point.date, unit: .day), y: .value("Result", point.cumulative))
+                    .interpolationMethod(.linear)
+                    .foregroundStyle(AppTheme.accent.opacity(0.15))
+                LineMark(x: .value("Date", point.date, unit: .day), y: .value("Result", point.cumulative))
+                    .interpolationMethod(.linear)
+                    .foregroundStyle(AppTheme.accent)
+                if points.count == 1 {
+                    PointMark(x: .value("Date", point.date, unit: .day), y: .value("Result", point.cumulative))
+                        .foregroundStyle(AppTheme.accent)
+                }
+            }
+            if let point = selectedPoint {
+                RuleMark(x: .value("Date", point.date, unit: .day))
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.5))
+                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: SwissFormat.date(point.date)).font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                            Text(verbatim: SwissFormat.chf(point.cumulative)).font(.callout.weight(.semibold))
+                        }
+                        .padding(6)
+                        .background(AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(AppTheme.separator.opacity(0.6), lineWidth: 0.5))
+                    }
+            }
+        }
+        .chartXSelection(value: $selectedDate)
+        // Days are Zurich days, whatever the Mac's own time zone is.
+        .environment(\.timeZone, FiscalCalendar.timeZone)
+        .environment(\.calendar, FiscalCalendar.calendar)
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let amount = value.as(Double.self) { Text(verbatim: SwissFormat.decimal(amount, maxFractionDigits: 0)) }
+                }
+            }
+        }
+        .accessibilityLabel(Text("Result trend"))
+        .accessibilityValue(Text(verbatim: points.last.map { SwissFormat.chf($0.cumulative) } ?? ""))
+    }
+}
 
 struct MonthlyChartCard: View {
     let buckets: [DashboardMetrics.MonthBucket]
@@ -323,30 +501,33 @@ struct MonthlyChartCard: View {
         components.year = year
         components.month = month
         components.day = 1
+        components.hour = 12
         return FiscalCalendar.calendar.date(from: components) ?? .now
     }
 
+    /// The month as text ("Jan", "Feb", ...). The bars are placed by this text,
+    /// not by a date, so the Mac's own time zone cannot move a bar to another month.
     private func monthName(_ month: Int) -> String {
         let formatter = DateFormatter()
         formatter.locale = SwissFormat.uiLocale(for: language)
         formatter.timeZone = FiscalCalendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate("MMMM")
+        formatter.setLocalizedDateFormatFromTemplate("MMM")
         return formatter.string(from: monthStart(month))
     }
+
+    private var monthLabel: String { AppLanguage.localized("Month", language: language) }
 
     private var hasData: Bool { buckets.contains { $0.income != 0 || $0.expense != 0 } }
 
     var body: some View {
-        SectionCard("Income and expenses by month", systemImage: "chart.bar") {
+        DashboardCard("Income and expenses by month", systemImage: "chart.bar") {
             Text(verbatim: FiscalCalendar.yearText(year))
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
             if hasData {
                 chart.frame(height: 240)
             } else {
-                Text("No income or expenses booked this year.")
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 240, alignment: .center)
+                EmptyNote("No income or expenses booked this year.", systemImage: "chart.bar", minHeight: 240)
             }
         }
     }
@@ -354,24 +535,20 @@ struct MonthlyChartCard: View {
     private var chart: some View {
         Chart {
             ForEach(buckets) { bucket in
-                BarMark(x: .value("Month", monthStart(bucket.month), unit: .month), y: .value("Amount", bucket.income))
+                BarMark(x: .value(monthLabel, monthName(bucket.month)), y: .value("Amount", bucket.income))
                     .foregroundStyle(by: .value("Type", incomeName))
                     .position(by: .value("Type", incomeName))
                     .accessibilityLabel(monthName(bucket.month))
-                    .accessibilityValue("\(incomeName) \(SwissFormat.chf(bucket.income))")
-                BarMark(x: .value("Month", monthStart(bucket.month), unit: .month), y: .value("Amount", bucket.expense))
+                    .accessibilityValue(Text(verbatim: incomeName + " " + SwissFormat.chf(bucket.income)))
+                BarMark(x: .value(monthLabel, monthName(bucket.month)), y: .value("Amount", bucket.expense))
                     .foregroundStyle(by: .value("Type", expenseName))
                     .position(by: .value("Type", expenseName))
                     .accessibilityLabel(monthName(bucket.month))
-                    .accessibilityValue("\(expenseName) \(SwissFormat.chf(bucket.expense))")
+                    .accessibilityValue(Text(verbatim: expenseName + " " + SwissFormat.chf(bucket.expense)))
             }
         }
         .chartForegroundStyleScale([incomeName: AppTheme.positive, expenseName: AppTheme.negative])
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .month)) { value in
-                AxisValueLabel(format: .dateTime.month(.narrow).locale(SwissFormat.uiLocale(for: language)))
-            }
-        }
+        .chartXScale(domain: (1...12).map(monthName))
         .chartYAxis {
             AxisMarks { value in
                 AxisGridLine()
@@ -402,47 +579,59 @@ struct ExpenseCategoriesCard: View {
 
     var body: some View {
         let shown = DashboardMetrics.topSlices(slices, max: AppTheme.chartSeries.count)
-        SectionCard("Expense categories", systemImage: "chart.pie") {
+        DashboardCard("Expense categories", systemImage: "chart.pie") {
             if shown.isEmpty {
-                Text("No expenses in this period.")
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 240, alignment: .center)
+                EmptyNote("No expenses in this period.", systemImage: "chart.pie", minHeight: 240)
             } else {
-                HStack(alignment: .center, spacing: 20) {
-                    Chart(Array(shown.enumerated()), id: \.element.id) { index, slice in
-                        SectorMark(angle: .value("Amount", slice.total), innerRadius: .ratio(0.62), angularInset: 1.5)
-                            .foregroundStyle(color(at: index))
-                            .cornerRadius(4)
-                            .accessibilityLabel(name(slice))
-                            .accessibilityValue(SwissFormat.chf(slice.total))
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 20) {
+                        donut(shown)
+                        legend(shown)
                     }
-                    .frame(width: 200, height: 200)
-                    .overlay {
-                        VStack(spacing: 0) {
-                            Text("Total").font(.caption).foregroundStyle(AppTheme.textSecondary)
-                            AmountText(total, showsCurrency: false).font(.headline)
-                        }
+                    .frame(minWidth: 420)
+                    VStack(alignment: .center, spacing: 16) {
+                        donut(shown)
+                        legend(shown)
                     }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(Text("Expense categories"))
-
-                    VStack(spacing: 8) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, slice in
-                            HStack(spacing: 8) {
-                                Circle().fill(color(at: index)).frame(width: 10, height: 10)
-                                Text(verbatim: name(slice)).lineLimit(1)
-                                Spacer(minLength: 8)
-                                AmountText(slice.total, showsCurrency: false).foregroundStyle(AppTheme.textSecondary)
-                            }
-                            .font(.callout)
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
                 }
                 .frame(minHeight: 240)
             }
         }
+    }
+
+    private func donut(_ shown: [DashboardMetrics.CategorySlice]) -> some View {
+        Chart(Array(shown.enumerated()), id: \.element.id) { index, slice in
+            SectorMark(angle: .value("Amount", slice.total), innerRadius: .ratio(0.62), angularInset: 1.5)
+                .foregroundStyle(color(at: index))
+                .cornerRadius(4)
+                .accessibilityLabel(name(slice))
+                .accessibilityValue(Text(verbatim: SwissFormat.chf(slice.total)))
+        }
+        .frame(width: 200, height: 200)
+        .overlay {
+            VStack(spacing: 0) {
+                Text("Total").font(.caption).foregroundStyle(AppTheme.textSecondary)
+                AmountText(total, showsCurrency: false).font(.headline)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Expense categories"))
+    }
+
+    private func legend(_ shown: [DashboardMetrics.CategorySlice]) -> some View {
+        VStack(spacing: 8) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, slice in
+                HStack(spacing: 8) {
+                    Circle().fill(color(at: index)).frame(width: 10, height: 10)
+                    Text(verbatim: name(slice)).lineLimit(2).help(name(slice))
+                    Spacer(minLength: 8)
+                    AmountText(slice.total, showsCurrency: false).foregroundStyle(AppTheme.textSecondary)
+                }
+                .font(.callout)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -452,34 +641,23 @@ struct RecentTransactionsSection: View {
     let transactions: [TransactionItem]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent Transactions")
-                .font(.headline)
-                .foregroundColor(AppTheme.textPrimary)
-
+        DashboardCard("Recent Transactions", systemImage: "list.bullet") {
             if transactions.isEmpty {
-                CardView {
-                    Text("No transactions in this period.")
-                        .font(.headline)
-                        .foregroundColor(AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 100, alignment: .center)
-                }
+                EmptyNote("No transactions in this period.", systemImage: "tray", minHeight: 60)
             } else {
-                CardView {
-                    VStack(spacing: 0) {
-                        ForEach(transactions, id: \.objectID) { t in
-                            NavigationLink(destination: TransactionDetailView(transaction: t)) {
-                                TransactionRowView(transaction: t)
-                                    .padding(.vertical, 8)
-                                    // The row is mostly Spacer, and a Spacer is
-                                    // not hit-testable: without this, clicking
-                                    // anywhere but the text did nothing.
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            if t.objectID != transactions.last?.objectID {
-                                Divider().background(AppTheme.background)
-                            }
+                VStack(spacing: 0) {
+                    ForEach(transactions, id: \.objectID) { t in
+                        NavigationLink(destination: TransactionDetailView(transaction: t)) {
+                            TransactionRowView(transaction: t)
+                                .padding(.vertical, 8)
+                                // The row is mostly Spacer, and a Spacer is
+                                // not hit-testable: without this, clicking
+                                // anywhere but the text did nothing.
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if t.objectID != transactions.last?.objectID {
+                            Divider().background(AppTheme.background)
                         }
                     }
                 }

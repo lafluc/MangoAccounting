@@ -84,6 +84,15 @@ enum DashboardMetrics {
         var id: Int { month }
     }
 
+    /// The running result after one day's entries.
+    struct ResultPoint: Identifiable, Equatable {
+        /// Start of the Zurich day.
+        var date: Date
+        /// Income minus expenses of all days up to and including this one.
+        var cumulative: Double
+        var id: Date { date }
+    }
+
     struct CategorySlice: Identifiable, Equatable {
         /// The stored category; empty for entries without one. Shown through
         /// `CategoryDisplay`.
@@ -129,6 +138,28 @@ enum DashboardMetrics {
         return (1...12).map {
             MonthBucket(month: $0, income: Money.sumOfRounded(income[$0] ?? []),
                         expense: Money.sumOfRounded(expense[$0] ?? []))
+        }
+    }
+
+    /// The running result day by day: one point per day that has entries,
+    /// oldest first. Undated entries are skipped (they have no place on a time
+    /// axis), private kinds do not count, and every step is rounded to whole
+    /// rappen so the last point equals `totals(...).result`.
+    static func cumulativeResult(_ entries: [DashboardEntry]) -> [ResultPoint] {
+        let calendar = FiscalCalendar.calendar
+        var perDay = [Date: [Double]]()
+        for entry in entries {
+            guard let date = entry.date else { continue }
+            switch entry.kind {
+            case .income: perDay[calendar.startOfDay(for: date), default: []].append(entry.amount)
+            case .expense: perDay[calendar.startOfDay(for: date), default: []].append(-entry.amount)
+            default: break
+            }
+        }
+        var running = 0.0
+        return perDay.keys.sorted().map { day in
+            running = Money.roundToCents(running + Money.sumOfRounded(perDay[day] ?? []))
+            return ResultPoint(date: day, cumulative: running)
         }
     }
 
