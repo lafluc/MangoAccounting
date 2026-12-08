@@ -60,7 +60,145 @@ enum PaymentRecording {
         request.fetchLimit = 1
         return ((try? context.count(for: request)) ?? 0) > 0
     }
+
+    /// Whether the sheet should switch "Also record it as income" on. An
+    /// invoice archived before 2.0 has no payment status, and its payment was
+    /// almost always booked by hand then, so the booking starts off for it.
+    static func defaultCreatesBooking(isLegacy: Bool, hasBooking: Bool) -> Bool {
+        !isLegacy && !hasBooking
+    }
+
+    /// The part of `total` that a payment of `amount` leaves unpaid, or nil
+    /// when the payment covers the total or the total is unknown. The archive
+    /// treats any payment as settling the whole invoice, so a short payment
+    /// must be accepted explicitly.
+    static func shortfall(amount: Double, total: Double?) -> Double? {
+        guard let total, total > 0 else { return nil }
+        let missing = Money.roundToCents(total - amount)
+        return missing > 0 ? missing : nil
+    }
+
+    /// The invoice's year when `paidDate` falls after it. A payment dated in a
+    /// later year makes the invoice an open receivable at the invoice year's end.
+    static func yearPassedBefore(paidDate: Date, invoiceDate: Date) -> Int? {
+        let year = FiscalCalendar.year(of: invoiceDate)
+        return paidDate >= FiscalCalendar.yearBounds(year).end ? year : nil
+    }
+
+    /// How many income bookings of exactly `total` from `client` are not linked
+    /// to any invoice: candidates for a payment that was booked by hand.
+    static func unlinkedIncomeCount(total: Double, client: String?, in context: NSManagedObjectContext) -> Int {
+        guard total > 0 else { return 0 }
+        let request = TransactionItem.fetchRequest()
+        request.predicate = NSPredicate(
+            format: "type == %@ AND linkedInvoiceNumber == nil AND amount == %lf",
+            TransactionKind.income.rawValue, total
+        )
+        let name = client?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let items = (try? context.fetch(request)) ?? []
+        return items.filter { item in
+            name.isEmpty || (item.counterparty?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "") == name
+        }.count
+    }
+
+    /// What a failed record attempt reports.
+    struct Failure: Error, Equatable { var message: String }
+
+    /// Records the payment: the archive first, then the booking, so that a
+    /// failure leaves nothing half done. The booking is added to `context`
+    /// before the archive is written but saved last. A failure in the archive
+    /// discards the booking; a failure to save the booking takes the payment
+    /// back out of the archive, including the payment-tracking flag that
+    /// recording had switched on. Returns the updated archive entry.
+    @MainActor
+    static func record(
+        document: SavedDocument, paidDate: Date, amount: Double, createsBooking: Bool, category: String?,
+        store: DocumentStore, context: NSManagedObjectContext,
+        save: (NSManagedObjectContext) -> String? = { $0.saveOrRollback() }
+    ) -> Result<SavedDocument, Failure> {
+        if createsBooking {
+            insertIncome(for: document, paidDate: paidDate, amount: amount, category: category, in: context)
+        }
+        let updated: SavedDocument
+        do {
+            updated = try store.setPayment(for: document, paidDate: paidDate, amount: amount)
+        } catch {
+            context.rollback()
+            return .failure(Failure(message: error.localizedDescription))
+        }
+        if createsBooking, let message = save(context) {
+            context.rollback()
+            if let cleared = try? store.clearPayment(for: updated), !document.isTracked {
+                _ = try? store.setStatusTracked(cleared, tracked: false)
+            }
+            return .failure(Failure(message: message))
+        }
+        return .success(updated)
+    }
 }
+
+// MARK: - Effect on closed years
+
+/// An archive change can alter the receivables at the end of a closed fiscal
+/// year (they feed the Debitorenliste and the Form 15a revenue of that year).
+enum ReceivableImpact {
+
+    /// The closed years in which `old` and `new` differ as an open receivable at
+    /// 31.12. `new` is nil for a deletion. `isClosed` says whether a year is closed.
+    static func closedYearsChanged(
+        from old: SavedDocument, to new: SavedDocument?, isClosed: (Int) -> Bool, now: Date = .now
+    ) -> [Int] {
+        let first = FiscalCalendar.year(of: old.invoiceDate ?? old.date)
+        let last = FiscalCalendar.year(of: now)
+        guard first <= last else { return [] }
+        return (first...last).filter { year in
+            guard isClosed(year) else { return false }
+            let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
+            return old.isOpenReceivable(asOf: end) != (new?.isOpenReceivable(asOf: end) ?? false)
+        }
+    }
+
+    static func closedYearsChanged(from old: SavedDocument, to new: SavedDocument?) -> [Int] {
+        closedYearsChanged(from: old, to: new, isClosed: { FiscalYearLock.shared.isClosed($0) })
+    }
+
+    /// "2024, 2025" for the confirmation texts.
+    static func yearsText(_ years: [Int]) -> String {
+        years.map(FiscalCalendar.yearText).joined(separator: ", ")
+    }
+}
+
+extension SavedDocument {
+    /// The entry as it would be after the change, for `ReceivableImpact`.
+    func afterPayment(on date: Date, amount: Double) -> SavedDocument {
+        var copy = self
+        copy.paidDate = date
+        copy.paidAmount = amount
+        copy.paymentStatusTracked = true
+        return copy
+    }
+
+    var afterUnpaid: SavedDocument {
+        var copy = self
+        copy.paidDate = nil
+        copy.paidAmount = nil
+        return copy
+    }
+
+    var afterTracking: SavedDocument {
+        var copy = self
+        copy.paymentStatusTracked = true
+        return copy
+    }
+
+    func afterCancellation(on date: Date) -> SavedDocument {
+        var copy = self
+        copy.cancelledDate = date
+        copy.paymentStatusTracked = true
+        return copy
+    }
+}
+
 
 struct RecordPaymentSheet: View {
     let document: SavedDocument
@@ -72,19 +210,54 @@ struct RecordPaymentSheet: View {
     @ObservedObject private var categories = CategoryManager.shared
 
     @State private var paidDate = Date()
-    @State private var amountText = ""
-    @State private var createsBooking = true
+    /// An invoice archived before 2.0 starts without a payment date: "today"
+    /// would be wrong for a payment that arrived long ago.
+    @State private var dateChosen: Bool
+    @State private var amountText: String
+    @State private var amountEdited = false
+    @State private var createsBooking: Bool
+    @State private var acceptsShortfall = false
     @State private var category = ""
     @State private var existingBooking = false
+    @State private var unlinkedBookings = 0
     @State private var errorMessage: String?
 
+    init(document: SavedDocument, store: DocumentStore, onRecorded: @escaping () -> Void) {
+        self.document = document
+        self.store = store
+        self.onRecorded = onRecorded
+        let legacy = !document.isTracked
+        _dateChosen = State(initialValue: !legacy)
+        _createsBooking = State(initialValue: PaymentRecording.defaultCreatesBooking(isLegacy: legacy, hasBooking: false))
+        _amountText = State(initialValue: (document.total ?? 0) > 0 ? SwissFormat.plain(document.total ?? 0) : "")
+    }
+
+    private var isLegacy: Bool { !document.isTracked }
     private var parsedAmount: Double? { PaymentRecording.parseAmount(amountText) }
-    private var total: Double { document.total ?? 0 }
+    private var knownTotal: Double? { (document.total ?? 0) > 0 ? document.total : nil }
     private var invoiceDate: Date { document.invoiceDate ?? document.date }
 
     private var amountProblem: LocalizedStringKey? {
         guard let amount = parsedAmount else { return "Enter the amount received." }
         return amount > 0 ? nil : "The amount must be greater than zero."
+    }
+
+    private var shortfall: Double? {
+        parsedAmount.flatMap { PaymentRecording.shortfall(amount: $0, total: knownTotal) }
+    }
+
+    /// The closed fiscal years whose year-end receivables this payment changes.
+    private var closedYearsAffected: [Int] {
+        guard let amount = parsedAmount, amount > 0 else { return [] }
+        return ReceivableImpact.closedYearsChanged(from: document, to: document.afterPayment(on: paidDate, amount: amount))
+    }
+
+    private var canRecord: Bool {
+        amountProblem == nil && dateChosen && (shortfall == nil || acceptsShortfall)
+    }
+
+    private func text(_ key: String, _ arguments: CVarArg...) -> Text {
+        Text(verbatim: String(format: AppLanguage.localized(key), arguments: arguments))
     }
 
     var body: some View {
@@ -94,31 +267,63 @@ struct RecordPaymentSheet: View {
                 if let client = document.clientName, !client.isEmpty {
                     KeyValueRow("Client", value: client)
                 }
-                KeyValueRow("Invoice total") { AmountText(total) }
+                if let total = knownTotal {
+                    KeyValueRow("Invoice total") { AmountText(total) }
+                } else {
+                    KeyValueRow("Invoice total", value: AppLanguage.localized("Unknown (archived before 2.0)"))
+                }
             }
 
             Section("Payment") {
                 DatePicker("Payment date", selection: $paidDate, displayedComponents: .date)
                     .environment(\.timeZone, FiscalCalendar.timeZone)
                     .environment(\.locale, SwissFormat.uiLocale)
+                    .onChange(of: paidDate) { dateChosen = true }
+                if !dateChosen {
+                    FieldMessage("Choose the date on which the payment arrived.", kind: .info)
+                }
                 TextField("Amount received (CHF)", text: $amountText)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                if let amountProblem {
+                    .onChange(of: amountText) { amountEdited = true }
+                if let amountProblem, amountEdited {
                     FieldMessage(amountProblem)
-                } else if let amount = parsedAmount, amount != Money.roundToCents(total), total > 0 {
+                } else if let amount = parsedAmount, let total = knownTotal, amount > total {
                     FieldMessage(
                         Text("This differs from the invoice total of") + Text(verbatim: " \(SwissFormat.chf(total))."),
                         kind: .info
                     )
                 }
+                if let missing = shortfall {
+                    FieldMessage(
+                        text("%@ of the invoice total is still unpaid. Recording this payment marks the invoice as paid, so that amount no longer counts as an open invoice or as a receivable at year end.", SwissFormat.chf(missing)),
+                        kind: .warning
+                    )
+                    Toggle("Write off the remaining amount", isOn: $acceptsShortfall)
+                }
                 if paidDate < FiscalCalendar.calendar.startOfDay(for: invoiceDate) {
                     FieldMessage("The payment date is before the invoice date.", kind: .warning)
+                }
+                if isLegacy, dateChosen,
+                   let year = PaymentRecording.yearPassedBefore(paidDate: paidDate, invoiceDate: invoiceDate) {
+                    FieldMessage(
+                        text("The payment date is after 31.12.%@. The invoice then counts as an open receivable at the end of that year.", FiscalCalendar.yearText(year)),
+                        kind: .warning
+                    )
+                }
+                if !closedYearsAffected.isEmpty {
+                    FieldMessage(
+                        text("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
+                        kind: .warning
+                    )
                 }
             }
 
             Section {
                 Toggle("Also record it as income", isOn: $createsBooking)
+                if isLegacy {
+                    FieldMessage("Payments received before version 2.0 were booked by hand. Switch the booking on only if this payment is not in your journal yet.", kind: .info)
+                }
                 if createsBooking {
                     Picker("Income category", selection: $category) {
                         Text("Uncategorized").tag("")
@@ -129,6 +334,9 @@ struct RecordPaymentSheet: View {
                     KeyValueRow("Booking text", value: PaymentRecording.bookingText(number: document.number, client: document.clientName))
                     if existingBooking {
                         FieldMessage("An income booking for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
+                    }
+                    if unlinkedBookings > 0 {
+                        FieldMessage("An income booking of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the booking off.", kind: .warning)
                     }
                     if FiscalYearLock.shared.isClosed(date: paidDate) {
                         FieldMessage("This fiscal year is closed. The booking is added to a closed year and shows up in the change log.", kind: .warning)
@@ -154,41 +362,30 @@ struct RecordPaymentSheet: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Record Payment") { record() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(amountProblem != nil)
+                    .disabled(!canRecord)
             }
         }
         .onAppear {
-            if amountText.isEmpty { amountText = SwissFormat.plain(total) }
             existingBooking = PaymentRecording.hasBooking(for: document.number, in: viewContext)
-            createsBooking = !existingBooking
+            unlinkedBookings = PaymentRecording.unlinkedIncomeCount(
+                total: document.total ?? 0, client: document.clientName, in: viewContext
+            )
+            createsBooking = PaymentRecording.defaultCreatesBooking(isLegacy: isLegacy, hasBooking: existingBooking)
         }
     }
 
-    /// Order matters: the booking is added to the context first but saved last,
-    /// so a failure in the archive leaves the ledger untouched, and a failure to
-    /// save the booking takes the payment back out of the archive.
     private func record() {
-        guard let amount = parsedAmount, amount > 0 else { return }
+        guard canRecord, let amount = parsedAmount else { return }
         errorMessage = nil
-        if createsBooking {
-            PaymentRecording.insertIncome(
-                for: document, paidDate: paidDate, amount: amount,
-                category: category.isEmpty ? nil : category, in: viewContext
-            )
+        switch PaymentRecording.record(
+            document: document, paidDate: paidDate, amount: amount, createsBooking: createsBooking,
+            category: category.isEmpty ? nil : category, store: store, context: viewContext
+        ) {
+        case .success:
+            onRecorded()
+            dismiss()
+        case .failure(let failure):
+            errorMessage = failure.message
         }
-        do {
-            try store.setPayment(for: document, paidDate: paidDate, amount: amount)
-        } catch {
-            viewContext.rollback()
-            errorMessage = error.localizedDescription
-            return
-        }
-        if let message = viewContext.saveOrRollback() {
-            _ = try? store.clearPayment(for: document)
-            errorMessage = message
-            return
-        }
-        onRecorded()
-        dismiss()
     }
 }

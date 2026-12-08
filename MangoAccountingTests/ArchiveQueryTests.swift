@@ -129,8 +129,8 @@ struct DocumentListViewModelTests {
     @Test("a reload keeps the search text, the filters and the selection")
     func reloadKeepsQuery() async throws {
         try await withStore { store, _ in
-            try save(store, "RE-1", client: "Acme AG", date: zurichDate(2026, 1, 1))
-            try save(store, "RE-2", client: "Other GmbH", date: zurichDate(2026, 2, 1))
+            _ = try save(store, "RE-1", client: "Acme AG", date: zurichDate(2026, 1, 1))
+            _ = try save(store, "RE-2", client: "Other GmbH", date: zurichDate(2026, 2, 1))
             let model = DocumentListViewModel(store: store)
             model.reload()
             model.query.text = "other"
@@ -148,8 +148,8 @@ struct DocumentListViewModelTests {
     @Test("a selection that a filter hides moves to the first visible row")
     func selectionFollowsFilter() async throws {
         try await withStore { store, _ in
-            try save(store, "RE-1", client: "Acme AG", date: zurichDate(2026, 1, 1))
-            try save(store, "RE-2", client: "Other GmbH", date: zurichDate(2026, 2, 1))
+            _ = try save(store, "RE-1", client: "Acme AG", date: zurichDate(2026, 1, 1))
+            _ = try save(store, "RE-2", client: "Other GmbH", date: zurichDate(2026, 2, 1))
             let model = DocumentListViewModel(store: store)
             model.reload()
             #expect(model.selectedDocumentID == "invoice:RE-2")
@@ -165,7 +165,7 @@ struct DocumentListViewModelTests {
     @Test("the preview loads and the checksum is verified")
     func previewLoads() async throws {
         try await withStore { store, _ in
-            try save(store, "RE-1", date: zurichDate(2026, 1, 1))
+            _ = try save(store, "RE-1", date: zurichDate(2026, 1, 1))
             let model = DocumentListViewModel(store: store)
             model.reload()
             await waitForPreview(model)
@@ -218,7 +218,7 @@ struct DocumentListViewModelTests {
     @Test("a failed change is reported and the list still reloads")
     func failedChangeIsReported() async throws {
         try await withStore { store, _ in
-            try save(store, "RE-1", date: zurichDate(2026, 1, 1))
+            _ = try save(store, "RE-1", date: zurichDate(2026, 1, 1))
             let model = DocumentListViewModel(store: store)
             model.reload()
             let missing = SavedDocument(number: "nope", fileName: "x.pdf", date: .now, type: .invoice)
