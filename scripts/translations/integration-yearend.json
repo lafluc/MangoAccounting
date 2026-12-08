@@ -205,7 +205,7 @@
   },
   "List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
     "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
-    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Gsamt vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
   },
   "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense.": {
     "de": "Eine Position für jede Lieferantenrechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest. Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",

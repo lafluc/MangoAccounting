@@ -137,11 +137,11 @@
   },
   "The total must be more than CHF 0.00.": {
     "de": "Das Total muss mehr als CHF 0.00 betragen.",
-    "frk": "Des Gsamt muss mehr wie CHF 0.00 sei."
+    "frk": "Des Total muss mehr wie CHF 0.00 sei."
   },
   "The total cannot exceed CHF 999’999’999.99.": {
     "de": "Das Total darf CHF 999’999’999.99 nicht übersteigen.",
-    "frk": "Des Gsamt derf ned über CHF 999’999’999.99 geh."
+    "frk": "Des Total derf ned über CHF 999’999’999.99 geh."
   },
   "Quantity": {
     "de": "Menge",
@@ -357,7 +357,7 @@
   },
   "The total must be between CHF 0.01 and CHF 999’999’999.99.": {
     "de": "Das Total muss zwischen CHF 0.01 und CHF 999’999’999.99 liegen.",
-    "frk": "Des Gsamt muss zwischn CHF 0.01 und CHF 999’999’999.99 liegn."
+    "frk": "Des Total muss zwischn CHF 0.01 und CHF 999’999’999.99 liegn."
   },
   "A QR-bill can only be paid in CHF or EUR.": {
     "de": "Eine QR-Rechnung kann nur in CHF oder EUR bezahlt werden.",

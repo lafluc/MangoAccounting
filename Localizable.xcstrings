@@ -8063,7 +8063,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Gsamt vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+            "value": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
           }
         }
       }
@@ -15487,7 +15487,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gsamt derf ned über CHF 999’999’999.99 geh."
+            "value": "Des Total derf ned über CHF 999’999’999.99 geh."
           }
         }
       }
@@ -15503,7 +15503,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gsamt muss zwischn CHF 0.01 und CHF 999’999’999.99 liegn."
+            "value": "Des Total muss zwischn CHF 0.01 und CHF 999’999’999.99 liegn."
           }
         }
       }
@@ -15519,7 +15519,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gsamt muss mehr wie CHF 0.00 sei."
+            "value": "Des Total muss mehr wie CHF 0.00 sei."
           }
         }
       }
@@ -16271,7 +16271,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Aktivn"
+            "value": "Total Aktivn"
           }
         }
       }
@@ -16287,7 +16287,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Aktivn %@"
+            "value": "Total Aktivn %@"
           }
         }
       }
@@ -16383,7 +16383,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Fremdkapital"
+            "value": "Total Fremdkapital"
           }
         }
       }
@@ -16399,7 +16399,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Passivn"
+            "value": "Total Passivn"
           }
         }
       }
@@ -16431,7 +16431,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Privateinlachn"
+            "value": "Total Privateinlachn"
           }
         }
       }
@@ -16447,7 +16447,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Privatentnahma"
+            "value": "Total Privatentnahma"
           }
         }
       }
@@ -16463,7 +16463,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gsamt Ertrach"
+            "value": "Total Ertrach"
           }
         }
       }
