@@ -101,6 +101,28 @@ enum LedgerQuery {
         return request
     }
 
+    /// The entries that carry a receipt, as object IDs only. SQLite tests
+    /// `billImage IS NOT NULL` itself and returns the row ids, so no receipt
+    /// is read. Rows written by 1.x carry no `billType`, so the receipt data
+    /// itself is the one signal that covers every row.
+    static func receiptIDsRequest() -> NSFetchRequest<NSManagedObjectID> {
+        let request = NSFetchRequest<NSManagedObjectID>(entityName: "TransactionItem")
+        request.resultType = .managedObjectIDResultType
+        request.predicate = NSPredicate(format: "billImage != nil")
+        return request
+    }
+
+    /// The IDs of every entry with a receipt (see `receiptIDsRequest`). Empty
+    /// when the fetch fails: the rows then show no paperclip rather than
+    /// reading every receipt to draw one.
+    static func idsWithReceipt(in context: NSManagedObjectContext) -> Set<NSManagedObjectID> {
+        do {
+            return Set(try context.fetch(receiptIDsRequest()))
+        } catch {
+            return []
+        }
+    }
+
     /// Every entry of every year, oldest first, without receipt data: what
     /// the Dashboard and the Annual Report read their figures from. The figures
     /// never use the receipt itself; a row's receipt is read only when

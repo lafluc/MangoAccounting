@@ -227,9 +227,9 @@ struct BalanceListDraftTests {
             BalanceSheetLine(name: "Konto", amount: $0)
         }))
         #expect(draft.lines.map(\.amountText) == amounts.map { $0.formatted(.swissNumber(exactFractionDigits: 2)) })
-        #expect(draft.lines.map(\.amountText) == ["1'234'567.80", "-0.05"])
+        #expect(draft.lines.map(\.amountText) == ["1\u{2019}234\u{2019}567.80", "-0.05"])
         #expect(draft.lines.map(\.reading) == amounts.map { .amount($0) })
-        #expect(BalanceListDraft(list: .payables, figure: .notItemised(12_605)).lines.map(\.amountText) == ["12'605.00"])
+        #expect(BalanceListDraft(list: .payables, figure: .notItemised(12_605)).lines.map(\.amountText) == ["12\u{2019}605.00"])
 
         // Whatever the app's language, the text a field shows reads back as
         // the same amount.

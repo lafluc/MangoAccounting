@@ -35,25 +35,51 @@ extension View {
     }
 }
 
-/// Number-field formats in the app's Swiss locale. A format style that is not
-/// given a locale uses the system's, so a Mac set to German (Germany) would
-/// show and parse "9.550,50" in a field next to "9’550.50" elsewhere.
-extension FormatStyle where Self == FloatingPointFormatStyle<Double> {
+/// The format of a number field in the app's Swiss locale.
+///
+/// A format style that is not given a locale uses the system's, so a Mac set to
+/// German (Germany) would show and parse "9.550,50" in a field next to
+/// "9’550.50" elsewhere. The system's Swiss locale groups with the typewriter
+/// apostrophe ('), while every displayed amount (`SwissFormat`) uses the
+/// typographic one (’). This style shows the typographic one in fields too, and
+/// reads ', ’ and spaces as grouping when a text is parsed.
+struct SwissNumberFormatStyle: ParseableFormatStyle {
+    var base: FloatingPointFormatStyle<Double>
+
+    func format(_ value: Double) -> String {
+        base.format(value).replacingOccurrences(of: "'", with: SwissFormat.groupingSeparator)
+    }
+
+    var parseStrategy: Strategy { Strategy(base: base.parseStrategy) }
+
+    /// Removes the grouping marks, then lets the system parse the number. A text
+    /// that the system rejects ("1,5", "1.2.3") stays rejected.
+    struct Strategy: ParseStrategy {
+        var base: FloatingPointParseStrategy<FloatingPointFormatStyle<Double>>
+
+        func parse(_ value: String) throws -> Double {
+            let grouping: Set<Character> = ["'", "\u{2019}", "\u{2018}", " ", "\u{00A0}", "\u{202F}"]
+            return try base.parse(String(value.filter { !grouping.contains($0) }))
+        }
+    }
+}
+
+extension FormatStyle where Self == SwissNumberFormatStyle {
     /// A number with the given number of decimals at most and at least `fractionDigits.lowerBound`.
     static func swissNumber(
         fractionDigits: ClosedRange<Int> = 0...6,
         language: String = AppLanguage.current
-    ) -> FloatingPointFormatStyle<Double> {
-        .number
+    ) -> SwissNumberFormatStyle {
+        SwissNumberFormatStyle(base: .number
             .precision(.fractionLength(fractionDigits))
-            .locale(SwissFormat.uiLocale(for: language))
+            .locale(SwissFormat.uiLocale(for: language)))
     }
 
     /// A number with exactly `fractionDigits` decimals.
     static func swissNumber(
         exactFractionDigits fractionDigits: Int,
         language: String = AppLanguage.current
-    ) -> FloatingPointFormatStyle<Double> {
+    ) -> SwissNumberFormatStyle {
         swissNumber(fractionDigits: fractionDigits...fractionDigits, language: language)
     }
 }

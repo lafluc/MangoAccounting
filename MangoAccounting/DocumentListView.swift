@@ -6,6 +6,7 @@ import PDFKit
 import AppKit
 #endif
 import UniformTypeIdentifiers
+import Combine
 
 @MainActor
 final class DocumentListViewModel: ObservableObject {
@@ -39,8 +40,44 @@ final class DocumentListViewModel: ObservableObject {
 
     private var previewGeneration = 0
 
+    /// Whether the list is shown. A hidden list only notes that the archive
+    /// changed and reads it once when it is shown again (see `TabRefresh`).
+    private(set) var isActive = true
+    private var refresh = TabRefresh()
+    private var archiveObserver: AnyCancellable?
+    /// Whether the archive has been read at least once.
+    private(set) var hasLoaded = false
+    /// How often the archive was read; lets a test see that a change reads it once.
+    private(set) var reloadCount = 0
+
     init(store: DocumentStore) {
         self.store = store
+        // Every write of the store announces itself, whoever made it (this
+        // list's actions, a sheet, the dashboard, the report), so no caller
+        // needs to reload after a write of its own.
+        archiveObserver = NotificationCenter.default
+            .publisher(for: .archiveDidChange, object: store)
+            .sink { [weak self] _ in
+                // `DocumentStore` posts on the main thread.
+                MainActor.assumeIsolated { self?.archiveChanged() }
+            }
+    }
+
+    private func archiveChanged() {
+        if refresh.changed(isActive: isActive) { reload() }
+    }
+
+    /// The list was shown or hidden. A list that is shown after the archive
+    /// changed behind it reads the archive once.
+    func setActive(_ active: Bool) {
+        isActive = active
+        if refresh.activeChanged(to: active) { reload() }
+    }
+
+    /// Reads the archive the first time the list appears; later appearances
+    /// rely on the change announcements.
+    func loadIfNeeded() {
+        if !hasLoaded { reload() }
     }
 
     var visibleDocuments: [SavedDocument] { query.apply(to: documents) }
@@ -52,6 +89,8 @@ final class DocumentListViewModel: ObservableObject {
 
     /// Re-reads the archive. The search text, filters and selection survive.
     func reload() {
+        hasLoaded = true
+        reloadCount += 1
         let previous = selectedDocument
         do {
             documents = try store.documents()
@@ -115,22 +154,19 @@ final class DocumentListViewModel: ObservableObject {
     }
 
     func delete(_ document: SavedDocument) {
-        do {
-            try store.delete(document: document)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        reload()
+        perform { try store.delete(document: document) }
     }
 
-    /// Runs an archive change and reloads; a failure is shown instead of lost.
+    /// Runs an archive change. A change that succeeds announces itself, and the
+    /// list reads the archive then; a failure is shown instead of lost, and the
+    /// archive is read again in case the change was half written.
     func perform(_ change: () throws -> Void) {
         do {
             try change()
         } catch {
             errorMessage = error.localizedDescription
+            reload()
         }
-        reload()
     }
 }
 
@@ -150,8 +186,6 @@ struct DocumentListView: View {
     @State private var paymentTarget: SavedDocument?
     @State private var cancelTarget: SavedDocument?
     @State private var amountTarget: InvoiceAmountTarget?
-    /// Archive changes that arrived while this tab was hidden.
-    @State private var refresh = TabRefresh()
 
     init(store: DocumentStore = .shared) {
         _viewModel = StateObject(wrappedValue: DocumentListViewModel(store: store))
@@ -166,18 +200,13 @@ struct DocumentListView: View {
         } detail: {
             detail
         }
-        .onAppear { viewModel.reload() }
-        // Changes made elsewhere: an invoice saved in the editor, a payment
-        // recorded on the dashboard or in the report. Shown, the list reads
-        // the archive again at once; hidden, once when it is shown again.
-        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange, object: viewModel.store)) { _ in
-            if refresh.changed(isActive: isActiveTab) { viewModel.reload() }
-        }
-        .onChange(of: isActiveTab) { _, active in
-            if refresh.activeChanged(to: active) { viewModel.reload() }
-        }
+        .onAppear { viewModel.loadIfNeeded() }
+        // Changes made in this list, by a sheet, on the dashboard or in the
+        // report all announce themselves; the view model reads the archive
+        // then (shown) or once when the tab is shown again (hidden).
+        .onChange(of: isActiveTab, initial: true) { _, active in viewModel.setActive(active) }
         .onChange(of: viewModel.query) { viewModel.ensureSelection() }
-        .sheet(item: $invoiceEditorTarget, onDismiss: { viewModel.reload() }) { target in
+        .sheet(item: $invoiceEditorTarget) { target in
             NavigationStack {
                 InvoiceGeneratorView(
                     editingDocument: target.document,
@@ -189,14 +218,12 @@ struct DocumentListView: View {
         }
         .sheet(item: $paymentTarget) { document in
             NavigationStack {
-                RecordPaymentSheet(document: document, store: viewModel.store) { viewModel.reload() }
+                RecordPaymentSheet(document: document, store: viewModel.store) {}
             }
         }
         .sheet(item: $amountTarget) { target in
             NavigationStack {
-                InvoiceAmountSheet(document: target.document, purpose: target.purpose, store: viewModel.store) {
-                    viewModel.reload()
-                }
+                InvoiceAmountSheet(document: target.document, purpose: target.purpose, store: viewModel.store) {}
             }
         }
         .sheet(item: $cancelTarget) { document in

@@ -311,6 +311,44 @@ struct StoreMigrationTests {
         }
     }
 
+    @Test("the ledger finds the rows of a 1.2 store that have a receipt without reading any receipt")
+    func receiptIDsInV12Store() throws {
+        try withTemporaryStoreURL { url in
+            let old = try openStore(at: url, model: ShippedModels.v12())
+            // 1.x wrote no billType: a receipt is only its image data.
+            let receipts: [(details: String, image: Data?)] = [
+                ("With receipt", Data([0xFF, 0xD8, 0xFF])),
+                ("Without receipt", nil),
+                ("Second receipt", Data([0x25, 0x50, 0x44, 0x46])),
+            ]
+            for row in receipts {
+                let item = NSEntityDescription.insertNewObject(forEntityName: "TransactionItem", into: old.viewContext)
+                item.setValue(UUID(), forKey: "id")
+                item.setValue(row.details, forKey: "details")
+                item.setValue(10.0, forKey: "amount")
+                item.setValue("Expense", forKey: "type")
+                item.setValue(FiscalCalendar.yearBounds(2025).start, forKey: "date")
+                item.setValue(row.image, forKey: "billImage")
+            }
+            try old.viewContext.save()
+            try closeStore(old)
+
+            let current = try openStore(at: url, model: currentModel)
+            defer { try? closeStore(current) }
+            let context = current.viewContext
+            let ids = LedgerQuery.idsWithReceipt(in: context)
+
+            let listed = try context.fetch(LedgerQuery.fetchRequest(
+                year: 2025, kind: .all, category: nil, sort: .dateAscending))
+            #expect(listed.count == 3)
+            #expect(Set(listed.filter { ids.contains($0.objectID) }.compactMap(\.details))
+                    == ["With receipt", "Second receipt"])
+            // The same rows as what the entry itself reports.
+            let fromEntries = Set(listed.filter(\.hasReceipt).map(\.objectID))
+            #expect(fromEntries == ids)
+        }
+    }
+
     @Test("a store written by version 1.2 opens here with every row intact")
     func migratesFromV12() throws {
         try withTemporaryStoreURL { url in

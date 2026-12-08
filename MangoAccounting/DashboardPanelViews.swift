@@ -24,6 +24,9 @@ struct DashboardPanelToggles: View {
         _storedValue = AppStorage(wrappedValue: "", DashboardPanelVisibility.storageKey, store: defaults)
     }
 
+    /// Width of the icon column in points, enough for the widest panel symbol.
+    static let iconColumnWidth: CGFloat = 28
+
     private var visibility: DashboardPanelVisibility { DashboardPanelVisibility(storedValue: storedValue) }
 
     private func isOn(_ panel: DashboardPanel) -> Binding<Bool> {
@@ -45,8 +48,11 @@ struct DashboardPanelToggles: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(DashboardPanel.panels(in: group)) { panel in
                 HStack(spacing: 8) {
-                    // A fixed icon column keeps the names aligned.
-                    Image(systemName: panel.systemImage).frame(width: 20)
+                    // A fixed icon column keeps the names aligned. It must be at
+                    // least as wide as the widest symbol, or that symbol pushes
+                    // its name to the right.
+                    Image(systemName: panel.systemImage)
+                        .frame(width: Self.iconColumnWidth, alignment: .center)
                     Text(panel.title)
                     Spacer(minLength: 8)
                     Toggle(isOn: isOn(panel)) { Text(panel.title) }

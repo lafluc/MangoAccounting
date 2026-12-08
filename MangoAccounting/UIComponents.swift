@@ -1,5 +1,6 @@
 // UIComponents.swift
 
+import CoreData
 import SwiftUI
 
 /// An empty state: a symbol, a title and one line of explanation.
@@ -21,6 +22,22 @@ struct PlaceholderView: View {
 
 struct TransactionRowView: View {
     @ObservedObject var transaction: TransactionItem
+    /// Where the row learns whether the entry has a receipt.
+    enum ReceiptStatus: Equatable {
+        /// From the entry itself, which loads the receipt data.
+        case readFromEntry
+        /// Known without reading the receipt data (`LedgerQuery.idsWithReceipt`).
+        case attached, missing
+        /// Not known yet: neither the paperclip nor the warning is drawn.
+        case unknown
+
+        init(receiptIDs: Set<NSManagedObjectID>?, for id: NSManagedObjectID) {
+            guard let receiptIDs else { self = .unknown; return }
+            self = receiptIDs.contains(id) ? .attached : .missing
+        }
+    }
+
+    var receiptStatus: ReceiptStatus = .readFromEntry
 
     private var kind: TransactionKind { transaction.kind ?? .expense }
 
@@ -121,9 +138,17 @@ struct TransactionRowView: View {
 
     /// A paperclip when a receipt is attached; a warning when an income or
     /// expense entry has none (private bookings do not need one).
+    private var hasAttachedReceipt: Bool {
+        switch receiptStatus {
+        case .readFromEntry: return transaction.hasReceipt
+        case .attached: return true
+        case .missing, .unknown: return false
+        }
+    }
+
     @ViewBuilder
     private var receiptIndicator: some View {
-        if transaction.hasReceipt {
+        if hasAttachedReceipt {
             Image(systemName: "paperclip")
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
@@ -136,7 +161,7 @@ struct TransactionRowView: View {
                 .foregroundStyle(AppTheme.textSecondary)
                 .help("Invoice \(invoice)")
                 .accessibilityLabel("Invoice \(invoice)")
-        } else if kind.isOperating {
+        } else if kind.isOperating, receiptStatus != .unknown {
             // An explicit amber: `Color.orange` drew as black inside the list's
             // sidebar style in the snapshot render.
             let amber = Color(red: 0.80, green: 0.45, blue: 0.0)

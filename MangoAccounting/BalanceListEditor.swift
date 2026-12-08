@@ -37,7 +37,7 @@ struct BalanceListDraft: Equatable {
         }
 
         /// An amount as the app's other number fields show it, in the Swiss
-        /// format of the app's language: "12'500.00".
+        /// format of the app's language: "12’500.00".
         static func amountText(_ amount: Double) -> String {
             amount.formatted(.swissNumber(exactFractionDigits: 2))
         }

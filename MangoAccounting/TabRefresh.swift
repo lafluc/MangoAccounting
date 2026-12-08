@@ -27,3 +27,23 @@ struct TabRefresh: Equatable {
         return true
     }
 }
+
+/// The value a tab last computed while it was shown, handed out again while the
+/// tab is hidden. A tab that stays built behind another one still evaluates its
+/// body when the data it reads changes; with this cache that evaluation reuses
+/// the last result instead of repeating heavy work nobody sees. Keep it in
+/// `@State`, so the same object lives as long as the view.
+final class ShownValueCache<Key: Equatable, Value> {
+    private var key: Key?
+    private var value: Value?
+
+    /// The cached value while hidden and computed for the same `key`;
+    /// otherwise `compute()`, which also replaces the cached value.
+    func value(for key: Key, isActive: Bool, compute: () -> Value) -> Value {
+        if !isActive, self.key == key, let value { return value }
+        let fresh = compute()
+        self.key = key
+        value = fresh
+        return fresh
+    }
+}

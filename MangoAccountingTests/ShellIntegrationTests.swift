@@ -64,25 +64,54 @@ struct SwissNumberFieldTests {
     @Test("de, frk and en all group with an apostrophe and use a decimal point")
     func swissSeparators() {
         for language in ["de", "frk", "en"] {
-            let style = FloatingPointFormatStyle<Double>.swissNumber(exactFractionDigits: 2, language: language)
-            // The system's Swiss locale groups with the typewriter apostrophe,
-            // SwissFormat (displayed amounts) with the typographic one.
-            #expect(style.format(9_550.5) == "9'550.50", "\(language): \(style.format(9_550.5))")
+            let style = SwissNumberFormatStyle.swissNumber(exactFractionDigits: 2, language: language)
+            // The field shows the typographic apostrophe, as every displayed amount does.
+            #expect(style.format(9_550.5) == "9\u{2019}550.50", "\(language): \(style.format(9_550.5))")
+            #expect(style.format(9_550.5) == SwissFormat.amount(9_550.5))
         }
     }
 
     @Test("the fraction range limits the decimals")
     func fractionRange() {
-        let style = FloatingPointFormatStyle<Double>.swissNumber(fractionDigits: 0...1, language: "de")
+        let style = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...1, language: "de")
         #expect(style.format(12.0) == "12")
         #expect(style.format(12.34) == "12.3")
     }
 
     @Test("a typed number is read with the same separators")
     func parsing() throws {
-        let style = FloatingPointFormatStyle<Double>.swissNumber(fractionDigits: 0...2, language: "frk")
+        let style = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...2, language: "frk")
         #expect(try style.parseStrategy.parse("1’234.50") == 1_234.5)
         #expect(try style.parseStrategy.parse("0.93") == 0.93)
+    }
+
+    @Test("a typed number accepts ', ’ and spaces as grouping in en, de and frk")
+    func parsingGrouping() throws {
+        for language in ["en", "de", "frk"] {
+            let style = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...2, language: language)
+            for text in ["1'200.50", "1\u{2019}200.50", "1 200.50", "1\u{00A0}200.50", "1\u{202F}200.50", "1200.50"] {
+                #expect(try style.parseStrategy.parse(text) == 1_200.5, "\(language): \(text)")
+            }
+            // Text that is not a number is still rejected.
+            #expect(throws: (any Error).self) { try style.parseStrategy.parse("abc") }
+        }
+    }
+
+    @Test("the text a field shows is read back as the same number")
+    func roundTrip() throws {
+        for language in ["en", "de", "frk"] {
+            let style = SwissNumberFormatStyle.swissNumber(exactFractionDigits: 2, language: language)
+            #expect(try style.parseStrategy.parse(style.format(1_234_567.89)) == 1_234_567.89)
+        }
+    }
+
+    @Test("the other amount parsers accept ', ’ and spaces as grouping")
+    func otherParsers() {
+        for text in ["1'234.50", "1\u{2019}234.50", "1 234.50"] {
+            #expect(PaymentRecording.parseAmount(text) == 1_234.5, "\(text)")
+            #expect(ReportAmountParser.parse(text) == 1_234.5, "\(text)")
+        }
+        #expect(ReportAmountParser.read("1.234") == .ambiguous)
     }
 }
 

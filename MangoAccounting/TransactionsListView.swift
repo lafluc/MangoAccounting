@@ -27,6 +27,11 @@ struct TransactionsListView: View {
     /// new entry in another year left the picker stale).
     @State private var ledgerYears: [Int] = []
     @State private var yearCategories: [String] = []
+    /// The entries that have a receipt, so a row can show its paperclip
+    /// without loading the receipt.
+    @State private var receiptIDs: Set<NSManagedObjectID>?
+    /// Saves that arrived while this tab was hidden.
+    @State private var refresh = TabRefresh()
 
     /// Which editor sheet is open, if any.
     ///
@@ -151,13 +156,16 @@ struct TransactionsListView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: viewContext)) { note in
             // A hidden tab does no work and keeps its selection and year; it
-            // catches up when it is shown again (see the onChange below).
-            guard isActiveTab else { return }
+            // notes that it is stale and catches up once when it is shown again
+            // (see the onChange below).
+            guard refresh.changed(isActive: isActiveTab) else { return }
             followSavedTransactions(note)
             reloadLedgerFacts()
         }
         .onChange(of: isActiveTab) { _, active in
-            if active { reloadLedgerFacts() }
+            // Only a tab that missed a save reads again; showing a tab that
+            // saw every change needs no reload.
+            if refresh.activeChanged(to: active) { reloadLedgerFacts() }
         }
         .task {
             categoryManager.seedSwissPresetsIfNewUser(in: viewContext)
@@ -285,7 +293,7 @@ struct TransactionsListView: View {
         } else {
             List(selection: $selection) {
                 ForEach(visibleTransactions, id: \.objectID) { transaction in
-                    TransactionRowView(transaction: transaction)
+                    TransactionRowView(transaction: transaction, receiptStatus: .init(receiptIDs: receiptIDs, for: transaction.objectID))
                 }
             }
             .contextMenu(forSelectionType: NSManagedObjectID.self) { ids in
@@ -449,6 +457,7 @@ struct TransactionsListView: View {
     private func reloadLedgerFacts() {
         ledgerYears = TransactionYears.spanned(in: viewContext)
         yearCategories = TransactionYears.categories(inYear: selectedYear, in: viewContext)
+        receiptIDs = LedgerQuery.idsWithReceipt(in: viewContext)
     }
 
     /// After an entry is saved: show the year it landed in and select it, so a
