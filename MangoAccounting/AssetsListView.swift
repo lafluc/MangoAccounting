@@ -6,6 +6,8 @@ import CoreData
 struct AssetsListView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @ObservedObject private var yearLock = FiscalYearLock.shared
 
     @FetchRequest(
@@ -69,10 +71,13 @@ struct AssetsListView: View {
             .background(AppTheme.background)
             .navigationTitle("Business Assets")
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { activeSheet = .add } label: { Label("Add", systemImage: "plus") }
-                        .tint(AppTheme.accent)
-                        .help("New Asset (⇧⌘N)")
+                // Nothing while this tab is kept alive behind another one.
+                if isActiveTab {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { activeSheet = .add } label: { Label("Add", systemImage: "plus") }
+                            .tint(AppTheme.accent)
+                            .help("New Asset (⇧⌘N)")
+                    }
                 }
             }
             .sheet(item: $activeSheet) { sheet in

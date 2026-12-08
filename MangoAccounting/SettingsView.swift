@@ -85,8 +85,9 @@ private struct DataSettingsSection: View {
                         .frame(width: 160)
                 }
             } else {
+                // Shift-Cmd-E is the File menu's Export All Data…; a second
+                // button with the same shortcut would make it ambiguous.
                 Button("Export All Data…") { isChoosingFolder = true }
-                    .keyboardShortcut("e", modifiers: [.command, .shift])
             }
             NavigationLink("Change Log") { AuditLogView() }
             closedYears

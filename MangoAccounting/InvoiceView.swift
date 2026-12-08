@@ -402,6 +402,11 @@ enum InvoiceType {
     static let recipientLineSpacing: CGFloat = 3
     /// The title "Rechnung RE-…": 16 pt bold.
     static let titleSize: CGFloat = 16
+    /// The letterhead: the name 14 pt bold, the owner under it 9 pt, the
+    /// address and contact lines 8 pt.
+    static let letterheadNameSize: CGFloat = 14
+    static let letterheadSubtitleSize: CGFloat = 9
+    static let letterheadDetailSize: CGFloat = 8
 }
 
 /// How much of a text fits where the invoice prints it. The page is drawn
@@ -420,6 +425,8 @@ enum InvoiceTextFit {
     /// and postal line. The window holds them all (see `InvoiceAddressWindow`).
     static let recipientNameLineLimit = 3
     static let recipientAddressLineLimit = 2
+    /// Lines of the issuer's name in the letterhead.
+    static let letterheadNameLineLimit = 2
     /// One line of fixed width (a table cell, the return address, the
     /// footer) shrinks its text to this scale at most before cutting it off.
     static let cellMinimumScale: CGFloat = 0.8
@@ -465,6 +472,26 @@ enum InvoiceTextFit {
     /// `cellMinimumScale` allows.
     static func fitsCell(_ text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> Bool {
         self.width(of: text, size: size, bold: bold) * cellMinimumScale <= width - cellMargin
+    }
+
+    /// Whether `text` fits one line of `width` without shrinking; longer text
+    /// is cut off with "…".
+    static func fitsLine(_ text: String, size: CGFloat, width: CGFloat, bold: Bool = false) -> Bool {
+        self.width(of: text, size: size, bold: bold) <= width - cellMargin
+    }
+
+    /// Whether the letterhead prints `content` whole: the issuer's name in
+    /// `letterheadNameLineLimit` lines, the owner's name under it and each
+    /// contact line in one line, at the sizes and widths the page is drawn with.
+    static func letterheadFits(_ content: InvoiceContent) -> Bool {
+        let nameWidth = InvoiceMetrics.letterheadNameWidth
+        guard fits(content.issuerName, size: InvoiceType.letterheadNameSize, width: nameWidth,
+                   lineLimit: letterheadNameLineLimit, bold: true) else { return false }
+        if let subtitle = content.issuerSubtitle,
+           !fitsLine(subtitle, size: InvoiceType.letterheadSubtitleSize, width: nameWidth) { return false }
+        return content.issuerDetails.allSatisfy {
+            fitsLine($0, size: InvoiceType.letterheadDetailSize, width: InvoiceMetrics.letterheadDetailsWidth)
+        }
     }
 
     /// Height of Helvetica's ascender at `size`.
@@ -558,25 +585,26 @@ struct InvoiceFirstPageHeader: View {
     }
 
     private var letterhead: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: InvoiceMetrics.letterheadGap) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: content.issuerName)
-                    .font(InvoiceType.font(14, bold: true))
-                    .lineLimit(2)
+                    .font(InvoiceType.font(InvoiceType.letterheadNameSize, bold: true))
+                    .lineLimit(InvoiceTextFit.letterheadNameLineLimit)
                 if let subtitle = content.issuerSubtitle {
                     Text(verbatim: subtitle)
-                        .font(InvoiceType.font(9))
+                        .font(InvoiceType.font(InvoiceType.letterheadSubtitleSize))
                         .foregroundStyle(InvoiceType.secondaryInk)
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(width: InvoiceMetrics.letterheadNameWidth, alignment: .topLeading)
             VStack(alignment: .trailing, spacing: 3) {
                 ForEach(Array(content.issuerDetails.enumerated()), id: \.offset) { _, line in
                     Text(verbatim: line).lineLimit(1)
                 }
             }
-            .font(InvoiceType.font(8))
+            .frame(width: InvoiceMetrics.letterheadDetailsWidth, alignment: .topTrailing)
+            .font(InvoiceType.font(InvoiceType.letterheadDetailSize))
             .foregroundStyle(InvoiceType.secondaryInk)
             .multilineTextAlignment(.trailing)
         }

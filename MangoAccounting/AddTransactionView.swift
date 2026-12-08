@@ -181,8 +181,11 @@ struct AddTransactionView: View {
 
             TextField("Client / supplier", text: $form.counterparty)
 
-            DatePicker("Date", selection: $form.date, displayedComponents: .date)
-                .environment(\.timeZone, FiscalCalendar.timeZone)
+            LabeledContent("Date") {
+                DatePicker("Date", selection: $form.date, displayedComponents: .date)
+                    .labelsHidden()
+                    .swissDateFormatting()
+            }
             if isDateInFuture {
                 FieldMessage("This date is in the future.", kind: .warning)
             }
@@ -253,7 +256,7 @@ struct AddTransactionView: View {
 
             if isEnteringCurrency { customCurrencyRow }
 
-            TextField("Amount", value: $form.amount, format: .number.precision(.fractionLength(2)), prompt: Text("Amount"))
+            TextField("Amount", value: $form.amount, format: .swissNumber(exactFractionDigits: 2), prompt: Text("Amount"))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.amountNotPositive) {
@@ -264,7 +267,7 @@ struct AddTransactionView: View {
                 TextField(
                     "Rate (1 \(form.currency) = ? CHF)",
                     value: $form.rate,
-                    format: .number.precision(.fractionLength(0...6)),
+                    format: .swissNumber(fractionDigits: 0...6),
                     prompt: Text("Rate")
                 )
                 .multilineTextAlignment(.trailing)
@@ -322,7 +325,7 @@ struct AddTransactionView: View {
 
     private var carSection: some View {
         Section("Car Expenses") {
-            TextField("Kilometers", value: $form.kilometres, format: .number.precision(.fractionLength(0...1)))
+            TextField("Kilometers", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.kilometresNegative) {

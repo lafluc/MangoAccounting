@@ -145,32 +145,6 @@ final class SnapshotFixture {
             .environmentObject(tabManager)
             .environment(\.locale, Locale(identifier: language))
     }
-
-    var sampleInvoice: InvoiceDraft {
-        InvoiceDraft(
-            number: "RE-\(year)-014",
-            invoiceDate: date(0, 11, 20),
-            language: language == "en" ? "en" : "de",
-            client: SwissAddress(name: "Bäckerei Muster AG", street: "Bahnhofstrasse", buildingNumber: "12a",
-                                 postalCode: "8001", town: "Zürich"),
-            introText: "",
-            customMessage: "Vielen Dank für die gute Zusammenarbeit.",
-            isVATExempt: true,
-            lineItems: [
-                InvoiceLineItem(description: "Website relaunch, design and build", quantity: 1, unitPrice: 4_200),
-                InvoiceLineItem(description: "Photography, half day", quantity: 4, unit: "h", unitPrice: 120),
-                InvoiceLineItem(description: "Hosting setup", amount: 150),
-                InvoiceLineItem(description: "Early-payment discount", amount: -30),
-            ],
-            issuer: InvoiceIssuer(
-                name: "Luc Muster", firmName: "Mango Studio",
-                address: SwissAddress(name: "Mango Studio", street: "Musterweg", buildingNumber: "2",
-                                      postalCode: "8000", town: "Zürich"),
-                uid: "CHE-123.456.788", iban: "CH9300762011623852957",
-                email: "hello@example.ch", phone: "+41 44 000 00 00", website: "example.ch"
-            )
-        )
-    }
 }
 
 @MainActor

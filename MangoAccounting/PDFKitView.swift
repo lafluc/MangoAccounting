@@ -14,36 +14,63 @@ typealias PlatformViewRepresentable = UIViewRepresentable
 typealias PlatformViewRepresentable = NSViewRepresentable
 #endif
 
+/// Builds a `PDFDocument` from PDF data once and returns that same document
+/// for as long as the data stays the same.
+///
+/// SwiftUI calls `updateNSView` on every update of the screen around the view
+/// (a selection, a typed letter). Building a new document each time re-parses
+/// the PDF and makes the viewer jump back to the top of the first page.
+struct PDFDocumentCache {
+    private var data: Data?
+    private var document: PDFDocument?
+
+    /// The document for `newData`: the one built before when the data is
+    /// unchanged, else a new one. Nil when the data is not a readable PDF.
+    mutating func document(for newData: Data) -> PDFDocument? {
+        if let document, data == newData { return document }
+        data = newData
+        document = PDFDocument(data: newData)
+        return document
+    }
+}
+
 struct PDFKitView: PlatformViewRepresentable {
     let data: Data
+
+    /// Keeps the cache between updates.
+    final class Coordinator {
+        var cache = PDFDocumentCache()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    /// Shows the document of `data`; leaves the view alone when the data is unchanged.
+    private func refresh(_ pdfView: PDFView, coordinator: Coordinator) {
+        let document = coordinator.cache.document(for: data)
+        if pdfView.document !== document { pdfView.document = document }
+    }
 
     #if os(iOS)
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
         pdfView.autoScales = true
-        pdfView.document = PDFDocument(data: data)
+        refresh(pdfView, coordinator: context.coordinator)
         return pdfView
     }
-    
-    // MODIFICATION: Implemented updateUIView to reload the document when data changes.
+
     func updateUIView(_ uiView: PDFView, context: Context) {
-        if let newDocument = PDFDocument(data: data) {
-            uiView.document = newDocument
-        }
+        refresh(uiView, coordinator: context.coordinator)
     }
     #else
     func makeNSView(context: Context) -> PDFView {
         let pdfView = PDFView()
         pdfView.autoScales = true
-        pdfView.document = PDFDocument(data: data)
+        refresh(pdfView, coordinator: context.coordinator)
         return pdfView
     }
-    
-    // MODIFICATION: Implemented updateNSView to reload the document when data changes.
+
     func updateNSView(_ nsView: PDFView, context: Context) {
-        if let newDocument = PDFDocument(data: data) {
-            nsView.document = newDocument
-        }
+        refresh(nsView, coordinator: context.coordinator)
     }
     #endif
 }

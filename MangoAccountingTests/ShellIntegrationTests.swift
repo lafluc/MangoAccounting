@@ -1,0 +1,146 @@
+//
+//  ShellIntegrationTests.swift
+//  MangoAccountingTests
+//
+//  Logic behind the integration fixes of the app shell: the PDF document
+//  cache, the Swiss number format of input fields and the letterhead
+//  cut-off check.
+//
+
+import Foundation
+import PDFKit
+import Testing
+@testable import MangoAccounting
+
+@Suite("PDF document cache")
+struct PDFDocumentCacheTests {
+
+    /// A small valid PDF, written by Core Graphics.
+    private func pdf(text: String) -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 200, height: 200)
+        let consumer = CGDataConsumer(data: data as CFMutableData)!
+        let context = CGContext(consumer: consumer, mediaBox: &box, nil)!
+        context.beginPDFPage(nil)
+        context.setFillColor(gray: text.count % 2 == 0 ? 0 : 0.5, alpha: 1)
+        context.fill(CGRect(x: 10, y: 10, width: CGFloat(10 * text.count), height: 20))
+        context.endPDFPage()
+        context.closePDF()
+        return data as Data
+    }
+
+    @Test("unchanged data gives the same document, so the viewer keeps its place")
+    func sameData() {
+        var cache = PDFDocumentCache()
+        let data = pdf(text: "a")
+        let first = cache.document(for: data)
+        let second = cache.document(for: Data(data))
+        #expect(first != nil)
+        #expect(first === second)
+    }
+
+    @Test("changed data gives a new document, so a preview shows the new PDF")
+    func changedData() {
+        var cache = PDFDocumentCache()
+        let first = cache.document(for: pdf(text: "a"))
+        let second = cache.document(for: pdf(text: "abc"))
+        #expect(second != nil)
+        #expect(first !== second)
+    }
+
+    @Test("data that is not a PDF gives no document, and the old one returns with the old data")
+    func unreadableData() {
+        var cache = PDFDocumentCache()
+        let data = pdf(text: "a")
+        _ = cache.document(for: data)
+        #expect(cache.document(for: Data("not a pdf".utf8)) == nil)
+        #expect(cache.document(for: data) != nil)
+    }
+}
+
+@Suite("Swiss number fields")
+struct SwissNumberFieldTests {
+
+    @Test("de, frk and en all group with an apostrophe and use a decimal point")
+    func swissSeparators() {
+        for language in ["de", "frk", "en"] {
+            let style = FloatingPointFormatStyle<Double>.swissNumber(exactFractionDigits: 2, language: language)
+            // The system's Swiss locale groups with the typewriter apostrophe,
+            // SwissFormat (displayed amounts) with the typographic one.
+            #expect(style.format(9_550.5) == "9'550.50", "\(language): \(style.format(9_550.5))")
+        }
+    }
+
+    @Test("the fraction range limits the decimals")
+    func fractionRange() {
+        let style = FloatingPointFormatStyle<Double>.swissNumber(fractionDigits: 0...1, language: "de")
+        #expect(style.format(12.0) == "12")
+        #expect(style.format(12.34) == "12.3")
+    }
+
+    @Test("a typed number is read with the same separators")
+    func parsing() throws {
+        let style = FloatingPointFormatStyle<Double>.swissNumber(fractionDigits: 0...2, language: "frk")
+        #expect(try style.parseStrategy.parse("1’234.50") == 1_234.5)
+        #expect(try style.parseStrategy.parse("0.93") == 0.93)
+    }
+}
+
+@Suite("Letterhead cut-off")
+struct LetterheadCutOffTests {
+
+    private func draft(firm: String = "", owner: String = "Max Muster", email: String = "", website: String = "",
+                       phone: String = "") -> InvoiceDraft {
+        var issuer = InvoiceIssuer(name: owner, address: SwissQRBuilderTests.creditor, iban: SwissQRBuilderTests.iban)
+        issuer.firmName = firm
+        issuer.email = email
+        issuer.website = website
+        issuer.phone = phone
+        return InvoiceDraft(
+            number: "RE-20261122", client: SwissQRBuilderTests.debtor,
+            lineItems: [InvoiceLineItem(description: "Work", quantity: 1, unitPrice: 100)],
+            issuer: issuer
+        )
+    }
+
+    @Test("an ordinary letterhead is not cut")
+    func ordinary() {
+        let result = draft(firm: "Muster Fotografie", email: "max@muster.ch", website: "muster.ch", phone: "+41 79 000 00 00")
+        #expect(!InvoiceFormCheck.cutTexts(in: result).contains(.letterhead))
+        #expect(!InvoiceFormCheck(draft: result, registry: InvoiceNumberRegistry(archived: [], issued: []))
+            .warnings.contains(.textCut(.letterhead)))
+    }
+
+    @Test("a firm name of more than two lines is cut")
+    func longName() {
+        let name = String(repeating: "Wolkenkratzer Beratung ", count: 6)
+        let result = draft(firm: name)
+        #expect(InvoiceFormCheck.cutTexts(in: result).contains(.letterhead))
+        #expect(InvoiceFormCheck(draft: result, registry: InvoiceNumberRegistry(archived: [], issued: []))
+            .warnings.contains(.textCut(.letterhead)))
+    }
+
+    @Test("a name that fits in two lines is not cut")
+    func twoLines() {
+        let result = draft(firm: "Muster Fotografie und Videoproduktion GmbH")
+        #expect(!InvoiceFormCheck.cutTexts(in: result).contains(.letterhead))
+    }
+
+    @Test("a contact line wider than its column is cut")
+    func longContactLine() {
+        let result = draft(email: "vorname.nachname.mit.sehr.langem.namen@sehr-lange-firmenbezeichnung-ohne-leerzeichen.example.ch")
+        #expect(InvoiceFormCheck.cutTexts(in: result).contains(.letterhead))
+    }
+
+    @Test("a long owner name under the firm name is cut too")
+    func longOwner() {
+        let result = draft(firm: "Muster", owner: String(repeating: "Maximiliane ", count: 12))
+        #expect(InvoiceFormCheck.cutTexts(in: result).contains(.letterhead))
+    }
+
+    @Test("the two letterhead columns and their gap fill the content width")
+    func columns() {
+        let total = InvoiceMetrics.letterheadNameWidth + InvoiceMetrics.letterheadGap + InvoiceMetrics.letterheadDetailsWidth
+        #expect(abs(total - InvoiceMetrics.contentWidth) < 0.001)
+    }
+}

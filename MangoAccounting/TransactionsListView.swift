@@ -6,6 +6,8 @@ import CoreData
 struct TransactionsListView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @ObservedObject private var categoryManager = CategoryManager.shared
     @ObservedObject private var fiscalYearLock = FiscalYearLock.shared
 
@@ -148,8 +150,14 @@ struct TransactionsListView: View {
             selection.formIntersection(visible)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: viewContext)) { note in
+            // A hidden tab does no work and keeps its selection and year; it
+            // catches up when it is shown again (see the onChange below).
+            guard isActiveTab else { return }
             followSavedTransactions(note)
             reloadLedgerFacts()
+        }
+        .onChange(of: isActiveTab) { _, active in
+            if active { reloadLedgerFacts() }
         }
         .task {
             categoryManager.seedSwissPresetsIfNewUser(in: viewContext)
@@ -165,11 +173,13 @@ struct TransactionsListView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
+            TabSearchField(text: $searchQuery, prompt: "Search description, category, voucher, amount, date")
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
             fiscalYearHeader
             if hasActiveFilters { filterChips }
             listBody
         }
-        .searchable(text: $searchQuery, prompt: "Search description, category, voucher, amount, date")
         .navigationTitle("Transactions")
         .toolbar { mainToolbar }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -381,40 +391,44 @@ struct TransactionsListView: View {
 
     // MARK: - Toolbar
 
+    @ToolbarContentBuilder
     private var mainToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            Menu {
-                Picker("Sort", selection: $sortOption) {
-                    ForEach(LedgerSortOption.allCases) { option in
-                        Text(LocalizedStringKey(option.rawValue)).tag(option)
+        // Nothing while this tab is kept alive behind another one.
+        if isActiveTab {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    Picker("Sort", selection: $sortOption) {
+                        ForEach(LedgerSortOption.allCases) { option in
+                            Text(LocalizedStringKey(option.rawValue)).tag(option)
+                        }
                     }
-                }
-                Divider()
-                Picker("Filter by Type", selection: $kindFilter) {
-                    ForEach(LedgerKindFilter.allCases) { option in
-                        Text(option.label).tag(option)
-                    }
-                }
-                Picker("Filter by Category", selection: $categoryFilter) {
-                    Text("All").tag(String?.none)
-                    ForEach(filterCategories, id: \.self) { category in
-                        CategoryDisplay.text(category).tag(String?.some(category))
-                    }
-                }
-                if hasActiveFilters {
                     Divider()
-                    Button("Clear Filters", action: clearFilters)
+                    Picker("Filter by Type", selection: $kindFilter) {
+                        ForEach(LedgerKindFilter.allCases) { option in
+                            Text(option.label).tag(option)
+                        }
+                    }
+                    Picker("Filter by Category", selection: $categoryFilter) {
+                        Text("All").tag(String?.none)
+                        ForEach(filterCategories, id: \.self) { category in
+                            CategoryDisplay.text(category).tag(String?.some(category))
+                        }
+                    }
+                    if hasActiveFilters {
+                        Divider()
+                        Button("Clear Filters", action: clearFilters)
+                    }
+                } label: {
+                    Label("Sort & Filter", systemImage: "line.3.horizontal.decrease.circle")
                 }
-            } label: {
-                Label("Sort & Filter", systemImage: "line.3.horizontal.decrease.circle")
-            }
-            .help("Sort and filter the list")
-            .accessibilityLabel("Sort & Filter")
+                .help("Sort and filter the list")
+                .accessibilityLabel("Sort & Filter")
 
-            Button { activeSheet = .add } label: {
-                Label("Add", systemImage: "plus")
+                Button { activeSheet = .add } label: {
+                    Label("Add", systemImage: "plus")
+                }
+                .help("New Transaction (⌘N)")
             }
-            .help("New Transaction (⌘N)")
         }
     }
 

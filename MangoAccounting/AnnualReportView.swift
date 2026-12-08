@@ -208,8 +208,8 @@ struct AnnualReportView: View {
                 Label("Generate PDF…", systemImage: "doc.richtext")
             }
             .buttonStyle(.borderedProminent)
-            .keyboardShortcut("p", modifiers: .command)
-            .help(Text("Create the German annual report as a PDF to check, print, export or archive"))
+            .keyboardShortcut(.return, modifiers: .command)
+            .help(Text("Create the German annual report as a PDF to check, print, export or archive (⌘↩)"))
 
             Toggle("Include journal", isOn: $includesJournal)
                 .toggleStyle(.checkbox)

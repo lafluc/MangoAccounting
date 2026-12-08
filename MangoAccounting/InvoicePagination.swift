@@ -35,6 +35,12 @@ enum InvoiceMetrics {
     /// Where the body of page 1 starts, below letterhead, title and window.
     static let firstPageBodyTop = 90 * mm
 
+    /// Letterhead: the name on the left, the contact lines on the right. Both
+    /// columns have a fixed width, so the form can measure what the PDF cuts off.
+    static let letterheadGap: CGFloat = 12
+    static var letterheadDetailsWidth: CGFloat { 85 * mm }
+    static var letterheadNameWidth: CGFloat { contentWidth - letterheadDetailsWidth - letterheadGap }
+
     // MARK: Later pages
 
     /// Header line and rule of a continuation page, with the gap below.

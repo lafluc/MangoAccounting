@@ -8,6 +8,8 @@ import AppKit
 struct TransactionDetailView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @ObservedObject var transaction: TransactionItem
     @ObservedObject private var fiscalYearLock = FiscalYearLock.shared
 
@@ -249,13 +251,19 @@ struct TransactionDetailView: View {
 
     // MARK: - Toolbar and delete
 
+    @ToolbarContentBuilder
     private var detailToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { showEditSheet = true } label: { Label("Edit", systemImage: "pencil") }
-                .help("Edit this entry")
+        // This view is also pushed from the Dashboard's navigation stack, which
+        // stays alive behind other tabs: its toolbar items must not stay in the
+        // window toolbar after a tab switch.
+        if isActiveTab {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { showEditSheet = true } label: { Label("Edit", systemImage: "pencil") }
+                    .help("Edit this entry")
 
-            Button(role: .destructive) { requestDelete() } label: { Label("Delete", systemImage: "trash") }
-                .help("Delete this entry")
+                Button(role: .destructive) { requestDelete() } label: { Label("Delete", systemImage: "trash") }
+                    .help("Delete this entry")
+            }
         }
     }
 

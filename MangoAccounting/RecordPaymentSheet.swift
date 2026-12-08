@@ -269,10 +269,12 @@ struct RecordPaymentSheet: View {
             }
 
             Section("Payment") {
-                DatePicker("Payment date", selection: $paidDate, displayedComponents: .date)
-                    .environment(\.timeZone, FiscalCalendar.timeZone)
-                    .environment(\.locale, SwissFormat.uiLocale)
-                    .onChange(of: paidDate) { dateChosen = true }
+                LabeledContent("Payment date") {
+                    DatePicker("Payment date", selection: $paidDate, displayedComponents: .date)
+                        .labelsHidden()
+                        .swissDateFormatting()
+                        .onChange(of: paidDate) { dateChosen = true }
+                }
                 if !dateChosen {
                     FieldMessage("Choose the date on which the payment arrived.", kind: .info)
                 }
