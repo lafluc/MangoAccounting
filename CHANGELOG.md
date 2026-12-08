@@ -42,7 +42,8 @@ against the law. Check the figures with your tax adviser or your tax office.
   Art. 28). A rate above the standard rate is flagged. You choose whether the
   year of purchase gets a full year's charge or a charge for the months owned.
 - Selling, scrapping or taking an asset into private use is recorded as a
-  disposal. The gain or loss on disposal enters the result.
+  disposal. A sale above or below the book value enters the result as a gain or
+  loss, and an asset takes no depreciation charge in its year of disposal.
 - The private share of a business vehicle follows ESTV Merkblatt N1: 0.9 % of
   the purchase price per month, at least CHF 150 per month, from 2022. Earlier
   months use the older 0.8 % rate (the table starts in 2007). The share is
