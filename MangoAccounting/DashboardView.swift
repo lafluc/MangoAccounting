@@ -138,7 +138,8 @@ struct DashboardView: View {
         ThresholdYearStanding.make(
             years: [currentYear, currentYear - 1],
             transactions: Array(transactions),
-            receivablesAtYearEnd: receivables.atYearEnd
+            receivablesAtYearEnd: receivables.atYearEnd,
+            unreadableYearEnds: receivables.unreadableYearEnds
         )
     }
 
@@ -225,6 +226,10 @@ struct ReceivableFigures: Equatable {
     /// customer receivables and work in progress on the year-end lists
     /// (`ThresholdRevenue.receivablesAtEnd`, as in the annual report).
     var atYearEnd: [Int: Double] = [:]
+    /// The year ends among `atYearEnd` whose year-end lists cannot be read:
+    /// their receivables count as zero, so the revenue next to them is
+    /// incomplete.
+    var unreadableYearEnds: Set<Int> = []
     /// Invoices archived before 2.0 that have no payment status yet; they are
     /// in none of the figures above.
     var untrackedCount = 0
@@ -244,6 +249,7 @@ struct ReceivableFigures: Equatable {
             atYearEnd[yearEnd] = ThresholdRevenue.receivablesAtEnd(
                 of: yearEnd, documents: documents, balanceStore: balanceStore
             )
+            if balanceStore.isDecember31Unreadable(of: yearEnd) { unreadableYearEnds.insert(yearEnd) }
         }
         untrackedCount = documents.filter { $0.type == .invoice && !$0.isTracked && $0.cancelledDate == nil }.count
         withoutAmountCount = documents.filter {
@@ -256,12 +262,18 @@ struct ReceivableFigures: Equatable {
 struct ThresholdYearStanding: Identifiable, Equatable {
     var year: Int
     var revenue: Double
+    /// The year-end lists at the start or the end of the year cannot be
+    /// read, so their receivables are missing from `revenue`.
+    var isIncomplete = false
     var id: Int { year }
 
     /// Payments received in the year plus receivables at its end minus those
     /// at its start (ESTV Form 15a), per year; `receivablesAtYearEnd` from
     /// `ReceivableFigures`, so the figure is the annual report's.
-    static func make(years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double]) -> [ThresholdYearStanding] {
+    static func make(
+        years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double],
+        unreadableYearEnds: Set<Int> = []
+    ) -> [ThresholdYearStanding] {
         years.map { year in
             ThresholdYearStanding(
                 year: year,
@@ -269,7 +281,8 @@ struct ThresholdYearStanding: Identifiable, Equatable {
                     incomeBookings: ThresholdRevenue.incomeBookings(in: year, transactions: transactions),
                     receivablesAtEnd: receivablesAtYearEnd[year] ?? 0,
                     receivablesAtStart: receivablesAtYearEnd[year - 1] ?? 0
-                )
+                ),
+                isIncomplete: unreadableYearEnds.contains(year) || unreadableYearEnds.contains(year - 1)
             )
         }
     }
@@ -409,6 +422,13 @@ struct ReceivableNotes: View {
     let figures: ReceivableFigures
 
     var body: some View {
+        if !figures.unreadableYearEnds.isEmpty {
+            let dates = figures.unreadableYearEnds.sorted().map { "31.12.\(FiscalCalendar.yearText($0))" }
+            FieldMessage(
+                Text("The year-end figures on \(dates.joined(separator: ", ")) cannot be read by this version of the app, so their receivables count as zero and the revenue is incomplete. They are kept unchanged."),
+                kind: .warning
+            )
+        }
         if figures.untrackedCount > 0 {
             FieldMessage(
                 Text("Invoices without a payment status are not counted:") + Text(verbatim: " \(figures.untrackedCount)"),
@@ -438,6 +458,12 @@ struct ThresholdsCard: View {
                             .font(.callout)
                             .foregroundStyle(AppTheme.textSecondary)
                         AmountText(standing.revenue).font(.headline)
+                        if standing.isIncomplete {
+                            Label("Incomplete", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .help(Text("Year-end figures that this version of the app cannot read are missing from this revenue."))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

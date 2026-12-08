@@ -342,4 +342,11 @@ extension BalanceSheetStore {
         }
         return (inputs(for: year) ?? BalanceSheetInputs(), false)
     }
+
+    /// Whether the figures that stand for 31 December of `year` cannot be
+    /// read: the year's own, or the following year's when its opening values
+    /// would stand in (`figuresOnDecember31(of:)` then reads as empty).
+    func isDecember31Unreadable(of year: Int) -> Bool {
+        isUnreadable(year) || (usesOpeningValues(for: year + 1) && isUnreadable(year + 1))
+    }
 }

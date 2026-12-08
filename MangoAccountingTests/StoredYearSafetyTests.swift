@@ -127,6 +127,17 @@ struct BalanceSheetStoreSafetyTests {
         #expect(storedText(balance) == #"{"2024":{"liquidAssets":800},"2025":{"liabilities":25000,"liquidAssets":12605}}"#)
     }
 
+    @Test("31 December reads as unreadable when the figures standing for it cannot be read")
+    func december31Unreadable() {
+        let balance = seeded()
+        #expect(balance.store.isDecember31Unreadable(of: 2024))
+        // 2023 has its own year-end figures; 2025 is readable.
+        #expect(!balance.store.isDecember31Unreadable(of: 2023))
+        #expect(!balance.store.isDecember31Unreadable(of: 2025))
+        // 2022 has none, so 2023's opening values would stand for it: readable.
+        #expect(!balance.store.isDecember31Unreadable(of: 2022))
+    }
+
     @Test("a year after an unreadable one does not start from its own opening values")
     func openingValuesAfterUnreadableYear() {
         let balance = seeded()
@@ -191,6 +202,31 @@ struct UnreadableYearReportTests {
         let joined: Data = try #require(JSONObjectSlices.object(members))
         defaults.set(joined, forKey: BalanceSheetStore.storageKey)
         return scenario
+    }
+
+    @Test("the dashboard marks the revenue of the years next to an unreadable year end as incomplete")
+    func dashboardRevenueIncomplete() throws {
+        let scenario = try Self.scenario(storing: #"{"liquidAssets":"zwölftausend"}"#, as: "2025")
+        let figures = ReceivableFigures(
+            documents: scenario.invoices, year: 2026, balanceStore: scenario.store, now: TwoYearScenario.generatedAt
+        )
+        // 2024 has no figures, so 2025's unreadable opening values stand for its end.
+        #expect(figures.unreadableYearEnds == [2024, 2025])
+        let standings = ThresholdYearStanding.make(
+            years: [2026, 2025], transactions: [], receivablesAtYearEnd: figures.atYearEnd,
+            unreadableYearEnds: figures.unreadableYearEnds
+        )
+        #expect(standings.map(\.isIncomplete) == [true, true])
+
+        let readable = TwoYearScenario()
+        let readableFigures = ReceivableFigures(
+            documents: readable.invoices, year: 2026, balanceStore: readable.store, now: TwoYearScenario.generatedAt
+        )
+        #expect(readableFigures.unreadableYearEnds.isEmpty)
+        #expect(ThresholdYearStanding.make(
+            years: [2026, 2025], transactions: [], receivablesAtYearEnd: readableFigures.atYearEnd,
+            unreadableYearEnds: readableFigures.unreadableYearEnds
+        ).allSatisfy { !$0.isIncomplete })
     }
 
     @Test("an unreadable opening balance: no private balancing, no difference, the equity on 1 January unreadable")
