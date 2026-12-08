@@ -16,6 +16,12 @@
 //  reconciliation still ties. Last year's figures are single totals, as
 //  entered before the lists existed (not itemised).
 //
+//  The stock screens add a stock of goods and materials on 31 December of
+//  both years and goods taken for private use this year (ESTV Form 15a,
+//  Ziffern 2 and 1 b). The stock changes the result and the closing equity
+//  by the same amount, and the own goods are revenue and a withdrawal at
+//  once, so the reconciliation still ties there too.
+//
 
 import SwiftUI
 import XCTest
@@ -228,7 +234,11 @@ enum ReportSnapshots {
     /// the screen, "-1" replaced by the page number), and the PDF itself as
     /// "NN-<screen>-document".
     static func printedPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
-        let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
+        pages(of: report(for: fixture), includesJournal: true, screenName: screenName)
+    }
+
+    private static func pages(of report: AnnualReport, includesJournal: Bool, screenName: String) -> AnyView {
+        let layout = ReportDocumentLayout(report: report, includesJournal: includesJournal)
         let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
         let stem = String(format: "%02d-%@", index, String(screenName.dropLast(2)))
 
@@ -254,5 +264,86 @@ enum ReportSnapshots {
             activity.add(attachment)
         }
         return AnyView(AnnualReportPDFView(layout: layout, pageNumber: 1))
+    }
+
+    // MARK: - Stock of goods and own goods
+
+    /// The stock on 31 December of this year: two kinds of material.
+    static let stockLines = [
+        BalanceSheetLine(name: "Fotopapier A3, matt", note: "12 Packungen à 38.00", amount: 456),
+        BalanceSheetLine(name: "Bilderrahmen 30 × 40", note: "20 Stück à 14.50", amount: 290),
+    ]
+
+    /// The stock on 31 December of last year, this year's opening stock.
+    static let previousStockLines = [
+        BalanceSheetLine(name: "Fotopapier A3, matt", note: "20 Packungen à 38.00", amount: 760),
+    ]
+
+    /// Goods taken for private use this year, at the price charged elsewhere.
+    static let ownGoodsLines = [
+        BalanceSheetLine(name: "Fotodrucke für die Wohnung", note: "6 Stück A3", amount: 240),
+        BalanceSheetLine(name: "Bilderrahmen 30 × 40", note: "2 Stück", amount: 58),
+    ]
+
+    /// The fixture's stores with the stock of both years and this year's own
+    /// goods.
+    static func storesWithStock(for fixture: SnapshotFixture) -> Stores {
+        let stores = stores(for: fixture)
+        var previous = stores.balance.inputs(for: fixture.year - 1) ?? BalanceSheetInputs()
+        previous.setLines(previousStockLines, for: .stock)
+        stores.balance.set(previous, for: fixture.year - 1)
+        var current = stores.balance.inputs(for: fixture.year) ?? BalanceSheetInputs()
+        current.setLines(stockLines, for: .stock)
+        current.setLines(ownGoodsLines, for: .ownGoodsUse)
+        stores.balance.set(current, for: fixture.year)
+        return stores
+    }
+
+    /// The Annual Report tab with the stock and the own goods, every section
+    /// open.
+    static func stockScreen(for fixture: SnapshotFixture) -> AnyView {
+        let stores = storesWithStock(for: fixture)
+        return AnyView(NavigationStack {
+            AnnualReportView(
+                balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
+                expandedSections: Set(ReportSectionID.allCases)
+            )
+        })
+    }
+
+    /// The printed report with the stock and the own goods, without the
+    /// journal: page 1 as the screen's image, the others attached.
+    static func stockPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
+        let stores = storesWithStock(for: fixture)
+        let report = AnnualReportBuilder(
+            year: fixture.year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+        return pages(of: report, includesJournal: false, screenName: screenName)
+    }
+
+    /// The sheet that edits the stock on 31 December.
+    static func stockListEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .stock, opening: false, year: fixture.year, figure: .itemised(stockLines),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+
+    /// The sheet that edits the goods taken for private use during the year.
+    static func ownGoodsListEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .ownGoodsUse, opening: false, year: fixture.year, figure: .itemised(ownGoodsLines),
+                save: { _ in true }, delete: { true }
+            )
+        })
     }
 }
