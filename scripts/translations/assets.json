@@ -52,7 +52,7 @@
     "frk": "Die angezeichte Klasse beibehaltn"
   },
   "This rate is above the ESTV standard rate for the class. The tax office may add the excess back.": {
-    "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerbehörde kann den Mehrbetrag aufrechnen.",
+    "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechnen.",
     "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. Es Finanzamt kann den Mehrbetrag aufrechna."
   },
   "Changing the rule changes the figures of past years for this asset.": {
@@ -232,8 +232,8 @@
     "frk": "Du holst da MWST zruck, drum is da Preis ohne MWST dei Anschaffungskostn. Gib den Preis ohne MWST ei: Er is aa die Basis vom Privatanteil."
   },
   "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.": {
-    "de": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerbehörde berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus.",
-    "frk": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerbehörde rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
+    "de": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerverwaltung berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus.",
+    "frk": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerverwaltung rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
   },
   "Class inferred from the rate — please confirm. It is stored once you confirm it.": {
     "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen. Sie wird erst nach deiner Bestätigung festgehalten.",

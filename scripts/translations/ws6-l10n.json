@@ -38,5 +38,13 @@
   "Number of invoices": {
     "de": "Anzahl Rechnungen",
     "frk": "Anzahl Rechnunga"
+  },
+  "Total operating expenses": {
+    "de": "Total Aufwand",
+    "frk": "Total Aufwand"
+  },
+  "Saved": {
+    "de": "Archiv",
+    "frk": "Archiv"
   }
 }

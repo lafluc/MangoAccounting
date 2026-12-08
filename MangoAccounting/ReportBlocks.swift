@@ -140,7 +140,7 @@ struct ReportBlockBuilder {
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
                 "Hinweis: Der Umsatz \(previousYearText) betrug \(SwissFormat.chf(previousRevenue)). Ab \(yearText) "
-                    + "ist die doppelte Buchhaltung mit Rechnungslegung nötig "
+                    + "ist die doppelte Buchführung mit Rechnungslegung nötig "
                     + "(\(RevenueThreshold.fullBookkeeping.legalReference))."
             )
         }
@@ -425,7 +425,7 @@ struct ReportBlockBuilder {
             notes.append(Self.vehicleShareVATNote)
         }
         if schedule.contains(where: \.exceedsNormalRate) {
-            notes.append("* Satz über dem Normalsatz: Die Steuerbehörde kann den Mehrbetrag aufrechnen.")
+            notes.append("* Satz über dem Normalsatz: Die Steuerverwaltung kann den Mehrbetrag aufrechnen.")
         }
         if schedule.contains(where: \.classIsInferred) {
             notes.append("° Anlageklasse aus dem Abschreibungssatz abgeleitet (Anlage vor Version 2.0 erfasst).")

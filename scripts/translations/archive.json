@@ -40,8 +40,8 @@
     "frk": "Handelsregistereintrach"
   },
   "Full bookkeeping": {
-    "de": "Doppelte Buchhaltung",
-    "frk": "Doppelte Buchhaltung"
+    "de": "Doppelte Buchführung",
+    "frk": "Doppelte Buchführung"
   },
   "Income and expenses by month": {
     "de": "Einnahmen und Ausgaben nach Monat",
@@ -380,8 +380,8 @@
     "frk": "Archiviert, bevor mer Rechnunga bearbeitn konnt; es is bloss as PDF gspeichert."
   },
   "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
-    "de": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
-    "frk": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa. Erreichd der Umsatz in am Gschäftsjahr CHF 500’000, gild ab em folgendn Gschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sachd des bloss; entscheidn duad dei Steuerberatung."
+    "de": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa. Erreichd der Umsatz in am Gschäftsjahr CHF 500’000, gild ab em folgendn Gschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sachd des bloss; entscheidn duad dei Steuerberatung."
   },
   "Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income booking in Transactions yourself. A cancellation cannot be undone.": {
     "de": "Die Rechnung %@ wird als storniert markiert. Ihr PDF bleibt im Archiv, ihre Nummer bleibt reserviert, und sie zählt ab dem Stornodatum nicht mehr als offene Rechnung. Die Änderung wird im Änderungsprotokoll festgehalten. Eine allfällige Einnahmenbuchung passt du selbst in den Buchungen an. Eine Stornierung kann nicht rückgängig gemacht werden.",
@@ -476,8 +476,8 @@
     "frk": "Mit ana leern Datenbank o'fangn?"
   },
   "Total expenses": {
-    "de": "Total Aufwand",
-    "frk": "Total Aufwand"
+    "de": "Total Ausgaben",
+    "frk": "Total Ausgabn"
   },
   "Total income": {
     "de": "Total Einnahmen",

@@ -11,18 +11,10 @@ import Foundation
 import Testing
 @testable import MangoAccounting
 
-/// Runs `body` with `AppLanguage.current` reading a throw-away suite that holds `language`.
+/// Runs `body` with `AppLanguage.current` returning `language`, for this task only
+/// (a task-local value), so tests that run at the same time are not affected.
 private func withInAppLanguage<T>(_ language: String, _ body: () throws -> T) rethrows -> T {
-    let name = "LocalizationTests-\(UUID().uuidString)"
-    let suite = UserDefaults(suiteName: name)!
-    suite.set(language, forKey: AppLanguage.storageKey)
-    let previous = AppLanguage.store
-    AppLanguage.store = suite
-    defer {
-        AppLanguage.store = previous
-        suite.removePersistentDomain(forName: name)
-    }
-    return try body()
+    try AppLanguage.$override.withValue(language, operation: body)
 }
 
 /// The compiled translations of `language` (the catalog as the app reads it).
@@ -149,7 +141,9 @@ struct CompiledCatalogTests {
             ("Annual Report", "Jahresrechnung"), ("Change Log", "Änderungsprotokoll"),
             ("Customer receivables", "Kundenguthaben"), ("Car expenses", "Fahrzeugaufwand"),
             ("Private Withdrawal", "Privatentnahme"), ("Depreciation", "Abschreibung"),
-            ("Receipt", "Beleg"), ("Invoice", "Rechnung"), ("Fiscal year", "Geschäftsjahr"),
+            ("Receipt", "Beleg"), ("No Receipt", "Kein Beleg"), ("Saved", "Archiv"),
+            ("Show All Entries", "Alle Einträge anzeigen"), ("Total expenses", "Total Ausgaben"),
+            ("Total operating expenses", "Total Aufwand"), ("Invoice", "Rechnung"), ("Fiscal year", "Geschäftsjahr"),
         ]
         for (key, german) in expected {
             #expect(AppLanguage.localized(key, language: "de") == german, "\(key)")
@@ -158,7 +152,7 @@ struct CompiledCatalogTests {
 
     @Test("the renamed keys of the casing pass resolve in German")
     func renamedKeys() {
-        for key in ["Invoice date", "Payment term", "Total expenses", "Recent transactions", "Expenses by category",
+        for key in ["Invoice date", "Payment term", "Total expenses", "Total operating expenses", "Recent transactions", "Expenses by category",
                     "Client information", "Appearance & language"] {
             #expect(AppLanguage.localized(key, language: "de") != key, "\(key) has no German text")
             #expect(AppLanguage.localized(key, language: "frk") != key, "\(key) has no frk text")

@@ -119,9 +119,9 @@
     "de": "Gedruckt als:",
     "frk": "Gedruckt als:"
   },
-  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.": {
+  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
     "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100’000 Umsatz.",
-    "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100 000 Umsatz o."
+    "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100’000 Umsatz o."
   },
   "Invoices": {
     "de": "Rechnungen",
@@ -156,16 +156,16 @@
     "frk": "Sprach und Zahlungsfrist sin die Vorgabn für a neue Rechnung; jede Rechnung konns ändern."
   },
   "Bookkeeping": {
-    "de": "Buchhaltung",
-    "frk": "Buchhaltung"
+    "de": "Buchführung",
+    "frk": "Buchführung"
   },
   "Depreciation in the purchase year": {
     "de": "Abschreibung im Anschaffungsjahr",
     "frk": "Abschreibung im Anschaffungsjahr"
   },
   "Cantons differ: some allow a full year's depreciation in the year of purchase, others require it pro rata for the months owned. Ask your cantonal tax office. A change applies to assets you record from now on; existing assets keep the rule they were recorded under.": {
-    "de": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steueramt. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel.",
-    "frk": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steueramt. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
+    "de": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steuerverwaltung. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel.",
+    "frk": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
   },
   "Rate per kilometre": {
     "de": "Ansatz pro Kilometer",
@@ -260,8 +260,8 @@
     "frk": "Kane Änderungen protokolliert"
   },
   "Show All Entries": {
-    "de": "Alle Buchungen anzeigen",
-    "frk": "Alle Buchunga anzeign"
+    "de": "Alle Einträge anzeigen",
+    "frk": "Alle Einträch anzeign"
   },
   "Search the change log": {
     "de": "Änderungsprotokoll durchsuchen",
@@ -272,8 +272,8 @@
     "frk": "CSV exportiern…"
   },
   "Export the entries shown as a CSV file": {
-    "de": "Die angezeigten Buchungen als CSV-Datei exportieren",
-    "frk": "Die angezeigtn Buchunga als CSV-Datei exportiern"
+    "de": "Die angezeigten Einträge als CSV-Datei exportieren",
+    "frk": "Die angezeigtn Einträch als CSV-Datei exportiern"
   },
   "The prefix must be digits only, at most 16, to leave room for the invoice number.": {
     "de": "Das Präfix darf nur Ziffern enthalten, höchstens 16, damit Platz für die Rechnungsnummer bleibt.",
@@ -307,7 +307,7 @@
     "de": "Der Export ist ein Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und dem Änderungsprotokoll, lesbar ohne diese App.",
     "frk": "Der Export is a Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
   },
-  "%@ bookings, %@ assets, %@ receipts and %@ archive files were exported.": {
+  "%@ transactions, %@ assets, %@ receipts and %@ archive files were exported.": {
     "de": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurden exportiert.",
     "frk": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
   },

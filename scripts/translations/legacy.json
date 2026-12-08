@@ -324,8 +324,8 @@
     "frk": "Neier Kategorie-Nam"
   },
   "No Receipt": {
-    "de": "Kein Rechnungsfoto",
-    "frk": "Ka Rechnungsbildla"
+    "de": "Kein Beleg",
+    "frk": "Kei Beleg"
   },
   "Other…": {
     "de": "Andere…",
@@ -340,8 +340,8 @@
     "frk": "Letzte Buchunga"
   },
   "Total expenses": {
-    "de": "Total Aufwand",
-    "frk": "Total Aufwand"
+    "de": "Total Ausgaben",
+    "frk": "Total Ausgabn"
   },
   "Total revenue": {
     "de": "Total Ertrag",

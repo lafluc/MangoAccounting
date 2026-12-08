@@ -161,6 +161,12 @@ REVIVE = [
 # Keys no longer referenced anywhere in the source. Verified with a repo-wide
 # search before listing here.
 REMOVE = [
+    # Renamed in the review pass (verified unused by a repo-wide search).
+    "%@ bookings, %@ assets, %@ receipts and %@ archive files were exported.",
+    "All Fiscal Years",
+    "Annual Accounts",
+    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.",
+    "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.",
     # Renamed in the 2.0 wording pass (casing, one term per concept; a
     # repo-wide search verified that no source file still uses them). The
     # stored category name "Car Expenses" is data, not a catalog key:

@@ -312,12 +312,12 @@
     "frk": "Anlagn (Anlagnverzeichnis)"
   },
   "Full bookkeeping from next year": {
-    "de": "Ab nächstem Jahr doppelte Buchhaltung",
-    "frk": "Ab nächstn Johr doppelte Buchhaltung"
+    "de": "Ab nächstem Jahr doppelte Buchführung",
+    "frk": "Ab nächstn Johr doppelte Buchführung"
   },
   "Full bookkeeping required": {
-    "de": "Doppelte Buchhaltung nötig",
-    "frk": "Doppelte Buchhaltung nötich"
+    "de": "Doppelte Buchführung nötig",
+    "frk": "Doppelte Buchführung nötich"
   },
   "Gain on disposal of fixed assets": {
     "de": "Gewinn aus Abgang von Anlagevermögen",
@@ -364,7 +364,7 @@
     "frk": "Aufzhebn bis %@ (Art. 958f OR)."
   },
   "Less private share of vehicle costs": {
-    "de": "Abzüglich Privatanteil Fahrzeugkosten",
+    "de": "Abzüglich Privatanteil Fahrzeugaufwand",
     "frk": "Minus Privatanteil Fahrzeugkostn"
   },
   "Liabilities and equity": {
@@ -576,8 +576,8 @@
     "frk": "Jahresrechnung ned archiviert"
   },
   "Revenue %@ was %@. From %@ on, the law requires double-entry bookkeeping with financial statements (%@); this report does not replace it.": {
-    "de": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchhaltung mit Rechnungslegung (%@); diese Jahresrechnung ersetzt sie nicht.",
-    "frk": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchhaltung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
+    "de": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchführung mit Rechnungslegung (%@); diese Jahresrechnung ersetzt sie nicht.",
+    "frk": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
   },
   "Revenue %@: %@; threshold %@ (%@).": {
     "de": "Umsatz %@: %@; Schwelle %@ (%@).",
@@ -656,8 +656,8 @@
     "frk": "Die Rechnung geht aa ohne des auf."
   },
   "The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).": {
-    "de": "Das Steueramt kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995).",
-    "frk": "Des Steueramt konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
+    "de": "Die Steuerverwaltung kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995).",
+    "frk": "Die Steuerverwaltung konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
   },
   "They are left out of the report. Open them in Transactions and choose a type.": {
     "de": "Sie fehlen in der Jahresrechnung. Öffne sie unter «Buchungen» und wähle eine Art.",

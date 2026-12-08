@@ -346,7 +346,7 @@ enum DataExport {
         -------
         Dieser Ordner enthält die Buchungen, Anlagen, Belege, archivierten Dokumente, das Änderungsprotokoll,
         die Bilanzangaben, die abgeschlossenen Geschäftsjahre, die Geschäftsangaben und die Kategorien aus der App,
-        damit die Buchhaltung auch ohne die App lesbar bleibt.
+        damit die Buchführung auch ohne die App lesbar bleibt.
         Aufbewahrungsfrist: 10 Jahre ab Ende des Geschäftsjahres (OR 958f).
         Die CSV-Dateien sind UTF-8 mit Trennzeichen Semikolon und lassen sich in Excel öffnen.
 
@@ -356,7 +356,7 @@ enum DataExport {
           balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>").
           balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Kreditoren, Darlehen und übrige Verbindlichkeiten, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
-          business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchhaltung.
+          business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchführung.
           categories.csv      Die Kategorien für Einnahmen und Ausgaben.
           receipts/           Belegdateien (\(summary.receiptCount)), benannt "<Beleg-Nr.>-<Originalname>".
           audit-attachments/  Belege und Dateien, die im Änderungsprotokoll aufbewahrt werden.

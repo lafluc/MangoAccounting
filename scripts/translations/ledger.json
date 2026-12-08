@@ -84,8 +84,8 @@
     "frk": "Gschäftsjahr abgschlossn"
   },
   "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
-    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchhaltung. Die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchhaltung. Die Änderung wärd protokolliert."
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert.",
+    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
   },
   "Fiscal year %@ is closed. You can still save; the change is logged.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert.",
@@ -280,8 +280,8 @@
     "frk": "Total Einnahma"
   },
   "Total expenses": {
-    "de": "Total Aufwand",
-    "frk": "Total Aufwand"
+    "de": "Total Ausgaben",
+    "frk": "Total Ausgabn"
   },
   "1 category was added.": {
     "de": "1 Kategorie wurde hinzugefügt.",
@@ -295,7 +295,7 @@
     "de": "Die Kilometer dürfen nicht negativ sein.",
     "frk": "Die Kilometer dürfn nit negativ sei."
   },
-  "All Fiscal Years": {
+  "All fiscal years": {
     "de": "Alle Geschäftsjahre",
     "frk": "Alle Gschäftsjahre"
   },

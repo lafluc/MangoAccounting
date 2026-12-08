@@ -36,3 +36,10 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | cash | Kasse / Kassenbestand | "Bank und Kasse"; "Flüssige Mittel" for liquid assets. |
 | close the year | Jahr abschliessen | Swiss spelling `ss`. |
 | reopen the year | Jahr wieder öffnen | |
+| change-log entry | Eintrag | An entry of the change log covers assets, invoices, archive and years too, so never "Buchung". |
+| tax office | Steuerverwaltung | The wording of the 15b 2026 instructions. Never "Steueramt" or "Steuerbehörde". |
+| bookkeeping | Buchführung | The ESTV form's word. Never "Buchhaltung". |
+| vehicle costs | Fahrzeugaufwand | Same word as the category. Never "Fahrzeugkosten". |
+| archive (tab label "Saved") | Archiv | The tab label and the window title use the same word. |
+| total expenses (dashboard, ledger) | Total Ausgaben | Cash basis, next to "Total Einnahmen". |
+| total operating expenses (income statement) | Total Aufwand | Next to "Total Ertrag". |
