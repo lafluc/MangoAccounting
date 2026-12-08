@@ -288,6 +288,24 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "annual-report-list-editor-own-goods", size: sheetSize) { fixture in
                 ReportSnapshots.ownGoodsListEditorSheet(for: fixture)
             },
+            Screen(name: "annual-report-unreadable-year", size: CGSize(width: 1000, height: 800)) { fixture in
+                ReportSnapshots.unreadableYear(for: fixture)
+            },
+            Screen(name: "annual-report-closed-without-date", size: CGSize(width: 1280, height: 1000)) { fixture in
+                ReportSnapshots.closedWithoutDate(for: fixture)
+            },
+            Screen(name: "annual-report-opening-stock", size: CGSize(width: 760, height: 1150)) { fixture in
+                ReportSnapshots.openingStockCard(for: fixture)
+            },
+            Screen(name: "annual-report-list-editor-payables", size: sheetSize) { fixture in
+                ReportSnapshots.payablesListEditorSheet(for: fixture)
+            },
+            Screen(name: "annual-report-vat-notes", size: CGSize(width: 1000, height: 1100)) { fixture in
+                ReportSnapshots.vatNotes(for: fixture)
+            },
+            Screen(name: "dashboard-thresholds-incomplete", size: CGSize(width: 640, height: 440)) { fixture in
+                ReportSnapshots.incompleteThresholds(for: fixture)
+            },
         ]
         list += DashboardPanelSnapshots.screens
         return list
