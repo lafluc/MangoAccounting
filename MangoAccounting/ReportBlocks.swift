@@ -288,6 +288,12 @@ struct ReportBlockBuilder {
         if showsPrevious, opening.source == .openingInputs {
             notes.append("Vorjahresspalte: Eröffnungswerte per 01.01.\(yearText).")
         }
+        if showsPrevious, opening.stockIsOpeningValue {
+            notes.append(
+                "Vorjahresspalte, Waren- und Materialvorräte: Eröffnungswert per 01.01.\(yearText); die "
+                    + "Jahresendwerte \(previousYearText) enthalten keine Waren- und Materialvorräte."
+            )
+        }
 
         return [sectionTitleBlock(entry, title: "Bilanz",
                                   subtitle: "Aufstellung der Vermögenslage per \(yearEndText) · Beträge in CHF")]
@@ -351,6 +357,13 @@ struct ReportBlockBuilder {
                 ? "Eigenkapital per 01.01.\(yearText): aus den Eröffnungswerten per 01.01.\(yearText)."
                 : "Eigenkapital per 01.01.\(yearText): gemäss Bilanz per 31.12.\(previousYearText).",
         ]
+        if report.openingBalance.stockIsOpeningValue {
+            notes.append(
+                "Die Waren- und Materialvorräte darin sind der Eröffnungswert per 01.01.\(yearText), denn die "
+                    + "Jahresendwerte \(previousYearText) enthalten keine. Das Eigenkapital per 01.01.\(yearText) "
+                    + "ist darum um diesen Wert höher als im Abschluss \(previousYearText)."
+            )
+        }
         if equity.isUnknown {
             notes.append(
                 "Der Eigenkapitalnachweis ist nicht möglich: Die Bilanzwerte \(Self.unreadableYearsText(report)) sind "

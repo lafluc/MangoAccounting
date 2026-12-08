@@ -250,6 +250,18 @@ struct BalanceSheetStore {
         !hasClosingValues(for: year - 1) && !isUnreadable(year - 1)
     }
 
+    /// Whether `year` takes its stock of goods and materials on 1 January
+    /// from its own opening value: with the other opening values
+    /// (`usesOpeningValues(for:)`), and also when the previous year has
+    /// year-end figures but no stock entered, as for a business that starts
+    /// keeping its stock in the app after a year that may already be filed.
+    /// Not when the previous year cannot be read.
+    func usesOpeningStock(for year: Int) -> Bool {
+        if usesOpeningValues(for: year) { return true }
+        guard !isUnreadable(year - 1) else { return false }
+        return inputs(for: year - 1)?.figure(.stock).isEntered != true
+    }
+
     /// Stores the year's inputs; nil or empty inputs remove the year. The
     /// other years are written back as they were read, an unreadable one byte
     /// for byte. Refused (false) for a year that cannot be read and when the

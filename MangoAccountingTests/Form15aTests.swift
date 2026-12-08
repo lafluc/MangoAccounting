@@ -268,9 +268,65 @@ struct StockReportTests {
         #expect(report.current.stockChange == -900)
         let check = try #require(report.checks.first { $0.id == "openingStockNotEntered" })
         #expect(check.kind == .openingStockNotEntered(previousYear: 2025))
-        #expect(check.severity == .info)
+        // The profit is too high by the missing stock: a warning while the
+        // year is open, a note once it is closed.
+        #expect(check.severity == .warning && check.action == .enterBalanceSheet)
+        let closed = scenario.report(2026, closedOn: ReportTestSupport.day(2027, 3, 1))
+        #expect(closed.checks.first { $0.id == "openingStockNotEntered" }?.severity == .info)
         // 2025 is the first year kept in the app and starts without a past.
         #expect(!TwoYearScenario.withStock().report(2025).checks.contains { $0.id == "openingStockNotEntered" })
+    }
+
+    @Test("a stock on 1 January stands in when the previous year has year-end figures but no stock")
+    func openingStockAfterYearWithoutStock() throws {
+        let scenario = TwoYearScenario()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([TwoYearScenario.stockAtEnd2026], for: .stock)
+            $0.setLines([TwoYearScenario.stockAtEnd2025], for: .stock, opening: true)
+        }
+        // 2025 keeps its own year-end figures; only the stock comes from 2026.
+        #expect(!scenario.store.usesOpeningValues(for: 2026))
+        #expect(scenario.store.usesOpeningStock(for: 2026))
+
+        let report = scenario.report(2026)
+        #expect(report.openingBalance.source == .closingInputs)
+        #expect(report.openingBalance.stockIsOpeningValue)
+        #expect(report.openingBalance.stock == 1_200)
+        #expect(report.current.stockChange == 300)
+        #expect(report.current.result == 34_830 - 300)
+        #expect(report.openingBalance.equity == 13_705 + 1_200)
+        #expect(report.balance.equity == 38_595 + 900)
+        #expect(report.equity.isReconciled)
+        #expect(!report.checks.contains { $0.id == "openingStockNotEntered" })
+
+        // 2025's statements stay as they were: its own report, and its
+        // income column here.
+        let previous = try #require(report.previous)
+        #expect(previous.stockChange == 0 && previous.result == 13_325)
+        let own2025 = scenario.report(2025)
+        #expect(own2025.balance.stock == nil && own2025.balance.equity == 13_705)
+        #expect(own2025.current.result == 13_325)
+
+        #expect(PrintedReport.rows(report).contains(["Waren- und Materialvorräte", "900.00", "1’200.00"]))
+        let paragraphs = PrintedReport.paragraphs(report)
+        #expect(paragraphs.contains(
+            "Vorjahresspalte, Waren- und Materialvorräte: Eröffnungswert per 01.01.2026; die Jahresendwerte 2025 "
+                + "enthalten keine Waren- und Materialvorräte."
+        ))
+        #expect(paragraphs.contains { $0.hasPrefix("Die Waren- und Materialvorräte darin sind der Eröffnungswert per 01.01.2026") })
+    }
+
+    @Test("a stock the previous year has itself wins over an opening stock")
+    func previousYearStockWins() {
+        let scenario = TwoYearScenario.withStock()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([BalanceSheetLine(name: "Rahmen", amount: 500)], for: .stock, opening: true)
+        }
+        #expect(!scenario.store.usesOpeningStock(for: 2026))
+        let report = scenario.report(2026)
+        #expect(report.openingBalance.stock == 1_200)
+        #expect(!report.openingBalance.stockIsOpeningValue)
+        #expect(!PrintedReport.paragraphs(report).contains { $0.hasPrefix("Vorjahresspalte, Waren- und Materialvorräte") })
     }
 
     @Test("an empty stock list (none) shows no stock at all")

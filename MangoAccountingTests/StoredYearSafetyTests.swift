@@ -131,6 +131,7 @@ struct BalanceSheetStoreSafetyTests {
     func openingValuesAfterUnreadableYear() {
         let balance = seeded()
         #expect(!balance.store.usesOpeningValues(for: 2025), "2024 may hold year-end figures")
+        #expect(!balance.store.usesOpeningStock(for: 2025), "2024 may hold a stock")
         #expect(balance.store.usesOpeningValues(for: 2023))
     }
 

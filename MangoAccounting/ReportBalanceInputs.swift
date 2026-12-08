@@ -400,6 +400,16 @@ struct ReportBalanceInputsCard: View {
     private var yearText: String { FiscalCalendar.yearText(report.year) }
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
 
+    /// The stock on 1 January, for a year whose other opening values come
+    /// from the previous year's year-end figures while that year has no stock
+    /// (`BalanceSheetStore.usesOpeningStock(for:)`). Offered once the year
+    /// has a stock list, so a business without goods never sees it.
+    private var showsOpeningStock: Bool {
+        let store = editor.store
+        guard !store.usesOpeningValues(for: report.year), store.usesOpeningStock(for: report.year) else { return false }
+        return editor.figure(.stock).isEntered || editor.figure(.stock, opening: true).isEntered
+    }
+
     var body: some View {
         SectionCard("Balance-sheet figures", systemImage: "building.columns") {
             intro
@@ -446,6 +456,16 @@ struct ReportBalanceInputsCard: View {
                 }
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
+                if showsOpeningStock {
+                    HStack(spacing: 6) {
+                        groupTitle("On 1 January \(yearText)")
+                        InfoHint(
+                            title: "Stock on 1 January",
+                            message: "The year-end figures of \(previousYearText) have no stock of goods and materials. If the business had goods or materials then, enter them here: \(yearText) starts from this stock, and the statements of \(previousYearText) stay as they are."
+                        )
+                    }
+                    figureRow(BalanceListTarget(list: .stock, opening: true))
+                }
             }
         }
         .sheet(item: $editing) { target in

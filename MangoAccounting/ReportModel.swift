@@ -334,7 +334,7 @@ struct BalanceSheet: Hashable {
     /// Waren- und Materialvorräte; nil when not entered. Only a business that
     /// keeps goods or materials enters it, so a missing stock is not counted
     /// in `missingInputs`.
-    let stock: Double?
+    var stock: Double?
     /// Book value of the fixed assets (depreciation schedule).
     let fixedAssets: Double
     let payables: Double?
@@ -343,6 +343,10 @@ struct BalanceSheet: Hashable {
     /// `BalanceSheetStore.isUnreadable`): every figure but the fixed assets
     /// is unknown, and the statements say so instead of showing 0.
     var isUnreadable = false
+    /// The stock is the following year's opening value although the other
+    /// figures are this year's own: this year keeps no stock of its own
+    /// (`BalanceSheetStore.usesOpeningStock(for:)`).
+    var stockIsOpeningValue = false
 
     /// Forderungen aus Lieferungen und Leistungen: open invoices from the
     /// archive plus the customer receivables on the list.

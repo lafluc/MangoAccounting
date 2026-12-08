@@ -98,9 +98,12 @@ struct AnnualReportBuilder {
         // own activity; its figures end on the balance this report shows for
         // that 31 December, so both previous-year columns agree even when the
         // previous year has no year-end figures and this year's opening
-        // values stand in for them.
+        // values stand in for them. A stock that only this year's opening
+        // value gives was not part of the previous year's statements, so its
+        // column ends without it, as its own report does.
+        let previousYearEnd = opening.stockIsOpeningValue ? closingBalance(of: year - 1) : opening
         let previous = incomeFigures(for: year - 1).hasActivity
-            ? incomeFigures(for: year - 1, endingWith: opening)
+            ? incomeFigures(for: year - 1, endingWith: previousYearEnd)
             : nil
         let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
 
@@ -328,9 +331,19 @@ struct AnnualReportBuilder {
     }
 
     /// 31 December of the year before `year`: that year's closing figures,
-    /// or `year`'s opening figures when the previous year has none.
+    /// or `year`'s opening figures when the previous year has none. A
+    /// previous year without a stock of its own takes the stock from
+    /// `year`'s opening value, if one is entered.
     func openingBalance(of year: Int) -> BalanceSheet {
-        guard balanceStore.usesOpeningValues(for: year) else { return closingBalance(of: year - 1) }
+        guard balanceStore.usesOpeningValues(for: year) else {
+            var sheet = closingBalance(of: year - 1)
+            if balanceStore.usesOpeningStock(for: year),
+               let stock = balanceStore.inputs(for: year)?.figure(.stock, opening: true).total {
+                sheet.stock = stock
+                sheet.stockIsOpeningValue = true
+            }
+            return sheet
+        }
         let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
         return BalanceSheet(
             year: year - 1,
@@ -543,8 +556,10 @@ struct AnnualReportBuilder {
                 checks.append(ReportCheck(.stockNotEntered, isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
+            // While the year is open, a warning: without the stock on 1
+            // January, the year's profit is too high by that stock.
             if opening.stock == nil, (balance.stock ?? 0) != 0, existedBefore(opening: opening) {
-                checks.append(ReportCheck(.openingStockNotEntered(previousYear: year - 1), .info,
+                checks.append(ReportCheck(.openingStockNotEntered(previousYear: year - 1), isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
         }

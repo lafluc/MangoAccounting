@@ -407,7 +407,7 @@ struct ReportCheckText {
             detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.")
         case .openingStockNotEntered(let previousYear):
             title = Text("Stock on 1 January not entered")
-            detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods. If the business had goods or materials then, enter them: in the lists of \(FiscalCalendar.yearText(previousYear)), or as opening values if that year has no year-end figures.")
+            detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods and the profit is too high. If the business had goods or materials then, enter them in this year's balance-sheet figures as the stock on 1 January.")
         case .figuresNotItemised(let count):
             title = Text("Year-end figures without a list: \(count)")
             detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
@@ -740,6 +740,9 @@ struct ReportStatementSections: View {
             ReportStatementTable(columns: columns, rows: rows)
             if showsPrevious, report.openingBalance.source == .openingInputs {
                 footnote("The previous-year column shows the opening values entered for 1 January \(yearText).")
+            }
+            if showsPrevious, report.openingBalance.stockIsOpeningValue {
+                footnote("The previous-year column shows the stock entered for 1 January \(yearText): the year-end figures of \(previousYearText) have no stock.")
             }
             if sheets.contains(where: \.isUnreadable) {
                 footnote("“unreadable”: the stored figures cannot be read by this version of the app; they are kept unchanged.")
