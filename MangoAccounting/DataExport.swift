@@ -7,6 +7,7 @@
 //   assets.csv            one row per asset and fiscal year (the depreciation schedule)
 //   audit-log.csv         the change log
 //   balance-sheet.csv     the per-year balance-sheet figures typed into the app
+//   balance-sheet-lists.csv  the year-end lists behind those figures, line by line
 //   closed-years.csv      the fiscal years marked as closed
 //   business.json         the business identity and the bookkeeping settings
 //   categories.csv        the income and expense category lists
@@ -67,6 +68,8 @@ struct ExportSummary: Equatable {
     var receiptCount = 0
     var archiveFileCount = 0
     var balanceSheetYearCount = 0
+    /// Rows of the year-end lists file.
+    var balanceSheetLineCount = 0
     var closedYearCount = 0
     /// Files that could not be read or copied, as "path: reason". The export
     /// is incomplete when this is not empty.
@@ -79,6 +82,7 @@ enum DataExport {
     static let assetsFile = "assets.csv"
     static let auditLogFile = "audit-log.csv"
     static let balanceSheetFile = "balance-sheet.csv"
+    static let balanceSheetListsFile = "balance-sheet-lists.csv"
     static let closedYearsFile = "closed-years.csv"
     static let businessFile = "business.json"
     static let categoriesFile = "categories.csv"
@@ -163,11 +167,14 @@ enum DataExport {
 
     // MARK: - Other records
 
+    /// The receivables columns are the whole list of receivables not
+    /// invoiced in the app (customer receivables, work in progress and other
+    /// receivables); balance-sheet-lists.csv splits them by kind.
     static let balanceSheetHeader = [
         "Jahr", "Flüssige Mittel CHF", "Darlehen und übrige Verbindlichkeiten CHF", "Kreditoren CHF",
-        "Übrige Forderungen CHF", "Anfangsbestand Flüssige Mittel CHF",
+        "Forderungen ohne Rechnung aus der App CHF", "Anfangsbestand Flüssige Mittel CHF",
         "Anfangsbestand Verbindlichkeiten CHF", "Anfangsbestand Kreditoren CHF",
-        "Anfangsbestand Übrige Forderungen CHF", "Differenz als Privatanteil",
+        "Anfangsbestand Forderungen ohne Rechnung aus der App CHF", "Differenz als Privatanteil",
     ]
 
     /// One row per year with balance-sheet figures. A blank cell is a figure
@@ -184,6 +191,41 @@ enum DataExport {
             ]
         }
         return CSVFormat.data(header: balanceSheetHeader, rows: rows)
+    }
+
+    static let balanceSheetListsHeader = [
+        "Jahr", "Stichtag", "Aufstellung", "Art", "Bezeichnung", "Bemerkung", "Betrag CHF",
+    ]
+
+    /// One row per line of the year-end lists, by year, 31 December before
+    /// 1 January, in balance-sheet order. A figure entered as one total
+    /// before the lists existed is one row named "(nicht aufgeschlüsselt)",
+    /// so every list adds up to its figure in balance-sheet.csv. A list with
+    /// no lines (there are none) and a figure not entered have no rows.
+    static func balanceSheetListsRows(_ inputs: [String: BalanceSheetInputs]) -> [[String]] {
+        inputs.keys.sorted().flatMap { year -> [[String]] in
+            guard let value = inputs[year] else { return [] }
+            return [false, true].flatMap { opening in
+                let date = opening ? "01.01.\(year)" : "31.12.\(year)"
+                return BalanceSheetList.allCases.flatMap { list -> [[String]] in
+                    switch value.figure(list, opening: opening) {
+                    case .notEntered:
+                        return []
+                    case .notItemised(let total):
+                        return [[year, date, list.germanTitle, "", "(nicht aufgeschlüsselt)", "", CSVFormat.amount(total)]]
+                    case .itemised(let lines):
+                        return lines.map { line in
+                            [year, date, list.germanTitle, line.kind?.germanLabel ?? "", line.name, line.note,
+                             CSVFormat.amount(line.amount)]
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static func balanceSheetListsCSV(_ inputs: [String: BalanceSheetInputs]) -> Data {
+        CSVFormat.data(header: balanceSheetListsHeader, rows: balanceSheetListsRows(inputs))
     }
 
     static func closedYearsCSV(_ closed: [Int: Date]) -> Data {
@@ -300,7 +342,8 @@ enum DataExport {
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
           audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren.
-          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben. Leer heisst nicht eingegeben. Änderungen daran sind nicht im Änderungsprotokoll.
+          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>").
+          balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Kreditoren, Darlehen und übrige Verbindlichkeiten, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchhaltung.
           categories.csv      Die Kategorien für Einnahmen und Ausgaben.
@@ -318,7 +361,8 @@ enum DataExport {
           transactions.csv    All bookings of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
           audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years.
-          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app. Blank means not entered. Edits to them are not in the change log.
+          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>").
+          balance-sheet-lists.csv  The year-end lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, unpaid supplier invoices, loans and other debts, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.
           categories.csv      The income and expense categories.
@@ -386,6 +430,7 @@ enum DataExport {
         }
 
         try sink.write(balanceSheetCSVData(defaults: defaults, summary: &summary), to: balanceSheetFile)
+        try sink.write(balanceSheetListsCSVData(defaults: defaults, summary: &summary), to: balanceSheetListsFile)
         let closed = FiscalYearLock(defaults: defaults).closedDates
         summary.closedYearCount = closed.count
         try sink.write(closedYearsCSV(closed), to: closedYearsFile)
@@ -405,6 +450,12 @@ enum DataExport {
         let inputs = BalanceSheetStore(defaults: defaults).all()
         summary.balanceSheetYearCount = inputs.count
         return balanceSheetCSV(inputs)
+    }
+
+    private static func balanceSheetListsCSVData(defaults: UserDefaults, summary: inout ExportSummary) -> Data {
+        let rows = balanceSheetListsRows(BalanceSheetStore(defaults: defaults).all())
+        summary.balanceSheetLineCount = rows.count
+        return CSVFormat.data(header: balanceSheetListsHeader, rows: rows)
     }
 
     /// The store-backed files: bookings with their receipts, assets, change log.

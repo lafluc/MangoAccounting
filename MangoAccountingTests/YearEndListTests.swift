@@ -498,3 +498,59 @@ struct ThresholdRevenueSharedTests {
         #expect(figures.atYearEnd[2025] == atEnd2025)
     }
 }
+
+// MARK: - Export
+
+@Suite("Year-end lists in the export")
+struct YearEndListExportTests {
+
+    @Test("one row per line, a total without a list as one marked row, nothing for an empty list")
+    func rows() {
+        var inputs = BalanceSheetInputs(liquidAssets: 12_605)
+        inputs.setLines([
+            BalanceSheetLine(name: "Hotel Alpenblick", note: "Rechnung; 2026-03", amount: 1_200, kind: .customer),
+        ], for: .otherReceivables)
+        inputs.setLines([], for: .payables)
+        inputs.setLines([BalanceSheetLine(name: "Darlehen Eltern", amount: 5_000)], for: .liabilities, opening: true)
+
+        let rows = DataExport.balanceSheetListsRows(["2026": inputs])
+        #expect(rows == [
+            ["2026", "31.12.2026", "Flüssige Mittel", "", "(nicht aufgeschlüsselt)", "", "12605.00"],
+            ["2026", "31.12.2026", BalanceSheetList.otherReceivables.germanTitle, "Kundenguthaben", "Hotel Alpenblick",
+             "Rechnung; 2026-03", "1200.00"],
+            ["2026", "01.01.2026", "Darlehen und übrige Verbindlichkeiten", "", "Darlehen Eltern", "", "5000.00"],
+        ])
+        let figures = String(data: DataExport.balanceSheetCSV(["2026": inputs]), encoding: .utf8) ?? ""
+        #expect(figures.contains("Kreditoren CHF;Forderungen ohne Rechnung aus der App CHF;"),
+                "the receivables column is the whole list")
+        let csv = String(data: DataExport.balanceSheetListsCSV(["2026": inputs]), encoding: .utf8) ?? ""
+        #expect(csv.contains(#""Rechnung; 2026-03""#), "a field with the separator is quoted")
+        #expect(rows.allSatisfy { $0.count == DataExport.balanceSheetListsHeader.count })
+    }
+
+    @MainActor
+    @Test("the full export holds the lists, and its README says balance-sheet edits are logged")
+    func fullExport() throws {
+        let name = "export-lists-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var inputs = BalanceSheetInputs()
+        inputs.setLines([BalanceSheetLine(name: "UBS", amount: 100), BalanceSheetLine(name: "Kasse", amount: 5)],
+                        for: .liquidAssets)
+        BalanceSheetStore(defaults: defaults).set(inputs, for: 2026)
+
+        let sink = DataExportTests.MemorySink()
+        let context = PersistenceController(inMemory: true).container.viewContext
+        let summary = try DataExport.export(
+            context: context, archiveDirectory: nil, defaults: defaults, now: ReportTestSupport.day(2026, 12, 8),
+            appVersion: "2.0", sink: sink
+        )
+        #expect(summary.balanceSheetLineCount == 2)
+        let lists = try #require(sink.text(DataExport.balanceSheetListsFile))
+        #expect(lists.contains("UBS") && lists.contains("Kasse"))
+        let readme = try #require(sink.text(DataExport.readmeFile))
+        #expect(readme.contains("balance-sheet-lists.csv"))
+        #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>")."#))
+        #expect(!readme.contains("not in the change log"))
+    }
+}
