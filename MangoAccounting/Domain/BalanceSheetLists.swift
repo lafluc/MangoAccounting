@@ -57,6 +57,34 @@ enum ReceivableKind: String, Codable, CaseIterable, Identifiable {
     var countsAsRevenue: Bool { self != .other }
 }
 
+/// What a line of the unpaid supplier invoices stands for. ESTV Form 15a
+/// counts the debts for goods and materials (Warenschulden) in the cost of
+/// goods, at the end of the year (Ziffer 2 c) and, deducted, at its start
+/// (Ziffer 2 d); the other unpaid bills are not told apart.
+enum PayableKind: String, CaseIterable, Identifiable {
+    /// Warenschulden: goods or materials received and not yet paid.
+    case goodsAndMaterials
+    /// Every other unpaid bill: services, rent, equipment. Stored as no kind.
+    case other
+
+    var id: String { rawValue }
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .goodsAndMaterials: return "Goods and materials"
+        case .other: return "Other bills"
+        }
+    }
+
+    /// As the printed report, the export and the change log show it.
+    var germanLabel: String {
+        switch self {
+        case .goodsAndMaterials: return "Warenschulden"
+        case .other: return "Übrige"
+        }
+    }
+}
+
 /// One line of a year-end list.
 struct BalanceSheetLine: Codable, Hashable, Identifiable {
     var id: UUID
@@ -70,13 +98,19 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
     var amount: Double
     /// Set on lines of the receivables list only.
     var kind: ReceivableKind?
+    /// `.goodsAndMaterials` on a line of the unpaid supplier invoices that is
+    /// owed for goods or materials; nil on every other line. Stored under the
+    /// same key as a receivable's kind.
+    var payableKind: PayableKind?
 
-    init(id: UUID = UUID(), name: String, note: String = "", amount: Double, kind: ReceivableKind? = nil) {
+    init(id: UUID = UUID(), name: String, note: String = "", amount: Double, kind: ReceivableKind? = nil,
+         payableKind: PayableKind? = nil) {
         self.id = id
         self.name = name
         self.note = note
         self.amount = amount
         self.kind = kind
+        self.payableKind = payableKind
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -91,7 +125,9 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
         name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
         note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
         amount = try container.decodeIfPresent(Double.self, forKey: .amount) ?? 0
-        kind = try container.decodeIfPresent(String.self, forKey: .kind).flatMap(ReceivableKind.init(rawValue:))
+        let kindText = try container.decodeIfPresent(String.self, forKey: .kind)
+        kind = kindText.flatMap(ReceivableKind.init(rawValue:))
+        payableKind = kindText == PayableKind.goodsAndMaterials.rawValue ? .goodsAndMaterials : nil
     }
 
     func encode(to encoder: Encoder) throws {
@@ -100,7 +136,8 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
         try container.encode(name, forKey: .name)
         if !note.isEmpty { try container.encode(note, forKey: .note) }
         try container.encode(amount, forKey: .amount)
-        try container.encodeIfPresent(kind?.rawValue, forKey: .kind)
+        let goods = payableKind == .goodsAndMaterials ? PayableKind.goodsAndMaterials.rawValue : nil
+        try container.encodeIfPresent(kind?.rawValue ?? goods, forKey: .kind)
     }
 }
 
@@ -158,6 +195,9 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
     /// Whether each line says what kind of receivable it is.
     var hasKinds: Bool { self == .otherReceivables }
 
+    /// Whether each line says whether it is owed for goods and materials.
+    var hasPayableKinds: Bool { self == .payables }
+
     /// German name of the list, for exports.
     var germanTitle: String {
         switch self {
@@ -171,13 +211,15 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
     }
 
     /// `line` as the list stores it: texts trimmed, the amount rounded to the
-    /// rappen, a kind on receivables only (customer when none is given).
+    /// rappen, a kind on receivables only (customer when none is given), and
+    /// on unpaid supplier invoices only the mark for goods and materials.
     func normalised(_ line: BalanceSheetLine) -> BalanceSheetLine {
         var line = line
         line.name = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
         line.note = line.note.trimmingCharacters(in: .whitespacesAndNewlines)
         line.amount = Money.roundToCents(line.amount)
         line.kind = hasKinds ? (line.kind ?? .customer) : nil
+        line.payableKind = hasPayableKinds && line.payableKind == .goodsAndMaterials ? .goodsAndMaterials : nil
         return line
     }
 }
@@ -210,6 +252,14 @@ enum BalanceSheetFigure: Hashable {
     var isNotItemised: Bool {
         if case .notItemised = self { return true }
         return false
+    }
+
+    /// The part of a payables figure owed for goods and materials
+    /// (Warenschulden); nil while the figure is not entered or is one total
+    /// without lines, which does not say.
+    var goodsDebts: Double? {
+        guard case .itemised(let lines) = self else { return nil }
+        return Money.sumOfRounded(lines.filter { $0.payableKind == .goodsAndMaterials }.map(\.amount))
     }
 
     /// The part of a receivables figure that is of `kind`. A total that is

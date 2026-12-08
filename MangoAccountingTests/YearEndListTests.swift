@@ -374,8 +374,11 @@ struct YearEndListReportTests {
         scenario.itemiseFigures()
         let itemised = scenario.report(year)
 
-        #expect(legacy.balance == itemised.balance)
-        #expect(legacy.openingBalance == itemised.openingBalance)
+        // One total does not say which part of the supplier invoices is for
+        // goods and materials; everything else is the same.
+        #expect(legacy.balance.ignoringGoodsDebts == itemised.balance.ignoringGoodsDebts)
+        #expect(legacy.openingBalance.ignoringGoodsDebts == itemised.openingBalance.ignoringGoodsDebts)
+        #expect(legacy.balance.goodsDebts == nil && itemised.balance.goodsDebts == 0)
         #expect(legacy.current == itemised.current)
         #expect(legacy.previous == itemised.previous)
         #expect(legacy.revenueLines == itemised.revenueLines)
@@ -574,5 +577,15 @@ struct YearEndListExportTests {
         #expect(readme.contains("balance-sheet-lists.csv"))
         #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>")."#))
         #expect(!readme.contains("not in the change log"))
+    }
+}
+
+private extension BalanceSheet {
+    /// The sheet without the goods debts, which a figure typed in as one
+    /// total cannot give.
+    var ignoringGoodsDebts: BalanceSheet {
+        var sheet = self
+        sheet.goodsDebts = nil
+        return sheet
     }
 }

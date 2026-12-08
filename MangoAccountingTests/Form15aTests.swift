@@ -602,8 +602,8 @@ struct Form15aExportTests {
     @Test("balance-sheet.csv has the stock and the own goods in columns after the earlier ones")
     func figures() {
         let header = DataExport.balanceSheetHeader
-        #expect(header.suffix(3) == ["Waren- und Materialvorräte CHF", "Anfangsbestand Waren- und Materialvorräte CHF",
-                                     "Naturalbezüge aus dem eigenen Geschäft CHF"])
+        #expect(Array(header[10...12]) == ["Waren- und Materialvorräte CHF", "Anfangsbestand Waren- und Materialvorräte CHF",
+                                           "Naturalbezüge aus dem eigenen Geschäft CHF"])
         #expect(header[9] == "Differenz als Privatanteil")
         let text = String(decoding: DataExport.balanceSheetCSV(["2026": inputs()]), as: UTF8.self)
         #expect(text.contains("nein;900.00;1200.00;150.00"))
@@ -618,5 +618,134 @@ struct Form15aExportTests {
             ["2026", "01.01.2026", "Waren- und Materialvorräte", "", "Fotodrucke A3", "40 Stück à 30.00", "1200.00"],
             ["2026", "01.01.–31.12.2026", "Naturalbezüge aus dem eigenen Geschäft", "", "Rahmen", "2 Stück", "150.00"],
         ])
+    }
+}
+
+// MARK: - Debts for goods and materials
+
+@Suite("Form 15a: unpaid bills for goods and materials (Warenschulden)")
+@MainActor
+struct GoodsDebtTests {
+
+    static let goods2025 = BalanceSheetLine(name: "Papeterie AG", amount: 300, payableKind: .goodsAndMaterials)
+    static let goods2026 = BalanceSheetLine(name: "Papeterie AG", note: "Fotopapier", amount: 120,
+                                            payableKind: .goodsAndMaterials)
+
+    /// The stock scenario with its supplier invoices itemised, totals
+    /// unchanged: 2025 owes 300 for goods and 100 for a service, 2026 120
+    /// and 30.
+    static func scenario() -> TwoYearScenario {
+        let scenario = TwoYearScenario.withStock()
+        scenario.updateInputs(of: 2025) {
+            $0.setLines([goods2025, BalanceSheetLine(name: "Grafikerin", amount: 100)], for: .payables)
+        }
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([goods2026, BalanceSheetLine(name: "Druckerei", amount: 30)], for: .payables)
+        }
+        return scenario
+    }
+
+    @Test("the mark is stored under the kind key, only on supplier invoices, and read back")
+    func stored() throws {
+        let json = String(decoding: try JSONEncoder().encode(Self.goods2026), as: UTF8.self)
+        #expect(json.contains(#""kind":"goodsAndMaterials""#))
+        let read = try JSONDecoder().decode(BalanceSheetLine.self, from: Data(json.utf8))
+        #expect(read.payableKind == .goodsAndMaterials && read.kind == nil)
+        let receivable = try JSONDecoder().decode(BalanceSheetLine.self, from: Data(#"{"name":"X","amount":5,"kind":"other"}"#.utf8))
+        #expect(receivable.kind == .other && receivable.payableKind == nil)
+
+        #expect(BalanceSheetList.payables.normalised(Self.goods2026).payableKind == .goodsAndMaterials)
+        let otherBill = BalanceSheetLine(name: "Druckerei", amount: 30, payableKind: .other)
+        #expect(BalanceSheetList.payables.normalised(otherBill).payableKind == nil)
+        #expect(BalanceSheetList.liabilities.normalised(Self.goods2026).payableKind == nil)
+        #expect(BalanceSheetList.otherReceivables.normalised(Self.goods2026).payableKind == nil)
+    }
+
+    @Test("the editor keeps the mark on supplier invoices only, and a new line takes the one before it")
+    func draft() throws {
+        var draft = BalanceListDraft(list: .payables, figure: .itemised([Self.goods2026]))
+        #expect(draft.lines.first?.payableKind == .goodsAndMaterials)
+        draft.addLine()
+        #expect(draft.lines.last?.payableKind == .goodsAndMaterials)
+        draft.lines[1].name = "Druckerei"
+        draft.lines[1].amountText = "30"
+        draft.lines[1].payableKind = .other
+        let saved = try #require(draft.savedLines)
+        #expect(saved.map(\.payableKind) == [.goodsAndMaterials, nil])
+        #expect(BalanceSheetFigure.itemised(saved).goodsDebts == 120)
+
+        var loans = BalanceListDraft(list: .liabilities, figure: .notEntered)
+        loans.lines[0] = BalanceListDraft.Line(name: "Bank", amountText: "1000", payableKind: .goodsAndMaterials)
+        #expect(loans.savedLines?.first?.payableKind == nil)
+    }
+
+    @Test("the goods debts are none of a figure without lines, and the change log names them")
+    func figureAndLog() {
+        #expect(BalanceSheetFigure.notEntered.goodsDebts == nil)
+        #expect(BalanceSheetFigure.notItemised(400).goodsDebts == nil)
+        #expect(BalanceSheetFigure.itemised([]).goodsDebts == 0)
+        var inputs = BalanceSheetInputs()
+        inputs.setLines([Self.goods2026], for: .payables)
+        #expect(ReportBalanceChange.linesText(inputs, .payables) == "Papeterie AG (Fotopapier) [Warenschulden]: 120.00")
+    }
+
+    @Test("the report prints the figures of Form 15a, Ziffer 2, and they tie out with the stock change")
+    func printed() throws {
+        let report = Self.scenario().report(2026)
+        #expect(report.openingBalance.goodsDebts == 300 && report.balance.goodsDebts == 120)
+        // The totals and so the result are unchanged by the mark.
+        #expect(report.current.result == 34_830 - 300)
+
+        let paragraphs = PrintedReport.paragraphs(report)
+        #expect(paragraphs.contains(
+            "Für ESTV-Formular 15a, Ziffer 2: Waren- und Materialvorräte am Anfang (a) \(SwissFormat.amount(1_200)); "
+                + "Warenschulden am Ende (c) 120.00; abzuziehen (d) die Waren- und Materialvorräte am Ende 900.00 und "
+                + "die Warenschulden am Anfang 300.00. Die Zahlungen für Waren und Material (b), und damit der Waren- "
+                + "und Materialaufwand (e) und der Bruttogewinn (Ziffer 3), sind hier nicht ermittelt: Die App weiss "
+                + "nicht, in welchen Ausgaben-Kategorien Waren und Material gebucht sind."
+        ))
+        // a + c - d is what the stock and the goods debts add to the cost of
+        // goods: the stock change plus the change in goods debts.
+        let goodsDebtChange = 120.0 - 300
+        #expect(Money.sumOfRounded([1_200, 120, -900, -300]) == Money.sumOfRounded([report.current.stockChange, goodsDebtChange]))
+
+        let rows = PrintedReport.rows(report)
+        #expect(rows.contains(["davon Warenschulden (ESTV-Formular 15a, Ziffer 2 c)", "120.00"]))
+        #expect(rows.contains(["Total Verbindlichkeiten aus Lieferungen und Leistungen", "150.00"]))
+    }
+
+    @Test("without a stock or goods debts, the report has no Form 15a note")
+    func notPrinted() {
+        let report = TwoYearScenario().report(2026)
+        #expect(!PrintedReport.paragraphs(report).contains { $0.hasPrefix("Für ESTV-Formular 15a, Ziffer 2") })
+        #expect(!PrintedReport.rows(report).contains { $0.first?.hasPrefix("davon Warenschulden") == true })
+    }
+
+    @Test("opening values carry the mark, and one total says nothing about goods")
+    func openingValues() throws {
+        let scenario = TwoYearScenario()
+        scenario.updateInputs(of: 2025) { $0.setLines([Self.goods2025], for: .payables, opening: true) }
+        #expect(scenario.report(2025).openingBalance.goodsDebts == 300)
+        // 2026's opening is 2025's year end: 400 typed in as one total.
+        let report = scenario.report(2026)
+        #expect(report.openingBalance.payables == 400 && report.openingBalance.goodsDebts == nil)
+        scenario.updateInputs(of: 2026) { $0.setLines([Self.goods2026], for: .payables) }
+        let printed = PrintedReport.paragraphs(scenario.report(2026))
+        #expect(printed.contains { $0.contains("die Warenschulden am Anfang nicht aufgeschlüsselt.") })
+    }
+
+    @Test("the export has the goods debts in columns of their own and marks the lines")
+    func exported() {
+        var inputs = BalanceSheetInputs()
+        inputs.setLines([Self.goods2026, BalanceSheetLine(name: "Druckerei", amount: 30)], for: .payables)
+        inputs.setLines([Self.goods2025], for: .payables, opening: true)
+        #expect(DataExport.balanceSheetHeader.suffix(2) == ["davon Warenschulden CHF", "Anfangsbestand davon Warenschulden CHF"])
+        let text = String(decoding: DataExport.balanceSheetCSV(["2026": inputs]), as: UTF8.self)
+        #expect(text.contains(";120.00;300.00"))
+        let rows = DataExport.balanceSheetListsRows(["2026": inputs])
+        #expect(rows.contains(["2026", "31.12.2026", "Verbindlichkeiten aus Lieferungen und Leistungen", "Warenschulden",
+                               "Papeterie AG", "Fotopapier", "120.00"]))
+        #expect(rows.contains(["2026", "31.12.2026", "Verbindlichkeiten aus Lieferungen und Leistungen", "",
+                               "Druckerei", "", "30.00"]))
     }
 }

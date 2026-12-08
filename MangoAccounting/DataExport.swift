@@ -184,7 +184,9 @@ enum DataExport {
     /// invoiced in the app (customer receivables, work in progress and other
     /// receivables); balance-sheet-lists.csv splits them by kind. The stock
     /// and the goods taken for private use, added in 2.0, come last, so the
-    /// earlier columns keep their places.
+    /// earlier columns keep their places; after them, the part of the
+    /// Kreditoren owed for goods and materials (ESTV Form 15a, Ziffer 2 c and
+    /// d), blank when the Kreditoren are not entered or not itemised.
     static let balanceSheetHeader = [
         "Jahr", "Flüssige Mittel CHF", "Darlehen und übrige Verbindlichkeiten CHF", "Kreditoren CHF",
         "Forderungen ohne Rechnung aus der App CHF", "Anfangsbestand Flüssige Mittel CHF",
@@ -192,6 +194,7 @@ enum DataExport {
         "Anfangsbestand Forderungen ohne Rechnung aus der App CHF", "Differenz als Privatanteil",
         "Waren- und Materialvorräte CHF", "Anfangsbestand Waren- und Materialvorräte CHF",
         "Naturalbezüge aus dem eigenen Geschäft CHF",
+        "davon Warenschulden CHF", "Anfangsbestand davon Warenschulden CHF",
     ]
 
     /// One row per year with balance-sheet figures. A blank cell is a figure
@@ -206,6 +209,7 @@ enum DataExport {
                 cell(value.openingLiabilities), cell(value.openingPayables),
                 cell(value.openingOtherReceivables), value.treatDifferenceAsPrivate ? "ja" : "nein",
                 cell(value.stock), cell(value.openingStock), cell(value.ownGoodsUse),
+                cell(value.figure(.payables).goodsDebts), cell(value.figure(.payables, opening: true).goodsDebts),
             ]
         }
         return CSVFormat.data(header: balanceSheetHeader, rows: rows)
@@ -237,7 +241,8 @@ enum DataExport {
                     return [[year, date, list.germanTitle, "", "(nicht aufgeschlüsselt)", "", CSVFormat.amount(total)]]
                 case .itemised(let lines):
                     return lines.map { line in
-                        [year, date, list.germanTitle, line.kind?.germanLabel ?? "", line.name, line.note,
+                        [year, date, list.germanTitle, line.kind?.germanLabel ?? line.payableKind?.germanLabel ?? "",
+                         line.name, line.note,
                          CSVFormat.amount(line.amount)]
                     }
                 }
@@ -367,7 +372,7 @@ enum DataExport {
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
           audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren.
-          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
+          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (Kreditoren für Waren und Material). Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
           balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, Kreditoren, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchhaltung.
@@ -386,7 +391,7 @@ enum DataExport {
           transactions.csv    All bookings of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
           audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years.
-          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
+          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods and the unpaid bills for goods and materials. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
           balance-sheet-lists.csv  The lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, stock of goods and materials, unpaid supplier invoices, loans and other debts, and the private use of own goods, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.

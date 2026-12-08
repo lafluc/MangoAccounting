@@ -43,6 +43,30 @@ struct ReportBlockBuilder {
     private var yearEndText: String { "31.12.\(yearText)" }
 
     private var showsStock: Bool { report.showsStock }
+    /// Whether either date of the balance sheet has debts for goods and
+    /// materials.
+    private var showsGoodsDebts: Bool {
+        (report.balance.goodsDebts ?? 0) != 0 || (report.openingBalance.goodsDebts ?? 0) != 0
+    }
+
+    /// The figures of ESTV Form 15a, Ziffer 2 (cost of goods) that the app
+    /// knows, and the one it does not: which payments were for goods and
+    /// materials, which the categories do not say.
+    private var costOfGoodsNote: String {
+        func text(_ sheet: BalanceSheet, _ value: Double?, total: Double?) -> String {
+            if sheet.isUnreadable { return Self.unreadableText }
+            if let value { return SwissFormat.amount(value) }
+            return total == nil ? "nicht erfasst" : Self.notItemisedLabel
+        }
+        let (start, end) = (report.openingBalance, report.balance)
+        return "Für ESTV-Formular 15a, Ziffer 2: Waren- und Materialvorräte am Anfang (a) "
+            + "\(text(start, start.stock, total: nil)); Warenschulden am Ende (c) "
+            + "\(text(end, end.goodsDebts, total: end.payables)); abzuziehen (d) die Waren- und Materialvorräte am Ende "
+            + "\(text(end, end.stock, total: nil)) und die Warenschulden am Anfang "
+            + "\(text(start, start.goodsDebts, total: start.payables)). Die Zahlungen für Waren und Material (b), "
+            + "und damit der Waren- und Materialaufwand (e) und der Bruttogewinn (Ziffer 3), sind hier nicht "
+            + "ermittelt: Die App weiss nicht, in welchen Ausgaben-Kategorien Waren und Material gebucht sind."
+    }
     private var hasOwnGoodsUse: Bool { report.hasOwnGoodsUse }
 
     /// The title of the year-end lists, naming the stock when there is one.
@@ -160,6 +184,9 @@ struct ReportBlockBuilder {
                     + "gehört zum Waren- und Materialaufwand: Ein tieferer Bestand am Jahresende erhöht den Aufwand, "
                     + "ein höherer senkt ihn."
             )
+        }
+        if showsStock || showsGoodsDebts {
+            notes.append(costOfGoodsNote)
         }
         if hasOwnGoodsUse {
             notes.append(
@@ -620,7 +647,9 @@ struct ReportBlockBuilder {
 
     /// A line of a year-end list: its name, with the note in grey below.
     private static func lineCell(_ line: BalanceSheetLine, span: Int = 1) -> ReportCell {
-        ReportCell(text: line.name.isEmpty ? "–" : line.name, details: line.note.isEmpty ? [] : [line.note], span: span)
+        var details = line.note.isEmpty ? [] : [line.note]
+        if let kind = line.payableKind { details.append(kind.germanLabel) }
+        return ReportCell(text: line.name.isEmpty ? "–" : line.name, details: details, span: span)
     }
 
     /// Bank and cash, work in progress, other receivables, the stock, payables
@@ -665,6 +694,12 @@ struct ReportBlockBuilder {
         if !lists.otherReceivables.lines.isEmpty { append("Übrige Forderungen", lists.otherReceivables) }
         if showsStock { append("Waren- und Materialvorräte", lists.stock) }
         append("Verbindlichkeiten aus Lieferungen und Leistungen", lists.payables)
+        if !lists.isUnreadable, lists.payables.lines.contains(where: { $0.payableKind == .goodsAndMaterials }) {
+            rows.append(ReportRow(cells: [
+                ReportCell(text: "davon Warenschulden (ESTV-Formular 15a, Ziffer 2 c)"),
+                ReportCell(text: SwissFormat.amount(lists.payables.goodsDebts ?? 0)),
+            ], style: .line, indent: 10))
+        }
         append("Darlehen und übrige Verbindlichkeiten", lists.liabilities)
 
         var notes = [

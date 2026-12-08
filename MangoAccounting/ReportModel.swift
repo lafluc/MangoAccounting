@@ -347,6 +347,10 @@ struct BalanceSheet: Hashable {
     /// figures are this year's own: this year keeps no stock of its own
     /// (`BalanceSheetStore.usesOpeningStock(for:)`).
     var stockIsOpeningValue = false
+    /// The part of `payables` owed for goods and materials (Warenschulden,
+    /// ESTV Form 15a, Ziffer 2 c and d); nil when the payables are not
+    /// entered or are one total without lines.
+    var goodsDebts: Double? = nil
 
     /// Forderungen aus Lieferungen und Leistungen: open invoices from the
     /// archive plus the customer receivables on the list.

@@ -326,7 +326,8 @@ struct AnnualReportBuilder {
             fixedAssets: fixedAssets(atEndOf: year),
             payables: inputs.figure(.payables).total,
             liabilities: inputs.figure(.liabilities).total,
-            isUnreadable: balanceStore.isUnreadable(year)
+            isUnreadable: balanceStore.isUnreadable(year),
+            goodsDebts: inputs.figure(.payables).goodsDebts
         )
     }
 
@@ -355,7 +356,8 @@ struct AnnualReportBuilder {
             fixedAssets: fixedAssets(atEndOf: year - 1),
             payables: inputs.figure(.payables, opening: true).total,
             liabilities: inputs.figure(.liabilities, opening: true).total,
-            isUnreadable: balanceStore.isUnreadable(year)
+            isUnreadable: balanceStore.isUnreadable(year),
+            goodsDebts: inputs.figure(.payables, opening: true).goodsDebts
         )
     }
 
