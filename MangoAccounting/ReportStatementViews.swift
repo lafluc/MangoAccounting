@@ -681,9 +681,13 @@ struct ReportStatementSections: View {
             if report.identity.isVATRegistered {
                 footnote("The app does not split off VAT: bookings count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.")
                 if let vat = report.invoicedVAT, vat.hasInvoices {
-                    footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: \(SwissFormat.chf(vat.amount)).")
-                    if vat.unknownCount > 0 {
-                        footnote("Not included: invoices without stored invoice data or not in CHF, \(String(vat.unknownCount)).")
+                    if vat.invoiceCount > 0 {
+                        footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: \(SwissFormat.chf(vat.amount)).")
+                        if vat.unknownCount > 0 {
+                            footnote("Not included: invoices without stored invoice data or not in CHF, \(String(vat.unknownCount)).")
+                        }
+                    } else {
+                        footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: \(String(vat.unknownCount))).")
                     }
                 }
             }

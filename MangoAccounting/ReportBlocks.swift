@@ -85,8 +85,13 @@ struct ReportBlockBuilder {
     /// The VAT shown on the year's invoices from the app, when it has any.
     static func invoicedVATNote(_ vat: InvoicedVAT?, yearText: String) -> String? {
         guard let vat, vat.hasInvoices else { return nil }
-        var text = "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum \(yearText), ohne stornierte: "
-            + "\(SwissFormat.chf(vat.amount))."
+        let lead = "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum \(yearText), ohne stornierte: "
+        guard vat.invoiceCount > 0 else {
+            // A total of 0.00 would read as "no VAT"; it is not known.
+            return lead + "nicht bekannt. Keine dieser Rechnungen hat gespeicherte Rechnungsdaten in CHF "
+                + "(Rechnungen: \(vat.unknownCount))."
+        }
+        var text = lead + "\(SwissFormat.chf(vat.amount))."
         if vat.unknownCount > 0 {
             text += " Darin fehlen Rechnungen ohne gespeicherte Rechnungsdaten oder nicht in CHF: \(vat.unknownCount)."
         }

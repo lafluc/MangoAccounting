@@ -492,6 +492,13 @@ struct Form15aVATTests {
         #expect(ReportBlockBuilder.invoicedVATNote(nil, yearText: "2026") == nil)
     }
 
+    @Test("without a single invoice whose VAT is known, the PDF says the VAT is not known instead of 0.00")
+    func invoicedVATNoteWithoutKnownInvoices() {
+        let note = ReportBlockBuilder.invoicedVATNote(InvoicedVAT(amount: 0, invoiceCount: 0, unknownCount: 3), yearText: "2026")
+        #expect(note == "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum 2026, ohne stornierte: "
+            + "nicht bekannt. Keine dieser Rechnungen hat gespeicherte Rechnungsdaten in CHF (Rechnungen: 3).")
+    }
+
     @Test("the threshold note says “inklusive MWST” for a registered business")
     func thresholdNote() {
         for registered in [true, false] {
