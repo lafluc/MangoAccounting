@@ -1,14 +1,22 @@
 // TransactionDetailView.swift
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct TransactionDetailView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var transaction: TransactionItem
-    
+    @ObservedObject private var fiscalYearLock = FiscalYearLock.shared
+
     @State private var alert: AlertRequest?
     @State private var showEditSheet = false
+    @State private var showReceiptExporter = false
+    @State private var history: [AuditEvent] = []
+
+    private var kind: TransactionKind { transaction.kind ?? .expense }
 
     var body: some View {
         // After a delete, `dismiss()` on a pushed destination does not reliably pop
@@ -16,10 +24,10 @@ struct TransactionDetailView: View {
         // deleted object — nil-and-zero garbage at best, a raised exception at
         // worst.
         if transaction.isDeleted || transaction.managedObjectContext == nil {
-            PlaceholderView(
-                systemImageName: "trash",
-                title: "Transaction Deleted",
-                subtitle: "Pick another entry from the list."
+            ContentUnavailableView(
+                "Transaction Deleted",
+                systemImage: "trash",
+                description: Text("Pick another entry from the list.")
             )
         } else {
             content
@@ -28,12 +36,15 @@ struct TransactionDetailView: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                attachmentView // Updated view for attachments
+            VStack(alignment: .leading, spacing: 20) {
+                header
                 detailsCard
-                Spacer()
+                receiptCard
+                historyCard
             }
-            .padding()
+            .padding(20)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Transaction Details")
         .background(AppTheme.background.ignoresSafeArea())
@@ -42,113 +53,214 @@ struct TransactionDetailView: View {
             NavigationStack {
                 AddTransactionView(transactionToEdit: transaction)
             }
-            .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 680)
+            .frame(minWidth: 540, idealWidth: 580, minHeight: 600, idealHeight: 720)
         }
+        .fileExporter(
+            isPresented: $showReceiptExporter,
+            document: ReceiptDocument(data: transaction.billImage ?? Data()),
+            contentType: transaction.receipt?.contentType ?? .pdf,
+            defaultFilename: transaction.receipt?.filename ?? "Receipt"
+        ) { result in
+            if case .failure(let error) = result {
+                alert = .error("Could Not Save", error.localizedDescription)
+            }
+        }
+        .task(id: transaction.modifiedAt) { loadHistory() }
         .appAlert($alert)
         #if os(macOS)
         .frame(minWidth: 380, idealWidth: 480, minHeight: 560)
         #endif
     }
-    
-    // MARK: - Subviews
-    
-    @ViewBuilder
-    private var attachmentView: some View {
-        // This view now intelligently decides whether to show an image, a PDF, or a placeholder.
-        if let data = transaction.billImage, let type = transaction.billType {
-            if type == "image", let uiImage = XImage(data: data) {
-                Image(xImage: uiImage)
-                    .resizable().scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
-                    .shadow(color: AppTheme.shadow.color, radius: AppTheme.shadow.radius, x: AppTheme.shadow.x, y: AppTheme.shadow.y)
-            } else if type == "pdf" {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let filename = transaction.billFilename {
-                        Text(filename)
-                            .font(.headline)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(AppTheme.cardBackground)
-                    }
-                    PDFKitView(data: data)
-                        .frame(height: 500) // Default height for the PDF view
-                }
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
-                .shadow(color: AppTheme.shadow.color, radius: AppTheme.shadow.radius, x: AppTheme.shadow.x, y: AppTheme.shadow.y)
 
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: transaction.details ?? "—")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                HStack(spacing: 6) {
+                    StatusBadge(kind.label, tone: badgeTone, systemImage: kind.symbolName)
+                    if let date = transaction.date, fiscalYearLock.isClosed(date: date) {
+                        StatusBadge("Closed fiscal year", tone: .warning, systemImage: "lock.fill")
+                            .help("This fiscal year is closed. Changes are allowed and are logged.")
+                    }
+                }
+            }
+            Spacer(minLength: 12)
+            AmountText(transaction.amount, style: amountStyle)
+                .font(.title2.weight(.semibold))
+        }
+    }
+
+    private var badgeTone: StatusBadge.Tone {
+        switch kind {
+        case .income: return .positive
+        case .expense: return .negative
+        case .privateWithdrawal, .privateContribution: return .neutral
+        }
+    }
+
+    private var amountStyle: AmountText.Style {
+        switch kind {
+        case .income: return .income
+        case .expense: return .expense
+        case .privateWithdrawal, .privateContribution: return .plain
+        }
+    }
+
+    // MARK: - Receipt
+
+    private var receiptCard: some View {
+        SectionCard("Receipt", systemImage: "paperclip") {
+            if let receipt = transaction.receipt {
+                ReceiptPreview(file: receipt, maxHeight: 340)
+                HStack(spacing: 12) {
+                    #if os(macOS)
+                    Button { openInPreview(receipt) } label: {
+                        Label("Open in Preview", systemImage: "eye")
+                    }
+                    #endif
+                    Button { showReceiptExporter = true } label: {
+                        Label("Save Receipt As…", systemImage: "square.and.arrow.down")
+                    }
+                }
             } else {
-                noAttachmentPlaceholder
+                VStack(spacing: 8) {
+                    Image(systemName: "doc.questionmark").font(.system(size: 36, weight: .light))
+                    Text("No Bill Photo").font(.headline)
+                    if kind.isOperating && !transaction.hasVoucher {
+                        FieldMessage("No receipt attached. Use Edit to add one.", kind: .warning)
+                    }
+                }
+                .foregroundStyle(AppTheme.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 100)
             }
-        // For backward compatibility with transactions saved before billType existed
-        } else if let imageData = transaction.billImage, let uiImage = XImage(data: imageData) {
-            Image(xImage: uiImage)
-                .resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
-                .shadow(color: AppTheme.shadow.color, radius: AppTheme.shadow.radius, x: AppTheme.shadow.x, y: AppTheme.shadow.y)
+        }
+    }
+
+    #if os(macOS)
+    /// Writes the receipt to a temporary file and opens it in Preview.
+    private func openInPreview(_ receipt: ReceiptFile) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MangoReceipt-\(UUID().uuidString)", isDirectory: true)
+        let name = (receipt.filename as NSString).lastPathComponent
+        let url = directory.appendingPathComponent(name.isEmpty ? "Receipt" : name)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try receipt.data.write(to: url)
+        } catch {
+            alert = .error("Could Not Open Receipt", error.localizedDescription)
+            return
+        }
+        if let preview = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Preview") {
+            NSWorkspace.shared.open([url], withApplicationAt: preview, configuration: NSWorkspace.OpenConfiguration())
         } else {
-            noAttachmentPlaceholder
+            NSWorkspace.shared.open(url)
         }
     }
-    
-    private var noAttachmentPlaceholder: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "doc.questionmark").font(.system(size: 50))
-            Text("No Bill Photo").font(.headline)
-        }
-        .foregroundColor(AppTheme.textSecondary.opacity(0.5))
-        .frame(maxWidth: .infinity, minHeight: 200)
-        .background(AppTheme.cardBackground.opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
-    }
-    
+    #endif
+
+    // MARK: - Details
+
     private var detailsCard: some View {
-        CardView {
-            VStack(alignment: .leading, spacing: 0) {
-                financialDetails
-                classificationDetails
+        SectionCard("Details", systemImage: "doc.text") {
+            VStack(spacing: 10) {
+                KeyValueRow("Voucher No.", value: transaction.voucherLabel ?? "—")
+                Divider()
+                KeyValueRow("Date", value: SwissFormat.date(transaction.date ?? .now))
+                Divider()
+                KeyValueRow("Type") { Text(kind.label) }
+                if kind.usesCategory {
+                    Divider()
+                    KeyValueRow("Category") { CategoryDisplay.text(transaction.category) }
+                }
+                if let counterparty = transaction.counterparty, !counterparty.isEmpty {
+                    Divider()
+                    KeyValueRow("Client / supplier", value: counterparty)
+                }
+                if let invoice = transaction.linkedInvoiceNumber, !invoice.isEmpty {
+                    Divider()
+                    KeyValueRow("Invoice", value: invoice)
+                }
+                foreignCurrencyRows
+                carRows
+                Divider()
+                KeyValueRow("Retain until", value: Retention.retainUntilText(date: transaction.date ?? .now))
+                if let created = transaction.createdAt {
+                    Divider()
+                    KeyValueRow("Created", value: SwissFormat.dateTime(created))
+                }
+                if let modified = transaction.modifiedAt, modified != transaction.createdAt {
+                    Divider()
+                    KeyValueRow("Last changed", value: SwissFormat.dateTime(modified))
+                }
             }
         }
     }
-    
-    private var financialDetails: some View {
-        Group {
-            detailRow(label: "Description", value: transaction.details ?? "N/A")
-            Divider().padding(.horizontal)
-            detailRow(label: "Amount", value: transaction.amount)
-            Divider().padding(.horizontal)
-            detailRow(label: "Date", value: transaction.date ?? .now)
+
+    @ViewBuilder
+    private var foreignCurrencyRows: some View {
+        if let code = transaction.currencyCode, code != "CHF", transaction.originalAmount > 0 {
+            Divider()
+            KeyValueRow("Original amount") {
+                AmountText(transaction.originalAmount, currency: code)
+            }
+            Divider()
+            KeyValueRow("Exchange rate", value: "1 \(code) = CHF \(SwissFormat.decimal(transaction.amount / transaction.originalAmount, maxFractionDigits: 6))")
         }
     }
-    
-    private var classificationDetails: some View {
-        Group {
-            Divider().padding(.horizontal)
-            detailRow(label: "Type", value: transaction.type ?? "N/A")
-            Divider().padding(.horizontal)
-            detailRow(label: "Category", value: transaction.category ?? "N/A")
+
+    @ViewBuilder
+    private var carRows: some View {
+        if transaction.carKilometers > 0 {
+            Divider()
+            KeyValueRow("Kilometers", value: "\(SwissFormat.decimal(transaction.carKilometers, maxFractionDigits: 1)) km")
+        }
+        if let trip = transaction.tripDetails, !trip.isEmpty {
+            Divider()
+            KeyValueRow("Trip details", value: trip)
         }
     }
-    
+
+    // MARK: - History
+
+    private var historyCard: some View {
+        SectionCard("Change History", systemImage: "clock.arrow.circlepath") {
+            if history.isEmpty {
+                Text("No changes recorded for this entry.")
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.textSecondary)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(history, id: \.objectID) { event in
+                        HistoryRow(event: event)
+                        if event.objectID != history.last?.objectID { Divider() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func loadHistory() {
+        history = AuditTrail.events(for: AuditTrail.entityID(of: transaction), in: viewContext)
+    }
+
+    // MARK: - Toolbar and delete
+
     private var detailToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { showEditSheet = true } label: { Label("Edit", systemImage: "pencil") }
-            .tint(AppTheme.accent)
-            
+                .help("Edit this entry")
+
             Button(role: .destructive) { requestDelete() } label: { Label("Delete", systemImage: "trash") }
-             .tint(AppTheme.negative)
+                .help("Delete this entry")
         }
     }
-    
-    // MARK: - Helper Functions
-    
+
     private func requestDelete() {
-        alert = .confirm(
-            title: "Are you sure?",
-            message: Text("This transaction will be permanently deleted."),
-            label: "Delete"
-        ) {
-            deleteTransaction()
-        }
+        alert = LedgerDeletion.confirmation(for: [transaction]) { deleteTransaction() }
     }
 
     private func deleteTransaction() {
@@ -159,34 +271,41 @@ struct TransactionDetailView: View {
         }
         dismiss()
     }
-    
-    /// `value` is user-entered text — a description or a category the user named —
-    /// so it is rendered verbatim. Passing it through `LocalizedStringKey` meant a
-    /// description that happened to match a catalog key was silently replaced by
-    /// its translation, and any "%" or "@" in it was read as a format specifier.
-    private func detailRow(label: String, value: String) -> some View {
-        HStack {
-            Text(LocalizedStringKey(label)).foregroundColor(AppTheme.textSecondary)
-            Spacer()
-            Text(verbatim: value).fontWeight(.medium).foregroundColor(AppTheme.textPrimary)
-        }.padding()
-    }
-    
-    private func detailRow(label: String, value: Date) -> some View {
-        HStack {
-            Text(LocalizedStringKey(label)).foregroundColor(AppTheme.textSecondary)
-            Spacer()
-            Text(value.formatted(date: .long, time: .omitted)).fontWeight(.medium).foregroundColor(AppTheme.textPrimary)
-        }.padding()
+}
+
+/// One change-log entry of a transaction: when, what, and which fields changed.
+private struct HistoryRow: View {
+    let event: AuditEvent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(LocalizedStringKey(event.auditAction?.labelKey ?? event.action ?? ""))
+                    .font(.callout.weight(.medium))
+                Spacer()
+                Text(verbatim: event.timestamp.map(SwissFormat.dateTime) ?? "")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            ForEach(event.fieldChanges) { change in
+                Text(verbatim: "\(AuditField.localizedLabel(for: change.key)): \(change.oldValue ?? "–") → \(change.newValue ?? "–")")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let change = (event.detailsObject["receipt"] as? [String: Any])?["change"] as? String {
+                receiptChange(change)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
     }
 
-    private func detailRow(label: String, value: Double) -> some View {
-        HStack {
-            Text(LocalizedStringKey(label)).foregroundColor(AppTheme.textSecondary)
-            Spacer()
-            Text(value, format: .currency(code: "CHF"))
-                .fontWeight(.medium)
-                .foregroundColor(transaction.type == "Income" ? AppTheme.positive : AppTheme.negative)
-        }.padding()
+    private func receiptChange(_ change: String) -> Text {
+        switch change {
+        case "added": return Text("Receipt added")
+        case "removed": return Text("Receipt removed")
+        default: return Text("Receipt replaced")
+        }
     }
 }

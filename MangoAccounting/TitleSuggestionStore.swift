@@ -2,18 +2,24 @@
 
 import CoreData
 import Foundation
+import os
 
 /// A transaction title that has been used before, with how often and how recently.
 struct TitleSuggestion: Identifiable, Hashable {
     let title: String
     let useCount: Int
     let lastUsed: Date?
+    /// The title exactly as stored, when it differs from `title` (surrounding
+    /// spaces from old builds); the lookup of the entry behind a chip needs it.
+    var lookupTitle: String?
 
     var id: String { title }
 }
 
 /// Supplies previously-used transaction titles for autocomplete.
 enum TitleSuggestionStore {
+
+    private static let logger = Logger(subsystem: "MangoAccounting", category: "TitleSuggestions")
 
     /// How many chips to offer at once. More than this and the row stops being
     /// scannable at a glance.
@@ -47,9 +53,17 @@ enum TitleSuggestionStore {
 
         request.propertiesToFetch = ["details", useCount, lastUsed]
 
-        guard let rows = try? context.fetch(request) else { return [] }
+        let rows: [NSDictionary]
+        do {
+            rows = try context.fetch(request)
+        } catch {
+            // Suggestions are a convenience: the form still works without them.
+            // The failure is logged rather than shown as "no previous titles".
+            logger.error("Loading title suggestions failed: \(error.localizedDescription)")
+            return []
+        }
 
-        return rows.compactMap { row in
+        return merged(rows.compactMap { row in
             guard let title = row["details"] as? String,
                   !title.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
             return TitleSuggestion(
@@ -57,14 +71,40 @@ enum TitleSuggestionStore {
                 useCount: (row["useCount"] as? Int) ?? 1,
                 lastUsed: row["lastUsed"] as? Date
             )
+        })
+    }
+
+    /// Titles that differ only in case, accents or surrounding spaces are one
+    /// title: counts add up, the latest date wins, and the spelling shown is the
+    /// one used most recently.
+    static func merged(_ suggestions: [TitleSuggestion]) -> [TitleSuggestion] {
+        var groups: [String: [TitleSuggestion]] = [:]
+        for suggestion in suggestions {
+            groups[normalizedKey(suggestion.title), default: []].append(suggestion)
         }
+        return groups.values.map { group in
+            let newest = group.max { ($0.lastUsed ?? .distantPast) < ($1.lastUsed ?? .distantPast) } ?? group[0]
+            let shown = newest.title.trimmingCharacters(in: .whitespaces)
+            return TitleSuggestion(
+                title: shown,
+                useCount: group.reduce(0) { $0 + $1.useCount },
+                lastUsed: group.compactMap(\.lastUsed).max(),
+                lookupTitle: newest.title == shown ? nil : newest.title
+            )
+        }
+    }
+
+    private static func normalizedKey(_ title: String) -> String {
+        title.trimmingCharacters(in: .whitespaces)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
     /// Orders suggestions for what has been typed so far.
     ///
     /// Titles starting with the typed text come first, then the most-used, then
-    /// the most-recent. A title identical to what is already typed is dropped —
-    /// there is nothing to complete.
+    /// the most-recent. A title identical to what is typed stays in the list:
+    /// someone who types a whole title still wants its category and currency
+    /// filled in by tapping it.
     static func rank(
         _ suggestions: [TitleSuggestion],
         matching query: String,
@@ -75,10 +115,7 @@ enum TitleSuggestionStore {
 
         let candidates = trimmed.isEmpty
             ? suggestions
-            : suggestions.filter {
-                $0.title.range(of: trimmed, options: options) != nil
-                    && $0.title.compare(trimmed, options: options) != .orderedSame
-            }
+            : suggestions.filter { $0.title.range(of: trimmed, options: options) != nil }
 
         return Array(
             candidates

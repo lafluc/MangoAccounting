@@ -34,7 +34,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testAddButtonStaysUsableAfterSelectingARow() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
 
@@ -60,34 +60,49 @@ final class TransactionsUITests: UITestCase {
         app.buttons["Add"].firstMatch.click()
         let sheet = sheet()
 
-        XCTAssertTrue(sheet.radioButtons["Expense"].exists || sheet.buttons["Expense"].exists,
-                      "the Expense/Income type control is missing")
+        XCTAssertTrue(sheet.popUpButtons["Type"].exists || sheet.popUpButtons.matching(
+            NSPredicate(format: "label CONTAINS 'Type'")).firstMatch.exists,
+                      "the type (income, expense, private) picker is missing")
         XCTAssertTrue(sheet.textFields.count >= 2,
                       "expected at least a description and an amount field")
         XCTAssertTrue(sheet.popUpButtons.count >= 2,
                       "expected the currency and category pickers")
         XCTAssertTrue(sheet.datePickers.count >= 1, "the date picker is missing")
         XCTAssertTrue(sheet.buttons["Select Photo"].exists, "Select Photo is missing")
-        XCTAssertTrue(sheet.buttons["Select PDF"].exists, "Select PDF is missing")
+        XCTAssertTrue(sheet.buttons["Choose File…"].exists, "Choose File… is missing")
         XCTAssertTrue(sheet.buttons["Manage categories"].exists, "the manage-categories button is missing")
         dismissSheet()
     }
 
+    /// Cancels an editor that has unsaved input: Cancel asks "Discard Changes?"
+    /// first, so the confirmation is answered before the sheet is expected gone.
+    private func discardSheet() {
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Cancel is missing")
+        cancel.click()
+        let discard = waitForConfirmation("Discard")
+        if discard.exists { discard.click() }
+        XCTAssertTrue(
+            app.sheets.firstMatch.waitForNonExistence(timeout: 5),
+            "the sheet did not close after discarding"
+        )
+    }
+
     func testSaveIsDisabledUntilTheFormIsValid() throws {
         app.buttons["Add"].firstMatch.click()
-        let sheet = sheet()
+        _ = sheet()
 
         let save = app.buttons["Save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertFalse(save.isEnabled, "Save should be disabled on an empty form")
 
         // A description alone is not enough: an amount and a category are required.
-        let description = sheet.textFields.element(boundBy: 0)
+        let description = field(placeholder: "Description (e.g., Lunch with client)")
         description.click()
         description.typeText("Lunch")
         XCTAssertFalse(save.isEnabled, "Save should still be disabled without an amount")
 
-        dismissSheet()
+        discardSheet()
     }
 
     func testTitleSuggestionsAppearAndPrefill() throws {
@@ -114,7 +129,7 @@ final class TransactionsUITests: UITestCase {
         XCTAssertTrue(amountValue.isEmpty || amountValue == "Amount",
                       "the suggestion filled in an amount, which it should leave blank")
         _ = sheet
-        dismissSheet()
+        discardSheet()
     }
 
     func testAddingATransactionAppearsInTheList() throws {
@@ -137,10 +152,23 @@ final class TransactionsUITests: UITestCase {
         attachScreenshot("after-adding")
     }
 
+    func testCancellingAnEditedFormAsksBeforeDiscarding() throws {
+        app.buttons["Add"].firstMatch.click()
+        _ = sheet()
+
+        type("Half-typed entry", into: field(placeholder: "Description (e.g., Lunch with client)"))
+        app.buttons["Cancel"].firstMatch.click()
+
+        let discard = waitForConfirmation("Discard")
+        XCTAssertTrue(discard.exists, "cancelling a changed form did not ask for confirmation")
+        discard.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "the sheet did not close")
+    }
+
     // MARK: - Row actions
 
     func testRowOpensTheDetailView() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
 
@@ -150,7 +178,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testEditSheetOpensWithUpdateReachable() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
         app.buttons["Edit"].firstMatch.click()
@@ -170,7 +198,7 @@ final class TransactionsUITests: UITestCase {
     /// The second reported regression: Duplicate did nothing, because its sheet
     /// was attached to a view that no longer existed once a row was selected.
     func testDuplicateOpensAPrefilledSheet() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.rightClick()
 
@@ -189,7 +217,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testDeleteFromContextMenuAsksFirstThenRemovesTheRow() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let before = transactionRows.count
 
@@ -208,7 +236,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testCancellingADeleteKeepsTheRow() throws {
-        let row = rowButton(containing: "Studio rent")
+        let row = rowElement(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let before = transactionRows.count
 
@@ -271,5 +299,12 @@ final class TransactionsUITests: UITestCase {
         // Returning must not wipe what was typed — that was a real bug.
         XCTAssertTrue(app.sheets.firstMatch.exists, "the transaction sheet closed unexpectedly")
         dismissSheet()
+    }
+
+    // MARK: - Helpers
+
+    /// The list row whose combined accessibility label contains `text`.
+    private func rowElement(containing text: String) -> XCUIElement {
+        transactionRows.element(matching: NSPredicate(format: "label CONTAINS %@", text))
     }
 }

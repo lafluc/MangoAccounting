@@ -205,15 +205,29 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "tab-order", size: sheetSize) { _ in AnyView(NavigationStack { TabOrderSettingsView() }) },
         ]
         list += [
-            Screen(name: "add-transaction", size: sheetSize) { _ in AnyView(AddTransactionView()) },
+            Screen(name: "add-transaction", size: sheetSize) { _ in AnyView(NavigationStack { AddTransactionView() }) },
             Screen(name: "edit-transaction", size: sheetSize) { fixture in
-                AnyView(AddTransactionView(transactionToEdit: fixture.transactions["Fuel"]))
+                AnyView(NavigationStack { AddTransactionView(transactionToEdit: fixture.transactions["Fuel"]) })
+            },
+            Screen(name: "edit-transaction-foreign", size: sheetSize) { fixture in
+                AnyView(NavigationStack { AddTransactionView(transactionToEdit: fixture.transactions["Adobe Creative Cloud"]) })
+            },
+            Screen(name: "transaction-detail", size: sheetSize) { fixture in
+                AnyView(TransactionDetailView(transaction: fixture.transactions["Fuel"]!))
+            },
+            Screen(name: "transaction-detail-foreign", size: sheetSize) { fixture in
+                AnyView(TransactionDetailView(transaction: fixture.transactions["Adobe Creative Cloud"]!))
             },
             Screen(name: "add-asset", size: sheetSize) { _ in AnyView(AddAssetView()) },
             Screen(name: "edit-asset", size: sheetSize) { fixture in
                 AnyView(AddAssetView(assetToEdit: fixture.assets["VW Caddy"]))
             },
-            Screen(name: "categories", size: sheetSize) { _ in AnyView(CategoryManagementSheet()) },
+            Screen(name: "categories", size: sheetSize) { _ in
+                // An isolated list, so rendering never touches the app's stored categories.
+                let manager = CategoryManager(defaults: UserDefaults(suiteName: "snapshot-categories")!)
+                manager.addSwissStandardCategories(language: "en")
+                return AnyView(CategoryManagementSheet(categoryManager: manager))
+            },
             Screen(name: "invoice-pdf", isDocumentPage: true) { fixture in
                 let draft = fixture.sampleInvoice
                 let pages = InvoicePagination.paginate(

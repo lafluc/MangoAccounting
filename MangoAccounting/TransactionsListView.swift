@@ -5,81 +5,26 @@ import CoreData
 
 struct TransactionsListView: View {
     @Environment(\.managedObjectContext) private var viewContext
-    @StateObject private var categoryManager = CategoryManager.shared
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    @ObservedObject private var categoryManager = CategoryManager.shared
+    @ObservedObject private var fiscalYearLock = FiscalYearLock.shared
 
-    // MARK: - Sort, Filter, Search State
-    @State private var searchQuery: String = ""
-    @State private var selectedSortOption: SortOption = .dateDescending
-    @State private var selectedFilterOption: FilterOption = .all
-    @State private var selectedCategory: String = "All"
-    
-    // NEW: Yearly Partitioning State
-    @State private var selectedYear: Int = FiscalCalendar.year(of: Date())
+    // MARK: - Sort, filter, search state
+    @State private var searchQuery = ""
+    @State private var sortOption: LedgerSortOption = .dateDescending
+    @State private var kindFilter: LedgerKindFilter = .all
+    /// nil = every category.
+    @State private var categoryFilter: String?
+    @State private var selectedYear = FiscalCalendar.year(of: Date())
+    @State private var selection: Set<NSManagedObjectID> = []
 
-    enum SortOption: String, CaseIterable {
-        case dateDescending = "Newest First"
-        case dateAscending = "Oldest First"
-        case amountDescending = "Amount (High-Low)"
-        case amountAscending = "Amount (Low-High)"
-    }
-    
-    enum FilterOption: String, CaseIterable {
-        case all = "All Types"
-        case income = "Income"
-        case expense = "Expense"
-    }
-
-    // Dynamic Fetch Request
     @FetchRequest private var transactions: FetchedResults<TransactionItem>
 
-    init() {
-        // Predicated from the start. Built unfiltered before, so the first frame
-        // rendered every transaction of every year and then animated them away.
-        let bounds = FiscalCalendar.yearBounds(FiscalCalendar.year(of: Date()))
-        _transactions = FetchRequest<TransactionItem>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: false)],
-            predicate: NSPredicate(
-                format: "date >= %@ AND date < %@", bounds.start as NSDate, bounds.end as NSDate
-            ),
-            animation: .default
-        )
-    }
-    
-    private var filteredTransactions: [TransactionItem] {
-        if searchQuery.isEmpty {
-            return Array(transactions)
-        } else {
-            return transactions.filter {
-                $0.details?.localizedCaseInsensitiveContains(searchQuery) ?? false ||
-                $0.category?.localizedCaseInsensitiveContains(searchQuery) ?? false
-            }
-        }
-    }
-    
-    /// True when the list is empty because of the current year, type or category
-    /// selection rather than because the ledger holds nothing at all.
-    private var isEmptyDueToSelection: Bool {
-        !allTransactionYears.isEmpty
-            || selectedFilterOption != .all
-            || selectedCategory != "All"
-    }
-
-    private var availableCategories: [String] {
-        let allCats = categoryManager.incomeCategories + categoryManager.expenseCategories
-        return ["All"] + Array(Set(allCats)).sorted()
-    }
-    
-    /// Years the user can switch to: every year that actually holds data, plus the
-    /// current one and whatever is selected.
-    ///
-    /// This used to hardcode `currentYear-5 ... currentYear+1`, which made older
-    /// transactions unreachable from this tab entirely.
-    private var availableYears: [Int] {
-        var years = Set(allTransactionYears)
-        years.insert(FiscalCalendar.year(of: Date()))
-        years.insert(selectedYear)
-        return years.sorted(by: >)
-    }
+    /// Years the ledger spans and the categories used in the selected year,
+    /// refreshed when data is saved (they used to be read once on appear, so a
+    /// new entry in another year left the picker stale).
+    @State private var ledgerYears: [Int] = []
+    @State private var yearCategories: [String] = []
 
     /// Which editor sheet is open, if any.
     ///
@@ -89,52 +34,86 @@ struct TransactionsListView: View {
     private enum ActiveSheet: Identifiable {
         case add
         case duplicate(ManagedObjectBox<TransactionItem>)
+        case edit(ManagedObjectBox<TransactionItem>)
 
         var id: String {
             switch self {
             case .add: return "add"
             case .duplicate(let box): return "duplicate:\(box.id)"
+            case .edit(let box): return "edit:\(box.id)"
             }
         }
     }
 
     @State private var activeSheet: ActiveSheet?
     @State private var alert: AlertRequest?
-    /// Years the ledger spans, loaded once so the picker is not limited to a
-    /// hardcoded window around today.
-    @State private var allTransactionYears: [Int] = []
 
-    var body: some View {
-        // Two explicit columns. When these were written inline, adding the detail
-        // placeholder silently re-bound the toolbar and both sheets to it — so the
-        // Add button moved to the detail pane and vanished as soon as a row was
-        // selected, and Duplicate's sheet was attached to a view that no longer
-        // existed. Naming the columns makes the attachment unambiguous.
-        NavigationView {
-            sidebarColumn
-            detailPlaceholder
-        }
-        #if os(iOS)
-        .navigationViewStyle(.stack)
-        #endif
-        #if os(macOS)
-        .frame(minWidth: 700, minHeight: 620)
-        #endif
+    init() {
+        // Predicated from the start. Built unfiltered before, so the first frame
+        // rendered every transaction of every year and then animated them away.
+        _transactions = FetchRequest<TransactionItem>(
+            sortDescriptors: LedgerSortOption.dateDescending.sortDescriptors,
+            predicate: LedgerQuery.predicate(year: FiscalCalendar.year(of: Date()), kind: .all, category: nil),
+            animation: .default
+        )
     }
 
-    private var sidebarColumn: some View {
-        VStack(spacing: 0) {
-            fiscalYearHeader
-            listBody
+    // MARK: - Derived state
+
+    private var visibleTransactions: [TransactionItem] {
+        let query = searchQuery.trimmingCharacters(in: .whitespaces)
+        return query.isEmpty ? Array(transactions) : transactions.filter { LedgerQuery.matches($0, search: query) }
+    }
+
+    private var selectedTransactions: [TransactionItem] {
+        visibleTransactions.filter { selection.contains($0.objectID) }
+    }
+
+    /// A search looks through every fiscal year, not only the selected one.
+    private var isSearching: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var hasActiveFilters: Bool {
+        kindFilter != .all || categoryFilter != nil || !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var filterCategories: [String] {
+        LedgerQuery.filterCategories(
+            managed: categoryManager.incomeCategories + categoryManager.expenseCategories,
+            used: yearCategories + [categoryFilter].compactMap { $0 }
+        )
+    }
+
+    /// Years the user can switch to: every year that holds data, plus the current
+    /// one and whatever is selected.
+    private var availableYears: [Int] {
+        var years = Set(ledgerYears)
+        years.insert(FiscalCalendar.year(of: Date()))
+        years.insert(selectedYear)
+        return years.sorted(by: >)
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        NavigationSplitView {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 380, ideal: 440, max: 560)
+        } detail: {
+            detailColumn
         }
-        .searchable(text: $searchQuery, prompt: "Search by description or category")
-        .navigationTitle("Transactions")
-        .toolbar { mainToolbar }
-        #if os(macOS)
-        // The list is the sidebar of a split view and at its default width every
-        // row truncated to an ellipsis.
-        .frame(minWidth: 340, idealWidth: 400)
-        #endif
+        .onPendingCommand(.newTransaction, in: tabManager) {
+            // Ignored while an editor is open: replacing it would drop unsaved work
+            // without the discard confirmation.
+            if activeSheet == nil {
+                activeSheet = .add
+            } else {
+                #if os(macOS)
+                NSSound.beep()
+                #endif
+            }
+        }
         .sheet(item: $activeSheet) { sheet in
             NavigationStack {
                 switch sheet {
@@ -142,38 +121,84 @@ struct TransactionsListView: View {
                     AddTransactionView()
                 case .duplicate(let box):
                     AddTransactionView(prefillSource: box.object)
+                case .edit(let box):
+                    AddTransactionView(transactionToEdit: box.object)
                 }
             }
             // A macOS sheet is sized from the fitting size of its root, and a
             // NavigationStack does not forward its child's minimums. The frame has
             // to be here, not inside AddTransactionView.
-            .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 680)
+            .frame(minWidth: 540, idealWidth: 580, minHeight: 600, idealHeight: 720)
         }
         .appAlert($alert)
-        .onChange(of: selectedSortOption) { updateFetchRequest() }
-        .onChange(of: selectedFilterOption) { updateFetchRequest() }
-        .onChange(of: selectedCategory) { updateFetchRequest() }
-        .onChange(of: selectedYear) { updateFetchRequest() }
-        .onAppear {
+        .onChange(of: sortOption) { updateFetchRequest() }
+        .onChange(of: kindFilter) { updateFetchRequest() }
+        .onChange(of: categoryFilter) { updateFetchRequest() }
+        .onChange(of: isSearching) { updateFetchRequest() }
+        .onChange(of: selectedYear) {
             updateFetchRequest()
-            allTransactionYears = TransactionYears.spanned(in: viewContext)
+            reloadLedgerFacts()
         }
+        .onChange(of: transactions.map(\.objectID)) { _, visible in
+            // A row that is filtered out or deleted cannot stay selected.
+            selection.formIntersection(visible)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: viewContext)) { note in
+            followSavedTransactions(note)
+            reloadLedgerFacts()
+        }
+        .task {
+            categoryManager.seedSwissPresetsIfNewUser(in: viewContext)
+            updateFetchRequest()
+            reloadLedgerFacts()
+        }
+        #if os(macOS)
+        .frame(minWidth: 860, minHeight: 620)
+        #endif
     }
 
-    private var detailPlaceholder: some View {
-        PlaceholderView(
-            systemImageName: "list.bullet.rectangle",
-            title: "No Transaction Selected",
-            subtitle: "Choose an entry to see its details and attachment."
-        )
+    // MARK: - Sidebar
+
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            fiscalYearHeader
+            if hasActiveFilters { filterChips }
+            listBody
+        }
+        .searchable(text: $searchQuery, prompt: "Search description, category, voucher, amount, date")
+        .navigationTitle("Transactions")
+        .toolbar { mainToolbar }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !transactions.isEmpty { totalsBar }
+        }
     }
 
     private var fiscalYearHeader: some View {
-        HStack {
-            Text("Fiscal Year:")
+        HStack(spacing: 8) {
+            Text(isSearching ? "All Fiscal Years" : "Fiscal Year:")
                 .font(.headline)
-                .foregroundColor(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textSecondary)
 
+            if !isSearching { yearMenu }
+            Spacer()
+            entryCount
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private var entryCount: some View {
+        let count = visibleTransactions.count
+        Group {
+            if count == 1 { Text("1 entry") } else { Text("\(count) entries") }
+        }
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(AppTheme.textSecondary)
+    }
+
+    private var yearMenu: some View {
+        HStack(spacing: 8) {
             Menu {
                 ForEach(availableYears, id: \.self) { year in
                     Button {
@@ -187,184 +212,284 @@ struct TransactionsListView: View {
                     }
                 }
             } label: {
-                HStack {
-                    Text(FiscalCalendar.yearText(selectedYear))
-                        .font(.headline)
-                        .foregroundColor(AppTheme.accent)
-                    Image(systemName: "chevron.down")
-                        .font(.caption)
-                        .foregroundColor(AppTheme.accent)
-                }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 12)
-                .background(AppTheme.cardBackground)
-                .cornerRadius(8)
+                Text(FiscalCalendar.yearText(selectedYear)).monospacedDigit()
             }
+            .fixedSize()
             .accessibilityLabel("Fiscal Year")
-            Spacer()
+
+            if fiscalYearLock.isClosed(selectedYear) {
+                StatusBadge("Closed", tone: .warning, systemImage: "lock.fill")
+            }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(AppTheme.background)
+    }
+
+    private var filterChips: some View {
+        HStack(alignment: .top, spacing: 8) {
+            WrappingHStack(spacing: 6, lineSpacing: 6) {
+                if kindFilter != .all {
+                    FilterChip(text: Text(kindFilter.label)) { kindFilter = .all }
+                }
+                if let categoryFilter {
+                    FilterChip(text: CategoryDisplay.text(categoryFilter)) { self.categoryFilter = nil }
+                }
+                let query = searchQuery.trimmingCharacters(in: .whitespaces)
+                if !query.isEmpty {
+                    FilterChip(text: Text(verbatim: "“\(query)”")) { searchQuery = "" }
+                }
+            }
+            Spacer(minLength: 0)
+            Button("Clear Filters", action: clearFilters)
+                #if os(macOS)
+                .buttonStyle(.link)
+                #endif
+                .font(.callout)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
     private var listBody: some View {
-        if transactions.isEmpty && searchQuery.isEmpty {
-            if isEmptyDueToSelection {
-                PlaceholderView(
-                    systemImageName: "line.3.horizontal.decrease.circle",
-                    title: "Nothing Matches These Filters",
-                    subtitle: "No transactions in this year, type or category. Try a different fiscal year or clear the filters."
-                )
+        if transactions.isEmpty {
+            if hasActiveFilters || !ledgerYears.isEmpty {
+                ContentUnavailableView {
+                    Label("Nothing Matches These Filters", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("No transactions in this year, type or category. Try a different fiscal year or clear the filters.")
+                } actions: {
+                    if hasActiveFilters { Button("Clear Filters", action: clearFilters) }
+                }
             } else {
-                PlaceholderView(
-                    systemImageName: "tray.fill",
-                    title: "No Transactions Yet",
-                    subtitle: "Use the ‘+’ button to add your first income or expense entry for this year."
-                )
+                ContentUnavailableView {
+                    Label("No Transactions Yet", systemImage: "tray.fill")
+                } description: {
+                    Text("Add your first income or expense entry for this year.")
+                } actions: {
+                    Button("New Transaction") { activeSheet = .add }
+                }
             }
         } else {
-            List {
-                ForEach(filteredTransactions, id: \.objectID) { transaction in
-                    NavigationLink(destination: TransactionDetailView(transaction: transaction)) {
-                        TransactionRowView(transaction: transaction)
-                    }
-                    .listRowBackground(Color.clear)
-                    .contextMenu {
-                        Button {
-                            activeSheet = .duplicate(ManagedObjectBox(transaction))
-                        } label: {
-                            Label("Duplicate", systemImage: "plus.square.on.square")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            confirmDelete(transaction: transaction)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
+            List(selection: $selection) {
+                ForEach(visibleTransactions, id: \.objectID) { transaction in
+                    TransactionRowView(transaction: transaction)
                 }
-                .onDelete(perform: confirmDelete)
             }
-            .scrollContentBackground(.hidden)
-            .background(AppTheme.background)
-            .overlay {
-                if filteredTransactions.isEmpty && !searchQuery.isEmpty {
-                    ContentUnavailableView.search
+            .contextMenu(forSelectionType: NSManagedObjectID.self) { ids in
+                rowMenu(for: ids)
+            } primaryAction: { ids in
+                if let item = transactions.first(where: { ids.contains($0.objectID) }), ids.count == 1 {
+                    activeSheet = .edit(ManagedObjectBox(item))
                 }
+            }
+            #if os(macOS)
+            .onDeleteCommand { requestDelete(selectedTransactions) }
+            #endif
+            .overlay {
+                if visibleTransactions.isEmpty { ContentUnavailableView.search(text: searchQuery) }
             }
         }
     }
-    
+
+    @ViewBuilder
+    private func rowMenu(for ids: Set<NSManagedObjectID>) -> some View {
+        let items = visibleTransactions.filter { ids.contains($0.objectID) }
+        if items.count == 1, let item = items.first {
+            Button { activeSheet = .edit(ManagedObjectBox(item)) } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button { activeSheet = .duplicate(ManagedObjectBox(item)) } label: {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+            Divider()
+        }
+        if !items.isEmpty {
+            Button(role: .destructive) { requestDelete(items) } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    // MARK: - Totals
+
+    /// Sums of the rows shown, so a filter or search immediately says what the
+    /// matching entries add up to.
+    private var totalsBar: some View {
+        let totals = LedgerTotals(visibleTransactions)
+        return VStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+                totalColumn("Total income", totals.income, style: .income)
+                totalColumn("Total expenses", totals.expenses, style: .expense)
+                totalColumn("Balance", totals.balance, style: .signed)
+            }
+            if totals.hasPrivate {
+                HStack {
+                    Text("Private withdrawals")
+                    AmountText(totals.privateWithdrawals, style: .secondary)
+                    Spacer()
+                    Text("Private contributions")
+                    AmountText(totals.privateContributions, style: .secondary)
+                }
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func totalColumn(_ title: LocalizedStringKey, _ amount: Double, style: AmountText.Style) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(AppTheme.textSecondary)
+            AmountText(amount, style: style)
+                .font(.callout.weight(.semibold))
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Detail
+
+    @ViewBuilder
+    private var detailColumn: some View {
+        let selected = selectedTransactions
+        if selected.count == 1, let transaction = selected.first {
+            TransactionDetailView(transaction: transaction)
+                .id(transaction.objectID)
+        } else if selected.count > 1 {
+            ContentUnavailableView {
+                Label("\(selected.count) Entries Selected", systemImage: "checklist")
+            } description: {
+                let totals = LedgerTotals(selected)
+                Text("Balance \(SwissFormat.chf(totals.balance))")
+            } actions: {
+                Button("Delete…", role: .destructive) { requestDelete(selected) }
+            }
+        } else {
+            ContentUnavailableView(
+                "No Transaction Selected",
+                systemImage: "list.bullet.rectangle",
+                description: Text("Choose an entry to see its details and attachment.")
+            )
+        }
+    }
+
+    // MARK: - Toolbar
+
     private var mainToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Menu {
-                Picker("Sort", selection: $selectedSortOption) {
-                    ForEach(SortOption.allCases, id: \.self) { option in
+                Picker("Sort", selection: $sortOption) {
+                    ForEach(LedgerSortOption.allCases) { option in
                         Text(LocalizedStringKey(option.rawValue)).tag(option)
                     }
                 }
                 Divider()
-                Picker("Filter by Type", selection: $selectedFilterOption) {
-                    ForEach(FilterOption.allCases, id: \.self) { option in
-                        Text(LocalizedStringKey(option.rawValue)).tag(option)
+                Picker("Filter by Type", selection: $kindFilter) {
+                    ForEach(LedgerKindFilter.allCases) { option in
+                        Text(option.label).tag(option)
                     }
                 }
-                Picker("Filter by Category", selection: $selectedCategory) {
-                    ForEach(availableCategories, id: \.self) { category in
-                        Text(category).tag(category)
+                Picker("Filter by Category", selection: $categoryFilter) {
+                    Text("All").tag(String?.none)
+                    ForEach(filterCategories, id: \.self) { category in
+                        CategoryDisplay.text(category).tag(String?.some(category))
                     }
+                }
+                if hasActiveFilters {
+                    Divider()
+                    Button("Clear Filters", action: clearFilters)
                 }
             } label: {
-                Label("Sort & Filter", systemImage: "arrow.up.arrow.down.circle")
+                Label("Sort & Filter", systemImage: "line.3.horizontal.decrease.circle")
             }
-            .tint(AppTheme.accent)
+            .help("Sort and filter the list")
             .accessibilityLabel("Sort & Filter")
-            
-            Button { activeSheet = .add } label: { Label("Add", systemImage: "plus.circle.fill") }
-            .tint(AppTheme.accent)
+
+            Button { activeSheet = .add } label: {
+                Label("Add", systemImage: "plus")
+            }
+            .help("New Transaction (⌘N)")
         }
     }
-    
-    // MARK: - Core Data Functions
+
+    // MARK: - Data
+
+    private func clearFilters() {
+        kindFilter = .all
+        categoryFilter = nil
+        searchQuery = ""
+    }
+
     private func updateFetchRequest() {
-        let sortDescriptors: [NSSortDescriptor]
-        switch selectedSortOption {
-            case .dateDescending:
-                sortDescriptors = [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: false)]
-            case .dateAscending:
-                sortDescriptors = [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: true)]
-            case .amountDescending:
-                sortDescriptors = [NSSortDescriptor(keyPath: \TransactionItem.amount, ascending: false)]
-            case .amountAscending:
-                sortDescriptors = [NSSortDescriptor(keyPath: \TransactionItem.amount, ascending: true)]
-        }
-        
-        var predicates: [NSPredicate] = []
-        
-        // Date filter for the selected year, against a fixed calendar so the
-        // boundary does not move with the device's time zone.
-        let bounds = FiscalCalendar.yearBounds(selectedYear)
-        predicates.append(NSPredicate(
-            format: "date >= %@ AND date < %@", bounds.start as NSDate, bounds.end as NSDate
-        ))
-
-        switch selectedFilterOption {
-            case .income:
-                predicates.append(NSPredicate(format: "type == %@", "Income"))
-            case .expense:
-                predicates.append(NSPredicate(format: "type == %@", "Expense"))
-            case .all:
-                break
-        }
-        if selectedCategory != "All" {
-            predicates.append(NSPredicate(format: "category == %@", selectedCategory))
-        }
-        
-        let compoundPredicate = predicates.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-        transactions.nsSortDescriptors = sortDescriptors
-        transactions.nsPredicate = compoundPredicate
+        transactions.nsSortDescriptors = sortOption.sortDescriptors
+        transactions.nsPredicate = LedgerQuery.predicate(
+            year: isSearching ? nil : selectedYear, kind: kindFilter, category: categoryFilter)
     }
 
-    private func confirmDelete(transaction: TransactionItem) {
-        requestDelete([transaction])
+    private func reloadLedgerFacts() {
+        ledgerYears = TransactionYears.spanned(in: viewContext)
+        yearCategories = TransactionYears.categories(inYear: selectedYear, in: viewContext)
     }
 
-    private func confirmDelete(at offsets: IndexSet) {
-        // Resolve to objects now: the confirmation is asynchronous, and indices
-        // into a recomputed array can point at different rows by the time it is
-        // answered — or out of bounds if the array shrank.
-        let rows = filteredTransactions
-        let targets = offsets.compactMap { $0 < rows.count ? rows[$0] : nil }
-        guard !targets.isEmpty else { return }
-        requestDelete(targets)
+    /// After an entry is saved: show the year it landed in and select it, so a
+    /// new entry in another year does not vanish from view.
+    private func followSavedTransactions(_ note: Notification) {
+        let inserted = note.userInfo?[NSInsertedObjectsKey] as? Set<NSManagedObject> ?? []
+        let updated = note.userInfo?[NSUpdatedObjectsKey] as? Set<NSManagedObject> ?? []
+        let saved = inserted.union(updated).compactMap { $0 as? TransactionItem }
+        guard !saved.isEmpty else { return }
+
+        if !saved.contains(where: { $0.date.map(FiscalCalendar.year(of:)) == selectedYear }),
+           let year = saved.first?.date.map(FiscalCalendar.year(of:)) {
+            selectedYear = year
+        }
+        if let created = inserted.compactMap({ $0 as? TransactionItem }).first {
+            selection = [created.objectID]
+        }
     }
+
+    // MARK: - Delete
 
     private func requestDelete(_ targets: [TransactionItem]) {
-        alert = .confirm(
-            title: "Are you sure?",
-            message: Text(targets.count == 1
-                          ? "This transaction will be permanently deleted."
-                          : "These \(targets.count) transactions will be permanently deleted."),
-            label: "Delete"
-        ) {
-            delete(targets)
-        }
+        guard !targets.isEmpty else { return }
+        alert = LedgerDeletion.confirmation(for: targets) { delete(targets) }
     }
 
     private func delete(_ targets: [TransactionItem]) {
+        let ids = Set(targets.map(\.objectID))
         withAnimation {
             for target in targets where !target.isDeleted {
                 viewContext.delete(target)
             }
-            saveContext()
+            if let message = viewContext.saveOrRollback() {
+                alert = .error("Could Not Delete", message)
+            } else {
+                selection.subtract(ids)
+            }
         }
     }
-    
-    private func saveContext() {
-        if let message = viewContext.saveOrRollback() {
-            alert = .error("Could Not Save", message)
+}
+
+/// An active filter shown as a removable capsule.
+private struct FilterChip: View {
+    let text: Text
+    let onRemove: () -> Void
+
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: 4) {
+                text.lineLimit(1)
+                Image(systemName: "xmark.circle.fill").imageScale(.small)
+            }
+            .font(.caption)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(AppTheme.accent.opacity(0.16), in: Capsule())
+            .foregroundStyle(AppTheme.textPrimary)
         }
+        .buttonStyle(.plain)
+        .help("Remove this filter")
     }
 }
