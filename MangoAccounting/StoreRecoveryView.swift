@@ -86,7 +86,6 @@ struct StoreRecoveryView: View {
 
                     #if os(macOS)
                     Button("Quit") { NSApplication.shared.terminate(nil) }
-                        .keyboardShortcut("q")
                         .help("Quit MangoAccounting without changing anything")
                     #endif
                 }
