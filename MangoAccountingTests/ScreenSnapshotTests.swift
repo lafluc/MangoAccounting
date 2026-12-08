@@ -27,7 +27,8 @@
 //
 //  Attachments are named "NN-screen-scheme", e.g. "02-transactions-dark".
 //  A workstream that changes a screen's initialiser updates its entry in
-//  `ScreenSnapshotTests.screens`.
+//  `ScreenSnapshotTests.screens`; a new screen also goes into
+//  `workstreamScreens`, which the normal suite checks.
 //
 
 import AppKit
@@ -240,6 +241,10 @@ final class ScreenSnapshotTests: XCTestCase {
                 let van = AssetSnapshotFixtures.vehicleWithVAT(in: fixture.context, fixture: fixture)
                 return AnyView(NavigationStack { AddAssetView(assetToEdit: van) })
             },
+            Screen(name: "edit-asset-vehicle-2021", size: assetSheetSize) { fixture in
+                let car = AssetSnapshotFixtures.vehicleBefore2022(in: fixture.context)
+                return AnyView(NavigationStack { AddAssetView(assetToEdit: car) })
+            },
             Screen(name: "categories", size: sheetSize) { _ in
                 // An isolated list, so rendering never touches the app's stored categories.
                 let manager = CategoryManager(defaults: UserDefaults(suiteName: "snapshot-categories")!)
@@ -274,6 +279,48 @@ final class ScreenSnapshotTests: XCTestCase {
         ]
         return list
     }()
+
+    /// The screens of the 2.0 workstreams merged into this branch, in the
+    /// order they are rendered: the app before 2.0 and the shell, the domain
+    /// (invoice amount, vehicle VAT), the year-end lists, and the private
+    /// share's rate before 2022. A merge that drops, renames or reorders one
+    /// fails `testRegistryCoversEveryWorkstreamOnceInOrder`, which runs
+    /// without TEST_RUNNER_MANGO_SNAPSHOTS.
+    static let workstreamScreens = [
+        "shell", "dashboard", "transactions", "assets", "annual-report", "new-invoice", "saved", "settings",
+        "record-payment", "invoice-amount", "settings-full", "change-log", "tab-order",
+        "add-transaction", "edit-transaction", "edit-transaction-foreign", "transaction-detail",
+        "transaction-detail-foreign",
+        "add-asset", "edit-asset", "edit-asset-disposed", "edit-asset-legacy", "edit-asset-vehicle-vat",
+        "edit-asset-vehicle-2021", "categories",
+        "invoice-pdf-1", "invoice-pdf-vat", "invoice-qr-slip", "invoice-qr-slip-blank", "invoice-form-edit",
+        "invoice-form-copy", "invoice-pdf-long-texts-1", "invoice-form-checks",
+        "annual-report-full", "annual-report-preview", "annual-report-pdf-1", "annual-report-closed",
+        "annual-report-equity-blocked", "annual-report-list-editor", "annual-report-list-not-itemised",
+        "annual-report-pdf-legacy-lists",
+    ]
+
+    func testRegistryCoversEveryWorkstreamOnceInOrder() {
+        let names = Self.screens.map(\.name)
+        let repeated = Dictionary(grouping: names, by: { $0 }).filter { $0.value.count > 1 }.keys.sorted()
+        XCTAssertEqual(repeated, [], "screens registered more than once")
+        // The export is renamed by cutting each attachment name at "_".
+        for name in names where name.range(of: "^[a-z0-9]+(-[a-z0-9]+)*$", options: .regularExpression) == nil {
+            XCTFail("\(name): use lowercase letters, digits and hyphens")
+        }
+        // The files list in render order only while the two-digit prefix suffices.
+        let attachments = names.enumerated().map { String(format: "%02d-%@", $0.offset, $0.element) }
+        XCTAssertEqual(attachments, attachments.sorted(), "more than 100 screens: widen the prefix")
+
+        let missing = Self.workstreamScreens.filter { !names.contains($0) }
+        XCTAssertEqual(missing, [], "screens no longer rendered")
+        let positions = Self.workstreamScreens.compactMap { names.firstIndex(of: $0) }
+        XCTAssertEqual(positions, positions.sorted(), "screens rendered out of order")
+        for tab in TabItem.allCases {
+            let slug = tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "-")
+            XCTAssertTrue(names.contains(slug), "the \(tab.rawValue) tab is not rendered")
+        }
+    }
 
     private var isEnabled: Bool {
         let environment = ProcessInfo.processInfo.environment

@@ -3,8 +3,9 @@
 //  MangoAccountingTests
 //
 //  Extra assets for the asset screens' snapshots, on top of ScreenSnapshotTests'
-//  seed: one recorded before 2.0 (no class, no first-year rule) and a vehicle
-//  whose price includes VAT.
+//  seed: one recorded before 2.0 (no class, no first-year rule), a vehicle
+//  whose price includes VAT, and a vehicle in use since before the private
+//  share's rate changed in January 2022.
 //
 //  Each extra asset lives in a scratch child context of the fixture's store,
 //  never saved, so the screens rendered after it do not show it: the annual
@@ -57,6 +58,33 @@ enum AssetSnapshotFixtures {
         item.purchaseDate = fixture.date(0, 1, 15)
         item.privateUseFlatRate = true
         item.purchasePriceIncludesVAT = true
+        return item
+    }
+
+    /// A car with the flat private share, bought in March 2021 and still in
+    /// use: the editor states today's rate and lists the months before 2022
+    /// at the earlier one (`VehiclePrivateShareRates`).
+    static func vehicleBefore2022(in context: NSManagedObjectContext) -> AssetItem {
+        let scratch = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        scratch.parent = context
+        scratchContexts.append(scratch)
+        let item = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: scratch) as! AssetItem
+        item.id = UUID()
+        item.name = "Škoda Octavia Combi"
+        item.purchasePrice = 36_000
+        item.originalPrice = 36_000
+        item.currencyCode = "CHF"
+        item.depreciationRate = 40
+        item.isLinear = false
+        item.assetClass = AssetClass.vehicle.rawValue
+        item.depreciationRule = .fullYear
+        var bought = DateComponents()
+        bought.year = 2021
+        bought.month = 3
+        bought.day = 10
+        bought.hour = 10
+        item.purchaseDate = FiscalCalendar.calendar.date(from: bought)
+        item.privateUseFlatRate = true
         return item
     }
 }
