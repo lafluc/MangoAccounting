@@ -188,8 +188,8 @@
     "frk": "In de Johresendwerte %@ sin kaane Warn- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
   },
   "The year-end figures on %@ cannot be read by this version of the app, so their receivables count as zero and the revenue is incomplete. They are kept unchanged.": {
-    "de": "Diese Version der App kann die Jahresendwerte per %@ nicht lesen. Ihre Forderungen zählen darum als null, und der Umsatz ist unvollständig. Sie bleiben unverändert erhalten.",
-    "frk": "Die Version vo der App ko die Johresendwerte zum %@ ned lesn. Ihre Forderunga zähln drum als null, und der Umsatz is ned vollständich. Die bleibn, wie's sin."
+    "de": "Diese Version der App kann die Jahresendwerte per %@ nicht lesen. Die Forderungen darin zählen darum als null, und der Umsatz ist unvollständig. Die Werte bleiben unverändert erhalten.",
+    "frk": "Die Version vo der App ko die Johresendwerte zum %@ ned lesn. Die Forderunga dodrin zähln drum als null, und der Umsatz is ned vollständich. Die Werte bleibn, wie's sin."
   },
   "Unreadable": {
     "de": "Nicht lesbar",
@@ -218,5 +218,13 @@
   "“unreadable”: the stored figures cannot be read by this version of the app; they are kept unchanged.": {
     "de": "«nicht lesbar»: Diese Version der App kann die gespeicherten Werte nicht lesen; sie bleiben unverändert erhalten.",
     "frk": "«ned lesbar»: Die Version vo der App ko die gspeicherten Werte ned lesn; die bleibn, wie's sin."
+  },
+  "Opening values come from the year-end figures of %@. Those have no stock, so the stock on 1 January is listed below.": {
+    "de": "Die Eröffnungswerte stammen aus den Jahresendwerten %@. Diese enthalten keine Vorräte, deshalb stehen die Vorräte per 1. Januar unten.",
+    "frk": "Die Eröffnungswerte kumma vo de Johresendwerte %@. Do sin kaane Vorrät drin, drum stehn die Vorrät zum 1. Januar unten."
+  },
+  "VAT shown on the invoices from the app dated %@, cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: %@).": {
+    "de": "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum %@, ohne stornierte: nicht bekannt. Keine dieser Rechnungen hat gespeicherte Rechnungsdaten in CHF (Rechnungen: %@).",
+    "frk": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kaane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
   }
 }
