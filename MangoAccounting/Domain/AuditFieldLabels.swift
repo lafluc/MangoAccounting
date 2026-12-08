@@ -11,11 +11,12 @@ enum AuditField {
 
     /// key → (English localisation key, German export label)
     private static let labels: [String: (en: String, de: String)] = [
-        // Every other key an event records: the frame of the details, the
-        // receipt of an update, invoice amounts and years, the balance-sheet
-        // figures of a year (as on the balance-sheet card) and the counts of
-        // an export. AuditFieldCoverageTests records one event of each kind
-        // and fails on a key without a label.
+        // The keys events record besides the attributes and archive keys
+        // below: the frame of the details, the receipt of an update, invoice
+        // amounts and years, the balance-sheet figures of a year (as on the
+        // balance-sheet card) and the counts of an export.
+        // AuditFieldCoverageTests records one event of each kind and fails
+        // on any key without a label.
         "id": ("ID", "ID"),
         "snapshot": ("Saved values", "Gespeicherte Werte"),
         "changes": ("Changes", "Änderungen"),
