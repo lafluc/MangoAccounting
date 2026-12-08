@@ -280,9 +280,24 @@ struct ReportBlockBuilder {
     }
 
     static let vehicleShareNote =
-        "Privatanteil Fahrzeug: Pauschale von 0.9 % des Anschaffungswerts gemäss Anlageverzeichnis pro Monat, "
+        "Privatanteil Fahrzeug: Pauschale von 0.9 % des Kaufpreises ohne MWST pro Monat, "
         + "mindestens CHF 150 pro Monat (ESTV-Merkblatt N 1/2007, Ziffer 5), für die Monate der geschäftlichen "
         + "Nutzung; in der Erfolgsrechnung als Minderung des Aufwands, in Abschnitt 3 als Privatentnahme."
+
+    /// Added when an asset's share is taken from a price that includes VAT.
+    static let vehicleShareVATNote =
+        "Ist der Anschaffungswert eines Fahrzeugs inklusive MWST erfasst, ist die Basis des Privatanteils "
+        + "der Anschaffungswert ohne die MWST zum Normalsatz am Kaufdatum (beim Fahrzeug vermerkt)."
+
+    /// The asset row's note on its private share, with the base when the VAT
+    /// was taken out of the cost.
+    static func vehicleShareRowNote(_ row: AssetScheduleRow, yearText: String) -> String {
+        var text = "Privatanteil \(yearText): \(SwissFormat.chf(row.vehiclePrivateShare)) (Pauschale"
+        if let base = row.vehiclePrivateShareBase, base != row.cost {
+            text += " auf \(SwissFormat.chf(base)) ohne MWST"
+        }
+        return text + ", Abschnitt 3)"
+    }
 
     // MARK: - 4 Asset register and depreciation
 
@@ -316,7 +331,7 @@ struct ReportBlockBuilder {
                 notes.append(text)
             }
             if row.vehiclePrivateShare > 0 {
-                notes.append("Privatanteil \(yearText): \(SwissFormat.chf(row.vehiclePrivateShare)) (Pauschale, Abschnitt 3)")
+                notes.append(Self.vehicleShareRowNote(row, yearText: yearText))
             }
             rows.append(ReportRow(cells: [
                 ReportCell(text: row.name.isEmpty ? "–" : row.name),
@@ -368,6 +383,9 @@ struct ReportBlockBuilder {
         }
         if schedule.contains(where: { $0.vehiclePrivateShare > 0 }) {
             notes.append(Self.vehicleShareNote)
+        }
+        if schedule.contains(where: { $0.vehiclePrivateShare > 0 && $0.vehiclePrivateShareBase != $0.cost }) {
+            notes.append(Self.vehicleShareVATNote)
         }
         if schedule.contains(where: \.exceedsNormalRate) {
             notes.append("* Satz über dem Normalsatz: Die Steuerbehörde kann den Mehrbetrag aufrechnen.")

@@ -249,6 +249,10 @@ final class ScreenSnapshotTests: XCTestCase {
                 let legacy = AssetSnapshotFixtures.legacyAsset(in: fixture.context, fixture: fixture)
                 return AnyView(NavigationStack { AddAssetView(assetToEdit: legacy) })
             },
+            Screen(name: "edit-asset-vehicle-vat", size: assetSheetSize) { fixture in
+                let van = AssetSnapshotFixtures.vehicleWithVAT(in: fixture.context, fixture: fixture)
+                return AnyView(NavigationStack { AddAssetView(assetToEdit: van) })
+            },
             Screen(name: "categories", size: sheetSize) { _ in
                 // An isolated list, so rendering never touches the app's stored categories.
                 let manager = CategoryManager(defaults: UserDefaults(suiteName: "snapshot-categories")!)

@@ -43,6 +43,7 @@ enum AuditField {
         "disposalKind": ("Disposal", "Abgang"),
         "disposalProceeds": ("Disposal proceeds", "Erlös aus Abgang"),
         "privateUseFlatRate": ("Private use flat rate", "Privatanteil pauschal"),
+        "purchasePriceIncludesVAT": ("Price includes VAT", "Kaufpreis inkl. MWST"),
         "notes": ("Notes", "Notizen"),
         // Archive, payments, fiscal years
         "fileName": ("File", "Datei"),

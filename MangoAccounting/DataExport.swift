@@ -97,10 +97,10 @@ enum DataExport {
     static let assetsHeader = [
         "Bezeichnung", "Anlageklasse", "Kaufdatum", "Kaufpreis CHF", "Originalwährung", "Originalpreis",
         "Methode", "Satz %", "Regel Anschaffungsjahr", "Abgangsdatum", "Abgangsart", "Erlös CHF",
-        "Privatanteil pauschal", "Notizen", "Erfasst am",
+        "Privatanteil pauschal", "Kaufpreis inkl. MWST", "Notizen", "Erfasst am",
         "Jahr", "Buchwert Jahresanfang CHF", "Zugang CHF", "Abgang (Buchwert) CHF", "Abschreibung CHF",
         "Buchwert Jahresende CHF", "Gewinn/Verlust Abgang CHF", "Privatanteil Fahrzeug CHF",
-        "Klasse geschätzt",
+        "Basis Privatanteil CHF", "Klasse geschätzt",
     ]
 
     /// The columns every row of one asset shares.
@@ -123,6 +123,7 @@ enum DataExport {
             asset.disposal?.germanLabel ?? "",
             asset.disposalDate == nil ? "" : CSVFormat.amount(asset.disposalProceeds),
             asset.privateUseFlatRate ? "ja" : "nein",
+            asset.purchasePriceIncludesVAT ? "ja" : "nein",
             asset.notes ?? "",
             asset.createdAt.map(CSVFormat.timestamp) ?? "",
         ]
@@ -152,6 +153,7 @@ enum DataExport {
                 CSVFormat.amount(row.closing),
                 row.gainOrLoss.map(CSVFormat.amount) ?? "",
                 CSVFormat.amount(row.vehiclePrivateShare),
+                row.vehiclePrivateShareBase.map(CSVFormat.amount) ?? "",
                 row.classIsInferred ? "ja" : "nein",
             ]
         }

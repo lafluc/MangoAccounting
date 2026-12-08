@@ -1,0 +1,30 @@
+{
+  "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.": {
+    "de": "Ohne Vorsteuerabzug ist der Preis inklusive MWST der Anschaffungswert, der abgeschrieben wird: Gib also ein, was du bezahlt hast, inklusive MWST. Der Privatanteil wird vom Preis ohne MWST berechnet: siehe «Preis inkl. MWST» unter Abschreibungseinstellungen.",
+    "frk": "Ohne Vorsteuerabzuch is der Preis mit MWST des, wos abgschriem werd: Gib halt ei, wosd zahlt hast, mit MWST. Der Privatanteil werd vom Preis ohne MWST grechnet: schau bei «Preis mit MWST» unter Abschreibungseistellunga."
+  },
+  "Price includes VAT": {
+    "de": "Preis inkl. MWST",
+    "frk": "Preis mit MWST"
+  },
+  "Take the VAT out of the purchase price for the private share only; depreciation keeps the price as entered": {
+    "de": "Die MWST nur für den Privatanteil aus dem Kaufpreis herausrechnen; die Abschreibung behält den eingegebenen Preis",
+    "frk": "Die MWST nur fürn Privatanteil aus'm Kaufpreis rausrechna; die Abschreibung behält den eigebna Preis"
+  },
+  "Leave this off: you recover the input tax, so the price above excludes VAT. Switch it on only for a price that includes VAT you did not recover; the share is then taken from the price less %@ VAT.": {
+    "de": "Lass das aus: Du holst die Vorsteuer zurück, daher ist der Preis oben ohne MWST. Schalte es nur ein, wenn der Preis MWST enthält, die du nicht zurückgeholt hast; der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet.",
+    "frk": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd net zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
+  },
+  "Switch this on when the price above includes VAT, as a garage's price does: the share is then taken from the price less %@ VAT, the normal rate on the purchase date. A vehicle bought from a private seller carries no VAT, so leave it off.": {
+    "de": "Schalte das ein, wenn der Preis oben MWST enthält, wie beim Kauf in einer Garage: Der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet, dem Normalsatz am Kaufdatum. Ein Fahrzeug von privat enthält keine MWST, dann lass es aus.",
+    "frk": "Schalt des ei, wenn im Preis obn MWST drin is, wie beim Autohaus: Dann werd der Privatanteil vom Preis ohne %@ MWST grechnet, mit dem Normalsatz am Kaufdooch. A Auto vo privat hod ka MWST, dann lass es aus."
+  },
+  "Base of the private share (excl. VAT)": {
+    "de": "Basis des Privatanteils (ohne MWST)",
+    "frk": "Basis vom Privatanteil (ohne MWST)"
+  },
+  "0.9 % of this amount per month, at least CHF 150": {
+    "de": "0.9 % dieses Betrags pro Monat, mindestens CHF 150",
+    "frk": "0.9 % vo dem Betroch pro Monat, mindestns CHF 150"
+  }
+}

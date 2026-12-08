@@ -3,7 +3,8 @@
 //  MangoAccountingTests
 //
 //  Extra assets for the asset screens' snapshots, on top of ScreenSnapshotTests'
-//  seed: one recorded before 2.0 (no class, no first-year rule).
+//  seed: one recorded before 2.0 (no class, no first-year rule) and a vehicle
+//  whose price includes VAT.
 //
 //  Each extra asset lives in a scratch child context of the fixture's store,
 //  never saved, so the screens rendered after it do not show it: the annual
@@ -35,6 +36,27 @@ enum AssetSnapshotFixtures {
         item.depreciationRate = 30
         item.isLinear = false
         item.purchaseDate = fixture.date(-2, 9, 12)
+        return item
+    }
+
+    /// A van with the flat private share, its price entered including VAT.
+    static func vehicleWithVAT(in context: NSManagedObjectContext, fixture: SnapshotFixture) -> AssetItem {
+        let scratch = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        scratch.parent = context
+        scratchContexts.append(scratch)
+        let item = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: scratch) as! AssetItem
+        item.id = UUID()
+        item.name = "VW Caddy Cargo"
+        item.purchasePrice = 34_592
+        item.originalPrice = 34_592
+        item.currencyCode = "CHF"
+        item.depreciationRate = 40
+        item.isLinear = false
+        item.assetClass = AssetClass.vehicle.rawValue
+        item.depreciationRule = .fullYear
+        item.purchaseDate = fixture.date(0, 1, 15)
+        item.privateUseFlatRate = true
+        item.purchasePriceIncludesVAT = true
         return item
     }
 }

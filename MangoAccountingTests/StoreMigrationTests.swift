@@ -13,6 +13,10 @@
 //  (MangoAccounting.momd/VersionInfo.plist); a test checks the code-built models
 //  against them, so these really are the schemas users have on disk.
 //
+//  The first 2.0 model (WS0) was never released, but 2.0 development builds
+//  wrote stores with it; it is rebuilt here the same way, so that a later
+//  in-place model change is tested against it too.
+//
 
 import CoreData
 import Foundation
@@ -26,6 +30,9 @@ enum ShippedModels {
     static let october2025TransactionHash = "6TLaI5lVyy9qj2TB6jaOKupiGPiMtsmBliIwPMkOcaY="
     static let v12TransactionHash = "mpe1rnV07K2/0zTVxty3wHXhQLqjBGNO96uafcGY2EY="
     static let v12AssetHash = "WlKuGbg3ytZW34gCyrussRaA1uVmSOjNQV8dZzHQgiY="
+    static let ws0TransactionHash = "BlhG64cvFRMteG66TVDEDEa/TNdBddrD2ReCtCqFwQA="
+    static let ws0AssetHash = "OrxAFrmDvBz+mjK/4onUWz2O56WK7TR6Lmep5qwax84="
+    static let ws0AuditEventHash = "Zihr125ceHiCXhFKLMqIoasSXRtEi1y1+umZ3dO5AlM="
 
     private static func attribute(
         _ name: String, _ type: NSAttributeType, optional: Bool, default value: Any? = nil
@@ -73,13 +80,17 @@ enum ShippedModels {
         return model
     }
 
-    /// The model of version 1.2 (build 3): currency fields and AssetItem.
-    static func v12() -> NSManagedObjectModel {
-        let transaction = entity("TransactionItem", october2025TransactionAttributes() + [
+    /// TransactionItem in version 1.2: the currency fields added.
+    private static func v12TransactionAttributes() -> [NSAttributeDescription] {
+        october2025TransactionAttributes() + [
             attribute("currencyCode", .stringAttributeType, optional: true),
             attribute("originalAmount", .doubleAttributeType, optional: true, default: 0.0),
-        ])
-        let asset = entity("AssetItem", [
+        ]
+    }
+
+    /// AssetItem in version 1.2.
+    private static func v12AssetAttributes() -> [NSAttributeDescription] {
+        [
             attribute("currencyCode", .stringAttributeType, optional: true),
             attribute("depreciationRate", .doubleAttributeType, optional: true, default: 0.0),
             attribute("id", .UUIDAttributeType, optional: true),
@@ -88,9 +99,55 @@ enum ShippedModels {
             attribute("originalPrice", .doubleAttributeType, optional: true, default: 0.0),
             attribute("purchaseDate", .dateAttributeType, optional: true),
             attribute("purchasePrice", .doubleAttributeType, optional: true, default: 0.0),
+        ]
+    }
+
+    /// The model of version 1.2 (build 3): currency fields and AssetItem.
+    static func v12() -> NSManagedObjectModel {
+        let model = NSManagedObjectModel()
+        model.entities = [entity("AssetItem", v12AssetAttributes()), entity("TransactionItem", v12TransactionAttributes())]
+        return model
+    }
+
+    /// The first 2.0 model (WS0): voucher numbers, counterparty and the
+    /// change-log dates on transactions, class, disposal, rule and the flat
+    /// private share on assets, and the change log itself; before the
+    /// "Price includes VAT" flag.
+    static func ws0() -> NSManagedObjectModel {
+        let transaction = entity("TransactionItem", v12TransactionAttributes() + [
+            attribute("counterparty", .stringAttributeType, optional: true),
+            attribute("createdAt", .dateAttributeType, optional: true),
+            attribute("linkedInvoiceNumber", .stringAttributeType, optional: true),
+            attribute("modifiedAt", .dateAttributeType, optional: true),
+            attribute("voucherNumber", .integer32AttributeType, optional: false, default: 0),
+            attribute("voucherYear", .integer16AttributeType, optional: false, default: 0),
+        ])
+        let asset = entity("AssetItem", v12AssetAttributes() + [
+            attribute("assetClass", .stringAttributeType, optional: true),
+            attribute("createdAt", .dateAttributeType, optional: true),
+            attribute("disposalDate", .dateAttributeType, optional: true),
+            attribute("disposalKind", .stringAttributeType, optional: true),
+            attribute("disposalProceeds", .doubleAttributeType, optional: false, default: 0.0),
+            attribute("firstYearRule", .stringAttributeType, optional: true),
+            attribute("notes", .stringAttributeType, optional: true),
+            attribute("privateUseFlatRate", .booleanAttributeType, optional: false, default: false),
+        ])
+        let attachment = attribute("attachmentData", .binaryDataAttributeType, optional: true)
+        attachment.allowsExternalBinaryDataStorage = true
+        let audit = entity("AuditEvent", [
+            attribute("action", .stringAttributeType, optional: true),
+            attachment,
+            attribute("attachmentFilename", .stringAttributeType, optional: true),
+            attribute("details", .stringAttributeType, optional: true),
+            attribute("entityID", .stringAttributeType, optional: true),
+            attribute("entityKind", .stringAttributeType, optional: true),
+            attribute("id", .UUIDAttributeType, optional: true),
+            attribute("reference", .stringAttributeType, optional: true),
+            attribute("summary", .stringAttributeType, optional: true),
+            attribute("timestamp", .dateAttributeType, optional: true),
         ])
         let model = NSManagedObjectModel()
-        model.entities = [asset, transaction]
+        model.entities = [asset, audit, transaction]
         return model
     }
 }
@@ -210,6 +267,12 @@ struct StoreMigrationTests {
         #expect(v12.keys.sorted() == ["AssetItem", "TransactionItem"])
         #expect(v12["TransactionItem"]?.versionHash.base64EncodedString() == ShippedModels.v12TransactionHash)
         #expect(v12["AssetItem"]?.versionHash.base64EncodedString() == ShippedModels.v12AssetHash)
+
+        let ws0 = ShippedModels.ws0().entitiesByName
+        #expect(ws0.keys.sorted() == ["AssetItem", "AuditEvent", "TransactionItem"])
+        #expect(ws0["TransactionItem"]?.versionHash.base64EncodedString() == ShippedModels.ws0TransactionHash)
+        #expect(ws0["AssetItem"]?.versionHash.base64EncodedString() == ShippedModels.ws0AssetHash)
+        #expect(ws0["AuditEvent"]?.versionHash.base64EncodedString() == ShippedModels.ws0AuditEventHash)
     }
 
     @Test("the current model changes the shipped entities, so migration really runs")
@@ -218,6 +281,8 @@ struct StoreMigrationTests {
         #expect(current["TransactionItem"]?.versionHash.base64EncodedString() != ShippedModels.v12TransactionHash)
         #expect(current["AssetItem"]?.versionHash.base64EncodedString() != ShippedModels.v12AssetHash)
         #expect(current["AuditEvent"] != nil)
+        // The VAT flag changed AssetItem in place after WS0.
+        #expect(current["AssetItem"]?.versionHash.base64EncodedString() != ShippedModels.ws0AssetHash)
     }
 
     @Test("a store written by the October 2025 build opens here with every row intact")
@@ -289,11 +354,65 @@ struct StoreMigrationTests {
             #expect(migrated.disposalKind == nil)
             #expect(migrated.disposalProceeds == 0)
             #expect(migrated.privateUseFlatRate == false)
+            #expect(migrated.purchasePriceIncludesVAT == false)
             #expect(migrated.notes == nil)
             #expect(migrated.createdAt == nil)
 
             // Depreciation reads the migrated row exactly as before.
             #expect(migrated.bookValue(atEndOfYear: 2024, rule: .fullYear) == 2_560)
+        }
+    }
+
+    @Test("a store written with the first 2.0 model opens here with every row intact and the VAT flag off")
+    func migratesFromWS0() throws {
+        try withTemporaryStoreURL { url in
+            let old = try openStore(at: url, model: ShippedModels.ws0())
+            let oldContext = old.viewContext
+            insertTransactions(into: oldContext, withCurrency: true)
+            let van = NSEntityDescription.insertNewObject(forEntityName: "AssetItem", into: oldContext)
+            let vanID = UUID()
+            let bought = FiscalCalendar.yearBounds(2025).start.addingTimeInterval(86_400 * 20)
+            van.setValue(vanID, forKey: "id")
+            van.setValue("VW Caddy", forKey: "name")
+            van.setValue(34_592.0, forKey: "purchasePrice")
+            van.setValue(34_592.0, forKey: "originalPrice")
+            van.setValue("CHF", forKey: "currencyCode")
+            van.setValue(40.0, forKey: "depreciationRate")
+            van.setValue(false, forKey: "isLinear")
+            van.setValue(bought, forKey: "purchaseDate")
+            van.setValue(AssetClass.vehicle.rawValue, forKey: "assetClass")
+            van.setValue(FirstYearDepreciationRule.fullYear.rawValue, forKey: "firstYearRule")
+            van.setValue(true, forKey: "privateUseFlatRate")
+            van.setValue("Lieferwagen", forKey: "notes")
+            let event = NSEntityDescription.insertNewObject(forEntityName: "AuditEvent", into: oldContext)
+            event.setValue(UUID(), forKey: "id")
+            event.setValue("create", forKey: "action")
+            event.setValue("asset", forKey: "entityKind")
+            event.setValue(vanID.uuidString, forKey: "entityID")
+            event.setValue("VW Caddy", forKey: "summary")
+            event.setValue(bought, forKey: "timestamp")
+            try oldContext.save()
+            try closeStore(old)
+
+            let current = try openStore(at: url, model: currentModel)
+            defer { try? closeStore(current) }
+            let context = current.viewContext
+            try verifyTransactions(in: context, withCurrency: true)
+            #expect(try context.count(for: NSFetchRequest<NSManagedObject>(entityName: "AuditEvent")) == 1)
+
+            let assets = try context.fetch(NSFetchRequest<AssetItem>(entityName: "AssetItem"))
+            let migrated = try #require(assets.first)
+            #expect(assets.count == 1)
+            #expect(migrated.id == vanID)
+            #expect(migrated.purchasePrice == 34_592)
+            #expect(migrated.effectiveClass == .vehicle)
+            #expect(migrated.privateUseFlatRate)
+            #expect(migrated.notes == "Lieferwagen")
+            // Added after WS0, at its default: the stored price is the base of
+            // the private share, as before the flag existed.
+            #expect(migrated.purchasePriceIncludesVAT == false)
+            // 34 592 × 0.9 % × 12 months of 2025 = 3 735.936.
+            #expect(migrated.vehiclePrivateShare(forYear: 2025) == 3_735.94)
         }
     }
 
@@ -334,7 +453,7 @@ struct StoreMigrationTests {
     func migrationDoesNotTriggerRecovery() throws {
         // The old code treated any NSCocoaErrorDomain error as grounds to delete
         // the store. A routine model addition must not look like a failure at all.
-        for model in [ShippedModels.october2025(), ShippedModels.v12()] {
+        for model in [ShippedModels.october2025(), ShippedModels.v12(), ShippedModels.ws0()] {
             try withTemporaryStoreURL { url in
                 let old = try openStore(at: url, model: model)
                 try closeStore(old)

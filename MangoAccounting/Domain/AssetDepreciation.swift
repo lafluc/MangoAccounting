@@ -63,6 +63,9 @@ struct AssetScheduleRow: Identifiable, Hashable {
     let disposalNote: String?
     /// Flat private share of vehicle costs this year (0 when not applicable).
     let vehiclePrivateShare: Double
+    /// The price excluding VAT the share is taken from; nil when there is no
+    /// share this year.
+    let vehiclePrivateShareBase: Double?
     /// Whether the rate is above the class's ESTV Normalsatz.
     let exceedsNormalRate: Bool
 
@@ -103,11 +106,26 @@ struct DepreciableAsset: Hashable {
     /// does reach zero and is not floored.
     static let degressiveResidual: Double = 1.0
 
-    /// ESTV flat private share for vehicles: 0.9 % of the purchase price per
-    /// month, at least CHF 150 per month (ESTV Merkblatt N1/2007, Ziff. 5,
-    /// as amended for tax periods from 2022).
+    /// ESTV flat private share for vehicles: 0.9 % of the purchase price
+    /// excluding VAT per month, at least CHF 150 per month (ESTV Merkblatt
+    /// N1/2007, Ziff. 5, as amended for tax periods from 2022).
     static let vehiclePrivateShareMonthlyRate = 0.009
     static let vehiclePrivateShareMonthlyMinimum = 150.0
+
+    /// The base of the flat private share: the purchase price excluding VAT.
+    /// A price that includes VAT is divided by 1 + the normal VAT rate in
+    /// force on the purchase date (`VATRates`) and rounded to the rappen; a
+    /// price without VAT is used as it is.
+    static func vehiclePrivateShareBase(price: Double, includesVAT: Bool, purchaseDate: Date) -> Double {
+        guard includesVAT else { return Money.roundToCents(price) }
+        let rate = VATRates.rate(.normal, on: purchaseDate)
+        return Money.roundToCents(price / (1 + rate / 100))
+    }
+
+    /// The flat private share for one month of business use on `base`.
+    static func monthlyVehiclePrivateShare(base: Double) -> Double {
+        max(base * vehiclePrivateShareMonthlyRate, vehiclePrivateShareMonthlyMinimum)
+    }
 
     /// Identity used for schedule rows; the asset's UUID for a stored asset.
     var id: String
@@ -127,6 +145,9 @@ struct DepreciableAsset: Hashable {
     var disposalProceeds: Double
     /// Vehicles only: deduct the ESTV flat private share.
     var privateUseFlatRate: Bool
+    /// Whether `purchasePrice` includes VAT; only the private share's base
+    /// depends on it.
+    var purchasePriceIncludesVAT: Bool
     /// How the year of purchase and the year of disposal are charged.
     var rule: FirstYearDepreciationRule
 
@@ -143,6 +164,7 @@ struct DepreciableAsset: Hashable {
         disposalKind: AssetDisposalKind? = nil,
         disposalProceeds: Double = 0,
         privateUseFlatRate: Bool = false,
+        purchasePriceIncludesVAT: Bool = false,
         rule: FirstYearDepreciationRule = .current
     ) {
         self.id = id
@@ -156,6 +178,7 @@ struct DepreciableAsset: Hashable {
         self.disposalKind = disposalKind
         self.disposalProceeds = disposalProceeds
         self.privateUseFlatRate = privateUseFlatRate
+        self.purchasePriceIncludesVAT = purchasePriceIncludesVAT
         self.rule = rule
     }
 
@@ -309,13 +332,19 @@ struct DepreciableAsset: Hashable {
         return Money.roundToCents(disposalProceeds - atDisposal)
     }
 
+    /// The base of the flat private share: the purchase price, less the VAT
+    /// when `purchasePriceIncludesVAT` is set (see the static
+    /// `vehiclePrivateShareBase(price:includesVAT:purchaseDate:)`).
+    var vehiclePrivateShareBase: Double {
+        guard let purchaseDate else { return Money.roundToCents(purchasePrice) }
+        return Self.vehiclePrivateShareBase(
+            price: purchasePrice, includesVAT: purchasePriceIncludesVAT, purchaseDate: purchaseDate)
+    }
+
     /// Flat private share of a business vehicle's costs for `year`: the months
     /// in business use (purchase month counts, months after the disposal month
-    /// do not) × max(0.9 % of the purchase price, CHF 150). 0 unless the asset
-    /// is a vehicle with the flat rate switched on.
-    ///
-    /// The ESTV base is the purchase price excluding VAT; the stored purchase
-    /// price is used as entered.
+    /// do not) × max(0.9 % of `vehiclePrivateShareBase`, CHF 150). 0 unless
+    /// the asset is a vehicle with the flat rate switched on.
     func vehiclePrivateShare(forYear year: Int) -> Double {
         guard privateUseFlatRate, effectiveClass == .vehicle,
               purchasePrice > 0, let purchaseDate, let firstYear = purchaseYear,
@@ -329,8 +358,7 @@ struct DepreciableAsset: Hashable {
             if year == disposalYear { endMonth = Self.month(of: disposalDate) }
         }
         let months = max(0, endMonth - startMonth + 1)
-        let monthly = max(purchasePrice * Self.vehiclePrivateShareMonthlyRate,
-                          Self.vehiclePrivateShareMonthlyMinimum)
+        let monthly = Self.monthlyVehiclePrivateShare(base: vehiclePrivateShareBase)
         return Money.roundToCents(Double(months) * monthly)
     }
 
@@ -358,6 +386,7 @@ struct DepreciableAsset: Hashable {
         var gainOrLoss: Double?
         var note: String?
         let disposedOn = isDisposalYear ? effectiveDisposalDate : nil
+        let privateShare = vehiclePrivateShare(forYear: year)
         if let disposedOn {
             proceeds = Money.roundToCents(disposalProceeds)
             gainOrLoss = disposalGainOrLoss(forYear: year)
@@ -388,7 +417,8 @@ struct DepreciableAsset: Hashable {
             disposalProceeds: proceeds,
             gainOrLoss: gainOrLoss,
             disposalNote: note,
-            vehiclePrivateShare: vehiclePrivateShare(forYear: year),
+            vehiclePrivateShare: privateShare,
+            vehiclePrivateShareBase: privateShare > 0 ? vehiclePrivateShareBase : nil,
             exceedsNormalRate: assetClass.exceedsNormalRate(depreciationRate, isLinear: isLinear)
         )
     }
@@ -459,6 +489,7 @@ extension AssetItem {
             disposalKind: disposal,
             disposalProceeds: disposalProceeds,
             privateUseFlatRate: privateUseFlatRate,
+            purchasePriceIncludesVAT: purchasePriceIncludesVAT,
             rule: rule ?? depreciationRule
         )
     }
