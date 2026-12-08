@@ -1,0 +1,218 @@
+{
+  "%@ has no year-end figures in the app, so %@ starts from these values. Once %@ has its own figures, they are used instead and these lists disappear.": {
+    "de": "%@ hat in der App keine Jahresendwerte, darum beginnt %@ mit diesen Werten. Sobald %@ eigene Werte hat, gelten diese, und die Aufstellungen hier verschwinden.",
+    "frk": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Aufstellunga do sin weg."
+  },
+  "Account or cash": {
+    "de": "Konto oder Kasse",
+    "frk": "Konto oder Kass"
+  },
+  "Add Line": {
+    "de": "Position hinzufügen",
+    "frk": "Postn neidou"
+  },
+  "Amount (CHF)": {
+    "de": "Betrag (CHF)",
+    "frk": "Betrach (CHF)"
+  },
+  "Change in work in progress": {
+    "de": "Bestandesänderung angefangene Arbeiten",
+    "frk": "Bestandsänderung angfangne Arbeitn"
+  },
+  "Customer or debtor": {
+    "de": "Kunde oder Schuldner",
+    "frk": "Kund oder Schuldner"
+  },
+  "Customer receivables": {
+    "de": "Kundenguthaben",
+    "frk": "Kundnguthabn"
+  },
+  "Customer receivables not invoiced in the app": {
+    "de": "Kundenguthaben ohne Rechnung aus der App",
+    "frk": "Kundnguthabn ohne Rechnung aus der App"
+  },
+  "Delete List": {
+    "de": "Aufstellung löschen",
+    "frk": "Aufstellung löschn"
+  },
+  "Delete List…": {
+    "de": "Aufstellung löschen…",
+    "frk": "Aufstellung löschn…"
+  },
+  "Delete this list?": {
+    "de": "Diese Aufstellung löschen?",
+    "frk": "Die Aufstellung löschn?"
+  },
+  "Edit List…": {
+    "de": "Aufstellung bearbeiten…",
+    "frk": "Aufstellung bearbeitn…"
+  },
+  "Enter List…": {
+    "de": "Aufstellung erfassen…",
+    "frk": "Aufstellung eigebn…"
+  },
+  "Enter the amount.": {
+    "de": "Gib den Betrag ein.",
+    "frk": "Gib den Betrach ei."
+  },
+  "Enter the lists of unpaid supplier invoices and loans on 31 December first (an empty list if there are none).": {
+    "de": "Erfasse zuerst die Aufstellungen der unbezahlten Lieferantenrechnungen und der Darlehen per 31. Dezember (eine leere Aufstellung, wenn es keine gibt).",
+    "frk": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kaane gibt)."
+  },
+  "Entered as one total before lists existed. Itemise it so the report lists each item.": {
+    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Schlüssle ihn auf, damit der Bericht jede Position aufführt.",
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass der Bericht jede Postn aufführt."
+  },
+  "Entered as one total before lists existed. Reopen the year to itemise it.": {
+    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne das Jahr wieder, um ihn aufzuschlüsseln.",
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Mach des Johr wieder auf, wennst'n aufschlüssln willst."
+  },
+  "Give the line a name.": {
+    "de": "Gib der Position einen Namen.",
+    "frk": "Gib der Postn an Nama."
+  },
+  "Itemise…": {
+    "de": "Aufschlüsseln…",
+    "frk": "Aufschlüssln…"
+  },
+  "Its lines are removed and the figure is “not entered” again. The change is logged.": {
+    "de": "Die Positionen der Aufstellung werden entfernt, und der Wert ist wieder «nicht erfasst». Die Änderung wird protokolliert.",
+    "frk": "Die Postn vo dera Aufstellung wern weggmacht, und der Wert is wieder «ned erfasst». Die Änderung wird protokolliert."
+  },
+  "Kind": {
+    "de": "Art",
+    "frk": "Art"
+  },
+  "Lender or creditor": {
+    "de": "Darlehensgeber oder Gläubiger",
+    "frk": "Darlehnsgeber oder Gläubicher"
+  },
+  "List of liquid assets": {
+    "de": "Aufstellung flüssige Mittel",
+    "frk": "Aufstellung flüssige Mittel"
+  },
+  "List of liquid assets on 1 January": {
+    "de": "Aufstellung flüssige Mittel per 1. Januar",
+    "frk": "Aufstellung flüssige Mittel zum 1. Januar"
+  },
+  "List of loans and other liabilities": {
+    "de": "Aufstellung Darlehen und übrige Verbindlichkeiten",
+    "frk": "Aufstellung Darlehn und übriche Verbindlichkeitn"
+  },
+  "List of loans and other liabilities on 1 January": {
+    "de": "Aufstellung Darlehen und übrige Verbindlichkeiten per 1. Januar",
+    "frk": "Aufstellung Darlehn und übriche Verbindlichkeitn zum 1. Januar"
+  },
+  "List of receivables not invoiced in the app": {
+    "de": "Aufstellung Forderungen ohne Rechnung aus der App",
+    "frk": "Aufstellung Forderunga ohne Rechnung aus der App"
+  },
+  "List of receivables not invoiced in the app on 1 January": {
+    "de": "Aufstellung Forderungen ohne Rechnung aus der App per 1. Januar",
+    "frk": "Aufstellung Forderunga ohne Rechnung aus der App zum 1. Januar"
+  },
+  "List of unpaid supplier invoices": {
+    "de": "Aufstellung Kreditoren",
+    "frk": "Aufstellung Kreditoren"
+  },
+  "List of unpaid supplier invoices on 1 January": {
+    "de": "Aufstellung Kreditoren per 1. Januar",
+    "frk": "Aufstellung Kreditoren zum 1. Januar"
+  },
+  "List what the bookings cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
+    "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
+    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Gsamt vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+  },
+  "Loans, credit-card balances and other debts of the business on 31 December, one line each.": {
+    "de": "Darlehen, Kreditkartensaldi und übrige Schulden des Geschäfts per 31. Dezember, je eine Position.",
+    "frk": "Darlehn, Kreditkartnsaldi und übriche Schuldn vom Gschäft zum 31. Dezember, jeweils a Postn."
+  },
+  "Money owed to the business on 1 January that no invoice of this app shows: customer receivables, work in progress and other receivables.": {
+    "de": "Geld, das dem Geschäft am 1. Januar zustand und das keine Rechnung dieser App zeigt: Kundenguthaben, angefangene Arbeiten und übrige Forderungen.",
+    "frk": "Geld, des am Gschäft am 1. Januar zugstandn is und des ka Rechnung vo dera App zeicht: Kundnguthabn, angfangne Arbeitn und übriche Forderunga."
+  },
+  "Money owed to the business on 31 December that no open invoice of this app shows: invoices written elsewhere (customer receivables), work done but not invoiced yet (work in progress), and deposits, loans you granted or refunds due (other receivables). Customer receivables and work in progress count towards the revenue; other receivables do not.": {
+    "de": "Geld, das dem Geschäft am 31. Dezember zusteht und das keine offene Rechnung dieser App zeigt: anderswo geschriebene Rechnungen (Kundenguthaben), erledigte, aber noch nicht verrechnete Arbeit (angefangene Arbeiten) sowie Kautionen, von dir gewährte Darlehen oder ausstehende Rückerstattungen (übrige Forderungen). Kundenguthaben und angefangene Arbeiten zählen zum Umsatz, übrige Forderungen nicht.",
+    "frk": "Geld, des am Gschäft am 31. Dezember zusteht und des ka offne Rechnung vo dera App zeicht: woanders gschriebne Rechnunga (Kundnguthabn), gmachte, aber nu ned verrechnete Arbeit (angfangne Arbeitn) und Kautiona, Darlehn, die du gebn host, oder Rückzahlunga, die nu ausstenga (übriche Forderunga). Kundnguthabn und angfangne Arbeitn zähln zum Umsatz, übriche Forderunga ned."
+  },
+  "Move this line": {
+    "de": "Diese Position verschieben",
+    "frk": "Die Postn verschiebn"
+  },
+  "Not invoiced in the app": {
+    "de": "Ohne Rechnung aus der App",
+    "frk": "Ohne Rechnung aus der App"
+  },
+  "Not itemised": {
+    "de": "Nicht aufgeschlüsselt",
+    "frk": "Ned aufgschlüsselt"
+  },
+  "Note on this line": {
+    "de": "Bemerkung zu dieser Position",
+    "frk": "Bemerkung zu dera Postn"
+  },
+  "Note, e.g. account or invoice number (optional)": {
+    "de": "Bemerkung, z. B. Konto- oder Rechnungsnummer (optional)",
+    "frk": "Bemerkung, z. B. Konto- oder Rechnungsnummer (wennst magst)"
+  },
+  "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense.": {
+    "de": "Eine Position für jede Rechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
+    "frk": "A Postn für jede Rechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
+  },
+  "One line for each business bank or postal account and for the cash, with the balance on 31 December as on the year-end statements. An overdrawn account is entered with a minus sign.": {
+    "de": "Eine Position für jedes Bank- oder Postkonto des Geschäfts und eine für die Kasse, mit dem Bestand per 31. Dezember wie auf den Auszügen zum Jahresende. Ein überzogenes Konto erfasst du mit einem Minuszeichen.",
+    "frk": "A Postn für jeds Bank- oder Postkonto vom Gschäft und ane für die Kass, mit'm Bestand zum 31. Dezember wie auf de Auszüch zum Johresend. A überzogns Konto gibst mit am Minus ei."
+  },
+  "Payments received and made, plus the change in customer receivables, work in progress and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
+    "de": "Erhaltene und geleistete Zahlungen sowie die Veränderung der Kundenguthaben, der angefangenen Arbeiten und der unbezahlten Lieferantenrechnungen. Privatentnahmen und -einlagen sind nicht Teil des Ergebnisses.",
+    "frk": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de Kundnguthabn, de angfangna Arbeitn und de unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
+  },
+  "Receivables not invoiced in the app": {
+    "de": "Forderungen ohne Rechnung aus der App",
+    "frk": "Forderunga ohne Rechnung aus der App"
+  },
+  "Receivables not invoiced in the app on 1 January": {
+    "de": "Forderungen ohne Rechnung aus der App per 1. Januar",
+    "frk": "Forderunga ohne Rechnung aus der App zum 1. Januar"
+  },
+  "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+  },
+  "Save List": {
+    "de": "Aufstellung speichern",
+    "frk": "Aufstellung speichern"
+  },
+  "Supplier": {
+    "de": "Lieferant",
+    "frk": "Lieferant"
+  },
+  "The figure is then “not entered” again.": {
+    "de": "Der Wert ist danach wieder «nicht erfasst».",
+    "frk": "Der Wert is dann wieder «ned erfasst»."
+  },
+  "The PDF shows them as “nicht erfasst”. Save an empty list if there are none.": {
+    "de": "Das PDF zeigt sie als «nicht erfasst». Speichere eine leere Aufstellung, wenn es keine gibt.",
+    "frk": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kaane gibt."
+  },
+  "They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.": {
+    "de": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet das Steueramt Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen.",
+    "frk": "Die sin als a Betrach erfasst worn. Bei der vereinfachtn Buchführung will des Steueramt Aufstellunga vo Bank und Kass, vo de Forderunga und vo de Schuldn zum 31. Dezember. Mach jeden Wert mit «Ned aufgschlüsselt» auf und gib seine Postn ei."
+  },
+  "This figure was entered as one total of %@ before lists existed. Name the item, or replace it with one line per item. Until you save, the total stays as it is.": {
+    "de": "Dieser Wert wurde als ein Betrag von %@ erfasst, bevor es Aufstellungen gab. Benenne die Position oder teile sie in mehrere Positionen auf. Bis du speicherst, bleibt der Betrag, wie er ist.",
+    "frk": "Der Wert is als a Betrach vo %@ erfasst worn, bevor's Aufstellunga gebn hot. Gib der Postn an Nama oder teil se in mehrere Postn auf. Bis d' speicherst, bleibt der Betrach, wie er is."
+  },
+  "Without lines, the list is saved as having none: CHF 0.00.": {
+    "de": "Ohne Positionen wird gespeichert, dass es keine gibt: CHF 0.00.",
+    "frk": "Ohne Postn wird gspeichert, dass es kaane gibt: CHF 0.00."
+  },
+  "Work in progress": {
+    "de": "Angefangene Arbeiten",
+    "frk": "Angfangne Arbeitn"
+  },
+  "Year-end figures without a list: %lld": {
+    "de": "Jahresendwerte ohne Aufstellung: %lld",
+    "frk": "Johresendwerte ohne Aufstellung: %lld"
+  }
+}
