@@ -20,8 +20,10 @@ struct AnnualReportView: View {
     @StateObject private var userSettings = UserSettings()
     @ObservedObject private var yearLock: FiscalYearLock
 
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \TransactionItem.date, ascending: true)])
-    private var transactions: FetchedResults<TransactionItem>
+    /// Every entry, oldest first, without its receipt data
+    /// (`LedgerQuery.everyEntryRequest`). The check for expenses without a
+    /// receipt still reads the receipt of each expense of the shown year.
+    @FetchRequest private var transactions: FetchedResults<TransactionItem>
 
     @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \AssetItem.purchaseDate, ascending: true)])
     private var assets: FetchedResults<AssetItem>
@@ -70,6 +72,7 @@ struct AnnualReportView: View {
     ) {
         self.balanceStore = balanceStore
         self.documentStore = documentStore
+        _transactions = FetchRequest(fetchRequest: LedgerQuery.everyEntryRequest())
         _yearLock = ObservedObject(wrappedValue: yearLock)
         _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
         _expanded = State(initialValue: expandedSections)
