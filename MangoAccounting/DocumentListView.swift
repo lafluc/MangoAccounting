@@ -7,6 +7,12 @@ import AppKit
 #endif
 import UniformTypeIdentifiers
 
+extension Notification.Name {
+    /// Posted whenever the archive was re-read after a change, so screens that
+    /// show figures derived from it (the dashboard) can refresh.
+    static let archiveDidChange = Notification.Name("MangoAccounting.archiveDidChange")
+}
+
 @MainActor
 final class DocumentListViewModel: ObservableObject {
 
@@ -60,6 +66,7 @@ final class DocumentListViewModel: ObservableObject {
             return
         }
         editableIDs = store.idsWithDrafts()
+        NotificationCenter.default.post(name: .archiveDidChange, object: nil)
         ensureSelection()
         // The PDF is read again only when it may have changed, so a reload
         // after recording a payment does not blank the preview.
@@ -146,6 +153,7 @@ struct DocumentListView: View {
     @State private var isExporting = false
     @State private var invoiceEditorTarget: InvoiceEditorTarget?
     @State private var paymentTarget: SavedDocument?
+    @State private var cancelTarget: SavedDocument?
 
     init(store: DocumentStore = .shared) {
         _viewModel = StateObject(wrappedValue: DocumentListViewModel(store: store))
@@ -175,6 +183,13 @@ struct DocumentListView: View {
         .sheet(item: $paymentTarget) { document in
             NavigationStack {
                 RecordPaymentSheet(document: document, store: viewModel.store) { viewModel.reload() }
+            }
+        }
+        .sheet(item: $cancelTarget) { document in
+            NavigationStack {
+                CancelInvoiceSheet(document: document) { date in
+                    viewModel.perform { try viewModel.store.cancel(document, on: date) }
+                }
             }
         }
         .fileExporter(isPresented: $isExporting, document: documentToExport, contentType: .pdf) { result in
@@ -210,18 +225,41 @@ struct DocumentListView: View {
             } else {
                 List(selection: $viewModel.selectedDocumentID) {
                     ForEach(viewModel.visibleDocuments) { document in
-                        DocumentRow(document: document)
+                        DocumentRow(document: document, isEditable: viewModel.isEditable(document))
                             .tag(document.id)
-                            .contextMenu { actionMenu(for: document, includesRecordPayment: true) }
                     }
                 }
                 .scrollContentBackground(.hidden)
+                // Right-click shows the actions; double-click or Return does the
+                // main one: record the payment of an open invoice, else edit.
+                .contextMenu(forSelectionType: SavedDocument.ID.self) { ids in
+                    if let document = viewModel.documents.first(where: { ids.contains($0.id) }) {
+                        actionMenu(for: document, includesRecordPayment: true)
+                    }
+                } primaryAction: { ids in
+                    if let document = viewModel.documents.first(where: { ids.contains($0.id) }) {
+                        performPrimaryAction(on: document)
+                    }
+                }
                 .onDeleteCommand {
                     if let document = viewModel.selectedDocument { requestDelete(document) }
                 }
                 .overlay {
                     if viewModel.visibleDocuments.isEmpty {
-                        ContentUnavailableView.search(text: viewModel.query.text)
+                        if viewModel.query.text.isEmpty {
+                            ContentUnavailableView {
+                                Label("No files match these filters", systemImage: "line.3.horizontal.decrease.circle")
+                            } description: {
+                                Text("Change the filters to see more files.")
+                            } actions: {
+                                Button("Show All Files") {
+                                    viewModel.query.kind = .all
+                                    viewModel.query.status = .all
+                                }
+                            }
+                        } else {
+                            ContentUnavailableView.search(text: viewModel.query.text)
+                        }
                     }
                 }
             }
@@ -297,6 +335,7 @@ struct DocumentListView: View {
             } actions: {
                 Button("Show Archive Folder") { revealArchive() }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .unreadable:
             ContentUnavailableView {
                 Label("The PDF file cannot be read", systemImage: "exclamationmark.triangle")
@@ -305,6 +344,7 @@ struct DocumentListView: View {
             } actions: {
                 Button("Show in Finder") { reveal(document) }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -323,11 +363,12 @@ struct DocumentListView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AppTheme.accentFill)
+                .keyboardShortcut("p", modifiers: [.command, .shift])
                 .help("Record the customer's payment of this invoice")
             case .unknown:
                 Menu {
                     Button("Paid…") { paymentTarget = document }
-                    Button("Open") { viewModel.perform { try viewModel.store.setStatusTracked(document) } }
+                    Button("Open") { requestSetOpen(document) }
                 } label: {
                     Label("Set Status", systemImage: "questionmark.circle")
                 }
@@ -340,11 +381,13 @@ struct DocumentListView: View {
             Button { openEditor(for: document) } label: {
                 Label("Edit", systemImage: "pencil")
             }
+            .keyboardShortcut("e", modifiers: .command)
             .help("Reopen this invoice and change it")
         }
         Button { export(document) } label: {
             Label("Save As…", systemImage: "square.and.arrow.down")
         }
+        .keyboardShortcut("s", modifiers: [.command, .shift])
         .disabled(!viewModel.canExport)
         .help("Save a copy of the PDF")
     }
@@ -360,9 +403,7 @@ struct DocumentListView: View {
                     Button { paymentTarget = document } label: { Label("Record Payment…", systemImage: "banknote") }
                 case .unknown:
                     Button { paymentTarget = document } label: { Label("Set Status: Paid…", systemImage: "checkmark.circle") }
-                    Button {
-                        viewModel.perform { try viewModel.store.setStatusTracked(document) }
-                    } label: { Label("Set Status: Open", systemImage: "clock") }
+                    Button { requestSetOpen(document) } label: { Label("Set Status: Open", systemImage: "clock") }
                 case .paid, .cancelled:
                     EmptyView()
                 }
@@ -377,12 +418,25 @@ struct DocumentListView: View {
                 Button { requestMarkUnpaid(document) } label: { Label("Mark as Unpaid", systemImage: "arrow.uturn.backward") }
             }
             if case .cancelled = status {} else {
-                Button { requestCancel(document) } label: { Label("Cancel Invoice", systemImage: "xmark.circle") }
+                Button { cancelTarget = document } label: { Label("Cancel Invoice", systemImage: "xmark.circle") }
             }
         }
         Button { reveal(document) } label: { Label("Show in Finder", systemImage: "folder") }
         Divider()
         Button(role: .destructive) { requestDelete(document) } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    /// Double-click or Return on a row.
+    private func performPrimaryAction(on document: SavedDocument) {
+        if document.type == .invoice {
+            switch document.paymentStatus {
+            case .open, .overdue:
+                paymentTarget = document
+                return
+            default: break
+            }
+        }
+        if viewModel.isEditable(document) { openEditor(for: document) }
     }
 
     private func export(_ document: SavedDocument) {
@@ -440,24 +494,48 @@ struct DocumentListView: View {
         Text(verbatim: String(format: AppLanguage.localized(key), arguments: arguments))
     }
 
+    /// A confirmation text, with a warning appended when the change alters the
+    /// receivables at the end of a closed fiscal year.
+    private func message(_ key: String, _ arguments: [CVarArg], years: [Int]) -> Text {
+        var result = String(format: AppLanguage.localized(key), arguments: arguments)
+        if !years.isEmpty {
+            result += "\n\n" + String(
+                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log."),
+                ReceivableImpact.yearsText(years)
+            )
+        }
+        return Text(verbatim: result)
+    }
+
+    private func requestSetOpen(_ document: SavedDocument) {
+        let years = ReceivableImpact.closedYearsChanged(from: document, to: document.afterTracking)
+        let hasAmount = (document.total ?? 0) > 0
+        guard !hasAmount || !years.isEmpty else {
+            viewModel.perform { try viewModel.store.setStatusTracked(document) }
+            return
+        }
+        let key = hasAmount
+            ? "Invoice %@ is set to open."
+            : "Invoice %@ has no amount in the archive, so it cannot be counted as an open invoice or as a receivable. Use Duplicate as New Invoice to enter it again with its amount."
+        alert = .confirm(
+            title: "Set Status: Open", message: message(key, [document.number], years: years),
+            label: "Set Status: Open", role: nil
+        ) {
+            viewModel.perform { try viewModel.store.setStatusTracked(document) }
+        }
+    }
+
     private func requestMarkUnpaid(_ document: SavedDocument) {
         alert = .confirm(
             title: "Mark as Unpaid",
-            message: text("The recorded payment of invoice %@ is removed and the invoice counts as open again. The income booking that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.", document.number),
+            message: message(
+                "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income booking that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.",
+                [document.number], years: ReceivableImpact.closedYearsChanged(from: document, to: document.afterUnpaid)
+            ),
             label: "Mark as Unpaid",
             role: nil
         ) {
             viewModel.perform { try viewModel.store.clearPayment(for: document) }
-        }
-    }
-
-    private func requestCancel(_ document: SavedDocument) {
-        alert = .confirm(
-            title: "Cancel Invoice",
-            message: text("Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice. The change is recorded in the change log. Adjust any income booking in Transactions yourself.", document.number),
-            label: "Cancel Invoice"
-        ) {
-            viewModel.perform { try viewModel.store.cancel(document, on: .now) }
         }
     }
 
@@ -469,12 +547,70 @@ struct DocumentListView: View {
             : (document.type == .invoice
                 ? "The retention period of invoice %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log, and the invoice number stays reserved and is never issued again."
                 : "The retention period of report %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log.")
+        let years = document.type == .invoice ? ReceivableImpact.closedYearsChanged(from: document, to: nil) : []
         alert = .confirm(
             title: "Delete File",
-            message: text(key, document.number, SwissFormat.date(document.retainUntil)),
+            message: message(key, [document.number, SwissFormat.date(document.retainUntil)], years: years),
             label: "Delete"
         ) {
             viewModel.delete(document)
+        }
+    }
+}
+
+// MARK: - Cancelling an invoice
+
+/// Asks for the date of a cancellation (Storno). It can be earlier than today,
+/// because the books are often written after the event; it cannot be undone.
+private struct CancelInvoiceSheet: View {
+    let document: SavedDocument
+    let onCancel: (Date) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date()
+
+    private var invoiceDate: Date { document.invoiceDate ?? document.date }
+    private var closedYears: [Int] {
+        ReceivableImpact.closedYearsChanged(from: document, to: document.afterCancellation(on: date))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Text(verbatim: String(
+                    format: AppLanguage.localized("Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income booking in Transactions yourself. A cancellation cannot be undone."),
+                    document.number
+                ))
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Section {
+                DatePicker("Cancellation date", selection: $date, in: invoiceDate..., displayedComponents: .date)
+                    .environment(\.timeZone, FiscalCalendar.timeZone)
+                    .environment(\.locale, SwissFormat.uiLocale)
+                if !closedYears.isEmpty {
+                    FieldMessage(
+                        Text(verbatim: String(
+                            format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log."),
+                            ReceivableImpact.yearsText(closedYears)
+                        )),
+                        kind: .warning
+                    )
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minWidth: 440, idealWidth: 480)
+        .navigationTitle("Cancel Invoice")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Keep Invoice") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Cancel Invoice") {
+                    onCancel(date)
+                    dismiss()
+                }
+            }
         }
     }
 }
@@ -483,37 +619,39 @@ struct DocumentListView: View {
 
 private struct DocumentRow: View {
     let document: SavedDocument
+    let isEditable: Bool
 
     var body: some View {
         HStack(spacing: 12) {
+            // System hierarchical styles, not fixed colours: in a selected row
+            // macOS turns them white, which fixed asset colours would not.
             Image(systemName: document.type == .invoice ? "doc.text.fill" : "chart.bar.doc.horizontal.fill")
                 .font(.title3)
-                .foregroundStyle(AppTheme.accent)
+                .foregroundStyle(.secondary)
                 .frame(width: 28)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                title.font(.headline).foregroundStyle(AppTheme.textPrimary).lineLimit(1)
+                title.font(.headline).foregroundStyle(.primary).lineLimit(1)
                 HStack(spacing: 6) {
                     Text(verbatim: subtitle)
                         .lineLimit(1)
+                    if document.type == .invoice, !isEditable {
+                        TagLabel(text: "PDF only", tint: AppTheme.textSecondary)
+                    }
                 }
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 3) {
-                if document.type == .invoice {
+            if document.type == .invoice {
+                VStack(alignment: .trailing, spacing: 3) {
                     if let total = document.total {
                         AmountText(total, currency: document.currency ?? "CHF", showsCurrency: false)
                             .font(.callout.weight(.medium))
                     }
                     document.paymentStatus.badge
-                } else {
-                    Text(verbatim: SwissFormat.date(document.date))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
         }
@@ -526,7 +664,9 @@ private struct DocumentRow: View {
     }
 
     private var subtitle: String {
-        guard document.type == .invoice else { return SwissFormat.date(document.date) }
+        guard document.type == .invoice else {
+            return AppLanguage.localized("Archived") + " " + SwissFormat.date(document.archivedAt ?? document.date)
+        }
         let client = document.clientName ?? ""
         let date = SwissFormat.date(document.invoiceDate ?? document.date)
         return client.isEmpty ? date : "\(client) · \(date)"
@@ -548,26 +688,27 @@ private struct DocumentHeader<Primary: View, More: View>: View {
                 (document.type == .invoice ? Text("Invoice \(document.number)") : Text("Annual Report \(document.number)"))
                     .font(.title2.weight(.semibold))
                     .lineLimit(1)
-                if document.type == .invoice { document.paymentStatus.badge }
+                    .layoutPriority(2)
+                if document.type == .invoice {
+                    document.paymentStatus.badge.fixedSize().layoutPriority(1)
+                }
                 if document.type == .invoice, !isEditable {
                     TagLabel(text: "PDF only", tint: AppTheme.textSecondary)
+                        .fixedSize()
                         .help("Archived before invoices could be edited, so only the PDF is stored.")
                 }
                 Spacer(minLength: 12)
-                primaryActions
-                Menu {
-                    moreMenu
-                } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                // Labelled buttons when there is room, icons only when not.
+                ViewThatFits(in: .horizontal) {
+                    actions.labelStyle(.titleAndIcon)
+                    actions.labelStyle(.iconOnly)
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("More actions")
             }
-            .labelStyle(.titleAndIcon)
 
-            HStack(alignment: .top, spacing: 28) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 130), spacing: 20, alignment: .topLeading)],
+                alignment: .leading, spacing: 10
+            ) {
                 if document.type == .invoice {
                     facts
                 } else {
@@ -575,7 +716,6 @@ private struct DocumentHeader<Primary: View, More: View>: View {
                 }
                 fact("Keep until") { Text(verbatim: SwissFormat.date(document.retainUntil)) }
                 fact("Integrity") { integrityBadge }
-                Spacer(minLength: 0)
             }
         }
         .padding(.horizontal, 20)
@@ -583,10 +723,26 @@ private struct DocumentHeader<Primary: View, More: View>: View {
         .background(.bar)
     }
 
+    private var actions: some View {
+        HStack(spacing: 8) {
+            primaryActions
+            Menu {
+                moreMenu
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("More actions")
+        }
+        .fixedSize()
+    }
+
     @ViewBuilder
     private var facts: some View {
         if let client = document.clientName, !client.isEmpty {
-            fact("Client") { Text(verbatim: client).lineLimit(1) }
+            fact("Client") { Text(verbatim: client).lineLimit(1).truncationMode(.tail).help(client) }
         }
         fact("Invoice date") { Text(verbatim: SwissFormat.date(document.invoiceDate ?? document.date)) }
         if let due = document.dueDate {
@@ -596,8 +752,9 @@ private struct DocumentHeader<Primary: View, More: View>: View {
             fact("Total") { AmountText(total, currency: document.currency ?? "CHF") }
         }
         if let paid = document.paidDate {
-            fact("Paid") {
-                Text(verbatim: SwissFormat.date(paid) + (document.paidAmount.map { " · " + SwissFormat.chf($0) } ?? ""))
+            fact("Paid") { Text(verbatim: SwissFormat.date(paid)) }
+            if let amount = document.paidAmount {
+                fact("Amount paid") { AmountText(amount) }
             }
         }
         if let cancelled = document.cancelledDate {
@@ -607,8 +764,8 @@ private struct DocumentHeader<Primary: View, More: View>: View {
 
     private func fact<Value: View>(_ label: LocalizedStringKey, @ViewBuilder _ value: () -> Value) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(AppTheme.textSecondary)
-            value().font(.callout)
+            Text(label).font(.caption).foregroundStyle(AppTheme.textSecondary).lineLimit(1)
+            value().font(.callout).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
