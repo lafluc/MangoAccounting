@@ -229,15 +229,20 @@ final class ScreenSnapshotTests: XCTestCase {
                 return AnyView(CategoryManagementSheet(categoryManager: manager))
             },
         ] + InvoiceSnapshots.screens + [
-            Screen(name: "annual-report-pdf", isDocumentPage: true) { fixture in
-                let report = ReportGenerator(
-                    transactions: Array(fixture.transactions.values),
-                    assets: Array(fixture.assets.values),
-                    targetYear: fixture.year
-                )
-                return AnyView(AnnualReportPDFView(
-                    year: fixture.year, user: UserSettings(), report: report, page: .incomeStatement
-                ))
+            Screen(name: "annual-report-full", size: CGSize(width: 1280, height: 3400)) { fixture in
+                ReportSnapshots.screen(for: fixture)
+            },
+            Screen(name: "annual-report-preview", size: CGSize(width: 900, height: 980)) { fixture in
+                ReportSnapshots.previewSheet(for: fixture)
+            },
+            Screen(name: "annual-report-pdf-1", isDocumentPage: true) { fixture in
+                ReportSnapshots.printedPages(for: fixture, screenName: "annual-report-pdf-1")
+            },
+            Screen(name: "annual-report-closed", size: CGSize(width: 1280, height: 1500)) { fixture in
+                ReportSnapshots.closedYearScreen(for: fixture)
+            },
+            Screen(name: "annual-report-equity-blocked", size: CGSize(width: 420, height: 420)) { fixture in
+                ReportSnapshots.blockedEquityCard(for: fixture)
             },
         ]
         return list

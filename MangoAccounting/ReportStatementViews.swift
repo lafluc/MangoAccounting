@@ -1,0 +1,851 @@
+// ReportStatementViews.swift
+//
+// The Annual Report tab's own presentation of `AnnualReport`, in the app's
+// language: key figures, the checklist, the equity reconciliation and the
+// statements of the printed report as collapsible tables. The printed report
+// itself is German (`ReportBlocks.swift`); these views only show the same
+// figures.
+
+import SwiftUI
+
+// MARK: - Tables
+
+/// One line of an in-app statement table.
+struct ReportStatementRow: Identifiable {
+    enum Style {
+        /// A heading inside the table ("Revenue", "Assets").
+        case group
+        case line
+        case subtotal
+        case total
+        /// The year's result: bold, double rule below.
+        case result
+    }
+
+    enum Value {
+        case amount(Double)
+        /// A number that is not money, e.g. kilometres.
+        case text(String)
+        /// A balance-sheet figure the user has not entered.
+        case notEntered
+        /// Nothing to show in this column.
+        case empty
+    }
+
+    let id: String
+    let label: Text
+    var detail: Text?
+    var values: [Value] = []
+    var style: Style = .line
+    var indent: CGFloat = 0
+}
+
+/// A label column and right-aligned amount columns with tabular digits.
+struct ReportStatementTable: View {
+    /// Titles of the amount columns ("2026", "31.12.2025").
+    let columns: [Text]
+    let rows: [ReportStatementRow]
+    var amountWidth: CGFloat = 124
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !columns.isEmpty {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    ForEach(Array(columns.enumerated()), id: \.offset) { _, title in
+                        title
+                            .lineLimit(1)
+                            .frame(width: amountWidth, alignment: .trailing)
+                    }
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
+                .padding(.bottom, 4)
+                Divider()
+            }
+            ForEach(rows) { row in
+                rowView(row)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: ReportStatementRow) -> some View {
+        if row.style == .total || row.style == .result {
+            Divider().padding(.top, 4)
+        }
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                row.label
+                    .font(font(for: row.style))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = row.detail {
+                    detail
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.leading, row.indent)
+            Spacer(minLength: 12)
+            ForEach(Array(row.values.enumerated()), id: \.offset) { _, value in
+                valueView(value)
+                    .font(font(for: row.style))
+                    .frame(width: amountWidth, alignment: .trailing)
+                    .overlay(alignment: .top) {
+                        if row.style == .subtotal {
+                            Rectangle().fill(AppTheme.separator).frame(height: 1).offset(y: -4)
+                        }
+                    }
+            }
+        }
+        .padding(.top, row.style == .group ? 12 : (row.style == .subtotal ? 8 : 5))
+        .padding(.bottom, row.style == .result ? 6 : 3)
+        .accessibilityElement(children: .combine)
+        if row.style == .result {
+            VStack(spacing: 2) {
+                Divider()
+                Divider()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func valueView(_ value: ReportStatementRow.Value) -> some View {
+        switch value {
+        case .amount(let amount):
+            Text(verbatim: SwissFormat.amount(amount))
+                .monospacedDigit()
+                .foregroundStyle(amount < 0 ? AppTheme.negative : AppTheme.textPrimary)
+        case .text(let text):
+            Text(verbatim: text)
+                .monospacedDigit()
+        case .notEntered:
+            Text("not entered")
+                .foregroundStyle(.orange)
+        case .empty:
+            Text(verbatim: "–")
+                .foregroundStyle(AppTheme.textSecondary)
+        }
+    }
+
+    private func font(for style: ReportStatementRow.Style) -> Font {
+        switch style {
+        case .group: return .subheadline.weight(.semibold)
+        case .line: return .body
+        case .subtotal: return .body.weight(.medium)
+        case .total: return .body.weight(.semibold)
+        case .result: return .title3.weight(.semibold)
+        }
+    }
+}
+
+// MARK: - Collapsible section
+
+/// A card whose content folds away; its header keeps the key figure visible.
+struct ReportDisclosureCard<Content: View>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let summary: Text?
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        SectionCard {
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) { isExpanded.toggle() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 12)
+                    Label(title, systemImage: systemImage)
+                        .font(.headline)
+                    Spacer(minLength: 12)
+                    if let summary {
+                        summary
+                            .monospacedDigit()
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(title))
+            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+            .help(isExpanded ? Text("Collapse") : Text("Expand"))
+
+            if isExpanded {
+                content()
+            }
+        }
+    }
+}
+
+// MARK: - Key figures
+
+struct ReportKeyFigures: View {
+    let report: AnnualReport
+
+    private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            figure(
+                "Total Revenue", value: report.current.totalRevenue,
+                previous: report.previous?.totalRevenue, color: AppTheme.positive
+            )
+            figure(
+                "Total Expenses", value: report.current.totalExpenses,
+                previous: report.previous?.totalExpenses, color: AppTheme.negative
+            )
+            figure(
+                report.current.result >= 0 ? "Annual Profit" : "Annual Loss", value: report.current.result,
+                previous: report.previous?.result, color: AppTheme.accentSecondary
+            )
+            equityFigure
+        }
+    }
+
+    private func figure(_ title: LocalizedStringKey, value: Double, previous: Double?, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.callout)
+                .foregroundStyle(AppTheme.textSecondary)
+            AmountText(value, style: .signed)
+                .font(.title3.weight(.semibold))
+            if let previous {
+                Text("\(previousYearText): \(SwissFormat.chf(previous))")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .monospacedDigit()
+            } else {
+                Text("No previous year")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accentBarCard(color: color)
+    }
+
+    private var equityFigure: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Equity on 31 December")
+                .font(.callout)
+                .foregroundStyle(AppTheme.textSecondary)
+            AmountText(report.balance.equity, style: .signed)
+                .font(.title3.weight(.semibold))
+            if report.balance.liquidAssets == nil {
+                Label("Liquid assets not entered", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else {
+                Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accentBarCard(color: AppTheme.accent)
+    }
+}
+
+// MARK: - Checklist
+
+struct ReportChecklistCard: View {
+    let report: AnnualReport
+    let perform: (ReportCheck.Action) -> Void
+
+    private var attentionCount: Int {
+        report.checks.filter { $0.severity >= .warning }.count
+    }
+
+    var body: some View {
+        SectionCard {
+            HStack(alignment: .firstTextBaseline) {
+                Label("Before you file", systemImage: "checklist")
+                    .font(.headline)
+                Spacer()
+                if attentionCount == 0 {
+                    StatusBadge("Nothing open", tone: .positive, systemImage: "checkmark")
+                } else {
+                    StatusBadge(text: "To review: \(attentionCount)", tone: .warning)
+                }
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(report.checks.enumerated()), id: \.element.id) { index, check in
+                    if index > 0 { Divider() }
+                    row(check)
+                }
+            }
+        }
+    }
+
+    private func row(_ check: ReportCheck) -> some View {
+        let text = ReportCheckText(check: check, report: report)
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: Self.symbol(for: check.severity))
+                .foregroundStyle(Self.color(for: check.severity))
+                .frame(width: 18)
+                .accessibilityLabel(Self.severityLabel(for: check.severity))
+            VStack(alignment: .leading, spacing: 2) {
+                text.title
+                    .fontWeight(.medium)
+                text.detail
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            if let action = check.action {
+                Button {
+                    perform(action)
+                } label: {
+                    Text(Self.label(for: action))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    static func symbol(for severity: ReportCheck.Severity) -> String {
+        switch severity {
+        case .ok: return "checkmark.circle.fill"
+        case .info: return "info.circle.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .error: return "xmark.octagon.fill"
+        }
+    }
+
+    static func color(for severity: ReportCheck.Severity) -> Color {
+        switch severity {
+        case .ok: return AppTheme.positive
+        case .info: return .blue
+        case .warning: return .orange
+        case .error: return AppTheme.negative
+        }
+    }
+
+    static func severityLabel(for severity: ReportCheck.Severity) -> Text {
+        switch severity {
+        case .ok: return Text("Done")
+        case .info: return Text("Note")
+        case .warning: return Text("Warning")
+        case .error: return Text("Error")
+        }
+    }
+
+    static func label(for action: ReportCheck.Action) -> LocalizedStringKey {
+        switch action {
+        case .enterBalanceSheet: return "Enter Figures"
+        case .reviewEquity: return "Review"
+        case .showTransactions: return "Show Transactions"
+        case .showAssets: return "Show Assets"
+        case .showArchive: return "Open Archive"
+        case .closeYear: return "Close Year…"
+        case .generatePDF: return "Generate PDF…"
+        }
+    }
+}
+
+/// The title and explanation of a check in the app's language.
+struct ReportCheckText {
+    let title: Text
+    let detail: Text
+
+    init(check: ReportCheck, report: AnnualReport) {
+        let yearText = FiscalCalendar.yearText(report.year)
+        switch check.kind {
+        case .fullBookkeepingRequired(let previousYear, let revenue):
+            title = Text("Full bookkeeping required")
+            detail = Text("Revenue \(FiscalCalendar.yearText(previousYear)) was \(SwissFormat.chf(revenue)). From \(yearText) on, the law requires double-entry bookkeeping with financial statements (\(RevenueThreshold.fullBookkeeping.legalReference)); this report does not replace it.")
+        case .equityDifference(let difference):
+            title = Text("Equity does not reconcile")
+            detail = Text("Difference \(SwissFormat.chf(difference)). Unrecorded private withdrawals or contributions, or incomplete balance-sheet figures, usually explain it.")
+        case .equityDifferenceShownAsPrivate(let difference):
+            title = Text("Equity difference shown as private")
+            detail = difference < 0
+                ? Text("\(SwissFormat.chf(-difference)) appears as a private withdrawal (balance, calculated).")
+                : Text("\(SwissFormat.chf(difference)) appears as a private contribution (balance, calculated).")
+        case .equityReconciled:
+            title = Text("Equity reconciles")
+            detail = Text("Opening equity, the result and the private movements explain the balance sheet.")
+        case .liquidAssetsMissing:
+            title = Text("Liquid assets not entered")
+            detail = Text("Enter the bank and cash balance on 31 December; without it the balance sheet is incomplete.")
+        case .debtsNotEntered:
+            title = Text("Payables or loans not entered")
+            detail = Text("The PDF shows them as “nicht erfasst”. Enter 0 if there are none.")
+        case .openingBalanceMissing(let previousYear):
+            title = Text("Opening balance missing")
+            detail = Text("\(FiscalCalendar.yearText(previousYear)) has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.")
+        case .untrackedInvoices(let count):
+            title = Text("Invoices without payment status: \(count)")
+            detail = Text("Invoices archived before version 2.0 count as receivables only once you set whether they are paid.")
+        case .expensesWithoutReceipt(let count):
+            title = Text("Expenses without a receipt: \(count)")
+            detail = Text("Every booking needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
+        case .assetsWithoutClass(let count):
+            title = Text("Assets without a class: \(count)")
+            detail = Text("Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.")
+        case .ratesAboveNormal(let count):
+            title = Text("Rates above the ESTV standard rate: \(count)")
+            detail = Text("The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).")
+        case .unknownEntryTypes(let count):
+            title = Text("Entries of unknown type: \(count)")
+            detail = Text("They are left out of the report. Open them in Transactions and choose a type.")
+        case .possibleDoubleBookings(let count):
+            title = Text("Possible double bookings: \(count)")
+            detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
+        case .revenueThreshold(let threshold, let revenue):
+            switch threshold {
+            case .vatLiability: title = Text("Check VAT registration")
+            case .commercialRegister: title = Text("Check the commercial register entry")
+            case .fullBookkeeping: title = Text("Full bookkeeping from next year")
+            }
+            detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+        case .yearInProgress:
+            title = Text("Year in progress")
+            detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")
+        case .yearOpen:
+            title = Text("Fiscal year not closed")
+            detail = Text("Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.")
+        case .yearClosed(let date):
+            title = Text("Fiscal year closed on \(SwissFormat.date(date))")
+            detail = Text("Changes to \(yearText) need a confirmation and are logged.")
+        case .notArchived:
+            title = Text("Report not archived")
+            detail = Text("Generate the PDF and save it to the archive. It must be kept until \(Retention.retainUntilText(fiscalYear: report.year)).")
+        case .archived(let number, let archivedOn):
+            title = Text("Archived as \(number) on \(SwissFormat.date(archivedOn))")
+            detail = Text("Kept until \(Retention.retainUntilText(fiscalYear: report.year)) (Art. 958f CO).")
+        }
+    }
+}
+
+// MARK: - Equity reconciliation
+
+struct ReportEquityCard: View {
+    let report: AnnualReport
+    /// The choice as it applies: off while a figure it depends on is missing.
+    @Binding var treatsDifferenceAsPrivate: Bool
+    /// A closed year's choice is shown but cannot change.
+    var isLocked = false
+
+    private var equity: EquityReconciliation { report.equity }
+    private var yearText: String { FiscalCalendar.yearText(report.year) }
+    private var canChooseTreatment: Bool { !isLocked && equity.privateBalancingBlocker == nil }
+
+    var body: some View {
+        SectionCard {
+            HStack(alignment: .firstTextBaseline) {
+                Label("Equity reconciliation", systemImage: "equal.circle")
+                    .font(.headline)
+                InfoHint(
+                    title: "Equity reconciliation",
+                    message: "Equity at the start of the year, plus the profit (or minus the loss), plus private contributions, minus private withdrawals, must equal the equity of the balance sheet. A difference means a private movement or a balance-sheet figure is missing."
+                )
+                Spacer()
+                if equity.isReconciled {
+                    StatusBadge("Reconciled", tone: .positive, systemImage: "checkmark")
+                } else {
+                    StatusBadge("Difference", tone: .warning, systemImage: "exclamationmark.triangle")
+                }
+            }
+
+            ReportStatementTable(columns: [], rows: [
+                ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
+                                   values: [.amount(equity.openingEquity)]),
+                ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
+                                   values: [.amount(equity.result)]),
+                ReportStatementRow(id: "contributions", label: Text("Private contributions"),
+                                   values: [.amount(equity.contributions)]),
+                ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"),
+                                   values: [.amount(-equity.withdrawals)]),
+                ReportStatementRow(id: "calculated", label: Text("Equity on 31 December, calculated"),
+                                   values: [.amount(equity.closingCalculated)], style: .total),
+                ReportStatementRow(id: "balance", label: Text("Equity per balance sheet"),
+                                   values: [.amount(equity.closingPerBalanceSheet)]),
+                ReportStatementRow(id: "difference", label: Text("Difference"),
+                                   values: [.amount(equity.difference)], style: .subtotal),
+            ])
+
+            if equity.unexplainedDifference != 0 || treatsDifferenceAsPrivate {
+                Divider()
+                Toggle(isOn: $treatsDifferenceAsPrivate) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show the difference as private")
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .toggleStyle(.checkbox)
+                .disabled(!canChooseTreatment)
+            }
+        }
+    }
+
+    /// Why the choice is unavailable, or what it prints.
+    private var caption: LocalizedStringKey {
+        if isLocked { return "\(yearText) is closed. Reopen the year to change this." }
+        switch equity.privateBalancingBlocker {
+        case .liquidAssetsMissing:
+            return "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance."
+        case .debtsMissing:
+            return "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none)."
+        case .openingBalanceMissing:
+            return "Enter the opening values on 1 January first."
+        case nil:
+            return differenceExplanation
+        }
+    }
+
+    private var differenceExplanation: LocalizedStringKey {
+        let amount = SwissFormat.chf(abs(equity.unexplainedDifference))
+        if equity.unexplainedDifference < 0 {
+            return "Prints \(amount) as “Privatentnahmen (Saldo, rechnerisch ermittelt)”. Only if the difference really is private money taken out of the business."
+        }
+        if equity.unexplainedDifference > 0 {
+            return "Prints \(amount) as “Privateinlagen (Saldo, rechnerisch ermittelt)”. Only if the difference really is private money put into the business."
+        }
+        return "The statements reconcile without it."
+    }
+}
+
+// MARK: - Statements
+
+/// The statements of the printed report, one collapsible card each.
+struct ReportStatementSections: View {
+    let report: AnnualReport
+    @Binding var expanded: Set<ReportSectionID>
+
+    private var yearText: String { FiscalCalendar.yearText(report.year) }
+    private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
+
+    private func isExpanded(_ section: ReportSectionID) -> Binding<Bool> {
+        Binding(
+            get: { expanded.contains(section) },
+            set: { isOn in
+                if isOn { expanded.insert(section) } else { expanded.remove(section) }
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ReportDisclosureCard(
+                title: "Income statement", systemImage: "chart.bar.doc.horizontal",
+                summary: Text(verbatim: SwissFormat.chf(report.current.result)),
+                isExpanded: isExpanded(.incomeStatement)
+            ) { incomeStatement }
+
+            ReportDisclosureCard(
+                title: "Balance sheet", systemImage: "building.columns",
+                summary: Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))"),
+                isExpanded: isExpanded(.balanceSheet)
+            ) { balanceSheet }
+
+            ReportDisclosureCard(
+                title: "Private withdrawals and contributions", systemImage: "person.crop.circle",
+                summary: Text("Withdrawals \(SwissFormat.chf(report.privateStatement.totalWithdrawals)) · Contributions \(SwissFormat.chf(report.privateStatement.totalContributions))"),
+                isExpanded: isExpanded(.privateStatement)
+            ) { privateStatement }
+
+            ReportDisclosureCard(
+                title: "Asset register and depreciation", systemImage: "shippingbox",
+                summary: Text("Depreciation \(SwissFormat.chf(report.scheduleTotals.depreciation))"),
+                isExpanded: isExpanded(.assetSchedule)
+            ) { assetSchedule }
+
+            ReportDisclosureCard(
+                title: "Open receivables", systemImage: "doc.text.magnifyingglass",
+                summary: Text(verbatim: SwissFormat.chf(report.receivables.total)),
+                isExpanded: isExpanded(.receivables)
+            ) { receivables }
+
+            if report.logbook.totalKilometres > 0 {
+                ReportDisclosureCard(
+                    title: "Logbook", systemImage: "car",
+                    summary: logbookSummary,
+                    isExpanded: isExpanded(.logbook)
+                ) { logbook }
+            }
+        }
+    }
+
+    // MARK: Income statement
+
+    private var incomeStatement: some View {
+        let current = report.current
+        let previous = report.previous
+        let columns = [Text(verbatim: yearText)] + (previous == nil ? [] : [Text(verbatim: previousYearText)])
+
+        func values(_ value: Double, _ previousValue: Double?) -> [ReportStatementRow.Value] {
+            [.amount(value)] + (previous == nil ? [] : [.amount(previousValue ?? 0)])
+        }
+        func lineValues(_ line: ReportLine) -> [ReportStatementRow.Value] {
+            [line.amount == 0 ? .empty : .amount(line.amount)]
+                + (line.previousAmount.map { [$0 == 0 ? .empty : .amount($0)] } ?? [])
+        }
+
+        var rows = [ReportStatementRow(id: "revenue", label: Text("Revenue"), style: .group)]
+        rows += report.revenueLines.map {
+            ReportStatementRow(id: "r-\($0.id)", label: $0.uiLabel, values: lineValues($0), indent: 12)
+        }
+        rows.append(ReportStatementRow(id: "revenue-total", label: Text("Total Revenue"),
+                                       values: values(current.totalRevenue, previous?.totalRevenue), style: .total))
+        rows.append(ReportStatementRow(id: "expenses", label: Text("Expenses"), style: .group))
+        rows += report.expenseLines.map {
+            ReportStatementRow(id: "e-\($0.id)", label: $0.uiLabel, values: lineValues($0), indent: 12)
+        }
+        rows.append(ReportStatementRow(id: "expenses-total", label: Text("Total Expenses"),
+                                       values: values(current.totalExpenses, previous?.totalExpenses), style: .total))
+        rows.append(ReportStatementRow(id: "result", label: Self.resultLabel(current.result, previous?.result),
+                                       values: values(current.result, previous?.result), style: .result))
+
+        return VStack(alignment: .leading, spacing: 8) {
+            ReportStatementTable(columns: columns, rows: rows)
+            footnote("Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.")
+        }
+    }
+
+    // MARK: Balance sheet
+
+    private var balanceSheet: some View {
+        let showsPrevious = report.showsPreviousBalance
+        let sheets = showsPrevious ? [report.balance, report.openingBalance] : [report.balance]
+        let columns = [Text(verbatim: "31.12.\(yearText)")] + (showsPrevious ? [Text(verbatim: "31.12.\(previousYearText)")] : [])
+
+        func values(_ value: (BalanceSheet) -> Double?) -> [ReportStatementRow.Value] {
+            sheets.map { sheet in value(sheet).map { .amount($0) } ?? .notEntered }
+        }
+
+        let rows = [
+            // Its own key: "Assets" names the Assets tab (de "Inventar").
+            ReportStatementRow(id: "assets", label: Text("Assets (balance sheet)"), style: .group),
+            ReportStatementRow(id: "liquid", label: Text("Liquid assets"), values: values { $0.liquidAssets }, indent: 12),
+            ReportStatementRow(id: "receivables", label: Text("Trade receivables"), values: values { $0.receivables }, indent: 12),
+            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"), values: values { $0.fixedAssets }, indent: 12),
+            ReportStatementRow(id: "assets-total", label: Text("Total assets"), values: values { $0.totalAssets }, style: .total),
+            ReportStatementRow(id: "liabilities", label: Text("Liabilities and equity"), style: .group),
+            ReportStatementRow(id: "payables", label: Text("Unpaid supplier invoices"), values: values { $0.payables }, indent: 12),
+            ReportStatementRow(id: "loans", label: Text("Loans and other liabilities"), values: values { $0.liabilities }, indent: 12),
+            ReportStatementRow(id: "debt", label: Text("Total liabilities"), values: values { $0.debt }, style: .subtotal),
+            ReportStatementRow(id: "equity", label: Text("Equity"), values: values { $0.equity }, indent: 12),
+            ReportStatementRow(id: "liabilities-total", label: Text("Total liabilities and equity"),
+                               values: values { $0.totalLiabilitiesAndEquity }, style: .total),
+        ]
+
+        return VStack(alignment: .leading, spacing: 8) {
+            ReportStatementTable(columns: columns, rows: rows)
+            if showsPrevious, report.openingBalance.source == .openingInputs {
+                footnote("The previous-year column shows the opening values entered for 1 January \(yearText).")
+            }
+        }
+    }
+
+    // MARK: Private movements
+
+    private var privateStatement: some View {
+        let statement = report.privateStatement
+
+        func entryRows(_ entries: [PrivateEntry], prefix: String) -> [ReportStatementRow] {
+            entries.map { entry in
+                var details: [String] = []
+                if let date = entry.date { details.append(SwissFormat.date(date)) }
+                if let voucher = entry.voucherLabel { details.append(voucher) }
+                return ReportStatementRow(
+                    id: "\(prefix)-\(entry.id)",
+                    label: entry.uiLabel,
+                    detail: details.isEmpty ? nil : Text(verbatim: details.joined(separator: " · ")),
+                    values: [.amount(entry.amount)],
+                    indent: 12
+                )
+            }
+        }
+
+        var rows = [ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"), style: .group)]
+        rows += entryRows(statement.withdrawals, prefix: "w")
+        if statement.withdrawals.isEmpty {
+            rows.append(ReportStatementRow(id: "w-none", label: Text("None"), values: [.empty], indent: 12))
+        }
+        rows.append(ReportStatementRow(id: "w-total", label: Text("Total private withdrawals"),
+                                       values: [.amount(statement.totalWithdrawals)], style: .total))
+        rows.append(ReportStatementRow(id: "contributions", label: Text("Private contributions"), style: .group))
+        rows += entryRows(statement.contributions, prefix: "c")
+        if statement.contributions.isEmpty {
+            rows.append(ReportStatementRow(id: "c-none", label: Text("None"), values: [.empty], indent: 12))
+        }
+        rows.append(ReportStatementRow(id: "c-total", label: Text("Total private contributions"),
+                                       values: [.amount(statement.totalContributions)], style: .total))
+
+        return ReportStatementTable(columns: [Text(verbatim: yearText)], rows: rows)
+    }
+
+    // MARK: Asset register
+
+    private var assetSchedule: some View {
+        let totals = report.scheduleTotals
+        let columns = [Text("Opening"), Text("Additions"), Text("Disposals"), Text("Depreciation"), Text("Closing")]
+
+        func amounts(_ values: [Double]) -> [ReportStatementRow.Value] {
+            values.map { $0 == 0 ? .empty : .amount($0) }
+        }
+
+        var rows = report.schedule.map { row -> ReportStatementRow in
+            ReportStatementRow(
+                id: row.id,
+                label: Text(verbatim: row.name.isEmpty ? "–" : row.name),
+                detail: Self.assetDetail(row),
+                values: amounts([row.opening, row.addition, row.disposal, row.depreciation, row.closing])
+            )
+        }
+        rows.append(ReportStatementRow(
+            id: "total", label: Text("Total"),
+            values: [totals.opening, totals.addition, totals.disposal, totals.depreciation, totals.closing].map { .amount($0) },
+            style: .total
+        ))
+
+        return VStack(alignment: .leading, spacing: 8) {
+            if report.schedule.isEmpty {
+                footnote("No assets in this fiscal year.")
+            } else {
+                ReportStatementTable(columns: columns, rows: rows, amountWidth: 104)
+                footnote("Book value on 1 January, additions, disposals, depreciation and book value on 31 December.")
+            }
+        }
+    }
+
+    /// "IT & Computer · Declining balance 40 % · 10.02.2025 · Sold 15.06.2026"
+    private static func assetDetail(_ row: AssetScheduleRow) -> Text {
+        let assetClass = AssetClass.allCases.first { $0.germanLabel == row.classLabelGerman }
+        let rate = SwissFormat.percent(row.ratePercent)
+        var detail = assetClass.map { Text($0.label) } ?? Text(verbatim: row.classLabelGerman)
+        detail = detail + Text(verbatim: " · ")
+            + (row.isLinear ? Text("Linear \(rate)") : Text("Declining balance \(rate)"))
+            + Text(verbatim: " · \(SwissFormat.date(row.purchaseDate))")
+        if let kind = row.disposalKind, let date = row.disposalDate {
+            detail = detail + Text(verbatim: " · ") + Text(kind.label) + Text(verbatim: " \(SwissFormat.date(date))")
+        }
+        return detail
+    }
+
+    // MARK: Receivables
+
+    private var receivables: some View {
+        let list = report.receivables
+        var rows = list.invoices.map { invoice in
+            ReportStatementRow(
+                id: invoice.id,
+                label: Text(verbatim: invoice.client.isEmpty ? invoice.number : "\(invoice.number) · \(invoice.client)"),
+                detail: invoice.dueDate.map {
+                    Text("Invoice date \(SwissFormat.date(invoice.invoiceDate)), due \(SwissFormat.date($0))")
+                } ?? Text("Invoice date \(SwissFormat.date(invoice.invoiceDate))"),
+                values: [.amount(invoice.amount)]
+            )
+        }
+        if let other = list.otherReceivables {
+            rows.append(ReportStatementRow(id: "other", label: Text("Other receivables"), values: [.amount(other)]))
+        }
+        rows.append(ReportStatementRow(id: "total", label: Text("Total"), values: [.amount(list.total)], style: .total))
+
+        return VStack(alignment: .leading, spacing: 8) {
+            if list.invoices.isEmpty, list.otherReceivables == nil {
+                footnote("No open receivables on 31 December \(yearText).")
+            } else {
+                ReportStatementTable(columns: [Text(verbatim: "31.12.\(yearText)")], rows: rows)
+            }
+            if list.untrackedInvoiceCount > 0 {
+                FieldMessage(
+                    Text("Not included: invoices without a payment status: \(list.untrackedInvoiceCount)"),
+                    kind: .warning
+                )
+            }
+        }
+    }
+
+    // MARK: Logbook
+
+    private var logbook: some View {
+        let logbook = report.logbook
+        var rows = logbook.trips.map { trip in
+            ReportStatementRow(
+                id: trip.id,
+                label: Text(verbatim: trip.tripDetails.isEmpty ? (trip.text.isEmpty ? "–" : trip.text) : trip.tripDetails),
+                detail: Text(verbatim: [SwissFormat.date(trip.date), trip.voucherLabel].compactMap { $0 }.joined(separator: " · ")),
+                values: [.text(SwissFormat.decimal(trip.kilometres, maxFractionDigits: 1)), .amount(trip.amount)]
+            )
+        }
+        rows.append(ReportStatementRow(
+            id: "total", label: Text("Total"),
+            values: [.text(SwissFormat.decimal(logbook.totalKilometres, maxFractionDigits: 1)), .amount(logbook.totalAmount)],
+            style: .total
+        ))
+        return ReportStatementTable(columns: [Text(verbatim: "km"), Text(verbatim: "CHF")], rows: rows)
+    }
+
+    /// "Annual Profit" or "Annual Loss"; "Annual Result" when the two years differ.
+    static func resultLabel(_ result: Double, _ previous: Double?) -> Text {
+        if let previous, (previous >= 0) != (result >= 0) { return Text("Annual Result") }
+        return result >= 0 ? Text("Annual Profit") : Text("Annual Loss")
+    }
+
+    private var logbookSummary: Text {
+        let kilometres = SwissFormat.decimal(report.logbook.totalKilometres, maxFractionDigits: 1)
+        return report.logbook.tripCount == 1
+            ? Text("\(kilometres) km in 1 trip")
+            : Text("\(kilometres) km in \(report.logbook.tripCount) trips")
+    }
+
+    private func footnote(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Labels in the app's language
+
+extension ReportLine {
+    /// The line's label in the app's language; categories as entered.
+    var uiLabel: Text {
+        switch kind {
+        case .income(let category), .expense(let category):
+            return CategoryDisplay.text(category)
+        case .receivablesChange: return Text("Change in open receivables")
+        case .payablesChange: return Text("Change in unpaid supplier invoices")
+        case .depreciation: return Text("Depreciation (asset register)")
+        case .disposalGain: return Text("Gain on disposal of fixed assets")
+        case .disposalLoss: return Text("Loss on disposal of fixed assets")
+        case .vehiclePrivateShare: return Text("Less private share of vehicle costs")
+        }
+    }
+}
+
+extension PrivateEntry {
+    /// The entry's label in the app's language; booking texts as entered.
+    var uiLabel: Text {
+        switch source {
+        case .booking:
+            return Text(verbatim: text)
+        case .vehiclePrivateShare(let name):
+            return Text("Private share of vehicle \(name) (flat rate)")
+        case .assetWithdrawal(let name):
+            return Text("Asset taken into private use: \(name) (market value)")
+        case .balancingDifference(let isWithdrawal):
+            return isWithdrawal
+                ? Text("Private withdrawals (balance, calculated)")
+                : Text("Private contributions (balance, calculated)")
+        }
+    }
+}

@@ -11,12 +11,16 @@ final class AnnualReportUITests: UITestCase {
         openTab("Annual Report")
     }
 
-    func testReportShowsFiguresAndTheGenerateButton() throws {
+    func testReportShowsFiguresChecklistAndActions() throws {
         XCTAssertTrue(
-            app.staticTexts["Revenue"].firstMatch.waitForExistence(timeout: 10)
-            || app.staticTexts["Expenses"].firstMatch.exists,
+            app.buttons["Income statement"].firstMatch.waitForExistence(timeout: 10),
             "the report did not render its sections"
         )
+        XCTAssertTrue(app.buttons["Balance sheet"].firstMatch.exists, "the balance-sheet section is missing")
+        XCTAssertTrue(app.staticTexts["Before you file"].firstMatch.exists, "the checklist is missing")
+        XCTAssertTrue(app.staticTexts["Equity reconciliation"].firstMatch.exists, "the equity reconciliation is missing")
+        assertUsable(app.buttons["Export Journal…"].firstMatch, "Export Journal")
+        assertUsable(app.popUpButtons["Fiscal year"].firstMatch, "the fiscal-year picker")
         // The in-app summary must be localised English, not German literals.
         XCTAssertFalse(app.staticTexts["Ertrag"].exists,
                        "a German literal is showing in the English interface")
@@ -24,10 +28,8 @@ final class AnnualReportUITests: UITestCase {
     }
 
     func testBalanceSheetInputsPersistAcrossTabs() throws {
-        let fields = app.textFields
-        XCTAssertTrue(fields.count >= 2, "the two balance-sheet fields are missing")
-
-        let liquid = fields.element(boundBy: 0)
+        let liquid = app.textFields["Liquid assets (bank and cash)"].firstMatch
+        XCTAssertTrue(liquid.waitForExistence(timeout: 5), "the liquid-assets field is missing")
         liquid.click()
         liquid.typeText("1234")
         app.typeKey(.tab, modifierFlags: [])
@@ -35,11 +37,22 @@ final class AnnualReportUITests: UITestCase {
         openTab("Dashboard")
         openTab("Annual Report")
 
-        let reloaded = app.textFields.element(boundBy: 0)
+        let reloaded = app.textFields["Liquid assets (bank and cash)"].firstMatch
         XCTAssertTrue(reloaded.waitForExistence(timeout: 5))
         let value = reloaded.value as? String ?? ""
-        XCTAssertTrue(value.contains("1234") || value.contains("1'234") || value.contains("1,234"),
+        XCTAssertTrue(value.contains("1234") || value.contains("1’234") || value.contains("1'234"),
                       "the balance-sheet figure was lost on a tab switch (was '\(value)')")
+    }
+
+    func testAnInvalidAmountIsExplained() throws {
+        let field = app.textFields["Unpaid supplier invoices"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the payables field is missing")
+        field.click()
+        field.typeText("12a")
+        XCTAssertTrue(
+            app.staticTexts["Enter an amount, for example 12’500.00."].firstMatch.waitForExistence(timeout: 3),
+            "an invalid amount is not explained"
+        )
     }
 
     func testGeneratingTheReportOpensAPreview() throws {
@@ -50,9 +63,48 @@ final class AnnualReportUITests: UITestCase {
         generate.click()
 
         _ = sheet(timeout: 15)
-        assertUsable(app.buttons["Close"].firstMatch, "Close in the report preview")
+        assertUsable(dialogButton("Save to Archive"), "Save to Archive in the report preview")
+        assertUsable(dialogButton("Export…"), "Export in the report preview")
+        assertUsable(dialogButton("Close"), "Close in the report preview")
         attachScreenshot("report-preview")
-        app.buttons["Close"].firstMatch.click()
+        dialogButton("Close").click()
+    }
+
+    func testClosingTheYearAsksFirst() throws {
+        let close = app.buttons["Close Year…"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "the close-year button is missing")
+        close.click()
+        let confirm = waitForConfirmation("Close Year")
+        XCTAssertTrue(confirm.exists, "closing the year was not confirmed first")
+        dialogButton("Cancel").click()
+        XCTAssertTrue(app.buttons["Close Year…"].firstMatch.waitForExistence(timeout: 3),
+                      "cancelling still closed the year")
+    }
+
+    func testAClosedYearsFiguresCannotBeTypedOver() throws {
+        let liquid = app.textFields["Liquid assets (bank and cash)"].firstMatch
+        XCTAssertTrue(liquid.waitForExistence(timeout: 5), "the liquid-assets field is missing")
+
+        app.buttons["Close Year…"].firstMatch.click()
+        waitForConfirmation("Close Year").click()
+        // A static text carries its string as label or, on macOS, as value.
+        let note = "Reopen the year to change these figures"
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", note, note))
+                .firstMatch.waitForExistence(timeout: 5),
+            "a closed year does not say how to change its figures"
+        )
+        XCTAssertFalse(app.textFields["Liquid assets (bank and cash)"].exists,
+                       "a closed year's figure can still be typed over")
+        let differenceChoice = app.checkBoxes["Show the difference as private"].firstMatch
+        XCTAssertFalse(differenceChoice.exists && differenceChoice.isEnabled,
+                       "a closed year's private-difference choice can still change")
+
+        // Reopening (also confirmed and logged) makes the figures editable again.
+        app.buttons["Reopen Year…"].firstMatch.click()
+        waitForConfirmation("Reopen").click()
+        XCTAssertTrue(app.textFields["Liquid assets (bank and cash)"].firstMatch.waitForExistence(timeout: 5),
+                      "reopening did not make the figures editable")
     }
 }
 

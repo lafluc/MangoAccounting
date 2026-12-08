@@ -1,0 +1,554 @@
+// ReportModel.swift
+//
+// The annual report (Jahresrechnung) of one fiscal year as plain values.
+//
+// With simplified bookkeeping (Art. 957 Abs. 2 OR) the tax return asks for
+// three statements — income and expenses, the asset position, and private
+// withdrawals and contributions (Art. 125 Abs. 2 lit. b DBG, ESTV Form 15a) —
+// and depreciation counts only when it is shown in a depreciation table
+// (Art. 28 Abs. 1 DBG). This model holds those statements plus the lists the
+// tax office may ask for (open receivables, logbook, journal).
+// `AnnualReportBuilder` computes it, `ReportGenerator` prints it in German and
+// the Annual Report tab summarises it in the app's language. The app prepares
+// the statements; it does not certify them.
+
+import Foundation
+
+// MARK: - Owner
+
+/// The owner and business as printed on the report.
+struct ReportIdentity: Hashable {
+    var ownerName: String
+    var firmName: String
+    /// Street and town lines, without the name.
+    var addressLines: [String]
+    /// "CHE-123.456.789", or empty.
+    var uid: String
+    /// "CHE-123.456.789 MWST" when registered for VAT, otherwise empty.
+    var vatNumber: String
+    /// Registered for VAT, as set in Settings — also when no number is
+    /// entered.
+    var isVATRegistered: Bool
+
+    /// `isVATRegistered` nil: registered when there is a VAT number.
+    init(
+        ownerName: String = "",
+        firmName: String = "",
+        addressLines: [String] = [],
+        uid: String = "",
+        vatNumber: String = "",
+        isVATRegistered: Bool? = nil
+    ) {
+        self.ownerName = ownerName
+        self.firmName = firmName
+        self.addressLines = addressLines
+        self.uid = uid
+        self.vatNumber = vatNumber
+        self.isVATRegistered = isVATRegistered ?? !vatNumber.isEmpty
+    }
+
+    /// The business details from Settings.
+    init(settings: UserSettings) {
+        self = Self.fromSettings(
+            name: settings.name,
+            firmName: settings.firmName,
+            address: settings.issuerAddress,
+            legacyAddress: settings.address,
+            uid: settings.uid,
+            vatNumber: settings.vatNumber,
+            vatRegistered: settings.vatRegistered
+        )
+    }
+
+    /// The mapping behind `init(settings:)`, from plain values.
+    ///
+    /// Without a structured address the legacy free-text address is split into
+    /// lines; the UID is printed in its standard form; the VAT number only
+    /// when registered — the UID with "MWST" if no separate number is entered.
+    static func fromSettings(
+        name: String,
+        firmName: String,
+        address: SwissAddress,
+        legacyAddress: String,
+        uid: String,
+        vatNumber: String,
+        vatRegistered: Bool
+    ) -> ReportIdentity {
+        let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var lines = address.addressLines
+        if lines.isEmpty {
+            // Before the address was split into fields it was one free text.
+            lines = legacyAddress
+                .components(separatedBy: CharacterSet(charactersIn: "\n,"))
+                .map(trimmed)
+                .filter { !$0.isEmpty }
+        }
+        let uidText = trimmed(uid)
+        let vatSource = trimmed(vatNumber).isEmpty ? uidText : trimmed(vatNumber)
+        return ReportIdentity(
+            ownerName: trimmed(name),
+            firmName: trimmed(firmName),
+            addressLines: lines,
+            uid: UIDTools.formatted(uidText) ?? uidText,
+            vatNumber: vatRegistered ? (UIDTools.vatFormatted(vatSource, language: "de") ?? vatSource) : "",
+            isVATRegistered: vatRegistered
+        )
+    }
+
+    /// The name the report is headed with: the firm name if there is one.
+    var displayName: String {
+        firmName.isEmpty ? ownerName : firmName
+    }
+}
+
+// MARK: - Bookings
+
+/// A booking as the report reads it: a value copy, so a report stays intact
+/// while the ledger changes, and no receipt bytes are loaded.
+struct ReportTransaction: Identifiable, Hashable {
+    let id: String
+    let date: Date
+    let voucherNumber: Int
+    /// "2026-007"; nil before a number is assigned.
+    let voucherLabel: String?
+    /// Nil for a stored type no version of the app writes.
+    let kind: TransactionKind?
+    let rawType: String
+    /// The stored category, trimmed; empty when there is none.
+    let category: String
+    let text: String
+    let counterparty: String
+    /// In CHF, rounded to the rappen.
+    let amount: Double
+    let currencyCode: String
+    let originalAmount: Double
+    /// CHF per unit of the original currency; nil for CHF bookings.
+    let exchangeRate: Double?
+    let kilometres: Double
+    let tripDetails: String
+    let hasReceipt: Bool
+
+    init(
+        id: String = UUID().uuidString,
+        date: Date,
+        voucherNumber: Int = 0,
+        voucherLabel: String? = nil,
+        kind: TransactionKind?,
+        rawType: String? = nil,
+        category: String = "",
+        text: String = "",
+        counterparty: String = "",
+        amount: Double,
+        currencyCode: String = "CHF",
+        originalAmount: Double? = nil,
+        kilometres: Double = 0,
+        tripDetails: String = "",
+        hasReceipt: Bool = false
+    ) {
+        let code = currencyCode.trimmingCharacters(in: .whitespaces).uppercased()
+        let currency = code.isEmpty ? "CHF" : code
+        let original = originalAmount ?? amount
+        self.id = id
+        self.date = date
+        self.voucherNumber = voucherNumber
+        self.voucherLabel = voucherLabel
+            ?? VoucherNumbering.label(year: FiscalCalendar.year(of: date), number: voucherNumber)
+        self.kind = kind
+        self.rawType = rawType ?? kind?.rawValue ?? ""
+        self.category = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.text = text
+        self.counterparty = counterparty.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.amount = Money.roundToCents(amount)
+        self.currencyCode = currency
+        self.originalAmount = original
+        self.exchangeRate = currency != "CHF" && original != 0 ? amount / original : nil
+        self.kilometres = kilometres
+        self.tripDetails = tripDetails.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.hasReceipt = hasReceipt
+    }
+
+    /// Nil for an entry without a date (the data model requires one).
+    init?(_ item: TransactionItem) {
+        guard let date = item.date else { return nil }
+        self.init(
+            id: item.id?.uuidString ?? item.objectID.uriRepresentation().absoluteString,
+            date: date,
+            voucherNumber: Int(item.voucherNumber),
+            voucherLabel: item.voucherLabel,
+            kind: item.kind,
+            rawType: item.type,
+            category: item.category ?? "",
+            text: item.details ?? "",
+            counterparty: item.counterparty ?? "",
+            amount: item.amount,
+            currencyCode: item.currencyCode ?? "",
+            originalAmount: item.originalAmount,
+            kilometres: item.carKilometers,
+            tripDetails: item.tripDetails ?? "",
+            // The receipt bytes are not read: a type or file name is recorded
+            // with every attached receipt.
+            hasReceipt: item.billType != nil || !(item.billFilename ?? "").isEmpty
+        )
+    }
+
+    var fiscalYear: Int { FiscalCalendar.year(of: date) }
+
+    var isForeignCurrency: Bool { currencyCode != "CHF" }
+
+    /// A car-expense booking (the Fahrtenbuch is keyed on this category).
+    var isCarExpense: Bool {
+        kind == .expense && category == CategoryDisplay.carExpensesKey
+    }
+
+    /// Journal order: by date, then voucher number, then id.
+    static func journalOrder(_ lhs: ReportTransaction, _ rhs: ReportTransaction) -> Bool {
+        (lhs.date, lhs.voucherNumber, lhs.id) < (rhs.date, rhs.voucherNumber, rhs.id)
+    }
+}
+
+// MARK: - Income statement
+
+/// One fiscal year's income statement.
+struct IncomeFigures: Hashable {
+    let year: Int
+    /// Income bookings per stored category ("" = none), each rounded.
+    var incomeByCategory: [String: Double] = [:]
+    var expenseByCategory: [String: Double] = [:]
+    /// Open receivables at the end of the year minus those at its start.
+    var receivablesChange: Double = 0
+    /// Open payables at the end of the year minus those at its start.
+    var payablesChange: Double = 0
+    /// Total of the depreciation schedule.
+    var depreciation: Double = 0
+    var disposalGain: Double = 0
+    /// A positive amount.
+    var disposalLoss: Double = 0
+    /// Flat private share of vehicle costs; a positive amount that reduces
+    /// the expenses.
+    var vehiclePrivateShare: Double = 0
+
+    var incomeBookings: Double { Money.sumOfRounded(incomeByCategory.values) }
+    var expenseBookings: Double { Money.sumOfRounded(expenseByCategory.values) }
+
+    var totalRevenue: Double {
+        Money.sumOfRounded([incomeBookings, receivablesChange, disposalGain])
+    }
+
+    var totalExpenses: Double {
+        Money.sumOfRounded([expenseBookings, payablesChange, depreciation, disposalLoss, -vehiclePrivateShare])
+    }
+
+    /// Profit (positive) or loss (negative).
+    var result: Double { Money.roundToCents(totalRevenue - totalExpenses) }
+
+    /// Whether the year has anything to show.
+    var hasActivity: Bool {
+        !incomeByCategory.isEmpty || !expenseByCategory.isEmpty
+            || [receivablesChange, payablesChange, depreciation, disposalGain, disposalLoss, vehiclePrivateShare]
+                .contains { $0 != 0 }
+    }
+}
+
+/// A line of the income statement with the previous year's figure.
+struct ReportLine: Identifiable, Hashable {
+    enum Kind: Hashable {
+        case income(category: String)
+        case expense(category: String)
+        case receivablesChange
+        case payablesChange
+        case depreciation
+        case disposalGain
+        case disposalLoss
+        /// Shown as a negative expense.
+        case vehiclePrivateShare
+    }
+
+    let kind: Kind
+    let amount: Double
+    /// Nil when the report has no previous-year column.
+    let previousAmount: Double?
+
+    var id: Kind { kind }
+
+    var germanLabel: String {
+        switch kind {
+        case .income(let category): return CategoryDisplay.germanName(category, kind: .income)
+        case .expense(let category): return CategoryDisplay.germanName(category, kind: .expense)
+        case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
+        case .payablesChange: return "Veränderung Verbindlichkeiten aus Lieferungen und Leistungen"
+        // Never merged into a user category called "Abschreibungen".
+        case .depreciation: return "Abschreibungen gemäss Abschreibungstabelle"
+        case .disposalGain: return "Gewinn aus Abgang von Anlagevermögen"
+        case .disposalLoss: return "Verlust aus Abgang von Anlagevermögen"
+        case .vehiclePrivateShare: return "./. Privatanteil Fahrzeug"
+        }
+    }
+}
+
+// MARK: - Balance sheet
+
+/// The balance sheet on 31 December of `year`.
+///
+/// Liquid assets, other receivables, payables and loans are typed in by the
+/// user (nil = not entered, counted as 0 and flagged); open invoices come
+/// from the archive and fixed assets from the depreciation schedule. Equity
+/// is what remains; whether it is explained is the job of
+/// `EquityReconciliation`.
+struct BalanceSheet: Hashable {
+    enum Source: Hashable {
+        /// The year's own 31 December figures.
+        case closingInputs
+        /// The opening figures of the following year (used when this year has
+        /// no 31 December figures; see `BalanceSheetStore.usesOpeningValues`).
+        case openingInputs
+    }
+
+    let year: Int
+    let source: Source
+    let liquidAssets: Double?
+    /// Open invoices from the archive.
+    let invoiceReceivables: Double
+    /// Receivables not invoiced through the app.
+    let otherReceivables: Double?
+    /// Book value of the fixed assets (depreciation schedule).
+    let fixedAssets: Double
+    let payables: Double?
+    let liabilities: Double?
+
+    /// Forderungen aus Lieferungen und Leistungen.
+    var receivables: Double { Money.sumOfRounded([invoiceReceivables, otherReceivables ?? 0]) }
+    var currentAssets: Double { Money.sumOfRounded([liquidAssets ?? 0, receivables]) }
+    var totalAssets: Double { Money.sumOfRounded([currentAssets, fixedAssets]) }
+    var debt: Double { Money.sumOfRounded([payables ?? 0, liabilities ?? 0]) }
+    var equity: Double { Money.roundToCents(totalAssets - debt) }
+    var totalLiabilitiesAndEquity: Double { Money.sumOfRounded([debt, equity]) }
+
+    /// Whether the user entered any of the figures.
+    var hasEnteredValues: Bool {
+        [liquidAssets, otherReceivables, payables, liabilities].contains { $0 != nil }
+    }
+
+    /// Whether there is anything to show at all.
+    var hasAnyValue: Bool {
+        hasEnteredValues || invoiceReceivables != 0 || fixedAssets != 0
+    }
+
+    /// Typed-in figures that are missing and counted as 0.
+    var missingInputs: Int {
+        [liquidAssets, payables, liabilities].filter { $0 == nil }.count
+    }
+}
+
+// MARK: - Private withdrawals and contributions
+
+struct PrivateEntry: Identifiable, Hashable {
+    enum Source: Hashable {
+        /// A recorded private withdrawal or contribution.
+        case booking
+        /// Flat private share of a vehicle (Naturalbezug).
+        case vehiclePrivateShare(assetName: String)
+        /// An asset taken into private use at market value.
+        case assetWithdrawal(assetName: String)
+        /// The unexplained equity difference, shown as private by choice.
+        case balancingDifference(isWithdrawal: Bool)
+    }
+
+    let id: String
+    let source: Source
+    let date: Date?
+    let voucherLabel: String?
+    /// The booking's text; empty for the other sources.
+    let text: String
+    let amount: Double
+
+    var germanText: String {
+        switch source {
+        case .booking:
+            return text
+        case .vehiclePrivateShare(let name):
+            return "Privatanteil Fahrzeug (Naturalbezug) \(name)"
+        case .assetWithdrawal(let name):
+            return "Privatentnahme Anlage \(name) (Verkehrswert)"
+        case .balancingDifference(let isWithdrawal):
+            return isWithdrawal
+                ? "Privatentnahmen (Saldo, rechnerisch ermittelt)"
+                : "Privateinlagen (Saldo, rechnerisch ermittelt)"
+        }
+    }
+}
+
+struct PrivateStatement: Hashable {
+    let withdrawals: [PrivateEntry]
+    let contributions: [PrivateEntry]
+
+    var totalWithdrawals: Double { Money.sumOfRounded(withdrawals.map(\.amount)) }
+    var totalContributions: Double { Money.sumOfRounded(contributions.map(\.amount)) }
+}
+
+/// Why an unexplained equity difference may not be shown as private: while a
+/// balance-sheet figure is missing, the difference is that gap, not money the
+/// owner took out or put in.
+enum PrivateBalancingBlocker: Hashable {
+    /// The bank and cash balance on 31 December is not entered.
+    case liquidAssetsMissing
+    /// Unpaid supplier invoices or loans on 31 December are not entered
+    /// (0 is an entry).
+    case debtsMissing
+    /// The year starts from opening values, none are entered, and the
+    /// business existed before.
+    case openingBalanceMissing
+}
+
+/// Eigenkapitalnachweis: opening equity plus the year's result and private
+/// movements, compared with the equity of the balance sheet.
+struct EquityReconciliation: Hashable {
+    let openingEquity: Double
+    let result: Double
+    /// Including a balancing difference shown as private.
+    let contributions: Double
+    let withdrawals: Double
+    let closingPerBalanceSheet: Double
+    /// Balance-sheet equity minus the equity the year's figures explain,
+    /// before any of it is shown as private.
+    let unexplainedDifference: Double
+    /// Whether the difference is shown as private: chosen by the user and not
+    /// blocked.
+    let isDifferenceTreatedAsPrivate: Bool
+    /// Set while the difference cannot be shown as private; the user's choice
+    /// is then ignored.
+    var privateBalancingBlocker: PrivateBalancingBlocker? = nil
+
+    var closingCalculated: Double {
+        Money.roundToCents(openingEquity + result + contributions - withdrawals)
+    }
+
+    /// What is still unexplained after the private movements: 0 when the
+    /// statements tie.
+    var difference: Double {
+        Money.roundToCents(closingPerBalanceSheet - closingCalculated)
+    }
+
+    var isReconciled: Bool { difference == 0 }
+}
+
+// MARK: - Lists
+
+/// An invoice that was unpaid on 31 December.
+struct ReceivableEntry: Identifiable, Hashable {
+    let id: String
+    let number: String
+    let client: String
+    let invoiceDate: Date
+    let dueDate: Date?
+    let amount: Double
+
+    init(document: SavedDocument) {
+        id = document.id
+        number = document.number
+        client = document.clientName ?? ""
+        invoiceDate = document.invoiceDate ?? document.date
+        dueDate = document.dueDate
+        amount = Money.roundToCents(document.total ?? 0)
+    }
+}
+
+/// Debitorenliste: open invoices and other receivables on 31 December.
+struct ReceivablesList: Hashable {
+    let invoices: [ReceivableEntry]
+    let otherReceivables: Double?
+    /// Invoices archived without a payment status (left out of the list).
+    let untrackedInvoiceCount: Int
+
+    var invoiceTotal: Double { Money.sumOfRounded(invoices.map(\.amount)) }
+    var total: Double { Money.sumOfRounded([invoiceTotal, otherReceivables ?? 0]) }
+}
+
+/// Fahrtenbuch: car-expense bookings with kilometres.
+struct LogbookSummary: Hashable {
+    let trips: [ReportTransaction]
+
+    var tripCount: Int { trips.count }
+    var totalKilometres: Double { trips.reduce(0) { $0 + $1.kilometres } }
+    var totalAmount: Double { Money.sumOfRounded(trips.map(\.amount)) }
+}
+
+/// Column totals of the journal.
+struct JournalTotals: Hashable {
+    var income: Double
+    var expenses: Double
+    /// Contributions minus withdrawals.
+    var privateNet: Double
+}
+
+// MARK: - The report
+
+struct AnnualReport {
+    let year: Int
+    let identity: ReportIdentity
+    let generatedAt: Date
+
+    let current: IncomeFigures
+    /// Nil when the previous year has nothing to compare with.
+    let previous: IncomeFigures?
+    let revenueLines: [ReportLine]
+    let expenseLines: [ReportLine]
+
+    /// 31 December of `year`.
+    let balance: BalanceSheet
+    /// 31 December of the previous year: the opening balance.
+    let openingBalance: BalanceSheet
+
+    let privateStatement: PrivateStatement
+    let equity: EquityReconciliation
+
+    let schedule: [AssetScheduleRow]
+    let receivables: ReceivablesList
+    let logbook: LogbookSummary
+    /// Every booking of the year with a known kind, in journal order.
+    let journal: [ReportTransaction]
+
+    /// Revenue as ESTV Form 15a defines it (payments received plus the change
+    /// in open receivables), for the thresholds.
+    let revenue: Double
+    let previousRevenue: Double?
+
+    let checks: [ReportCheck]
+    let closedOn: Date?
+    /// Archived PDFs of this year's report, oldest first.
+    let archivedVersions: [SavedDocument]
+
+    var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
+
+    var showsPreviousBalance: Bool { previous != nil || openingBalance.hasAnyValue }
+
+    /// "01.01.2026 – 31.12.2026"
+    var periodText: String {
+        let bounds = FiscalCalendar.yearBounds(year)
+        return "\(SwissFormat.date(bounds.start)) – \(SwissFormat.date(bounds.end.addingTimeInterval(-1)))"
+    }
+
+    /// The first-year rules the schedule's assets use, in a fixed order.
+    var firstYearRules: [FirstYearDepreciationRule] {
+        let used = Set(schedule.map(\.firstYearRule))
+        return FirstYearDepreciationRule.allCases.filter(used.contains)
+    }
+
+    var journalTotals: JournalTotals {
+        JournalTotals(
+            income: Money.sumOfRounded(journal.filter { $0.kind == .income }.map(\.amount)),
+            expenses: Money.sumOfRounded(journal.filter { $0.kind == .expense }.map(\.amount)),
+            privateNet: Money.sumOfRounded(journal.compactMap { entry -> Double? in
+                switch entry.kind {
+                case .privateContribution: return entry.amount
+                case .privateWithdrawal: return -entry.amount
+                default: return nil
+                }
+            })
+        )
+    }
+
+    /// The thresholds this year's revenue reaches.
+    var reachedThresholds: [RevenueThreshold] {
+        RevenueThreshold.reached(by: revenue)
+    }
+}

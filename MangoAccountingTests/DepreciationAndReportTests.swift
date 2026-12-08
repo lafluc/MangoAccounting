@@ -150,6 +150,19 @@ struct DepreciationTests {
 @MainActor
 struct ReportGeneratorTests {
 
+    /// The report of `year` built from stored entries, as the Annual Report tab builds it.
+    private func report(
+        _ year: Int = 2025,
+        transactions: [TransactionItem] = [],
+        assets: [AssetItem] = [],
+        balance: IsolatedBalanceStore = IsolatedBalanceStore()
+    ) -> AnnualReport {
+        AnnualReportBuilder(
+            year: year, transactions: transactions, assets: assets, invoices: [],
+            balanceStore: balance.store, identity: ReportIdentity(ownerName: "Test")
+        ).build()
+    }
+
     @Test("category rows add up to the totals printed beneath them")
     func rowsSumToTotals() {
         let context = makeContext()
@@ -162,24 +175,24 @@ struct ReportGeneratorTests {
             makeTransaction(in: context, amount: 20.005, type: "Expense", category: "Y", year: 2025),
         ]
 
-        let report = ReportGenerator(transactions: transactions, assets: [], targetYear: 2025)
+        let figures = report(transactions: transactions)
 
-        #expect(report.totalIncome == Money.sumOfRounded(report.incomeByCategory.map(\.total)))
-        #expect(report.totalExpenses == Money.sumOfRounded(report.expensesByCategory.map(\.total)))
-        #expect(report.netProfit == Money.roundToCents(report.totalIncome - report.totalExpenses))
+        #expect(figures.current.totalRevenue == Money.sumOfRounded(figures.revenueLines.map(\.amount)))
+        #expect(figures.current.totalExpenses == Money.sumOfRounded(figures.expenseLines.map(\.amount)))
+        #expect(figures.current.result
+                == Money.roundToCents(figures.current.totalRevenue - figures.current.totalExpenses))
     }
 
-    @Test("depreciation reaches the expense side exactly once")
+    @Test("depreciation reaches the expense side exactly once, on its own line")
     func depreciationCountedOnce() {
         let context = makeContext()
         let asset = makeAsset(in: context, price: 1_000, rate: 20, linear: true, purchasedIn: 2025)
-        let report = ReportGenerator(transactions: [], assets: [asset], targetYear: 2025)
+        let figures = report(assets: [asset])
 
-        #expect(report.totalDepreciation == 200)
-        let depreciationRow = report.expensesByCategory
-            .first { $0.category == ReportGenerator.depreciationCategory }
-        #expect(depreciationRow?.total == 200)
-        #expect(report.totalExpenses == 200)
+        #expect(figures.current.depreciation == 200)
+        #expect(figures.expenseLines.map(\.kind) == [.depreciation])
+        #expect(figures.expenseLines.first?.amount == 200)
+        #expect(figures.current.totalExpenses == 200)
     }
 
     @Test("mileage is summed only from the car-expenses category")
@@ -193,33 +206,33 @@ struct ReportGeneratorTests {
             makeTransaction(in: context, amount: 50, type: "Expense",
                             category: "Office", year: 2025, kilometers: 999),
         ]
-        let report = ReportGenerator(transactions: transactions, assets: [], targetYear: 2025)
-        #expect(report.totalCarKilometers == 200)
+        let figures = report(transactions: transactions)
+        #expect(figures.logbook.totalKilometres == 200)
+        #expect(figures.logbook.tripCount == 2)
     }
 
     @Test("an uncategorised entry is grouped rather than dropped")
     func uncategorisedIsGrouped() {
         let context = makeContext()
         let blank = makeTransaction(in: context, amount: 100, type: "Expense", category: "", year: 2025)
-        let report = ReportGenerator(transactions: [blank], assets: [], targetYear: 2025)
+        let figures = report(transactions: [blank])
 
-        #expect(report.totalExpenses == 100)
-        #expect(report.expensesByCategory.map(\.category) == [ReportGenerator.uncategorizedExpense])
+        #expect(figures.current.totalExpenses == 100)
+        #expect(figures.expenseLines.map(\.germanLabel) == [ReportGenerator.uncategorizedExpense])
     }
 
-    @Test("the balance sheet's two sides agree")
+    @Test("the balance sheet adds the assets' book value to the entered figures, and both sides agree")
     func balanceSheetBalances() {
         let context = makeContext()
         let asset = makeAsset(in: context, price: 5_000, rate: 40, linear: false, purchasedIn: 2025)
-        var report = ReportGenerator(transactions: [], assets: [asset], targetYear: 2025)
-        report.liquidAssets = 12_345.67
-        report.liabilities = 2_000
+        let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(liquidAssets: 12_345.67, liabilities: 2_000), for: 2025)
+        let sheet = report(assets: [asset], balance: balance).balance
 
-        #expect(report.totalAktiven == Money.roundToCents(12_345.67 + report.totalAssetBookValue))
-        #expect(
-            abs(report.totalAktiven - (report.totalPassiven + report.eigenkapital)) < 0.001,
-            "Aktiven must equal Passiven plus Eigenkapital"
-        )
+        #expect(sheet.fixedAssets == 3_000)
+        #expect(sheet.totalAssets == Money.roundToCents(12_345.67 + 3_000))
+        #expect(sheet.equity == Money.roundToCents(sheet.totalAssets - 2_000))
+        #expect(sheet.totalLiabilitiesAndEquity == sheet.totalAssets)
     }
 }
 
@@ -293,7 +306,7 @@ struct TitleSuggestionStoreTests {
     func aggregatesTitles() throws {
         try withSQLiteContext { context in
             for (title, year) in [("Coffee", 2024), ("Coffee", 2025), ("Coffee", 2026), ("Rent", 2026)] {
-                _ = makeTransaction(in: context, amount: 10, type: "Expense", category: "X", year: year)
+                makeTransaction(in: context, amount: 10, type: "Expense", category: "X", year: year)
                     .setValue(title, forKey: "details")
             }
             try context.save()
