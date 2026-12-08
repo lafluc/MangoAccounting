@@ -151,7 +151,7 @@ struct AddAssetView: View {
                 if userSettings.vatRegistered {
                     FieldMessage("You recover the VAT, so the price excluding VAT is the cost. Enter the price excluding VAT: it is also the base of the private share.", kind: .info)
                 } else {
-                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.", kind: .info)
+                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation settings.", kind: .info)
                 }
             }
             FieldMessage("Don't also book the purchase as an expense — it is deducted through depreciation.", kind: .info)
