@@ -5,8 +5,8 @@
 //  Every key the change log records has a label. The scenario writes one
 //  event of every kind through the code the app writes it with (the save hook
 //  for transactions and assets, the archive, the fiscal-year lock, the
-//  voucher-number backfill, the export and the balance-sheet editor) and
-//  checks each key of the details. An event of a new kind belongs in this
+//  voucher-number backfill, the export and the editor of the year-end lists)
+//  and checks each key of the details. An event of a new kind belongs in this
 //  scenario.
 //
 
@@ -76,7 +76,8 @@ struct AuditFieldCoverageTests {
         try recordTransactionsAndAssets(in: context)
         try recordArchiveChanges(in: context)
         try recordFiscalYearsAndBackfill(in: context)
-        recordExportAndBalanceSheet(in: context)
+        recordExport(in: context)
+        recordYearEndLists(in: context)
 
         let events = AuditTrail.allEvents(in: context)
         let recorded = events.reduce(into: Set<String>()) { $0.formUnion(fieldKeys(in: $1.detailsObject)) }
@@ -92,8 +93,14 @@ struct AuditFieldCoverageTests {
             "replaced", "previousNumber", "previousSource", "reason", "replacedBy", "overwrote", "sharedFileKept",
             "paidDate", "previousPaidDate", "cancelledDate", "tracked", "total", "dueDate", "fiscalYear",
             "affectedYears", "closedAt", "voucherNumbersAssigned", "perYear", "skipped",
-            "liquidAssets", "openingLiabilities", "treatDifferenceAsPrivate",
         ]))
+        // The year-end lists are logged as an update of the fiscal year, each
+        // figure under its own key and its lines under "<figure>Lines"; a
+        // list added later is expected here without a change to this test.
+        #expect(events.contains { $0.auditAction == .update && $0.auditEntityKind == .fiscalYear })
+        let yearEndKeys = Set(ReportBalanceField.allCases.flatMap { [$0.rawValue, $0.linesKey] })
+            .union([ReportBalanceChange.differenceKey])
+        #expect(recorded.isSuperset(of: yearEndKeys), "not recorded: \(yearEndKeys.subtracting(recorded).sorted())")
 
         let unlabelled = recorded.subtracting(AuditField.knownKeys)
         #expect(unlabelled.isEmpty, "keys without a label: \(unlabelled.sorted())")
@@ -213,10 +220,8 @@ struct AuditFieldCoverageTests {
         #expect(try VoucherNumbering.backfill(in: context) == 2)
     }
 
-    /// An export with a skipped file, the same way Settings logs it; every
-    /// balance-sheet figure of a year entered, and its difference shown as
-    /// private.
-    private func recordExportAndBalanceSheet(in context: NSManagedObjectContext) {
+    /// An export with a skipped file, the same way Settings logs it.
+    private func recordExport(in context: NSManagedObjectContext) {
         let summary = ExportSummary(
             transactionCount: 3, assetCount: 1, receiptCount: 2, archiveFileCount: 4,
             skipped: ["Receipts/2025-001.pdf: not readable"]
@@ -224,12 +229,26 @@ struct AuditFieldCoverageTests {
         AuditTrail.record(
             action: .exportData, entityKind: .app, summary: "Datenexport", details: summary.auditDetails, in: context
         )
+    }
 
+    /// The year-end lists, through the editor the Annual Report tab saves
+    /// them with: a total typed before lists existed itemised; every list of
+    /// a year entered, with a note and receivables of every kind; a list
+    /// deleted; and the equity difference shown as private.
+    private func recordYearEndLists(in context: NSManagedObjectContext) {
         let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(liquidAssets: 12_605), for: 2024)
+        let legacy = ReportBalanceEditor.logging(year: 2024, store: balance.store, isLocked: false, context: context)
+        legacy.setLines([BalanceSheetLine(name: "UBS", note: "CH93 0076", amount: 12_605)], for: .liquidAssets)
+
         let editor = ReportBalanceEditor.logging(year: 2025, store: balance.store, isLocked: false, context: context)
         for field in ReportBalanceField.allCases {
-            editor.setLines([BalanceSheetLine(name: "Line", amount: 1_000)], for: field.list, opening: field.isOpening)
+            let lines = field.list.hasKinds
+                ? ReceivableKind.allCases.map { BalanceSheetLine(name: $0.rawValue, amount: 100, kind: $0) }
+                : [BalanceSheetLine(name: "Line", note: "Note", amount: 1_000)]
+            editor.setLines(lines, for: field.list, opening: field.isOpening)
         }
+        editor.clearFigure(.payables, opening: true)
         editor.setTreatsDifferenceAsPrivate(true)
     }
 }
