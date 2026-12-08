@@ -220,6 +220,27 @@ struct BalanceListDraftTests {
         #expect(draft.savedLines == lines)
     }
 
+    @Test("amounts show in the Swiss number format of the app's other number fields and read back unchanged")
+    func swissNumberFormat() {
+        let amounts = [1_234_567.8, -0.05]
+        let draft = BalanceListDraft(list: .liquidAssets, figure: .itemised(amounts.map {
+            BalanceSheetLine(name: "Konto", amount: $0)
+        }))
+        #expect(draft.lines.map(\.amountText) == amounts.map { $0.formatted(.swissNumber(exactFractionDigits: 2)) })
+        #expect(draft.lines.map(\.amountText) == ["1'234'567.80", "-0.05"])
+        #expect(draft.lines.map(\.reading) == amounts.map { .amount($0) })
+        #expect(BalanceListDraft(list: .payables, figure: .notItemised(12_605)).lines.map(\.amountText) == ["12'605.00"])
+
+        // Whatever the app's language, the text a field shows reads back as
+        // the same amount.
+        for language in ["en", "de", "frk"] {
+            for amount in [0, 0.05, 999.99, 1_000, 12_500.5, -350, 1_234_567.89] {
+                let text = amount.formatted(.swissNumber(exactFractionDigits: 2, language: language))
+                #expect(ReportAmountParser.read(text) == .amount(amount), "\(language): \(text)")
+            }
+        }
+    }
+
     @Test("each line says what keeps it from being saved")
     func problems() {
         var draft = BalanceListDraft(list: .payables, figure: .notEntered)

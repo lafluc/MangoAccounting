@@ -32,8 +32,14 @@ struct BalanceListDraft: Equatable {
         }
 
         init(_ line: BalanceSheetLine) {
-            self.init(id: line.id, name: line.name, note: line.note, amountText: SwissFormat.amount(line.amount),
+            self.init(id: line.id, name: line.name, note: line.note, amountText: Self.amountText(line.amount),
                       kind: line.kind ?? .customer)
+        }
+
+        /// An amount as the app's other number fields show it, in the Swiss
+        /// format of the app's language: "12'500.00".
+        static func amountText(_ amount: Double) -> String {
+            amount.formatted(.swissNumber(exactFractionDigits: 2))
         }
 
         /// No name, note or amount: left out when the list is saved.
@@ -71,7 +77,7 @@ struct BalanceListDraft: Equatable {
             lines = [Line()]
             notItemisedTotal = nil
         case .notItemised(let total):
-            lines = [Line(amountText: SwissFormat.amount(total))]
+            lines = [Line(amountText: Line.amountText(total))]
             notItemisedTotal = total
         case .itemised(let stored):
             lines = stored.map(Line.init)
@@ -253,10 +259,9 @@ struct BalanceListEditorSheet: View {
                 TextField("Name", text: binding.name, prompt: Text(list.namePrompt))
                     .accessibilityLabel(Text("Name"))
                     .accessibilityIdentifier("balance-line-name-\(index)")
-                // The Swiss locale is set on the amount field only, so the
-                // texts around it keep the app language.
+                // Typed as text, so every keystroke updates the total and the
+                // line's problems; `ReportAmountParser` reads the text.
                 TextField("Amount (CHF)", text: binding.amountText, prompt: Text(verbatim: "0.00"))
-                    .environment(\.locale, SwissFormat.uiLocale)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
                     .frame(width: Self.amountWidth)
