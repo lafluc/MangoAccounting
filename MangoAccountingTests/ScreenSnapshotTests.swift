@@ -228,14 +228,7 @@ final class ScreenSnapshotTests: XCTestCase {
                 manager.addSwissStandardCategories(language: "en")
                 return AnyView(CategoryManagementSheet(categoryManager: manager))
             },
-            Screen(name: "invoice-pdf", isDocumentPage: true) { fixture in
-                let draft = fixture.sampleInvoice
-                let pages = InvoicePagination.paginate(
-                    draft.lineItems,
-                    messageLineCount: InvoicePagination.messageLineCount(for: draft.customMessage)
-                )
-                return AnyView(InvoiceView(draft: draft, page: pages[0], locale: Locale(identifier: "de_CH")))
-            },
+        ] + InvoiceSnapshots.screens + [
             Screen(name: "annual-report-pdf", isDocumentPage: true) { fixture in
                 let report = ReportGenerator(
                     transactions: Array(fixture.transactions.values),

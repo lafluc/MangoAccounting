@@ -60,19 +60,28 @@ final class InvoiceUITests: UITestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        openTab("New Invoice")
+        relaunchWithInvoiceSettings()
     }
 
     func testInvoiceFormHasEverySection() throws {
-        for section in ["Your Information", "Client Information", "Invoice Details",
-                        "Line Items", "Total"] {
+        for section in ["Client Information", "Invoice Details", "Line Items", "Texts", "Your Information"] {
             XCTAssertTrue(
                 app.staticTexts[section].firstMatch.waitForExistence(timeout: 10),
                 "the '\(section)' section is missing from the invoice form"
             )
         }
         XCTAssertTrue(app.buttons["Add Item"].firstMatch.exists, "Add Item is missing")
+        XCTAssertTrue(app.staticTexts["Total"].firstMatch.exists, "the total is missing")
         attachScreenshot("invoice-form")
+    }
+
+    func testIssuerComesFromSettings() throws {
+        XCTAssertTrue(element(labelled: "Test Issuer").waitForExistence(timeout: 10),
+                      "the business name from Settings is not shown")
+        let edit = app.buttons["Edit in Settings…"].firstMatch
+        assertUsable(edit, "Edit in Settings")
+        edit.click()
+        XCTAssertTrue(app.buttons["Settings"].firstMatch.isSelected, "Edit in Settings did not open the Settings tab")
     }
 
     func testAddingAndRemovingLineItems() throws {
@@ -95,6 +104,8 @@ final class InvoiceUITests: UITestCase {
         XCTAssertTrue(generate.waitForExistence(timeout: 10))
         XCTAssertFalse(generate.isEnabled,
                        "an empty invoice should not be generatable")
+        XCTAssertTrue(element(labelled: "Enter the client's name.").exists,
+                      "the form does not say what is missing")
     }
 
     func testFillingAnInvoiceEnablesGenerationAndPreviews() throws {
@@ -112,25 +123,89 @@ final class InvoiceUITests: UITestCase {
         attachScreenshot("invoice-preview")
         app.buttons["Close"].firstMatch.click()
     }
+
+    func testInvoiceInProgressSurvivesLeavingTheTab() throws {
+        type("Draft Client", into: formField("Name"))
+        app.typeKey(.tab, modifierFlags: [])
+
+        openTab("Dashboard")
+        openTab("New Invoice")
+
+        let name = formField("Name")
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "Draft Client", "the invoice in progress was lost")
+    }
+
+    /// A changed number alone is work in progress too, not a form to reset.
+    func testChangedNumberSurvivesLeavingTheTab() throws {
+        let number = formField("Invoice Number")
+        XCTAssertTrue(number.waitForExistence(timeout: 10))
+        number.click()
+        number.typeKey("a", modifierFlags: .command)
+        number.typeText("2026-042")
+        app.typeKey(.tab, modifierFlags: [])
+
+        openTab("Dashboard")
+        openTab("New Invoice")
+
+        let restored = formField("Invoice Number")
+        XCTAssertTrue(restored.waitForExistence(timeout: 5))
+        XCTAssertEqual(restored.value as? String, "2026-042", "the changed invoice number was replaced")
+    }
 }
 
 extension UITestCase {
-    /// Fills the minimum an invoice needs to be generatable: issuer name, address
-    /// and IBAN, a client name, and one priced line item.
-    func fillMinimalInvoice() {
-        XCTAssertTrue(field(placeholder: "Name").waitForExistence(timeout: 10),
-                      "the invoice form did not appear")
-        type("Test Issuer", into: field(placeholder: "Name"))
-        type("Musterweg 2, 8000 Zürich", into: field(placeholder: "Address"))
-        type("CH9300762011623852957", into: field(placeholder: "IBAN (CH...)"))
-        type("Acme AG", into: field(placeholder: "Client Name"))
-        type("Consulting", into: field(placeholder: "Description"))
+    /// Business details the invoice form takes from Settings. Passed as launch
+    /// arguments, which UserDefaults reads into its argument domain, ahead of
+    /// the values the UI-test reset clears.
+    static let invoiceSettingsArguments = [
+        "-name", "Test Issuer", "-street", "Musterweg", "-buildingNumber", "2",
+        "-postalCode", "8000", "-town", "Bern", "-iban", "CH9300762011623852957",
+    ]
 
-        // The line item's amount starts at 0, so replace rather than append.
-        let amount = field(placeholder: "Amount")
-        amount.click()
-        amount.typeKey("a", modifierFlags: .command)
-        amount.typeText("1000")
+    /// Relaunches the app with complete business details in Settings and
+    /// opens the New Invoice tab.
+    func relaunchWithInvoiceSettings() {
+        app.terminate()
+        app.launchArguments = ["-MangoUITestStore"] + Self.invoiceSettingsArguments
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "app never came to the front")
+        resizeWindow(width: 1440, height: 940)
+        openTab("New Invoice")
+    }
+
+    /// A text field of the invoice form, by its label. A field that grows
+    /// to several lines may be exposed as a text view.
+    func formField(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "(elementType == %lu OR elementType == %lu) AND label == %@",
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue, label
+        )).firstMatch
+    }
+
+    /// Any element whose label contains `text`; rows that combine a label
+    /// and a value expose both in one label.
+    func element(labelled text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Makes an invoice generatable: relaunches with business details in
+    /// Settings (the form takes the issuer from there), then fills in a client
+    /// and one priced line item.
+    func fillMinimalInvoice() {
+        relaunchWithInvoiceSettings()
+        XCTAssertTrue(formField("Name").waitForExistence(timeout: 10),
+                      "the invoice form did not appear")
+        type("Acme AG", into: formField("Name"))
+        type("8001", into: formField("Postal Code"))
+        type("Zürich", into: formField("Town"))
+        type("Consulting", into: formField("Description"))
+
+        // The unit price starts at 0.00, so replace rather than append.
+        let price = formField("Unit Price")
+        price.click()
+        price.typeKey("a", modifierFlags: .command)
+        price.typeText("1000")
         // Commit the field before reading the total.
         app.typeKey(.tab, modifierFlags: [])
     }

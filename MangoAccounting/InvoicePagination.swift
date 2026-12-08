@@ -1,20 +1,126 @@
 // InvoicePagination.swift
 //
-// Decides where an invoice breaks across pages.
+// Page geometry of the printed invoice and where it breaks across pages.
 //
-// The renderer used to emit exactly one PDF page into a fixed A4 frame, so once
-// an invoice had roughly fifteen lines the total and the payment QR code were
-// pushed off the sheet with no warning. Editable invoices grow over time, so the
-// break points have to be computed.
+// The body of a page is a column of blocks (introduction, table header, one
+// block per line item, totals, notes, closing text). `InvoiceLayout` measures
+// every block with the same SwiftUI view that draws it, and `InvoiceView` draws
+// each block in a frame of exactly that height, so the breaks chosen here are
+// the breaks on paper. (1.x estimated 24 pt per line item where about 38 pt
+// was drawn, which pushed the total and the QR code off the page.)
 
 import CoreGraphics
-import Foundation
 
-/// One page of a rendered invoice.
-struct InvoicePage: Identifiable {
+/// A4 geometry, in points (1 mm = 72/25.4 pt).
+enum InvoiceMetrics {
+    static let mm = pointsPerMillimetre
+
+    /// 210 × 297 mm.
+    static let pageSize = CGSize(width: 210 * mm, height: 297 * mm)
+    static let marginLeft = 20 * mm
+    static let marginRight = 20 * mm
+    static let marginTop = 15 * mm
+    static let marginBottom = 12 * mm
+    static var contentWidth: CGFloat { pageSize.width - marginLeft - marginRight }
+
+    // MARK: Page 1
+
+    /// The recipient's address, placed for the window of a Swiss window
+    /// envelope with the window on the right (from 118 mm, about 50 mm down).
+    static let windowOrigin = CGPoint(x: 118 * mm, y: 47 * mm)
+    static var windowWidth: CGFloat { pageSize.width - windowOrigin.x - marginRight }
+    /// Title and dates, left of the window.
+    static let detailsOrigin = CGPoint(x: marginLeft, y: 47 * mm)
+    static var detailsWidth: CGFloat { windowOrigin.x - marginLeft - 6 * mm }
+    /// Where the body of page 1 starts, below letterhead, title and window.
+    static let firstPageBodyTop = 90 * mm
+
+    // MARK: Later pages
+
+    /// Header line and rule of a continuation page, with the gap below.
+    static let continuationHeaderHeight: CGFloat = 30
+    static var continuationBodyTop: CGFloat { marginTop + continuationHeaderHeight }
+
+    // MARK: Foot
+
+    /// Rule and one line of text; on every page without the QR-bill.
+    static let footerHeight: CGFloat = 16
+    static var footerTop: CGFloat { pageSize.height - marginBottom - footerHeight }
+    static let gapAboveFooter: CGFloat = 12
+    /// The line "Vor der Einzahlung abzutrennen" above the QR-bill.
+    static let slipCaptionHeight: CGFloat = 12
+    static var slipTop: CGFloat { pageSize.height - QRBillView.size.height }
+    static var slipAreaTop: CGFloat { slipTop - slipCaptionHeight }
+    static let gapAboveSlip: CGFloat = 8
+
+    static func bodyTop(isFirstPage: Bool) -> CGFloat {
+        isFirstPage ? firstPageBodyTop : continuationBodyTop
+    }
+
+    static func bodyBottom(carriesQRBill: Bool) -> CGFloat {
+        carriesQRBill ? slipAreaTop - gapAboveSlip : footerTop - gapAboveFooter
+    }
+
+    /// Height available to body blocks.
+    static func bodyCapacity(isFirstPage: Bool, carriesQRBill: Bool) -> CGFloat {
+        bodyBottom(carriesQRBill: carriesQRBill) - bodyTop(isFirstPage: isFirstPage)
+    }
+
+    // MARK: Line-item table
+
+    static let columnGap: CGFloat = 6
+    static let positionWidth: CGFloat = 20
+    static let quantityWidth: CGFloat = 42
+    /// The unit column is as wide as its widest entry, within these bounds
+    /// ("Personentage" needs 56 pt at 9 pt); see `InvoiceColumns`.
+    static let unitWidthRange: ClosedRange<CGFloat> = 40...60
+    static let unitPriceWidth: CGFloat = 60
+    static let vatRateWidth: CGFloat = 36
+    static let amountWidth: CGFloat = 66
+
+    /// What is left for the description after the other columns.
+    static func descriptionWidth(showsVATColumn: Bool, unitWidth: CGFloat) -> CGFloat {
+        var fixed = positionWidth + quantityWidth + unitWidth + unitPriceWidth + amountWidth
+        var gaps = 5
+        if showsVATColumn {
+            fixed += vatRateWidth
+            gaps += 1
+        }
+        return contentWidth - fixed - CGFloat(gaps) * columnGap
+    }
+
+    /// Width of the totals block at the right of the page.
+    static let totalsWidth: CGFloat = 250
+}
+
+/// One block of a page body, in reading order.
+enum InvoiceBlock: Hashable {
+    case introduction
+    case tableHeader
+    /// A printed line item, by its index among the printed rows.
+    case row(Int)
+    case totals
+    case vatNote
+    case paymentTerms
+    case closing
+
+    var isTableContent: Bool {
+        switch self {
+        case .tableHeader, .row: return true
+        default: return false
+        }
+    }
+}
+
+/// One page of a laid-out invoice.
+struct InvoicePage: Identifiable, Hashable {
     let index: Int
     let count: Int
-    let items: [InvoiceLineItem]
+    /// Body blocks from top to bottom.
+    let blocks: [InvoiceBlock]
+    /// Whether the QR-bill is printed at the foot of this page (only ever the
+    /// last page). Pages without it carry the footer instead.
+    let carriesQRBill: Bool
 
     var id: Int { index }
     var isFirst: Bool { index == 0 }
@@ -23,102 +129,152 @@ struct InvoicePage: Identifiable {
 
 enum InvoicePagination {
 
-    /// A4 at 72 points per inch, matching the media box the PDF context is given.
-    static let pageSize = CGSize(width: 595.2, height: 841.8)
-    static let margin: CGFloat = 40
-
-    // Heights of the blocks that compete for vertical space, taken from the
-    // rendered layout in InvoiceView. They are used only to choose break points;
-    // the renderer lays itself out independently, so an imprecise estimate costs
-    // some whitespace rather than a clipped page.
-    private static let rowHeight: CGFloat = 24
-    private static let tableHeaderHeight: CGFloat = 44
-    private static let addressBlockHeight: CGFloat = 120
-    private static let titleBlockHeight: CGFloat = 116
-    private static let messageLineHeight: CGFloat = 16
-    private static let totalsBlockHeight: CGFloat = 64
-    private static let qrBlockHeight: CGFloat = 150
-    private static let footerHeight: CGFloat = 26
-
-    /// How many line-item rows fit on a page.
-    ///
-    /// - Parameter reservingClosing: whether the page must also hold the total and
-    ///   the QR block, which only the final page does.
-    static func rowCapacity(onFirstPage: Bool, messageLineCount: Int, reservingClosing: Bool) -> Int {
-        var available = pageSize.height - (margin * 2) - footerHeight - tableHeaderHeight
-        if onFirstPage {
-            available -= addressBlockHeight + titleBlockHeight
-            available -= CGFloat(messageLineCount) * messageLineHeight
-        }
-        if reservingClosing {
-            available -= totalsBlockHeight + qrBlockHeight
-        }
-        return max(0, Int(available / rowHeight))
+    /// A body block with its measured height.
+    struct Item: Hashable {
+        let block: InvoiceBlock
+        let height: CGFloat
+        /// Moves to the next page together with the following item: a table
+        /// header with its first row, the last row with the totals.
+        var keepWithNext = false
     }
 
-    /// Splits line items into pages. Always returns at least one page.
-    ///
-    /// Capacity is recomputed per page, because the first page holds far fewer
-    /// rows than a continuation page (it carries the address and title blocks),
-    /// and the *final* page — whichever that turns out to be — has to reserve room
-    /// for the total and the QR block as well.
-    static func paginate(_ items: [InvoiceLineItem], messageLineCount: Int) -> [InvoicePage] {
-        var chunks: [[InvoiceLineItem]] = []
-        var remaining = items[...]
-        var isFirst = true
+    /// Height available to body blocks on a page.
+    struct Capacity: Hashable {
+        var firstPage: CGFloat
+        var firstPageWithQRBill: CGFloat
+        var laterPage: CGFloat
+        var laterPageWithQRBill: CGFloat
 
-        while true {
-            let messageLines = isFirst ? messageLineCount : 0
-            let closingCapacity = rowCapacity(
-                onFirstPage: isFirst, messageLineCount: messageLines, reservingClosing: true
-            )
-
-            // Everything left fits together with the total and the QR block, so
-            // this is the final page.
-            if remaining.count <= closingCapacity {
-                chunks.append(Array(remaining))
-                break
+        func value(pageIndex: Int, carriesQRBill: Bool) -> CGFloat {
+            switch (pageIndex == 0, carriesQRBill) {
+            case (true, false): return firstPage
+            case (true, true): return firstPageWithQRBill
+            case (false, false): return laterPage
+            case (false, true): return laterPageWithQRBill
             }
+        }
 
-            // `max(1, …)` guarantees progress even if the estimates ever exceed a page.
-            let fullCapacity = max(1, rowCapacity(
-                onFirstPage: isFirst, messageLineCount: messageLines, reservingClosing: false
-            ))
-            let nextClosingCapacity = rowCapacity(
-                onFirstPage: false, messageLineCount: 0, reservingClosing: true
-            )
+        /// The capacities of the A4 layout in `InvoiceMetrics`.
+        static let a4 = Capacity(
+            firstPage: InvoiceMetrics.bodyCapacity(isFirstPage: true, carriesQRBill: false),
+            firstPageWithQRBill: InvoiceMetrics.bodyCapacity(isFirstPage: true, carriesQRBill: true),
+            laterPage: InvoiceMetrics.bodyCapacity(isFirstPage: false, carriesQRBill: false),
+            laterPageWithQRBill: InvoiceMetrics.bodyCapacity(isFirstPage: false, carriesQRBill: true)
+        )
+    }
 
-            let take: Int
-            if remaining.count <= fullCapacity && nextClosingCapacity >= 1 {
-                // The rows all fit on this page but the closing block does not.
-                // Move the minimum across rather than giving the total a bare page.
-                take = max(1, remaining.count - nextClosingCapacity)
+    /// Rounding slack for comparing summed heights with a capacity.
+    private static let tolerance: CGFloat = 0.01
+
+    /// Distributes `items` over pages. Always returns at least one page, and
+    /// the last page always carries the QR-bill.
+    ///
+    /// Items are placed in order until one does not fit; a chain of items
+    /// joined by `keepWithNext` moves to the next page as a whole. A page that
+    /// continues the line items starts with a repeated table header
+    /// (`tableHeaderHeight`). When the last page has no room left for the
+    /// QR-bill, a page is added for it, and the end of the invoice — from the
+    /// last line item on (with the chain it belongs to) — moves there too, so
+    /// the total stays with the slip. Only when that would leave the page
+    /// before empty, or the end does not fit beside the slip, does the slip get
+    /// the new page to itself.
+    static func paginate(_ items: [Item], tableHeaderHeight: CGFloat, capacity: Capacity) -> [InvoicePage] {
+        var pages: [[InvoiceBlock]] = []
+        var current: [InvoiceBlock] = []
+        var used: CGFloat = 0
+        var pageIndex = 0
+
+        func startNewPage() {
+            pages.append(current)
+            current = []
+            used = 0
+            pageIndex += 1
+        }
+
+        var index = 0
+        while index < items.count {
+            var end = index
+            while end < items.count - 1 && items[end].keepWithNext { end += 1 }
+
+            // A row opening a page (or following non-table content) needs a header.
+            let needsHeader: Bool
+            if case .row = items[index].block {
+                needsHeader = !(current.last?.isTableContent ?? false)
             } else {
-                take = fullCapacity
+                needsHeader = false
+            }
+            let headerHeight = needsHeader ? tableHeaderHeight : 0
+            let chainHeight = items[index...end].reduce(headerHeight) { $0 + $1.height }
+            let available = capacity.value(pageIndex: pageIndex, carriesQRBill: false)
+            let chainFits = used + chainHeight <= available + tolerance
+
+            if !chainFits && !current.isEmpty {
+                startNewPage()
+                continue
             }
 
-            chunks.append(Array(remaining.prefix(take)))
-            remaining = remaining.dropFirst(take)
-            isFirst = false
-
-            if remaining.isEmpty {
-                // Only reachable when a continuation page cannot hold the closing
-                // block at all; give it a page of its own.
-                chunks.append([])
-                break
+            // On an empty page a chain taller than the page is placed item by
+            // item, so an oversized block cannot stall the loop.
+            let placed = chainFits ? end - index + 1 : 1
+            if needsHeader {
+                current.append(.tableHeader)
+                used += tableHeaderHeight
             }
+            for item in items[index..<(index + placed)] {
+                current.append(item.block)
+                used += item.height
+            }
+            index += placed
         }
 
-        return chunks.enumerated().map {
-            InvoicePage(index: $0.offset, count: chunks.count, items: $0.element)
+        if used <= capacity.value(pageIndex: pageIndex, carriesQRBill: true) + tolerance {
+            pages.append(current)
+        } else if let (kept, moved) = splitEnd(
+            of: current, items: items, tableHeaderHeight: tableHeaderHeight,
+            room: capacity.value(pageIndex: pageIndex + 1, carriesQRBill: true) + tolerance
+        ) {
+            pages.append(kept)
+            pages.append(moved)
+        } else {
+            pages.append(current)
+            pages.append([])
+        }
+
+        return pages.enumerated().map { offset, blocks in
+            InvoicePage(
+                index: offset,
+                count: pages.count,
+                blocks: blocks,
+                carriesQRBill: offset == pages.count - 1
+            )
         }
     }
 
-    /// Rough line count for the free-text message, used when budgeting page one.
-    static func messageLineCount(for message: String, charactersPerLine: Int = 95) -> Int {
-        guard !message.isEmpty else { return 0 }
-        return message
-            .components(separatedBy: .newlines)
-            .reduce(0) { $0 + max(1, Int(ceil(Double($1.count) / Double(charactersPerLine)))) }
+    /// The last page split before the end of the invoice: the chain that holds
+    /// its last line item (or, without one, its totals) and everything after
+    /// it. Nil when nothing would remain on the page, or when the end (with a
+    /// repeated table header if it starts with a line item) is taller than
+    /// `room`.
+    private static func splitEnd(
+        of page: [InvoiceBlock], items: [Item], tableHeaderHeight: CGFloat, room: CGFloat
+    ) -> (kept: [InvoiceBlock], moved: [InvoiceBlock])? {
+        var heights: [InvoiceBlock: CGFloat] = [:]
+        var keeps: [InvoiceBlock: Bool] = [:]
+        for item in items {
+            heights[item.block] = item.height
+            keeps[item.block] = item.keepWithNext
+        }
+        heights[.tableHeader] = tableHeaderHeight
+
+        let isRow: (InvoiceBlock) -> Bool = { if case .row = $0 { return true } else { return false } }
+        guard var start = page.lastIndex(where: isRow) ?? page.firstIndex(of: .totals) else { return nil }
+        while start > 0, keeps[page[start - 1]] == true { start -= 1 }
+        guard start > 0 else { return nil }
+
+        var moved = Array(page[start...])
+        if let first = moved.first, isRow(first) { moved.insert(.tableHeader, at: 0) }
+        let height = moved.reduce(0) { $0 + (heights[$1] ?? 0) }
+        guard height <= room else { return nil }
+        return (Array(page[..<start]), moved)
     }
 }

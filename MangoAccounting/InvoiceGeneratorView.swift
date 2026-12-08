@@ -1,476 +1,1146 @@
 // InvoiceGeneratorView.swift
+//
+// The invoice form. Three uses: composing a new invoice (the New Invoice tab,
+// autosaved while it is written), editing an archived invoice, and starting a
+// new invoice from a copy of an archived one (both in a sheet from the
+// archive). The business details come from Settings and are only shown here;
+// an archived invoice keeps the details it was issued with.
 
 import SwiftUI
+#if os(macOS)
 import PDFKit
-
-// =================================================================
-// MARK: - LineItemRowView Subview
-// =================================================================
-struct LineItemRowView: View {
-    @Binding var item: InvoiceLineItem
-    var deleteAction: () -> Void
-
-    var body: some View {
-        HStack {
-            TextField("Description", text: $item.description)
-
-            TextField("Amount", value: $item.amount, format: .number.precision(.fractionLength(0...2)))
-                #if os(iOS)
-                .keyboardType(.numbersAndPunctuation)
-                #endif
-                .frame(width: 120)
-                .multilineTextAlignment(.trailing)
-
-            Button(role: .destructive, action: deleteAction) {
-                Image(systemName: "minus.circle.fill")
-            }
-            .buttonStyle(.plain)
-            .foregroundColor(AppTheme.negative)
-            .help("Remove this line")
-            .accessibilityLabel("Remove this line")
-        }
-    }
-}
-
+#endif
 
 struct InvoiceGeneratorView: View {
-    @Environment(\.locale) var locale
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var userSettings = UserSettings()
-    @EnvironmentObject var tabManager: TabSelectionManager
+    @EnvironmentObject private var tabManager: TabSelectionManager
+    @StateObject private var settings = UserSettings()
 
     /// The archived invoice being edited, or `nil` when composing a new one.
     var editingDocument: SavedDocument?
-    /// Starting values — an existing invoice's source, or a prefill for a duplicate.
+    /// Starting values: the source of the invoice being edited, or of the
+    /// invoice being copied.
     var initialDraft: InvoiceDraft?
 
-    @State private var draft = InvoiceDraft()
+    @State private var draft = InvoiceDraft(client: SwissAddress())
+    /// The new invoice as the form started it (compose mode), to tell what
+    /// the user has changed; see `InvoiceDraft.hasSameEntries(as:)`.
+    @State private var baseline: InvoiceDraft?
     @State private var hasLoaded = false
-    @State private var pdfPreviewItem: PDFPreview?
-    @State private var showSaveToast = false
-    @State private var showOverwriteAlert = false
-    @State private var dataToSave: Data?
-    @State private var saveErrorMessage: String?
+    @State private var registry = InvoiceNumberRegistry()
+    @State private var clients: [ClientDirectory.Entry] = []
+    @State private var preview: InvoicePreview?
+    @State private var previewAlert: AlertRequest?
+    @State private var alert: AlertRequest?
+    @State private var showsSavedToast = false
+    /// Where the form's rows and the action bar lie across the window, so the
+    /// bar can line its contents up with the rows. Measured from a row in
+    /// each section, as rows scrolled out of view are not laid out.
+    @State private var rowSpan: ClosedRange<CGFloat>?
+    @State private var barSpan: ClosedRange<CGFloat>?
+    @FocusState private var clientNameFocused: Bool
 
-    private var isEditing: Bool { editingDocument != nil }
+    private enum Mode { case compose, edit, duplicate }
 
-    /// Swiss QR-bill payloads cap the amount at this value.
-    private static let maximumInvoiceAmount: Double = 999_999_999.99
+    private var mode: Mode {
+        if editingDocument != nil { return .edit }
+        return initialDraft == nil ? .compose : .duplicate
+    }
 
-    private var isFormValid: Bool {
-        !draft.issuer.name.isEmpty
-            && !draft.issuer.iban.isEmpty
-            && !draft.issuer.address.isEmpty
-            && !draft.clientName.isEmpty
-            && !draft.number.isEmpty
-            && draft.total > 0
-            && draft.total <= Self.maximumInvoiceAmount
+    /// Where the business details come from: an archived invoice keeps those
+    /// it was saved with, a new invoice (or a copy) takes them from Settings.
+    private var issuerSource: IssuerDetailsSource {
+        mode == .edit ? .savedInvoice : .settings
+    }
+
+    /// Nothing entered beyond what the new invoice started with.
+    private var isPristine: Bool {
+        guard let baseline else { return true }
+        return draft.hasSameEntries(as: baseline)
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    yourInformationSection
-                    clientInformationSection
-                    invoiceDetailsSection
-                    vatExemptionSection
-                    messageToClientSection
-                    lineItemsSection
-                    totalSection
-                    generatePDFButton
-                }
-                .padding()
-            }
-            .background(AppTheme.background.ignoresSafeArea())
-            .navigationTitle(Text(isEditing ? "Edit Invoice" : "New Invoice"))
-            .toolbar {
-                if isEditing {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
-                            .keyboardShortcut(.cancelAction)
-                    }
+        let check = InvoiceFormCheck(draft: draft, registry: registry, ownNumber: editingDocument?.number)
+        Form {
+            if mode == .edit {
+                Section {
+                    FieldMessage("Saving replaces the archived PDF of this invoice. The previous version is kept in the change log.",
+                                 kind: .info)
                 }
             }
-            .sheet(item: $pdfPreviewItem) { item in
-                pdfPreviewSheet(for: item)
-            }
-            .task { loadOnce() }
-            .onChange(of: tabManager.selectedTab) {
-                // Only the composer tab refreshes its suggested number, and only
-                // while the form is untouched. An edit session must never have its
-                // number rewritten underneath it.
-                guard !isEditing, tabManager.selectedTab == .newInvoice, isPristine else { return }
-                draft.number = generateSequentialInvoiceNumber()
-            }
-            .alert(
-                "Invoice",
-                isPresented: Binding(
-                    get: { saveErrorMessage != nil },
-                    set: { if !$0 { saveErrorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) { saveErrorMessage = nil }
-            } message: {
-                Text(saveErrorMessage ?? "")
-            }
-
-            if showSaveToast {
+            clientSection(check)
+            detailsSection(check)
+            lineItemsSection(check)
+            textsSection(check)
+            issuerSection(check)
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .frame(maxWidth: 920)
+        .frame(maxWidth: .infinity)
+        .background(AppTheme.background)
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(check) }
+        .overlay(alignment: .bottom) {
+            if showsSavedToast {
                 ToastView(title: "Invoice Saved")
+                    .padding(.bottom, 64)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-    }
-
-    private var isPristine: Bool {
-        draft.clientName.isEmpty
-            && draft.clientAddress.isEmpty
-            && draft.lineItems.count == 1
-            && draft.lineItems.first?.description.isEmpty == true
-            && draft.lineItems.first?.amount == 0
-    }
-
-    // MARK: - Loading
-
-    private func loadOnce() {
-        guard !hasLoaded else { return }
-        hasLoaded = true
-
-        if let initialDraft {
-            draft = initialDraft
-            // A duplicate arrives without a number so it gets a fresh one.
-            if draft.number.isEmpty {
-                draft.number = generateSequentialInvoiceNumber()
-            }
-            if draft.issuer.name.isEmpty && draft.issuer.iban.isEmpty {
-                draft.issuer = InvoiceIssuer(settings: userSettings)
-            }
-            return
-        }
-
-        // A new invoice starts from the saved business details, then keeps its own
-        // copy: editing the form no longer rewrites app-wide settings as you type.
-        draft.issuer = InvoiceIssuer(settings: userSettings)
-        draft.customMessage = Self.defaultClosingMessage
-        draft.number = generateSequentialInvoiceNumber()
-    }
-
-    private static let defaultClosingMessage = "Vielen Dank für die gute Zusammenarbeit."
-
-    // MARK: - Form Sections
-
-    private var yourInformationSection: some View {
-        SectionView(title: "Your Information") {
-            CardView {
-                VStack {
-                    TextField("Name", text: $draft.issuer.name)
-                    Divider()
-                    SwissAddressFields(address: $draft.issuer.address, includesName: false)
-                    Divider()
-                    TextField("UID (CHE-...)", text: $draft.issuer.uid)
-                        .autocorrectionDisabled()
-                    Divider()
-                    TextField("IBAN (CH...)", text: $draft.issuer.iban)
-                        .autocorrectionDisabled()
+        .navigationTitle(Text(mode == .edit ? "Edit Invoice" : "New Invoice"))
+        .toolbar {
+            if mode != .compose {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
+        .sheet(item: $preview) { preview in
+            InvoicePreviewSheet(
+                preview: preview,
+                saveTitle: mode == .edit ? "Save Changes" : "Save",
+                alert: $previewAlert,
+                onSave: { requestSave(preview) },
+                onClose: { self.preview = nil }
+            )
+        }
+        .appAlert($alert)
+        .task { loadOnce() }
+        .onAppear { handlePendingCommand() }
+        .onChange(of: tabManager.pendingCommand) { _, _ in handlePendingCommand() }
+        .onChange(of: tabManager.selectedTab) { _, tab in
+            guard mode == .compose, tab == .newInvoice else { return }
+            refreshFromArchive()
+        }
+        .onChange(of: draft) { _, current in autosave(current) }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)
+        ) { _ in refreshFromSettings() }
     }
 
-    private var clientInformationSection: some View {
-        SectionView(title: "Client Information") {
-            CardView {
-                VStack {
-                    TextField("Client Name", text: $draft.clientName)
-                    Divider()
-                    SwissAddressFields(address: $draft.client, includesName: false)
+    // MARK: - Client
+
+    private func clientSection(_ check: InvoiceFormCheck) -> some View {
+        Section {
+            TextField(SwissAddress.Field.name.label, text: $draft.client.name, prompt: Text("Required"))
+                .focused($clientNameFocused)
+                .reportsHorizontalSpan(to: $rowSpan)
+            TextField(SwissAddress.Field.street.label, text: $draft.client.street, prompt: Text("Optional"))
+            TextField(SwissAddress.Field.buildingNumber.label, text: $draft.client.buildingNumber,
+                      prompt: Text("Optional"))
+            TextField(SwissAddress.Field.postalCode.label, text: $draft.client.postalCode,
+                      prompt: Text("Recommended"))
+            TextField(SwissAddress.Field.town.label, text: $draft.client.town, prompt: Text("Recommended"))
+            TextField(SwissAddress.Field.countryCode.label, text: countryCode, prompt: Text(verbatim: "CH"))
+                .help(Text("Two-letter country code, e.g. CH or LI"))
+
+            if check.blockers.contains(.clientNameMissing) {
+                FieldMessage("Enter the client's name.", kind: .info)
+            }
+            ForEach(check.warnings, id: \.self) { warning in
+                switch warning {
+                case .clientAddressIncomplete(let missing, let unusable):
+                    FieldMessage(Self.debtorMessage(missing: missing, unusable: unusable), kind: .warning)
+                case .textCut(.recipient):
+                    FieldMessage("The client's name or address is too long for the envelope window and would be cut off on the PDF.",
+                                 kind: .warning)
+                default:
+                    EmptyView()
                 }
             }
-        }
-    }
-
-    private var invoiceDetailsSection: some View {
-        SectionView(title: "Invoice Details") {
-            CardView {
-                VStack {
-                    TextField("Invoice Number", text: $draft.number)
-                        .autocorrectionDisabled()
-                    Divider()
-                    DatePicker("Invoice Date", selection: $draft.invoiceDate, displayedComponents: .date)
-                    Divider()
-                    DatePicker("Due Date", selection: $draft.dueDate, displayedComponents: .date)
-                }
-            }
-        }
-    }
-
-    private var vatExemptionSection: some View {
-        SectionView(title: "VAT Exemption") {
-            Toggle("Not subject to VAT according to Art. 10 Abs. 2 MWSTG", isOn: $draft.isVATExempt)
-                .padding()
-                .background(AppTheme.cardBackground)
-                .cornerRadius(AppTheme.cornerRadius)
-        }
-    }
-
-    private var messageToClientSection: some View {
-        SectionView(title: "Message to Client") {
-            TextEditor(text: $draft.customMessage)
-                .frame(minHeight: 120)
-                .padding(8)
-                .background(AppTheme.cardBackground)
-                .cornerRadius(AppTheme.cornerRadius)
-                .scrollContentBackground(.hidden)
-        }
-    }
-
-    private var lineItemsSection: some View {
-        SectionView(title: "Line Items") {
-            CardView {
-                VStack {
-                    ForEach($draft.lineItems) { $item in
-                        LineItemRowView(item: $item) {
-                            draft.lineItems.removeAll { $0.id == item.id }
-                        }
-                        if item.id != draft.lineItems.last?.id {
-                            Divider()
-                        }
-                    }
-
-                    Button("Add Item") {
-                        draft.lineItems.append(InvoiceLineItem())
-                    }
-                    .tint(AppTheme.accent)
-                    .padding(.top, 8)
-                }
-            }
-        }
-    }
-
-    private var totalSection: some View {
-        SectionView(title: "Total") {
-            CardView {
-                HStack {
-                    Text("Total Amount").bold()
+            if !draft.legacyClientAddressPartsDropped.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    FieldMessage(
+                        Text("Not taken over from the old address:") + Text(verbatim: " ")
+                            + Text(verbatim: draft.legacyClientAddressPartsDropped.joined(separator: ", ")),
+                        kind: .warning
+                    )
                     Spacer()
-                    Text(draft.total, format: .currency(code: "CHF")).bold()
+                    Button("Confirm Address") { draft.confirmClientAddress() }
+                        .help(Text("Keep the address as it is shown above"))
                 }
+            }
+        } header: {
+            HStack {
+                Text("Client Information")
+                Spacer()
+                previousClientsMenu
+            }
+        }
+        .autocorrectionDisabled()
+    }
+
+    private var previousClientsMenu: some View {
+        Menu {
+            ForEach(clients) { client in
+                Button {
+                    apply(client)
+                } label: {
+                    Text(verbatim: [client.address.name, client.address.postalLine]
+                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                }
+            }
+        } label: {
+            Label("Previous Clients", systemImage: "person.crop.circle")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .disabled(clients.isEmpty)
+        .help(Text("Fill in a client from an earlier invoice"))
+    }
+
+    private func apply(_ client: ClientDirectory.Entry) {
+        draft.client = client.address
+        draft.confirmClientAddress()
+        changeLanguage(to: client.language)
+    }
+
+    /// The country code in capitals as it is typed, as the QR-bill needs it.
+    private var countryCode: Binding<String> {
+        Binding {
+            draft.client.countryCode
+        } set: {
+            draft.client.countryCode = $0.uppercased()
+        }
+    }
+
+    /// Why "Payable by" stays blank on the QR-bill, naming the fields.
+    private static func debtorMessage(missing: [SwissAddress.Field], unusable: [SwissAddress.Field]) -> Text {
+        var text = Text("The QR-bill leaves \u{201C}Payable by\u{201D} blank for the client to fill in.")
+        if !missing.isEmpty {
+            text = text + Text(verbatim: " ") + Text("Missing:") + Text(verbatim: " ") + QRBillError.list(missing)
+        }
+        if !unusable.isEmpty {
+            text = text + Text(verbatim: missing.isEmpty ? " " : ". ")
+                + Text("Not usable on the QR-bill:") + Text(verbatim: " ") + QRBillError.list(unusable)
+        }
+        return text
+    }
+
+    // MARK: - Invoice details
+
+    private enum ServiceDateKind: Hashable { case invoiceDate, otherDate, period }
+
+    private var serviceDateKind: Binding<ServiceDateKind> {
+        Binding {
+            guard draft.servicePeriodStart != nil else { return .invoiceDate }
+            return draft.servicePeriodEnd == nil ? .otherDate : .period
+        } set: { kind in
+            switch kind {
+            case .invoiceDate:
+                draft.servicePeriodStart = nil
+                draft.servicePeriodEnd = nil
+            case .otherDate:
+                draft.servicePeriodStart = draft.servicePeriodStart ?? draft.invoiceDate
+                draft.servicePeriodEnd = nil
+            case .period:
+                let start = draft.servicePeriodStart ?? draft.invoiceDate
+                draft.servicePeriodStart = start
+                draft.servicePeriodEnd = draft.servicePeriodEnd ?? start
             }
         }
     }
 
-    private var generatePDFButton: some View {
-        Button {
-            generateAndShowPDF()
-        } label: {
-            Label("Generate & Preview PDF", systemImage: "doc.richtext")
-                .fontWeight(.semibold)
+    private var invoiceDate: Binding<Date> {
+        Binding {
+            draft.invoiceDate
+        } set: {
+            draft.invoiceDate = $0
+            draft.updateDueDate()
         }
-        .buttonStyle(PillButtonStyle())
-        .disabled(!isFormValid)
-        .padding(.top)
+    }
+
+    private var paymentTermDays: Binding<Int> {
+        Binding {
+            draft.paymentTermDays
+        } set: {
+            draft.paymentTermDays = min(max($0, 0), 365)
+            draft.updateDueDate()
+        }
+    }
+
+    private func dateBinding(_ keyPath: WritableKeyPath<InvoiceDraft, Date?>) -> Binding<Date> {
+        Binding {
+            draft[keyPath: keyPath] ?? draft.invoiceDate
+        } set: {
+            draft[keyPath: keyPath] = $0
+        }
+    }
+
+    private func detailsSection(_ check: InvoiceFormCheck) -> some View {
+        Section("Invoice Details") {
+            LabeledContent("Invoice Number") {
+                HStack(spacing: 8) {
+                    TextField("Invoice Number", text: $draft.number, prompt: Text(verbatim: InvoiceNumbering.dayStem(for: .now)))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                    Button {
+                        let number = suggestedNumber()
+                        draft.number = number
+                        // A suggested number counts as untouched again.
+                        if mode == .compose { baseline?.number = number }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(Text("Suggest the next free number"))
+                    .accessibilityLabel(Text("Suggest the next free number"))
+                }
+            }
+            .reportsHorizontalSpan(to: $rowSpan)
+            numberMessages(check)
+
+            LabeledContent("Invoice Date") { swissDatePicker("Invoice Date", selection: invoiceDate) }
+
+            Picker("Service Provided", selection: serviceDateKind) {
+                Text("On the invoice date").tag(ServiceDateKind.invoiceDate)
+                Text("On a specific date").tag(ServiceDateKind.otherDate)
+                Text("Over a period").tag(ServiceDateKind.period)
+            }
+            switch serviceDateKind.wrappedValue {
+            case .invoiceDate:
+                EmptyView()
+            case .otherDate:
+                LabeledContent("Service Date") {
+                    swissDatePicker("Service Date", selection: dateBinding(\.servicePeriodStart))
+                }
+            case .period:
+                LabeledContent("Service Period") {
+                    HStack(spacing: 6) {
+                        swissDatePicker("Period start", selection: dateBinding(\.servicePeriodStart))
+                        Text(verbatim: "–").foregroundStyle(.secondary)
+                        swissDatePicker("Period end", selection: dateBinding(\.servicePeriodEnd))
+                    }
+                }
+                if check.blockers.contains(.servicePeriodReversed) {
+                    FieldMessage("The service period ends before it starts.", kind: .error)
+                }
+            }
+
+            LabeledContent("Payment Term") {
+                HStack(spacing: 6) {
+                    TextField("Payment Term", value: paymentTermDays, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 56)
+                    Text("days").foregroundStyle(.secondary)
+                    Stepper("Payment Term", value: paymentTermDays, in: 0...365)
+                        .labelsHidden()
+                }
+            }
+            LabeledContent("Due Date") {
+                Text(verbatim: SwissFormat.date(draft.dueDate)).monospacedDigit()
+            }
+
+            Picker(selection: Binding(get: { draft.language }, set: { changeLanguage(to: $0) })) {
+                ForEach(InvoiceL10n.Language.allCases) { language in
+                    Text(verbatim: language.nativeName).tag(language.rawValue)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Invoice Language")
+                    InfoHint(
+                        title: "Invoice Language",
+                        message: "The PDF and its QR-bill are written in this language, whatever language the app is set to."
+                    )
+                }
+            }
+        }
     }
 
     @ViewBuilder
-    private func pdfPreviewSheet(for item: PDFPreview) -> some View {
-        VStack(spacing: 0) {
+    private func numberMessages(_ check: InvoiceFormCheck) -> some View {
+        if check.blockers.contains(.numberMissing) {
+            FieldMessage("Enter an invoice number.", kind: .info)
+        }
+        // The payment reference is made from the number, so these are fixed here.
+        ForEach(check.qrProblems.filter(\.concernsInvoiceNumber), id: \.self) { problem in
+            FieldMessage(problem.message(for: issuerSource), kind: .error)
+        }
+        ForEach(check.warnings, id: \.self) { warning in
+            switch warning {
+            case .numberInArchive:
+                FieldMessage("An invoice with this number is already in the archive. Saving asks before replacing it.",
+                             kind: .warning)
+            case .numberIssuedBefore:
+                FieldMessage("This number was already used for an invoice, which may have been deleted since. Use a new number so your records stay unambiguous.",
+                             kind: .warning)
+            case .referenceSharedWith(let numbers):
+                FieldMessage(
+                    Text("Its payment reference would be the same as for invoice \(numbers.prefix(3).joined(separator: ", ")), so payments could not be told apart. Choose a different number."),
+                    kind: .warning
+                )
+            case .textCut(.title):
+                FieldMessage("The invoice number is too long for the title of the PDF and would be cut off.",
+                             kind: .warning)
+            default:
+                EmptyView()
+            }
+        }
+    }
+
+    /// A date picker in Swiss time and Swiss date format; its label is shown
+    /// by the surrounding row.
+    private func swissDatePicker(_ label: LocalizedStringKey, selection: Binding<Date>) -> some View {
+        DatePicker(label, selection: selection, displayedComponents: .date)
+            .labelsHidden()
+            .environment(\.timeZone, FiscalCalendar.timeZone)
+            .environment(\.locale, SwissFormat.uiLocale)
+            .fixedSize()
+    }
+
+    // MARK: - Line items
+
+    private var vatRates: [Double] {
+        let rates = VATRates.rates(on: draft.invoiceDate)
+        return [rates.normal, rates.reduced, rates.accommodation, 0]
+    }
+
+    private func lineItemsSection(_ check: InvoiceFormCheck) -> some View {
+        let invoice = draft.finalized
+        return Section("Line Items") {
+            ForEach($draft.lineItems) { $item in
+                let index = draft.lineItems.firstIndex { $0.id == item.id } ?? 0
+                InvoiceLineItemRow(
+                    item: $item,
+                    position: index + 1,
+                    showsVAT: draft.vatRegistered,
+                    vatRates: vatRates,
+                    canMoveUp: index > 0,
+                    canMoveDown: index < draft.lineItems.count - 1,
+                    action: { lineAction($0, on: item.id) }
+                )
+                .reportsHorizontalSpan(to: $rowSpan)
+            }
             HStack {
-                Text(String.localizedStringWithFormat(
-                    NSLocalizedString("Preview: %@", comment: ""), draft.number
-                ))
-                .font(.headline)
-                Spacer()
                 Button {
-                    initiateSave(data: item.data)
+                    addLine()
                 } label: {
-                    Label(isEditing ? "Save Changes" : "Save", systemImage: "archivebox.fill")
+                    Label("Add Item", systemImage: "plus")
                 }
-                .tint(AppTheme.accent)
-                .keyboardShortcut("s", modifiers: .command)
+                .buttonStyle(.borderless)
+                Spacer()
+            }
 
-                Button("Close", role: .cancel) { pdfPreviewItem = nil }
+            lineMessages(check)
+
+            if draft.vatRegistered {
+                LabeledContent("Subtotal") { AmountText(invoice.subtotal) }
+                ForEach(invoice.vatBreakdown, id: \.self) { line in
+                    LabeledContent {
+                        AmountText(line.vat)
+                    } label: {
+                        Text("VAT \(SwissFormat.percent(line.rate)) on \(SwissFormat.amount(line.base))")
+                    }
+                }
             }
-            .padding()
-            Divider()
-            ScrollView([.horizontal, .vertical]) {
-                PDFKitView(data: item.data)
-                    .frame(
-                        width: InvoicePagination.pageSize.width,
-                        height: InvoicePagination.pageSize.height * CGFloat(max(1, pageCount(of: item.data)))
-                    )
+            LabeledContent {
+                AmountText(invoice.total).fontWeight(.semibold)
+            } label: {
+                Text("Total").fontWeight(.semibold)
             }
-        }
-        .frame(minWidth: 480, idealWidth: 640, minHeight: 480, idealHeight: 720)
-        .alert("Invoice Number Exists", isPresented: $showOverwriteAlert) {
-            Button("Overwrite", role: .destructive) {
-                let data = dataToSave
-                dataToSave = nil
-                if let data { saveInvoice(data: data) }
-            }
-            Button("Cancel", role: .cancel) {
-                dataToSave = nil
-            }
-        } message: {
-            Text("An invoice with the number \"\(draft.number)\" already exists.\nDo you want to overwrite it?")
+            .reportsHorizontalSpan(to: $rowSpan)
         }
     }
 
-    private func pageCount(of data: Data) -> Int {
-        PDFDocument(data: data)?.pageCount ?? 1
+    @ViewBuilder
+    private func lineMessages(_ check: InvoiceFormCheck) -> some View {
+        ForEach(check.blockers, id: \.self) { blocker in
+            switch blocker {
+            case .noLineItems:
+                FieldMessage("Add at least one line item.", kind: .info)
+            case .lineWithoutDescription(let position):
+                FieldMessage(Text("Line \(position) has no description."), kind: .error)
+            case .totalNotPositive:
+                FieldMessage("The total must be more than CHF 0.00.", kind: .info)
+            case .totalTooLarge:
+                FieldMessage("The total cannot exceed CHF 999’999’999.99.", kind: .error)
+            default:
+                EmptyView()
+            }
+        }
+        ForEach(check.warnings, id: \.self) { warning in
+            switch warning {
+            case .textCut(.unit(let position)):
+                FieldMessage(Text("Line \(position): the unit is too long for its column and would be cut off on the PDF."),
+                             kind: .warning)
+            case .textCut(.description(let position)):
+                FieldMessage(
+                    Text("Line \(position): the description is longer than \(InvoiceTextFit.descriptionLineLimit) lines and would be cut off on the PDF."),
+                    kind: .warning
+                )
+            default:
+                EmptyView()
+            }
+        }
     }
 
-    // MARK: - Saving
+    private func addLine() {
+        var line = InvoiceLineItem(quantity: 1, unitPrice: 0)
+        if draft.vatRegistered { line.vatRate = VATRates.rate(.normal, on: draft.invoiceDate) }
+        draft.lineItems.append(line)
+    }
 
-    private func initiateSave(data: Data) {
+    private func lineAction(_ action: InvoiceLineItemRow.Action, on id: UUID) {
+        guard let index = draft.lineItems.firstIndex(where: { $0.id == id }) else { return }
+        switch action {
+        case .moveUp where index > 0:
+            draft.lineItems.swapAt(index, index - 1)
+        case .moveDown where index < draft.lineItems.count - 1:
+            draft.lineItems.swapAt(index, index + 1)
+        case .duplicate:
+            var copy = draft.lineItems[index]
+            copy.id = UUID()
+            draft.lineItems.insert(copy, at: index + 1)
+        case .remove:
+            draft.lineItems.remove(at: index)
+        default:
+            break
+        }
+    }
+
+    // MARK: - Texts
+
+    private func textsSection(_ check: InvoiceFormCheck) -> some View {
+        let l10n = InvoiceL10n(code: draft.language)
+        let limit = InvoiceTextFit.paragraphLineLimit
+        return Section("Texts") {
+            multilineField("Introduction", text: $draft.introText)
+            if check.warnings.contains(.textCut(.introduction)) {
+                FieldMessage(Text("The introduction is longer than \(limit) lines and would be cut off on the PDF."),
+                             kind: .warning)
+            }
+            multilineField("Closing Message", text: $draft.customMessage)
+            if check.warnings.contains(.textCut(.closing)) {
+                FieldMessage(Text("The closing message is longer than \(limit) lines and would be cut off on the PDF."),
+                             kind: .warning)
+            }
+            if !draft.vatRegistered {
+                Toggle("Not subject to VAT according to Art. 10 Abs. 2 MWSTG", isOn: $draft.isVATExempt)
+            }
+            HStack {
+                Spacer()
+                Button("Use Default Texts") {
+                    draft.introText = l10n.defaultIntroduction
+                    draft.customMessage = l10n.defaultClosing
+                }
+                .disabled(draft.introText == l10n.defaultIntroduction && draft.customMessage == l10n.defaultClosing)
+                .help(Text("Replace both texts with the standard wording in the invoice language"))
+            }
+            .reportsHorizontalSpan(to: $rowSpan)
+        }
+    }
+
+    private func multilineField(_ label: LocalizedStringKey, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+            TextField(label, text: text, axis: .vertical)
+                .labelsHidden()
+                .lineLimit(2...8)
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    // MARK: - Issuer
+
+    private func issuerSection(_ check: InvoiceFormCheck) -> some View {
+        let issuer = draft.issuer
+        let iban = IBANTools.normalize(issuer.iban)
+        return Section("Your Information") {
+            KeyValueRow("Name") {
+                Text(verbatim: issuer.displayName.isEmpty ? "—" : issuer.displayName)
+            }
+            .reportsHorizontalSpan(to: $rowSpan)
+            KeyValueRow("Address") {
+                Text(verbatim: issuer.address.addressLines.isEmpty ? "—" : issuer.address.addressLines.joined(separator: ", "))
+            }
+            KeyValueRow("IBAN") {
+                Text(verbatim: iban.isEmpty ? "—" : IBANTools.formatted(iban)).monospacedDigit()
+            }
+            KeyValueRow("Payment Reference") { referenceText }
+            KeyValueRow("VAT") { vatText }
+
+            FieldMessage("On the QR-bill, \u{201C}Payable to\u{201D} shows this name. It must match the holder of the account, as your bank has it.",
+                         kind: .info)
+            let problems = check.qrProblems.filter { !$0.concernsInvoiceNumber }
+            ForEach(problems, id: \.self) { problem in
+                FieldMessage(problem.message(for: issuerSource), kind: .error)
+            }
+            if check.warnings.contains(.vatNumberMissing) {
+                switch issuerSource {
+                case .settings:
+                    FieldMessage("You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                                 kind: .warning)
+                case .savedInvoice:
+                    FieldMessage("This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                                 kind: .warning)
+                }
+            }
+
+            switch mode {
+            case .edit:
+                if !problems.isEmpty || check.warnings.contains(.vatNumberMissing) {
+                    FieldMessage("This invoice keeps the business details it was saved with. \u{201C}Use Current Settings\u{201D} replaces them with those in Settings.",
+                                 kind: .info)
+                }
+                HStack {
+                    Spacer()
+                    Button("Use Current Settings") { draft.applyCurrentSettings(settings) }
+                        .help(Text("Replace the business details this invoice was issued with by those in Settings"))
+                }
+            case .compose:
+                HStack {
+                    Spacer()
+                    Button("Edit in Settings…") { tabManager.selectedTab = .settings }
+                        .help(Text("Business details, IBAN and VAT are set in Settings"))
+                }
+            case .duplicate:
+                EmptyView()
+            }
+        }
+    }
+
+    private var referenceText: Text {
+        let iban = IBANTools.normalize(draft.issuer.iban)
+        let mode = QRReferenceMode(rawValue: draft.referenceMode) ?? .none
+        let result = SwissQRBuilder.reference(
+            forInvoiceNumber: draft.number, iban: iban, mode: mode, prefix: draft.issuer.qrrPrefix
+        )
+        switch result {
+        case .success(.qr(let reference)):
+            return Text(verbatim: QRReferenceTools.formattedQRR(reference))
+        case .success(.creditor(let reference)):
+            return Text(verbatim: QRReferenceTools.formattedSCOR(reference))
+        case .success(.noReference):
+            return Text("None (invoice number in the message)")
+        case .failure:
+            return Text(verbatim: "—")
+        }
+    }
+
+    private var vatText: Text {
+        guard draft.vatRegistered else { return Text("Not registered") }
+        let number = draft.issuer.vatNumber.isEmpty ? draft.issuer.uid : draft.issuer.vatNumber
+        let printed = UIDTools.vatFormatted(number, language: draft.language)
+        return printed.map { Text(verbatim: $0) } ?? Text("Registered")
+    }
+
+    // MARK: - Action bar
+
+    private func actionBar(_ check: InvoiceFormCheck) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Total").foregroundStyle(.secondary)
+                    AmountText(draft.finalized.total).font(.title3.weight(.semibold))
+                }
+                if check.canGenerate {
+                    Label("Ready for the PDF", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.positive)
+                } else {
+                    Text("Complete the points marked above to create the PDF.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if mode == .compose, !isPristine {
+                Button("Start Over") { confirmStartOver() }
+                    .help(Text("Discard this invoice and start a new one"))
+            }
+            Button {
+                generate()
+            } label: {
+                Label("Generate & Preview PDF", systemImage: "doc.richtext")
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(!check.canGenerate)
+            .help(check.canGenerate ? Text("Create the PDF with its QR-bill (⌘↩)") : Text("Complete the points marked above first"))
+        }
+        // Lined up with the rows of the form: the total under their labels,
+        // the button's edge under their values.
+        .padding(.leading, barInsets.leading)
+        .padding(.trailing, barInsets.trailing)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .reportsHorizontalSpan(to: $barSpan)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    /// The bar's insets that put its contents under the rows of the form,
+    /// from where both were last laid out. Before that, or if the two do not
+    /// line up, 20 pt on either side.
+    private var barInsets: (leading: CGFloat, trailing: CGFloat) {
+        let fallback: (leading: CGFloat, trailing: CGFloat) = (20, 20)
+        guard let rowSpan, let barSpan,
+              rowSpan.lowerBound >= barSpan.lowerBound, rowSpan.upperBound <= barSpan.upperBound,
+              rowSpan.upperBound - rowSpan.lowerBound > 200
+        else { return fallback }
+        return (rowSpan.lowerBound - barSpan.lowerBound, barSpan.upperBound - rowSpan.upperBound)
+    }
+
+    // MARK: - Loading and refreshing
+
+    private func loadOnce() {
+        guard !hasLoaded else { return }
+        registry = InvoiceNumberRegistry.load(from: .shared)
+        loadClients()
+
+        switch mode {
+        case .compose:
+            // Only an invoice with entries of its own is autosaved, so a
+            // saved one is always the user's work in progress.
+            let fresh = newDraft()
+            baseline = fresh
+            if var saved = InvoiceFormAutosave.load() {
+                saved.applyCurrentSettings(settings)
+                if saved.number.isEmpty || isIssued(saved.number) { saved.number = fresh.number }
+                draft = saved
+            } else {
+                draft = fresh
+            }
+        case .edit:
+            if let initialDraft { draft = initialDraft }
+        case .duplicate:
+            var copy = initialDraft ?? newDraft()
+            copy.number = suggestedNumber()
+            copy.invoiceDate = .now
+            copy.servicePeriodStart = nil
+            copy.servicePeriodEnd = nil
+            copy.language = InvoiceL10n(code: copy.language).language.rawValue
+            copy.applyCurrentSettings(settings)
+            copy.updateDueDate()
+            draft = copy
+        }
+        hasLoaded = true
+    }
+
+    private func newDraft() -> InvoiceDraft {
+        var new = InvoiceDraft.newInvoice(number: suggestedNumber(), invoiceDate: .now, settings: settings)
+        let l10n = InvoiceL10n(code: new.language)
+        new.language = l10n.language.rawValue
+        new.introText = l10n.defaultIntroduction
+        new.customMessage = l10n.defaultClosing
+        new.applyCurrentSettings(settings)
+        return new
+    }
+
+    private func suggestedNumber() -> String {
+        InvoiceNumbering.suggestedNumber(on: .now, issued: registry.issued + registry.archived)
+    }
+
+    private func isIssued(_ number: String) -> Bool {
+        let key = number.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return (registry.issued + registry.archived).contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == key
+        }
+    }
+
+    /// Re-reads the archive when the tab is shown again: numbers issued and
+    /// clients added elsewhere in the meantime. A number or invoice date the
+    /// user has not changed becomes the next free number and today's date.
+    private func refreshFromArchive() {
+        registry = InvoiceNumberRegistry.load(from: .shared)
+        loadClients()
+        guard hasLoaded, mode == .compose, var start = baseline else { return }
+        var updated = draft
+        updated.refreshUntouchedFields(baseline: &start, suggestedNumber: suggestedNumber(), now: .now)
+        baseline = start
+        if updated != draft { draft = updated }
+    }
+
+    /// The clients of earlier invoices, read off the main thread: reading
+    /// every invoice's source can take a moment in a large archive.
+    private func loadClients() {
+        Task {
+            clients = await ClientDirectory.loadInBackground()
+        }
+    }
+
+    /// A new invoice (or a copy) follows the settings while it is written; an
+    /// archived invoice keeps what it was issued with.
+    private func refreshFromSettings() {
+        guard hasLoaded, mode != .edit else { return }
+        var updated = draft
+        updated.applyCurrentSettings(settings)
+        if updated != draft { draft = updated }
+    }
+
+    private func handlePendingCommand() {
+        guard mode == .compose, tabManager.consume(.newInvoice) else { return }
+        refreshFromArchive()
+        clientNameFocused = true
+    }
+
+    private func autosave(_ current: InvoiceDraft) {
+        guard hasLoaded, mode == .compose, let baseline else { return }
+        if current.hasSameEntries(as: baseline) {
+            InvoiceFormAutosave.clear()
+        } else {
+            InvoiceFormAutosave.save(current)
+        }
+    }
+
+    /// Switches the invoice language; texts still at the old language's
+    /// standard wording are replaced by the new language's.
+    private func changeLanguage(to code: String) {
+        let old = InvoiceL10n(code: draft.language)
+        let new = InvoiceL10n(code: code)
+        draft.language = new.language.rawValue
+        if draft.introText == old.defaultIntroduction { draft.introText = new.defaultIntroduction }
+        if draft.customMessage == old.defaultClosing { draft.customMessage = new.defaultClosing }
+    }
+
+    private func confirmStartOver() {
+        alert = .confirm(
+            title: "Start a New Invoice?",
+            message: Text("The invoice in progress will be discarded."),
+            label: "Discard"
+        ) {
+            startNewInvoice()
+        }
+    }
+
+    private func startNewInvoice() {
+        InvoiceFormAutosave.clear()
+        registry = InvoiceNumberRegistry.load(from: .shared)
+        loadClients()
+        let fresh = newDraft()
+        baseline = fresh
+        draft = fresh
+    }
+
+    // MARK: - Generating and saving
+
+    @MainActor
+    private func generate() {
+        let invoice = draft.finalized
+        switch InvoicePDFRenderer.render(invoice) {
+        case .success(let data):
+            preview = InvoicePreview(draft: invoice, data: data)
+        case .failure(.qrBill(let problem)):
+            alert = AlertRequest(title: "Invoice", message: problem.message(for: issuerSource), confirm: nil)
+        case .failure:
+            alert = .error("Invoice", AppLanguage.localized("The PDF could not be created. Please try again."))
+        }
+    }
+
+    /// Saves the previewed invoice, asking first when it would replace a
+    /// different archived invoice with the same number.
+    private func requestSave(_ preview: InvoicePreview) {
         let existing: [SavedDocument]
         do {
             existing = try DocumentStore.shared.documents().filter { $0.type == .invoice }
         } catch {
-            saveErrorMessage = error.localizedDescription
+            previewAlert = .error("Could Not Save", error.localizedDescription)
             return
         }
-
-        let targetID = SavedDocument(
-            number: draft.number,
-            fileName: DocumentStore.invoiceFileName(for: draft.number),
-            date: draft.invoiceDate,
-            type: .invoice
-        ).id
-
-        // Re-saving the invoice you are editing is not a collision.
-        let collides = existing.contains { $0.id == targetID } && editingDocument?.id != targetID
-        if collides {
-            dataToSave = data
-            showOverwriteAlert = true
-        } else {
-            saveInvoice(data: data)
+        let number = preview.draft.number
+        let replacesAnother = existing.contains { $0.number == number } && editingDocument?.number != number
+        guard replacesAnother else {
+            write(preview)
+            return
+        }
+        previewAlert = .confirm(
+            title: "Invoice Number Exists",
+            message: Text("An invoice with the number \u{201C}\(number)\u{201D} is already in the archive. Overwriting replaces its PDF; the previous version is kept in the change log. Issued invoices must be kept for 10 years (Art. 958f OR)."),
+            label: "Overwrite"
+        ) {
+            write(preview)
         }
     }
 
-    private func saveInvoice(data: Data) {
+    private func write(_ preview: InvoicePreview) {
         do {
-            try DocumentStore.shared.save(invoice: draft, pdf: data, replacing: editingDocument)
+            try DocumentStore.shared.save(invoice: preview.draft, pdf: preview.data, replacing: editingDocument)
         } catch {
-            // The previous version showed "Invoice Saved" and cleared the form even
-            // when nothing had been written, destroying the user's input.
-            saveErrorMessage = error.localizedDescription
+            previewAlert = .error("Could Not Save", error.localizedDescription)
             return
         }
+        self.preview = nil
 
-        // A new invoice updates the stored business details for next time. An edit
-        // must not write a historical snapshot back over current settings. The
-        // structured address is not written back: it feeds the QR-bill, and a
-        // duplicated 1.x invoice carries a lossily parsed old address.
-        if !isEditing {
-            userSettings.name = draft.issuer.name
-            userSettings.uid = draft.issuer.uid
-            userSettings.iban = draft.issuer.iban
-        }
-
-        pdfPreviewItem = nil
-
-        if isEditing {
+        guard mode == .compose else {
             dismiss()
             return
         }
-
-        withAnimation { showSaveToast = true }
+        startNewInvoice()
+        withAnimation { showsSavedToast = true }
         Task {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            withAnimation { showSaveToast = false }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation { showsSavedToast = false }
         }
-        resetForm()
     }
+}
 
-    private func resetForm() {
-        let issuer = draft.issuer
-        draft = InvoiceDraft()
-        draft.issuer = issuer
-        draft.customMessage = Self.defaultClosingMessage
-        draft.number = generateSequentialInvoiceNumber()
-    }
-
-    // MARK: - Rendering
-
-    @MainActor
-    private func generateAndShowPDF() {
-        guard let data = renderPDF() else {
-            saveErrorMessage = String(
-                localized: "The PDF could not be created. Please try again."
-            )
-            return
+private extension View {
+    /// Reports where this view lies across the window whenever that changes.
+    func reportsHorizontalSpan(to span: Binding<ClosedRange<CGFloat>?>) -> some View {
+        onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minX...frame.maxX
+        } action: { newSpan in
+            span.wrappedValue = newSpan
         }
-        pdfPreviewItem = PDFPreview(data: data)
     }
+}
 
-    @MainActor
-    private func renderPDF() -> Data? {
-        // Fully blank rows are working scaffolding, not billable lines.
-        let printableItems = draft.lineItems.filter {
-            !($0.description.trimmingCharacters(in: .whitespaces).isEmpty && $0.amount == 0)
-        }
-        let pages = InvoicePagination.paginate(
-            printableItems,
-            messageLineCount: InvoicePagination.messageLineCount(for: draft.customMessage)
-        )
+// MARK: - Line item rows
 
-        let mutableData = NSMutableData()
-        guard let consumer = CGDataConsumer(data: mutableData) else { return nil }
-        var mediaBox = CGRect(origin: .zero, size: InvoicePagination.pageSize)
-        guard let pdfContext = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else { return nil }
+/// One line item on two lines: the description, then quantity, unit, unit
+/// price, VAT rate (when registered) and the resulting amount, read as
+/// "2 h × 120.00 = 240.00". Two lines, because the form's sections are too
+/// narrow for a description column beside five numeric ones.
+struct InvoiceLineItemRow: View {
+    enum Action { case moveUp, moveDown, duplicate, remove }
 
-        for page in pages {
-            let content = InvoiceView(draft: draft, page: page, locale: locale)
-            let renderer = ImageRenderer(content: content.environment(\.locale, locale))
-            pdfContext.beginPDFPage(nil)
-            renderer.render { _, renderInContext in renderInContext(pdfContext) }
-            pdfContext.endPDFPage()
-        }
-        pdfContext.closePDF()
+    @Binding var item: InvoiceLineItem
+    let position: Int
+    let showsVAT: Bool
+    let vatRates: [Double]
+    let canMoveUp: Bool
+    let canMoveDown: Bool
+    let action: (Action) -> Void
 
-        return mutableData as Data
-    }
+    /// Room for the position number; the second line starts here too.
+    private static let indent: CGFloat = 28
 
-    // MARK: - Numbering
+    private var locale: Locale { SwissFormat.uiLocale }
 
-    private func generateSequentialInvoiceNumber() -> String {
-        // POSIX locale and an explicit Gregorian calendar: under a non-Gregorian
-        // calendar or non-Latin digits the prefix drifted and the Int parse below
-        // failed, which produced duplicate invoice numbers.
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = "yyyyMMdd"
-        let datePrefix = formatter.string(from: Date())
-        let fullPrefix = "RE-\(datePrefix)"
-
-        // A suggested number is cosmetic, so the display-safe reader is fine here;
-        // initiateSave() re-checks against the throwing reader before writing.
-        let allInvoices = DocumentStore.shared.listDocuments().filter { $0.type == .invoice }
-
-        let existingSequenceNumbers: Set<Int> = Set(allInvoices.compactMap { doc -> Int? in
-            if doc.number == fullPrefix {
-                return 0
-            } else if doc.number.starts(with: "\(fullPrefix)-") {
-                guard let lastPart = doc.number.split(separator: "-").last,
-                      let number = Int(lastPart) else { return nil }
-                return number
-            } else {
-                return nil
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: "\(position)")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: Self.indent - 8, alignment: .trailing)
+                TextField("Description", text: $item.description, prompt: Text("Description"), axis: .vertical)
+                    .lineLimit(1...4)
+                actions
             }
-        })
-
-        var nextSequenceNumber = 0
-        while existingSequenceNumbers.contains(nextSequenceNumber) {
-            nextSequenceNumber += 1
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Color.clear.frame(width: Self.indent - 6, height: 1)
+                TextField("Quantity", value: $item.quantity,
+                          format: .number.precision(.fractionLength(0...3)).locale(locale),
+                          prompt: Text("Quantity"))
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 64)
+                    .help(Text("Quantity"))
+                TextField("Unit", text: $item.unit, prompt: Text("Unit"))
+                    .frame(width: 72)
+                    .help(Text("Unit, for example h, Stk. or Pauschal"))
+                Text(verbatim: "×").foregroundStyle(.secondary)
+                TextField("Unit Price", value: $item.unitPrice,
+                          format: .number.precision(.fractionLength(2...4)).locale(locale),
+                          prompt: Text("Unit Price"))
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 110)
+                    .help(Text("Price per unit in CHF"))
+                if showsVAT {
+                    Text("VAT").foregroundStyle(.secondary).padding(.leading, 6)
+                    Picker("VAT Rate", selection: $item.vatRate) {
+                        ForEach(rateOptions, id: \.self) { rate in
+                            Text(verbatim: SwissFormat.percent(rate)).tag(Optional(rate))
+                        }
+                    }
+                    .fixedSize()
+                    .help(Text("VAT Rate"))
+                }
+                Spacer(minLength: 12)
+                Text(verbatim: "=").foregroundStyle(.secondary)
+                AmountText(item.amount, showsCurrency: false)
+            }
         }
+        .textFieldStyle(.roundedBorder)
+        .labelsHidden()
+        .padding(.vertical, 2)
+    }
 
-        return nextSequenceNumber == 0 ? fullPrefix : "\(fullPrefix)-\(nextSequenceNumber)"
+    private var actions: some View {
+        HStack(spacing: 6) {
+            Menu {
+                Button("Move Up") { action(.moveUp) }.disabled(!canMoveUp)
+                Button("Move Down") { action(.moveDown) }.disabled(!canMoveDown)
+                Button("Duplicate Line") { action(.duplicate) }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(Text("Move or duplicate this line"))
+            .accessibilityLabel(Text("Move or duplicate this line"))
+
+            Button(role: .destructive) {
+                action(.remove)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(AppTheme.negative)
+            .help(Text("Remove this line"))
+            .accessibilityLabel(Text("Remove this line"))
+        }
+    }
+
+    /// The rates in force, plus the line's own rate if it is an older one.
+    private var rateOptions: [Double] {
+        guard let own = item.vatRate, !vatRates.contains(own) else { return vatRates }
+        return vatRates + [own]
     }
 }
 
-private extension String {
-    init(localized key: String.LocalizationValue) {
-        self.init(localized: key, bundle: .main)
+// MARK: - Messages
+
+/// Whose business details the form checks: those in Settings (a new invoice
+/// or a copy), or those an archived invoice was saved with (an edit).
+enum IssuerDetailsSource: Hashable {
+    case settings
+    case savedInvoice
+}
+
+extension QRBillError {
+
+    /// Caused by the invoice number, from which the payment reference is
+    /// made; shown under the number.
+    var concernsInvoiceNumber: Bool {
+        switch self {
+        case .invoiceNumberWithoutDigits, .invoiceNumberWithoutReferenceCharacters, .referenceTooLong:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// What the form shows, naming where to fix it: Settings, or the business
+    /// details saved with the invoice being edited.
+    func message(for source: IssuerDetailsSource) -> Text {
+        let saved = source == .savedInvoice
+        switch self {
+        case .missingIBAN:
+            return saved
+                ? Text("The business details saved with this invoice have no IBAN.")
+                : Text("Add your IBAN in Settings.")
+        case .invalidIBAN:
+            return saved
+                ? Text("The IBAN saved with this invoice is not valid.")
+                : Text("The IBAN in Settings is not valid. Check it for typing errors.")
+        case .ibanNotSwiss:
+            return Text("A QR-bill needs a Swiss or Liechtenstein account (an IBAN starting with CH or LI).")
+        case .creditorAddressIncomplete(let fields):
+            let lead = saved
+                ? Text("The business address saved with this invoice is missing:")
+                : Text("Your business address in Settings is missing:")
+            return lead + Text(verbatim: " ") + Self.list(fields)
+        case .creditorFieldsTooLong(let fields):
+            return Text("Too long for the QR-bill:") + Text(verbatim: " ") + Self.list(fields)
+        case .invoiceNumberWithoutDigits:
+            return Text("With a QR-IBAN the payment reference is made from the digits of the invoice number, and this number has none.")
+        case .invoiceNumberWithoutReferenceCharacters:
+            return Text("The creditor reference is made from the letters and digits of the invoice number, and this number has none.")
+        case .invalidReferencePrefix:
+            return saved
+                ? Text("The QR reference prefix saved with this invoice may only contain digits.")
+                : Text("The QR reference prefix in Settings may only contain digits.")
+        case .referenceTooLong:
+            return Text("The invoice number is too long for a payment reference: a QR reference holds 26 digits including the prefix, a creditor reference 21 letters and digits.")
+        case .invalidReference:
+            return Text("The payment reference fails its check digit.")
+        case .qrIBANRequiresQRReference:
+            return Text("A QR-IBAN needs a QR reference.")
+        case .qrReferenceRequiresQRIBAN:
+            return Text("A QR reference needs a QR-IBAN.")
+        case .amountOutOfRange:
+            return Text("The total must be between CHF 0.01 and CHF 999’999’999.99.")
+        case .unsupportedCurrency:
+            return Text("A QR-bill can only be paid in CHF or EUR.")
+        case .payloadTooLong(let bytes):
+            return Text("The QR-bill data is too long (\(bytes) of 997 characters). Shorten the addresses.")
+        }
+    }
+
+    /// "Postal Code, Town", each field's label localised.
+    static func list(_ fields: [SwissAddress.Field]) -> Text {
+        fields.enumerated().reduce(Text(verbatim: "")) { text, element in
+            text + Text(verbatim: element.offset == 0 ? "" : ", ") + Text(element.element.label)
+        }
     }
 }
+
+// MARK: - Preview
+
+/// A rendered invoice waiting to be saved.
+struct InvoicePreview: Identifiable {
+    let id = UUID()
+    /// The invoice exactly as rendered (finalized).
+    let draft: InvoiceDraft
+    let data: Data
+}
+
+struct InvoicePreviewSheet: View {
+    let preview: InvoicePreview
+    let saveTitle: LocalizedStringKey
+    @Binding var alert: AlertRequest?
+    let onSave: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            InvoicePDFDocumentView(data: preview.data)
+                .navigationTitle(Text("Preview: \(preview.draft.number)"))
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", action: onClose)
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(saveTitle, action: onSave)
+                            .keyboardShortcut("s", modifiers: .command)
+                            .help(Text("Save the invoice to the archive (⌘S)"))
+                    }
+                }
+        }
+        .frame(minWidth: 700, idealWidth: 820, maxWidth: .infinity,
+               minHeight: 800, idealHeight: 960, maxHeight: .infinity)
+        .appAlert($alert)
+    }
+}
+
+#if os(macOS)
+/// A PDF filling its space, scaled to the width. Unlike `PDFKitView` it loads
+/// the document again only when the data changes, so the scroll position
+/// survives an alert or a resize.
+struct InvoicePDFDocumentView: NSViewRepresentable {
+    let data: Data
+
+    final class Coordinator {
+        var loadedData: Data?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displaysPageBreaks = true
+        view.backgroundColor = .underPageBackgroundColor
+        load(into: view, context: context)
+        return view
+    }
+
+    func updateNSView(_ view: PDFView, context: Context) {
+        load(into: view, context: context)
+    }
+
+    private func load(into view: PDFView, context: Context) {
+        guard context.coordinator.loadedData != data else { return }
+        context.coordinator.loadedData = data
+        view.document = PDFDocument(data: data)
+    }
+}
+#else
+typealias InvoicePDFDocumentView = PDFKitView
+#endif
