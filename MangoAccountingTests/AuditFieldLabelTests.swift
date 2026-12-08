@@ -56,8 +56,9 @@ struct AuditFieldLabelTests {
     func everyAttributeLabelled() {
         let model = PersistenceController.shared.container.managedObjectModel
         for entity in ["TransactionItem", "AssetItem"] {
+            // The receipt itself is never a field: an update logs it as "receipt".
             let keys = Set(model.entitiesByName[entity]?.attributesByName.keys.map { $0 } ?? [])
-                .subtracting(["id", "billImage"])
+                .subtracting(["billImage"])
             #expect(keys.subtracting(AuditField.knownKeys).isEmpty, "\(entity): \(keys.subtracting(AuditField.knownKeys))")
         }
     }

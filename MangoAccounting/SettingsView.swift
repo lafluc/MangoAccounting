@@ -229,15 +229,10 @@ private struct DataSettingsSection: View {
         case .success(let exported):
             let summary = exported.summary
             // A permanent record, so it is in German like the other fixed audit texts.
-            let details = (try? JSONSerialization.data(withJSONObject: [
-                "bookings": summary.transactionCount, "assets": summary.assetCount,
-                "receipts": summary.receiptCount, "archiveFiles": summary.archiveFileCount,
-                "skipped": summary.skipped.count,
-            ], options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) }
             AuditTrail.record(
                 action: .exportData, entityKind: .app,
                 summary: "Datenexport: \(summary.transactionCount) Buchungen, \(summary.assetCount) Anlagen, \(summary.receiptCount) Belege, \(summary.archiveFileCount) Archivdateien",
-                details: details,
+                details: summary.auditDetails,
                 in: viewContext
             )
             if summary.skipped.isEmpty {

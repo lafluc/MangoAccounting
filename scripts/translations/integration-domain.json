@@ -94,5 +94,57 @@
   "Enter the amount printed on the PDF; the PDF itself is not changed": {
     "de": "Den Betrag vom PDF erfassen; das PDF selbst bleibt unverändert",
     "frk": "Den Betroch vom PDF eitroong; des PDF selber bleibt wie's is"
+  },
+  "ID": {
+    "de": "ID",
+    "frk": "ID"
+  },
+  "Saved values": {
+    "de": "Gespeicherte Werte",
+    "frk": "Gspeicherte Werte"
+  },
+  "Changes": {
+    "de": "Änderungen",
+    "frk": "Ändrunga"
+  },
+  "Receipt change": {
+    "de": "Belegänderung",
+    "frk": "Belegändrung"
+  },
+  "Previous receipt file": {
+    "de": "Frühere Beleg-Datei",
+    "frk": "Alte Beleg-Datei"
+  },
+  "New receipt file": {
+    "de": "Neue Beleg-Datei",
+    "frk": "Neie Beleg-Datei"
+  },
+  "Invoice amount": {
+    "de": "Rechnungsbetrag",
+    "frk": "Rechnungsbetroch"
+  },
+  "Affected fiscal years": {
+    "de": "Betroffene Geschäftsjahre",
+    "frk": "Betroffne Gschäftsjohr"
+  },
+  "Exported bookings": {
+    "de": "Exportierte Buchungen",
+    "frk": "Exportierte Buchunga"
+  },
+  "Exported assets": {
+    "de": "Exportierte Anlagen",
+    "frk": "Exportierte Anlogn"
+  },
+  "Exported receipts": {
+    "de": "Exportierte Belege",
+    "frk": "Exportierte Beleech"
+  },
+  "Exported archive files": {
+    "de": "Exportierte Archivdateien",
+    "frk": "Exportierte Archivdateia"
+  },
+  "Skipped files": {
+    "de": "Übersprungene Dateien",
+    "frk": "Übersprunga Dateia"
   }
 }

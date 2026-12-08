@@ -71,6 +71,15 @@ struct ExportSummary: Equatable {
     /// Files that could not be read or copied, as "path: reason". The export
     /// is incomplete when this is not empty.
     var skipped: [String] = []
+
+    /// The counts the change log records for the export, as JSON.
+    var auditDetails: String? {
+        AuditTrail.json([
+            "bookings": transactionCount, "assets": assetCount,
+            "receipts": receiptCount, "archiveFiles": archiveFileCount,
+            "skipped": skipped.count,
+        ])
+    }
 }
 
 enum DataExport {
