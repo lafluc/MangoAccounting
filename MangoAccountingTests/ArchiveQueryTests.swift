@@ -227,4 +227,62 @@ struct DocumentListViewModelTests {
             #expect(model.documents.count == 1)
         }
     }
+
+    @Test("a successful change reads the archive once, not once for the action and once for the announcement")
+    func changeReadsOnce() async throws {
+        try await withStore { store, _ in
+            let document = try save(store, "RE-1", date: zurichDate(2026, 1, 1))
+            let model = DocumentListViewModel(store: store)
+            model.loadIfNeeded()
+            let before = model.reloadCount
+            model.perform { _ = try store.setStatusTracked(document) }
+            #expect(model.reloadCount == before + 1)
+            model.delete(document)
+            #expect(model.reloadCount == before + 2)
+            #expect(model.documents.isEmpty)
+        }
+    }
+
+    @Test("a failed change reads the archive once")
+    func failedChangeReadsOnce() async throws {
+        try await withStore { store, _ in
+            _ = try save(store, "RE-1", date: zurichDate(2026, 1, 1))
+            let model = DocumentListViewModel(store: store)
+            model.loadIfNeeded()
+            let before = model.reloadCount
+            let missing = SavedDocument(number: "nope", fileName: "x.pdf", date: .now, type: .invoice)
+            model.perform { _ = try store.cancel(missing, on: .now) }
+            #expect(model.reloadCount == before + 1)
+        }
+    }
+
+    @Test("the first appearance reads the archive, later ones do not")
+    func loadsOnce() async throws {
+        try await withStore { store, _ in
+            let model = DocumentListViewModel(store: store)
+            #expect(!model.hasLoaded)
+            model.loadIfNeeded()
+            model.loadIfNeeded()
+            #expect(model.reloadCount == 1)
+        }
+    }
+
+    @Test("a hidden list reads the archive once when it is shown again, however many changes arrived")
+    func hiddenListCatchesUpOnce() async throws {
+        try await withStore { store, _ in
+            let model = DocumentListViewModel(store: store)
+            model.loadIfNeeded()
+            model.setActive(false)
+            let before = model.reloadCount
+            _ = try save(store, "RE-1", date: zurichDate(2026, 1, 1))
+            _ = try save(store, "RE-2", date: zurichDate(2026, 1, 2))
+            #expect(model.reloadCount == before)
+            model.setActive(true)
+            #expect(model.reloadCount == before + 1)
+            #expect(model.documents.count == 2)
+            model.setActive(false)
+            model.setActive(true)
+            #expect(model.reloadCount == before + 1)
+        }
+    }
 }
