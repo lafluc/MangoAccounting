@@ -214,11 +214,19 @@ struct IncomeFigures: Hashable {
     /// Income bookings per stored category ("" = none), each rounded.
     var incomeByCategory: [String: Double] = [:]
     var expenseByCategory: [String: Double] = [:]
+    /// Naturalbezüge: goods taken from the business for private use during
+    /// the year (ESTV Form 15a, Ziffer 1 b). Revenue on the income statement,
+    /// and a private withdrawal; not part of the threshold revenue.
+    var ownGoodsUse: Double = 0
     /// Trade receivables (open invoices and customer receivables) at the end
     /// of the year minus those at its start.
     var receivablesChange: Double = 0
     /// Work in progress at the end of the year minus that at its start.
     var workInProgressChange: Double = 0
+    /// The stock of goods and materials at the start of the year minus that
+    /// at its end, part of the cost of goods (ESTV Form 15a, Ziffer 2 a and
+    /// d): positive when the stock went down.
+    var stockChange: Double = 0
     /// Open payables at the end of the year minus those at its start.
     var payablesChange: Double = 0
     /// Total of the depreciation schedule.
@@ -234,11 +242,12 @@ struct IncomeFigures: Hashable {
     var expenseBookings: Double { Money.sumOfRounded(expenseByCategory.values) }
 
     var totalRevenue: Double {
-        Money.sumOfRounded([incomeBookings, receivablesChange, workInProgressChange, disposalGain])
+        Money.sumOfRounded([incomeBookings, ownGoodsUse, receivablesChange, workInProgressChange, disposalGain])
     }
 
     var totalExpenses: Double {
-        Money.sumOfRounded([expenseBookings, payablesChange, depreciation, disposalLoss, -vehiclePrivateShare])
+        Money.sumOfRounded([expenseBookings, stockChange, payablesChange, depreciation, disposalLoss,
+                            -vehiclePrivateShare])
     }
 
     /// Profit (positive) or loss (negative).
@@ -247,8 +256,8 @@ struct IncomeFigures: Hashable {
     /// Whether the year has anything to show.
     var hasActivity: Bool {
         !incomeByCategory.isEmpty || !expenseByCategory.isEmpty
-            || [receivablesChange, workInProgressChange, payablesChange, depreciation, disposalGain, disposalLoss,
-                vehiclePrivateShare]
+            || [ownGoodsUse, receivablesChange, workInProgressChange, stockChange, payablesChange, depreciation,
+                disposalGain, disposalLoss, vehiclePrivateShare]
                 .contains { $0 != 0 }
     }
 }
@@ -258,8 +267,11 @@ struct ReportLine: Identifiable, Hashable {
     enum Kind: Hashable {
         case income(category: String)
         case expense(category: String)
+        case ownGoodsUse
         case receivablesChange
         case workInProgressChange
+        /// Shown as an expense: the stock at the start minus that at the end.
+        case stockChange
         case payablesChange
         case depreciation
         case disposalGain
@@ -279,8 +291,10 @@ struct ReportLine: Identifiable, Hashable {
         switch kind {
         case .income(let category): return CategoryDisplay.germanName(category, kind: .income)
         case .expense(let category): return CategoryDisplay.germanName(category, kind: .expense)
+        case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
         case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
         case .workInProgressChange: return "Bestandesänderung angefangene Arbeiten"
+        case .stockChange: return "Bestandesänderung Waren- und Materialvorräte (Anfangs- minus Endbestand)"
         case .payablesChange: return "Veränderung Verbindlichkeiten aus Lieferungen und Leistungen"
         // Never merged into a user category called "Abschreibungen".
         case .depreciation: return "Abschreibungen gemäss Abschreibungstabelle"
@@ -295,10 +309,10 @@ struct ReportLine: Identifiable, Hashable {
 
 /// The balance sheet on 31 December of `year`.
 ///
-/// Liquid assets, the receivables list, payables and loans come from the
-/// user's year-end lists (nil = not entered, counted as 0 and flagged); open
-/// invoices come from the archive and fixed assets from the depreciation
-/// schedule. Equity is what remains; whether it is explained is the job of
+/// Liquid assets, the receivables list, the stock, payables and loans come
+/// from the user's year-end lists (nil = not entered, counted as 0 and
+/// flagged); open invoices come from the archive and fixed assets from the
+/// depreciation schedule. Equity is what remains; whether it is explained is the job of
 /// `EquityReconciliation`.
 struct BalanceSheet: Hashable {
     enum Source: Hashable {
@@ -317,6 +331,10 @@ struct BalanceSheet: Hashable {
     /// The list of receivables not invoiced through the app, by kind; nil
     /// when it is not entered.
     let listedReceivables: ReceivableTotals?
+    /// Waren- und Materialvorräte; nil when not entered. Only a business that
+    /// keeps goods or materials enters it, so a missing stock is not counted
+    /// in `missingInputs`.
+    let stock: Double?
     /// Book value of the fixed assets (depreciation schedule).
     let fixedAssets: Double
     let payables: Double?
@@ -334,7 +352,7 @@ struct BalanceSheet: Hashable {
     /// Übrige Forderungen: deposits, loans granted, refunds due. Not revenue.
     var otherReceivables: Double { listedReceivables?.other ?? 0 }
     var currentAssets: Double {
-        Money.sumOfRounded([liquidAssets ?? 0, receivables, workInProgress, otherReceivables])
+        Money.sumOfRounded([liquidAssets ?? 0, receivables, workInProgress, otherReceivables, stock ?? 0])
     }
     var totalAssets: Double { Money.sumOfRounded([currentAssets, fixedAssets]) }
     var debt: Double { Money.sumOfRounded([payables ?? 0, liabilities ?? 0]) }
@@ -343,7 +361,7 @@ struct BalanceSheet: Hashable {
 
     /// Whether the user entered any of the figures.
     var hasEnteredValues: Bool {
-        [liquidAssets, payables, liabilities].contains { $0 != nil } || listedReceivables != nil
+        [liquidAssets, payables, liabilities, stock].contains { $0 != nil } || listedReceivables != nil
     }
 
     /// Whether there is anything to show at all.
@@ -367,6 +385,9 @@ struct PrivateEntry: Identifiable, Hashable {
         case vehiclePrivateShare(assetName: String)
         /// An asset taken into private use at market value.
         case assetWithdrawal(assetName: String)
+        /// Goods of the business taken for private use (Naturalbezug), one
+        /// line of the year's list.
+        case ownGoodsUse(name: String, note: String)
         /// The unexplained equity difference, shown as private by choice.
         case balancingDifference(isWithdrawal: Bool)
     }
@@ -387,6 +408,10 @@ struct PrivateEntry: Identifiable, Hashable {
             return "Privatanteil Fahrzeug (Naturalbezug) \(name)"
         case .assetWithdrawal(let name):
             return "Privatentnahme Anlage \(name) (Verkehrswert)"
+        case .ownGoodsUse(let name, let note):
+            // A total entered without lines has no name.
+            let text = name.isEmpty ? "Naturalbezüge aus dem eigenen Geschäft" : "Naturalbezug \(name)"
+            return text + (note.isEmpty ? "" : " (\(note))")
         case .balancingDifference(let isWithdrawal):
             return isWithdrawal
                 ? "Privatentnahmen (Saldo, rechnerisch ermittelt)"
@@ -496,6 +521,7 @@ struct YearEndLists: Hashable {
     let workInProgress: BalanceSheetFigure
     /// The other-receivable lines of the receivables list.
     let otherReceivables: BalanceSheetFigure
+    let stock: BalanceSheetFigure
     let payables: BalanceSheetFigure
     let liabilities: BalanceSheetFigure
     /// The year-end figures that are one total without a list, in
@@ -510,6 +536,7 @@ struct YearEndLists: Hashable {
         liquidAssets = inputs.figure(.liquidAssets)
         workInProgress = receivables.receivables(of: .workInProgress)
         otherReceivables = receivables.receivables(of: .other)
+        stock = inputs.figure(.stock)
         payables = inputs.figure(.payables)
         liabilities = inputs.figure(.liabilities)
         notItemised = BalanceSheetList.allCases.filter { inputs.figure($0).isNotItemised }
@@ -561,9 +588,10 @@ struct AnnualReport {
     /// Every booking of the year with a known kind, in journal order.
     let journal: [ReportTransaction]
 
-    /// Revenue as ESTV Form 15a defines it (payments received plus the change
-    /// in customer receivables and work in progress), for the thresholds; the
-    /// same computation as the dashboard's (`ThresholdRevenue`).
+    /// Revenue for the thresholds: payments received plus the change in
+    /// customer receivables and work in progress, the same computation as the
+    /// dashboard's (`ThresholdRevenue`). Unlike ESTV Form 15a, without the
+    /// goods taken for private use, which `current.totalRevenue` includes.
     let revenue: Double
     let previousRevenue: Double?
 
@@ -575,6 +603,22 @@ struct AnnualReport {
     var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
 
     var showsPreviousBalance: Bool { previous != nil || openingBalance.hasAnyValue }
+
+    /// Whether the statements show a stock of goods and materials: one on
+    /// either date of the balance sheet, an entered list with lines, or a
+    /// change in either year. A business without goods never enters one, and
+    /// its statements show no stock at all.
+    var showsStock: Bool {
+        (balance.stock ?? 0) != 0 || !yearEndLists.stock.lines.isEmpty
+            || (showsPreviousBalance && (openingBalance.stock ?? 0) != 0)
+            || current.stockChange != 0 || (previous?.stockChange ?? 0) != 0
+    }
+
+    /// Whether either year of the income statement has goods taken for
+    /// private use.
+    var hasOwnGoodsUse: Bool {
+        current.ownGoodsUse != 0 || (previous?.ownGoodsUse ?? 0) != 0
+    }
 
     /// "01.01.2026 – 31.12.2026"
     var periodText: String {

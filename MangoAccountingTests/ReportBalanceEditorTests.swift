@@ -174,7 +174,8 @@ struct ReportBalanceEditorTests {
     @Test("every key the editor logs for a list has a label in the change log")
     func listKeysHaveLabels() {
         let keys = Set(ReportBalanceField.allCases.map(\.linesKey))
-        #expect(keys.count == 8)
+        // Five year-end lists on two dates, and the goods taken for private use.
+        #expect(keys.count == 11)
         #expect(keys.isSubset(of: AuditField.knownKeys), "\(keys.subtracting(AuditField.knownKeys))")
         #expect(AuditField.germanLabel(for: "payablesLines") == "Aufstellung Kreditoren")
     }

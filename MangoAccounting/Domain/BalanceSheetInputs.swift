@@ -17,6 +17,9 @@ struct BalanceSheetInputs: Codable, Hashable {
     var payables: Double?
     /// Receivables that were not invoiced through the app, on 31 December.
     var otherReceivables: Double?
+    /// Waren- und Materialvorräte: the stock of goods and materials on 31
+    /// December.
+    var stock: Double?
 
     // Opening values, used only when the previous year has no 31 December
     // figures of its own (typically the first year kept in the app); see
@@ -25,6 +28,12 @@ struct BalanceSheetInputs: Codable, Hashable {
     var openingLiabilities: Double?
     var openingPayables: Double?
     var openingOtherReceivables: Double?
+    var openingStock: Double?
+
+    /// Naturalbezüge aus dem eigenen Geschäft: goods of the business taken
+    /// for private use during the year. A figure for the whole year, not for
+    /// a date.
+    var ownGoodsUse: Double?
 
     /// Show an unexplained equity difference as a private withdrawal or
     /// contribution ("Saldo, rechnerisch ermittelt") so the statements tie.
@@ -42,10 +51,13 @@ struct BalanceSheetInputs: Codable, Hashable {
         liabilities: Double? = nil,
         payables: Double? = nil,
         otherReceivables: Double? = nil,
+        stock: Double? = nil,
         openingLiquidAssets: Double? = nil,
         openingLiabilities: Double? = nil,
         openingPayables: Double? = nil,
         openingOtherReceivables: Double? = nil,
+        openingStock: Double? = nil,
+        ownGoodsUse: Double? = nil,
         treatDifferenceAsPrivate: Bool = false,
         lines: [String: [BalanceSheetLine]] = [:]
     ) {
@@ -53,14 +65,17 @@ struct BalanceSheetInputs: Codable, Hashable {
         self.liabilities = liabilities
         self.payables = payables
         self.otherReceivables = otherReceivables
+        self.stock = stock
         self.openingLiquidAssets = openingLiquidAssets
         self.openingLiabilities = openingLiabilities
         self.openingPayables = openingPayables
         self.openingOtherReceivables = openingOtherReceivables
+        self.openingStock = openingStock
+        self.ownGoodsUse = ownGoodsUse
         self.treatDifferenceAsPrivate = treatDifferenceAsPrivate
         self.lines = [:]
         for list in BalanceSheetList.allCases {
-            for opening in [false, true] {
+            for opening in list.openings {
                 if let listLines = lines[list.key(opening: opening)] {
                     setLines(listLines, for: list, opening: opening)
                 }
@@ -69,8 +84,9 @@ struct BalanceSheetInputs: Codable, Hashable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case liquidAssets, liabilities, payables, otherReceivables
-        case openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables
+        case liquidAssets, liabilities, payables, otherReceivables, stock
+        case openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables, openingStock
+        case ownGoodsUse
         case treatDifferenceAsPrivate
         case lines
     }
@@ -83,10 +99,13 @@ struct BalanceSheetInputs: Codable, Hashable {
         liabilities = try container.decodeIfPresent(Double.self, forKey: .liabilities)
         payables = try container.decodeIfPresent(Double.self, forKey: .payables)
         otherReceivables = try container.decodeIfPresent(Double.self, forKey: .otherReceivables)
+        stock = try container.decodeIfPresent(Double.self, forKey: .stock)
         openingLiquidAssets = try container.decodeIfPresent(Double.self, forKey: .openingLiquidAssets)
         openingLiabilities = try container.decodeIfPresent(Double.self, forKey: .openingLiabilities)
         openingPayables = try container.decodeIfPresent(Double.self, forKey: .openingPayables)
         openingOtherReceivables = try container.decodeIfPresent(Double.self, forKey: .openingOtherReceivables)
+        openingStock = try container.decodeIfPresent(Double.self, forKey: .openingStock)
+        ownGoodsUse = try container.decodeIfPresent(Double.self, forKey: .ownGoodsUse)
         treatDifferenceAsPrivate = try container.decodeIfPresent(Bool.self, forKey: .treatDifferenceAsPrivate) ?? false
         // Lists of an unknown figure are dropped; each known list sets its
         // figure, so the totals always equal the sums of the lines. A known
@@ -96,7 +115,7 @@ struct BalanceSheetInputs: Codable, Hashable {
         let storedLines = try container.decodeIfPresent([String: StoredList].self, forKey: .lines) ?? [:]
         lines = [:]
         for list in BalanceSheetList.allCases {
-            for opening in [false, true] {
+            for opening in list.openings {
                 guard let stored = storedLines[list.key(opening: opening)] else { continue }
                 guard let listLines = stored.lines else {
                     throw DecodingError.dataCorruptedError(
@@ -127,10 +146,13 @@ struct BalanceSheetInputs: Codable, Hashable {
         try container.encodeIfPresent(liabilities, forKey: .liabilities)
         try container.encodeIfPresent(payables, forKey: .payables)
         try container.encodeIfPresent(otherReceivables, forKey: .otherReceivables)
+        try container.encodeIfPresent(stock, forKey: .stock)
         try container.encodeIfPresent(openingLiquidAssets, forKey: .openingLiquidAssets)
         try container.encodeIfPresent(openingLiabilities, forKey: .openingLiabilities)
         try container.encodeIfPresent(openingPayables, forKey: .openingPayables)
         try container.encodeIfPresent(openingOtherReceivables, forKey: .openingOtherReceivables)
+        try container.encodeIfPresent(openingStock, forKey: .openingStock)
+        try container.encodeIfPresent(ownGoodsUse, forKey: .ownGoodsUse)
         if treatDifferenceAsPrivate {
             try container.encode(true, forKey: .treatDifferenceAsPrivate)
         }
@@ -141,14 +163,16 @@ struct BalanceSheetInputs: Codable, Hashable {
 
     /// True when nothing was entered.
     var isEmpty: Bool {
-        [liquidAssets, liabilities, payables, otherReceivables,
-         openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables]
+        [liquidAssets, liabilities, payables, otherReceivables, stock,
+         openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables, openingStock,
+         ownGoodsUse]
             .allSatisfy { $0 == nil } && !treatDifferenceAsPrivate
     }
 
-    /// Whether any closing (31 December) figure was entered.
+    /// Whether any closing (31 December) figure was entered. The goods taken
+    /// for private use are a figure of the year, not of 31 December.
     var hasClosingValues: Bool {
-        [liquidAssets, liabilities, payables, otherReceivables].contains { $0 != nil }
+        [liquidAssets, liabilities, payables, otherReceivables, stock].contains { $0 != nil }
     }
 }
 

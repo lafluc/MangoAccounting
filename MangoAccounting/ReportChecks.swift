@@ -1,7 +1,8 @@
 // ReportChecks.swift
 //
 // What still needs attention before a year's report can be filed: missing
-// balance-sheet figures or lists, an equity difference, bookings without receipts,
+// balance-sheet figures or lists (including the stock of goods and
+// materials), an equity difference, bookings without receipts,
 // possible double bookings of assets, invoices without a payment status, the
 // revenue thresholds of OR and MWSTG, and whether the year is closed and
 // archived. Computed by
@@ -36,6 +37,14 @@ struct ReportCheck: Identifiable, Hashable {
         /// The stored year-end figures of these years cannot be read; they
         /// are kept unchanged and the statements show them as unreadable.
         case balanceFiguresUnreadable(years: [Int])
+        /// The year started with a stock of goods and materials, and its
+        /// stock on 31 December is not entered: the whole opening stock then
+        /// counts as used up.
+        case stockNotEntered
+        /// There is a stock on 31 December, none is entered for the start of
+        /// the year, and the business existed before: the whole stock then
+        /// lowers the year's cost of goods.
+        case openingStockNotEntered(previousYear: Int)
         /// Year-end figures entered as one total before the lists existed;
         /// ESTV Wegleitung 15b asks for the lists themselves.
         case figuresNotItemised(Int)
@@ -94,6 +103,8 @@ struct ReportCheck: Identifiable, Hashable {
         case .debtsNotEntered: return "debtsNotEntered"
         case .openingBalanceMissing: return "openingBalanceMissing"
         case .balanceFiguresUnreadable: return "balanceFiguresUnreadable"
+        case .stockNotEntered: return "stockNotEntered"
+        case .openingStockNotEntered: return "openingStockNotEntered"
         case .figuresNotItemised: return "figuresNotItemised"
         case .untrackedInvoices: return "untrackedInvoices"
         case .expensesWithoutReceipt: return "expensesWithoutReceipt"

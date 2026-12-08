@@ -1,8 +1,9 @@
 // BalanceListEditor.swift
 //
-// The sheet that edits one year-end list (bank and cash, receivables not
-// invoiced in the app, unpaid supplier invoices, loans) line by line. Nothing
-// is stored until the list is saved; the card then stores and logs it.
+// The sheet that edits one list of a year (bank and cash, receivables not
+// invoiced in the app, stock, unpaid supplier invoices, loans, goods taken
+// for private use) line by line. Nothing is stored until the list is saved;
+// the card then stores and logs it.
 
 import SwiftUI
 
@@ -203,7 +204,9 @@ struct BalanceListEditorSheet: View {
                     FieldMessage("\(yearText) is closed. Reopen the year to change these figures.")
                 }
             } header: {
-                if opening {
+                if !list.isYearEndList {
+                    Text("During \(yearText)")
+                } else if opening {
                     Text("Opening values on 1 January \(yearText)")
                 } else {
                     Text("On 31 December \(yearText)")
@@ -272,8 +275,7 @@ struct BalanceListEditorSheet: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Color.clear.frame(width: Self.indent - 8, height: 1)
-                TextField("Note on this line", text: binding.note,
-                          prompt: Text("Note, e.g. account or invoice number (optional)"))
+                TextField("Note on this line", text: binding.note, prompt: Text(list.notePrompt))
                     .accessibilityLabel(Text("Note on this line"))
                 if list.hasKinds {
                     Picker("Kind", selection: binding.kind) {

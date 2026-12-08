@@ -1,8 +1,10 @@
 // BalanceSheetLists.swift
 //
-// The year-end lists behind four balance-sheet figures: bank and cash,
-// receivables the archive does not show, unpaid supplier invoices, and loans
-// and other debts.
+// The year-end lists behind five balance-sheet figures: bank and cash,
+// receivables the archive does not show, the stock of goods and materials,
+// unpaid supplier invoices, and loans and other debts. One more list, of the
+// same shape, holds the goods taken from the business for private use during
+// the year.
 //
 // With simplified bookkeeping, ESTV form 15b ("Rechtsgrundlagen", Ziffer 1)
 // asks for complete lists at the end of each fiscal year: stock and business
@@ -58,7 +60,8 @@ enum ReceivableKind: String, Codable, CaseIterable, Identifiable {
 /// One line of a year-end list.
 struct BalanceSheetLine: Codable, Hashable, Identifiable {
     var id: UUID
-    /// The bank or postal account, the cash box, the debtor, creditor or lender.
+    /// The bank or postal account, the cash box, the debtor, creditor or
+    /// lender, or the goods.
     var name: String
     /// An optional detail: account number, invoice number, due date, interest.
     var note: String
@@ -101,16 +104,37 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
     }
 }
 
-/// The four year-end lists, in balance-sheet order.
+/// The lists of a fiscal year: the five year-end lists in balance-sheet
+/// order, then the goods taken for private use during the year.
 enum BalanceSheetList: String, CaseIterable, Identifiable {
-    case liquidAssets, otherReceivables, payables, liabilities
+    case liquidAssets, otherReceivables
+    /// Waren- und Materialvorräte: merchandise, raw materials and finished or
+    /// unfinished products on hand (the stock items of Art. 960c Abs. 2 OR).
+    case stock
+    case payables, liabilities
+    /// Naturalbezüge aus dem eigenen Geschäft: goods of the business taken
+    /// for private use during the year (ESTV Form 15a, Ziffer 1 b). Not a
+    /// balance-sheet figure: it counts as revenue and as a private withdrawal.
+    case ownGoodsUse
 
     var id: String { rawValue }
 
+    /// The lists behind balance-sheet figures, in balance-sheet order.
+    static let yearEndLists: [BalanceSheetList] = allCases.filter(\.isYearEndList)
+
+    /// Whether the list stands for a date (31 December, or 1 January as an
+    /// opening list) rather than for the whole year.
+    var isYearEndList: Bool { self != .ownGoodsUse }
+
+    /// The figures the list has: on 31 December and on 1 January (`true`)
+    /// for a year-end list; one for the year for the own-goods list.
+    var openings: [Bool] { isYearEndList ? [false, true] : [false] }
+
     /// The figure's key in `BalanceSheetInputs` and in the change log:
     /// "liquidAssets" on 31 December, "openingLiquidAssets" on 1 January.
+    /// The own-goods list has one key, "ownGoodsUse".
     func key(opening: Bool) -> String {
-        guard opening else { return rawValue }
+        guard opening, isYearEndList else { return rawValue }
         return "opening" + rawValue.prefix(1).uppercased() + rawValue.dropFirst()
     }
 
@@ -121,10 +145,13 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
         case (.liquidAssets, true): return \.openingLiquidAssets
         case (.otherReceivables, false): return \.otherReceivables
         case (.otherReceivables, true): return \.openingOtherReceivables
+        case (.stock, false): return \.stock
+        case (.stock, true): return \.openingStock
         case (.payables, false): return \.payables
         case (.payables, true): return \.openingPayables
         case (.liabilities, false): return \.liabilities
         case (.liabilities, true): return \.openingLiabilities
+        case (.ownGoodsUse, _): return \.ownGoodsUse
         }
     }
 
@@ -136,8 +163,10 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
         switch self {
         case .liquidAssets: return "Flüssige Mittel"
         case .otherReceivables: return "Forderungen ohne Rechnung aus der App und angefangene Arbeiten"
+        case .stock: return "Waren- und Materialvorräte"
         case .payables: return "Verbindlichkeiten aus Lieferungen und Leistungen"
         case .liabilities: return "Darlehen und übrige Verbindlichkeiten"
+        case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
         }
     }
 

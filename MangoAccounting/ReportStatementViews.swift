@@ -391,7 +391,13 @@ struct ReportCheckText {
         case .balanceFiguresUnreadable(let years):
             let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
             title = Text("Year-end figures cannot be read")
-            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress and debts are left out, so the result and the revenue are incomplete.")
+            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
+        case .stockNotEntered:
+            title = Text("Stock on 31 December not entered")
+            detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.")
+        case .openingStockNotEntered(let previousYear):
+            title = Text("Stock on 1 January not entered")
+            detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods. If the business had goods or materials then, enter them: in the lists of \(FiscalCalendar.yearText(previousYear)), or as opening values if that year has no year-end figures.")
         case .figuresNotItemised(let count):
             title = Text("Year-end figures without a list: \(count)")
             detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
@@ -627,6 +633,12 @@ struct ReportStatementSections: View {
         return VStack(alignment: .leading, spacing: 8) {
             ReportStatementTable(columns: columns, rows: rows)
             footnote("Payments received and made, plus the change in customer receivables, work in progress and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.")
+            if report.showsStock {
+                footnote("The change in the stock of goods and materials, the stock at the start of the year minus that at its end, is part of the cost of goods.")
+            }
+            if report.hasOwnGoodsUse {
+                footnote("Goods taken for private use count as revenue and as a private withdrawal, but not towards the revenue thresholds.")
+            }
         }
     }
 
@@ -646,8 +658,8 @@ struct ReportStatementSections: View {
             }
         }
 
-        // Work in progress and other receivables only where there are any,
-        // as in the PDF.
+        // Work in progress, other receivables and the stock only where there
+        // are any, as in the PDF.
         let lists = report.yearEndLists
         let showsWorkInProgress = sheets.contains { $0.workInProgress != 0 } || !lists.workInProgress.lines.isEmpty
         let showsOtherReceivables = sheets.contains { $0.otherReceivables != 0 } || !lists.otherReceivables.lines.isEmpty
@@ -664,6 +676,10 @@ struct ReportStatementSections: View {
         if showsOtherReceivables {
             rows.append(ReportStatementRow(id: "other-receivables", label: Text("Other receivables"),
                                            values: values { $0.otherReceivables }, indent: 12))
+        }
+        if report.showsStock {
+            rows.append(ReportStatementRow(id: "stock", label: Text("Stock of goods and materials"),
+                                           values: values { $0.stock }, indent: 12))
         }
         rows += [
             ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"),
@@ -874,8 +890,10 @@ extension ReportLine {
         switch kind {
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
+        case .ownGoodsUse: return Text("Private use of own goods")
         case .receivablesChange: return Text("Change in open receivables")
         case .workInProgressChange: return Text("Change in work in progress")
+        case .stockChange: return Text("Change in stock of goods and materials (start minus end)")
         case .payablesChange: return Text("Change in unpaid supplier invoices")
         case .depreciation: return Text("Depreciation (asset register)")
         case .disposalGain: return Text("Gain on disposal of fixed assets")
@@ -895,6 +913,12 @@ extension PrivateEntry {
             return Text("Private share of vehicle \(name) (flat rate)")
         case .assetWithdrawal(let name):
             return Text("Asset taken into private use: \(name) (market value)")
+        case .ownGoodsUse(let name, let note):
+            // A total entered without lines has no name.
+            if name.isEmpty { return Text("Private use of own goods") }
+            return note.isEmpty
+                ? Text("Own goods for private use: \(name)")
+                : Text("Own goods for private use: \(name) (\(note))")
         case .balancingDifference(let isWithdrawal):
             return isWithdrawal
                 ? Text("Private withdrawals (balance, calculated)")

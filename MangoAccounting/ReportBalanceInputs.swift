@@ -2,11 +2,12 @@
 //
 // The balance-sheet figures the ledger cannot know, entered per fiscal year on
 // the Annual Report tab as year-end lists: bank and cash, receivables not
-// invoiced in the app, unpaid supplier invoices, and loans on 31 December,
-// plus opening lists for a year whose previous year has no year-end figures.
-// Each figure is the sum of its list. A figure typed in as one total before
-// the lists existed keeps counting, marked as not itemised, until its list is
-// entered.
+// invoiced in the app, the stock of goods and materials, unpaid supplier
+// invoices, and loans on 31 December, plus opening lists for a year whose
+// previous year has no year-end figures, and the list of goods taken for
+// private use during the year. Each figure is the sum of its list. A figure
+// typed in as one total before the lists existed keeps counting, marked as
+// not itemised, until its list is entered.
 //
 // A list is edited in a sheet and stored for the year the card shows when the
 // sheet is saved; each save goes to the change log with the figure and the
@@ -115,8 +116,9 @@ enum ReportAmountParser {
 /// A balance-sheet figure entered per year; the raw value is the property
 /// name in `BalanceSheetInputs` and the key in the change log.
 enum ReportBalanceField: String, CaseIterable, Identifiable {
-    case liquidAssets, otherReceivables, payables, liabilities
-    case openingLiquidAssets, openingOtherReceivables, openingPayables, openingLiabilities
+    case liquidAssets, otherReceivables, stock, payables, liabilities
+    case openingLiquidAssets, openingOtherReceivables, openingStock, openingPayables, openingLiabilities
+    case ownGoodsUse
 
     var id: String { rawValue }
 
@@ -129,8 +131,10 @@ enum ReportBalanceField: String, CaseIterable, Identifiable {
         switch self {
         case .liquidAssets, .openingLiquidAssets: return .liquidAssets
         case .otherReceivables, .openingOtherReceivables: return .otherReceivables
+        case .stock, .openingStock: return .stock
         case .payables, .openingPayables: return .payables
         case .liabilities, .openingLiabilities: return .liabilities
+        case .ownGoodsUse: return .ownGoodsUse
         }
     }
 
@@ -169,8 +173,15 @@ struct ReportBalanceChange: Hashable {
         return keys.sorted()
     }
 
-    /// German, like the other change-log summaries of the report.
-    var summary: String { "Bilanzwerte \(yearText)" }
+    /// German, like the other change-log summaries of the report:
+    /// "Naturalbezüge 2026" for the list of goods taken for private use,
+    /// "Bilanzwerte 2026" for every other change.
+    var summary: String {
+        let ownGoods: Set = [ReportBalanceField.ownGoodsUse.rawValue, ReportBalanceField.ownGoodsUse.linesKey]
+        let keys = Set(changedKeys)
+        if !keys.isEmpty, keys.isSubset(of: ownGoods) { return "Naturalbezüge \(yearText)" }
+        return "Bilanzwerte \(yearText)"
+    }
 
     /// `{"changes": {"liquidAssets": {"old": 12605, "new": 12700},
     /// "liquidAssetsLines": {"old": "UBS: 12605.00", "new": "UBS: 12700.00"}}}`;
@@ -298,8 +309,10 @@ extension BalanceSheetList {
         switch self {
         case .liquidAssets: return "Liquid assets (bank and cash)"
         case .otherReceivables: return "Receivables not invoiced in the app"
+        case .stock: return "Stock of goods and materials"
         case .payables: return "Unpaid supplier invoices"
         case .liabilities: return "Loans and other liabilities"
+        case .ownGoodsUse: return "Private use of own goods"
         }
     }
 
@@ -309,8 +322,11 @@ extension BalanceSheetList {
         switch self {
         case .liquidAssets: return "Liquid assets on 1 January"
         case .otherReceivables: return "Receivables not invoiced in the app on 1 January"
+        case .stock: return "Stock of goods and materials on 1 January"
         case .payables: return "Unpaid supplier invoices on 1 January"
         case .liabilities: return "Loans and other liabilities on 1 January"
+        // A figure of the whole year has no opening value.
+        case .ownGoodsUse: return title
         }
     }
 
@@ -322,6 +338,8 @@ extension BalanceSheetList {
             return "Money owed to the business on 31 December that no open invoice of this app shows: invoices written elsewhere (customer receivables), work done but not invoiced yet (work in progress), and deposits, loans you granted or refunds due (other receivables). Customer receivables and work in progress count towards the revenue; other receivables do not."
         case (.payables, false):
             return "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense."
+        case (.stock, false):
+            return "One line for each kind of goods or materials on hand on 31 December: merchandise, raw materials, and finished or unfinished products. Value each at most at what it cost to buy or make (Art. 960a OR); if it will sell for less, after the costs still to come, enter that lower value (Art. 960c OR). The stock at the start of the year minus the stock at its end counts towards the cost of goods."
         case (.liabilities, false):
             return "Loans, credit-card balances and other debts of the business on 31 December, one line each."
         case (.liquidAssets, true):
@@ -330,8 +348,12 @@ extension BalanceSheetList {
             return "Money owed to the business on 1 January that no invoice of this app shows: customer receivables, work in progress and other receivables."
         case (.payables, true):
             return "Bills received but not yet paid on 1 January."
+        case (.stock, true):
+            return "The stock of goods and materials on 1 January, valued as on 31 December of the year before."
         case (.liabilities, true):
             return "Debts of the business on 1 January."
+        case (.ownGoodsUse, _):
+            return "Goods from your business that you, your family or your household staff used privately during the year (Naturalbezüge, ESTV Form 15a, item 1 b). Enter them at the price you would have paid for them elsewhere (ESTV Merkblatt N 1/2007, item 1); for bakeries, food shops, dairies, butchers, restaurants and hotels, the Merkblatt gives yearly flat rates per adult and child. They count as revenue and as a private withdrawal, but not towards the revenue thresholds."
         }
     }
 
@@ -340,8 +362,20 @@ extension BalanceSheetList {
         switch self {
         case .liquidAssets: return "Account or cash"
         case .otherReceivables: return "Customer or debtor"
+        case .stock: return "Goods or material"
         case .payables: return "Supplier"
         case .liabilities: return "Lender or creditor"
+        case .ownGoodsUse: return "Goods taken"
+        }
+    }
+
+    /// What the note field of a line asks for.
+    var notePrompt: LocalizedStringKey {
+        switch self {
+        case .stock: return "Note, e.g. quantity and unit cost (optional)"
+        case .ownGoodsUse: return "Note, e.g. period or flat rate (optional)"
+        case .liquidAssets, .otherReceivables, .payables, .liabilities:
+            return "Note, e.g. account or invoice number (optional)"
         }
     }
 }
@@ -371,7 +405,7 @@ struct ReportBalanceInputsCard: View {
             intro
 
             groupTitle("On 31 December \(yearText)")
-            ForEach(BalanceSheetList.allCases) { list in
+            ForEach(BalanceSheetList.yearEndLists) { list in
                 figureRow(BalanceListTarget(list: list, opening: false))
             }
 
@@ -387,6 +421,10 @@ struct ReportBalanceInputsCard: View {
                 detail: Text("Book value on 31 December")
             )
 
+            Divider()
+            groupTitle("During \(yearText)")
+            figureRow(BalanceListTarget(list: .ownGoodsUse, opening: false))
+
             if editor.store.usesOpeningValues(for: report.year) {
                 Divider()
                 HStack(spacing: 6) {
@@ -396,7 +434,7 @@ struct ReportBalanceInputsCard: View {
                         message: "\(previousYearText) has no year-end figures in the app, so \(yearText) starts from these values. Once \(previousYearText) has its own figures, they are used instead and these lists disappear."
                     )
                 }
-                ForEach(BalanceSheetList.allCases) { list in
+                ForEach(BalanceSheetList.yearEndLists) { list in
                     figureRow(BalanceListTarget(list: list, opening: true))
                 }
             } else {

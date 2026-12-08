@@ -42,6 +42,14 @@ struct ReportBlockBuilder {
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
     private var yearEndText: String { "31.12.\(yearText)" }
 
+    private var showsStock: Bool { report.showsStock }
+    private var hasOwnGoodsUse: Bool { report.hasOwnGoodsUse }
+
+    /// The title of the year-end lists, naming the stock when there is one.
+    private var yearEndListsTitle: String {
+        showsStock ? Self.yearEndListsWithStockTitle : Self.yearEndListsTitle
+    }
+
     /// The sections in print order, numbered; the journal is an appendix.
     private func plannedSections() -> [ReportContentsEntry] {
         var titles: [(ReportSectionID, String)] = [
@@ -50,7 +58,7 @@ struct ReportBlockBuilder {
             (.privateStatement, "Privatentnahmen und Privateinlagen, Eigenkapitalnachweis"),
             (.assetSchedule, "Anlageverzeichnis und Abschreibungstabelle"),
             (.receivables, "Debitorenliste"),
-            (.yearEndLists, Self.yearEndListsTitle),
+            (.yearEndLists, yearEndListsTitle),
         ]
         if report.logbook.totalKilometres > 0 {
             titles.append((.logbook, "Fahrtenbuch"))
@@ -133,10 +141,25 @@ struct ReportBlockBuilder {
 
         var notes = [
             "Einnahmen und Ausgaben sind bei Zahlung erfasst. Die Veränderung der Kundenguthaben, der "
-                + "angefangenen Arbeiten und der unbezahlten Lieferantenrechnungen zwischen Jahresanfang und "
-                + "Jahresende grenzt das Ergebnis ab (vgl. ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen "
-                + "und Privateinlagen sind nicht enthalten (Abschnitt 3).",
+                + "angefangenen Arbeiten\(showsStock ? ", der Waren- und Materialvorräte" : "") und der unbezahlten "
+                + "Lieferantenrechnungen zwischen Jahresanfang und Jahresende grenzt das Ergebnis ab (vgl. "
+                + "ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen und Privateinlagen sind nicht enthalten "
+                + "(Abschnitt 3).",
         ]
+        if showsStock {
+            notes.append(
+                "Die Bestandesänderung der Waren- und Materialvorräte (Abschnitt \(sectionNumber(.yearEndLists))) "
+                    + "gehört zum Waren- und Materialaufwand: Ein tieferer Bestand am Jahresende erhöht den Aufwand, "
+                    + "ein höherer senkt ihn."
+            )
+        }
+        if hasOwnGoodsUse {
+            notes.append(
+                "Naturalbezüge aus dem eigenen Geschäft: Waren für den Privatbedarf, einzeln aufgeführt in Abschnitt "
+                    + "\(sectionNumber(.privateStatement)); als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b) und als "
+                    + "Privatentnahme."
+            )
+        }
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
                 "Hinweis: Der Umsatz \(previousYearText) betrug \(SwissFormat.chf(previousRevenue)). Ab \(yearText) "
@@ -147,14 +170,15 @@ struct ReportBlockBuilder {
         if report.balance.isUnreadable || report.openingBalance.isUnreadable {
             notes.append(
                 "Die Bilanzwerte \(Self.unreadableYearsText(report)) sind nicht lesbar (Abschnitt "
-                    + "\(sectionNumber(.balanceSheet))). Die Veränderungen der Guthaben, der angefangenen Arbeiten "
-                    + "und der Schulden sind darum im Ergebnis nicht enthalten."
+                    + "\(sectionNumber(.balanceSheet))). Die Veränderungen der Guthaben, der angefangenen Arbeiten, "
+                    + "der Vorräte und der Schulden sowie die Naturalbezüge eines nicht lesbaren Jahres sind darum im "
+                    + "Ergebnis nicht enthalten."
             )
         }
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
-                    + "der angefangenen Arbeiten): "
+                    + "der angefangenen Arbeiten\(report.current.ownGoodsUse != 0 ? ", ohne Naturalbezüge" : "")): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
             notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
@@ -192,7 +216,8 @@ struct ReportBlockBuilder {
             )
         }
 
-        // Work in progress and other receivables only where there are any.
+        // Work in progress, other receivables and the stock only where there
+        // are any.
         let lists = report.yearEndLists
         let showsWorkInProgress = balance.workInProgress != 0 || !lists.workInProgress.lines.isEmpty
             || (showsPrevious && opening.workInProgress != 0)
@@ -211,6 +236,9 @@ struct ReportBlockBuilder {
         if showsOtherReceivables {
             rows.append(values({ $0.otherReceivables }, label: "Übrige Forderungen", indent: 20))
         }
+        if showsStock {
+            rows.append(values({ $0.stock }, label: "Waren- und Materialvorräte", indent: 20))
+        }
         rows += [
             values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
             groupRow("Anlagevermögen", table, indent: 10),
@@ -227,8 +255,10 @@ struct ReportBlockBuilder {
         ]
 
         var notes: [String] = []
+        let stockMissing = showsStock && ((balance.stock == nil && !balance.isUnreadable)
+            || (showsPrevious && opening.stock == nil && !opening.isUnreadable))
         if (balance.missingInputs > 0 && !balance.isUnreadable)
-            || (showsPrevious && opening.missingInputs > 0 && !opening.isUnreadable) {
+            || (showsPrevious && opening.missingInputs > 0 && !opening.isUnreadable) || stockMissing {
             notes.append("«nicht erfasst»: Wert nicht eingegeben, mit 0 gerechnet.")
         }
         if balance.isUnreadable || (showsPrevious && opening.isUnreadable) {
@@ -237,7 +267,8 @@ struct ReportBlockBuilder {
         notes.append(
             "Forderungen aus Lieferungen und Leistungen: gemäss Debitorenliste (Abschnitt "
                 + "\(sectionNumber(.receivables))). Flüssige Mittel, \(showsWorkInProgress ? "angefangene Arbeiten, " : "")"
-                + "\(showsOtherReceivables ? "übrige Forderungen, " : "")Verbindlichkeiten und Darlehen: gemäss "
+                + "\(showsOtherReceivables ? "übrige Forderungen, " : "")"
+                + "\(showsStock ? "Waren- und Materialvorräte, " : "")Verbindlichkeiten und Darlehen: gemäss "
                 + "Aufstellungen per \(yearEndText) (Abschnitt \(sectionNumber(.yearEndLists))). Sachanlagen: "
                 + "Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich aus den Aktiven "
                 + "abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
@@ -311,6 +342,12 @@ struct ReportBlockBuilder {
         }
         if statement.withdrawals.contains(where: { if case .vehiclePrivateShare = $0.source { return true } else { return false } }) {
             notes.append("Privatanteil Fahrzeug: Pauschale gemäss Anlageverzeichnis (Abschnitt 4).")
+        }
+        if statement.withdrawals.contains(where: { if case .ownGoodsUse = $0.source { return true } else { return false } }) {
+            notes.append(
+                "Naturalbezüge: Waren aus dem eigenen Geschäft für den Privatbedarf; in der Erfolgsrechnung "
+                    + "(Abschnitt 1) als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b)."
+            )
         }
 
         return [sectionTitleBlock(entry, title: "Privatentnahmen und Privateinlagen",
@@ -525,6 +562,7 @@ struct ReportBlockBuilder {
     // MARK: - 6 Year-end lists
 
     static let yearEndListsTitle = "Guthaben und Schulden"
+    static let yearEndListsWithStockTitle = "Vorräte, Guthaben und Schulden"
     static let unreadableText = "nicht lesbar"
     static let unreadableNote = "«nicht lesbar»: Die gespeicherten Bilanzwerte können von dieser Version der App "
         + "nicht gelesen werden. Sie sind unverändert aufbewahrt; die betroffenen Werte und Totale sind unbekannt."
@@ -543,9 +581,9 @@ struct ReportBlockBuilder {
         ReportCell(text: line.name.isEmpty ? "–" : line.name, details: line.note.isEmpty ? [] : [line.note], span: span)
     }
 
-    /// Bank and cash, work in progress, other receivables, payables and loans
-    /// on 31 December, each list with its total, which is the balance-sheet
-    /// line of the same name.
+    /// Bank and cash, work in progress, other receivables, the stock, payables
+    /// and loans on 31 December, each list with its total, which is the
+    /// balance-sheet line of the same name.
     private func yearEndListsBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
         let lists = report.yearEndLists
         let table = ReportTable(fontSize: 8, [(nil, .leading), (84, .trailing)])
@@ -583,6 +621,7 @@ struct ReportBlockBuilder {
         append("Flüssige Mittel", lists.liquidAssets)
         if !lists.workInProgress.lines.isEmpty { append("Angefangene Arbeiten", lists.workInProgress) }
         if !lists.otherReceivables.lines.isEmpty { append("Übrige Forderungen", lists.otherReceivables) }
+        if showsStock { append("Waren- und Materialvorräte", lists.stock) }
         append("Verbindlichkeiten aus Lieferungen und Leistungen", lists.payables)
         append("Darlehen und übrige Verbindlichkeiten", lists.liabilities)
 
@@ -596,9 +635,9 @@ struct ReportBlockBuilder {
         if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
         if lists.isUnreadable { notes.append(Self.unreadableNote) }
 
-        return [sectionTitleBlock(entry, title: Self.yearEndListsTitle,
+        return [sectionTitleBlock(entry, title: yearEndListsTitle,
                                   subtitle: "Aufstellungen per \(yearEndText) · Beträge in CHF")]
-            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.yearEndListsTitle) (Fortsetzung)",
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(yearEndListsTitle) (Fortsetzung)",
                           keepsGroupsTogether: true)
             + paragraphBlocks(notes)
     }

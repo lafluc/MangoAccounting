@@ -572,7 +572,7 @@ struct YearEndListExportTests {
         #expect(lists.contains("UBS") && lists.contains("Kasse"))
         let readme = try #require(sink.text(DataExport.readmeFile))
         #expect(readme.contains("balance-sheet-lists.csv"))
-        #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>")."#))
+        #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>")."#))
         #expect(!readme.contains("not in the change log"))
     }
 }
