@@ -278,8 +278,8 @@ final class SavedFilesUITests: UITestCase {
         attachScreenshot("saved-empty")
     }
 
-    /// Saving an invoice must land in the archive, be marked editable, and offer
-    /// Edit and Duplicate.
+    /// Saving an invoice must land in the archive as an open invoice and offer
+    /// Record Payment, Edit and Duplicate.
     func testSavedInvoiceIsEditableFromTheArchive() throws {
         openTab("New Invoice")
         fillMinimalInvoice()
@@ -291,20 +291,62 @@ final class SavedFilesUITests: UITestCase {
                       "the preview did not close after saving")
 
         openTab("Saved")
+        let row = rowButton(containing: "Acme AG")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the saved invoice is not listed")
         XCTAssertTrue(
-            rowButton(containing: "Editable").waitForExistence(timeout: 10),
-            "the saved invoice is not marked editable"
+            rowButton(containing: "Open").exists,
+            "the saved invoice is not marked as open"
         )
         attachScreenshot("saved-with-invoice")
 
-        let row = rowButton(containing: "Acme AG")
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the saved invoice is not listed")
         row.rightClick()
+        XCTAssertTrue(contextMenuItem("Record Payment…").waitForExistence(timeout: 5),
+                      "Record Payment is missing from the archive's context menu")
         XCTAssertTrue(contextMenuItem("Edit Invoice").waitForExistence(timeout: 5),
                       "Edit Invoice is missing from the archive's context menu")
         XCTAssertTrue(contextMenuItem("Duplicate as New Invoice").exists,
                       "Duplicate as New Invoice is missing")
+        XCTAssertTrue(contextMenuItem("Cancel Invoice").exists, "Cancel Invoice is missing")
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// Recording a payment opens the sheet with the booking option and closes
+    /// again once confirmed; the invoice then reads as paid.
+    func testRecordingAPaymentMarksTheInvoicePaid() throws {
+        openTab("New Invoice")
+        fillMinimalInvoice()
+        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Generate'")).firstMatch.click()
+        _ = sheet(timeout: 20)
+        app.buttons["Save"].firstMatch.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 10))
+
+        openTab("Saved")
+        let record = app.buttons["Record Payment…"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10), "Record Payment… is missing from the detail header")
+        record.click()
+        XCTAssertTrue(app.staticTexts["Booking"].firstMatch.waitForExistence(timeout: 5),
+                      "the payment sheet shows no booking section")
+        attachScreenshot("saved-record-payment")
+        app.buttons["Record Payment"].firstMatch.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 10),
+                      "the payment sheet did not close")
+        XCTAssertTrue(app.staticTexts["Paid"].firstMatch.waitForExistence(timeout: 5),
+                      "the invoice is not shown as paid")
+    }
+
+    func testArchiveOffersFilters() throws {
+        // The filters only appear once the archive has a document.
+        openTab("New Invoice")
+        fillMinimalInvoice()
+        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Generate'")).firstMatch.click()
+        _ = sheet(timeout: 20)
+        app.buttons["Save"].firstMatch.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 10))
+        openTab("Saved")
+        for option in ["All", "Invoices", "Reports"] {
+            XCTAssertTrue(app.radioButtons[option].firstMatch.waitForExistence(timeout: 10),
+                          "the '\(option)' filter is missing")
+        }
     }
 }
 
@@ -316,10 +358,13 @@ final class DashboardUITests: UITestCase {
     }
 
     func testSummaryCardsShowSeededTotals() throws {
-        XCTAssertTrue(app.staticTexts["Total Income"].firstMatch.waitForExistence(timeout: 10),
+        // Each card is one combined accessibility element, found by identifier.
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalIncome"].firstMatch.waitForExistence(timeout: 10),
                       "the dashboard did not render")
-        XCTAssertTrue(app.staticTexts["Total Expense"].firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["Net Profit"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.totalExpense"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.result"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Open invoices"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Revenue thresholds"].firstMatch.exists)
         attachScreenshot("dashboard")
     }
 

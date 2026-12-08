@@ -197,8 +197,24 @@ final class ScreenSnapshotTests: XCTestCase {
         ]
         for tab in TabItem.allCases {
             let slug = tab.rawValue.lowercased().replacingOccurrences(of: " ", with: "-")
-            list.append(Screen(name: slug) { _ in AnyView(tab.view) })
+            // The dashboard scrolls; render it tall enough to see all of it.
+            let size = tab == .dashboard ? CGSize(width: windowSize.width, height: 1_500) : windowSize
+            list.append(Screen(name: slug, size: size) { _ in
+                // These two read the document archive, which the fixture's
+                // Core Data store does not contain.
+                switch tab {
+                case .saved: return AnyView(DocumentListView(store: ArchiveSnapshotSupport.store))
+                case .dashboard: return AnyView(NavigationStack { DashboardView(store: ArchiveSnapshotSupport.store) })
+                default: return AnyView(tab.view)
+                }
+            })
         }
+        list.append(Screen(name: "record-payment", size: CGSize(width: 520, height: 560)) { _ in
+            let invoice = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0017" }!
+            return AnyView(NavigationStack {
+                RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store) {}
+            })
+        })
         list += [
             Screen(name: "settings-full", size: CGSize(width: 1280, height: 2300)) { _ in
                 AnyView(NavigationStack { SettingsView() })
