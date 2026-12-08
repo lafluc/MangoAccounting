@@ -276,6 +276,36 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "annual-report-pdf-legacy-lists", isDocumentPage: true) { fixture in
                 ReportSnapshots.legacyListPages(for: fixture, screenName: "annual-report-pdf-legacy-lists")
             },
+            Screen(name: "annual-report-stock", size: CGSize(width: 1280, height: 3700)) { fixture in
+                ReportSnapshots.stockScreen(for: fixture)
+            },
+            Screen(name: "annual-report-pdf-stock-1", isDocumentPage: true) { fixture in
+                ReportSnapshots.stockPages(for: fixture, screenName: "annual-report-pdf-stock-1")
+            },
+            Screen(name: "annual-report-list-editor-stock", size: sheetSize) { fixture in
+                ReportSnapshots.stockListEditorSheet(for: fixture)
+            },
+            Screen(name: "annual-report-list-editor-own-goods", size: sheetSize) { fixture in
+                ReportSnapshots.ownGoodsListEditorSheet(for: fixture)
+            },
+            Screen(name: "annual-report-unreadable-year", size: CGSize(width: 1000, height: 800)) { fixture in
+                ReportSnapshots.unreadableYear(for: fixture)
+            },
+            Screen(name: "annual-report-closed-without-date", size: CGSize(width: 1280, height: 1000)) { fixture in
+                ReportSnapshots.closedWithoutDate(for: fixture)
+            },
+            Screen(name: "annual-report-opening-stock", size: CGSize(width: 760, height: 1150)) { fixture in
+                ReportSnapshots.openingStockCard(for: fixture)
+            },
+            Screen(name: "annual-report-list-editor-payables", size: sheetSize) { fixture in
+                ReportSnapshots.payablesListEditorSheet(for: fixture)
+            },
+            Screen(name: "annual-report-vat-notes", size: CGSize(width: 1000, height: 1100)) { fixture in
+                ReportSnapshots.vatNotes(for: fixture)
+            },
+            Screen(name: "dashboard-thresholds-incomplete", size: CGSize(width: 640, height: 440)) { fixture in
+                ReportSnapshots.incompleteThresholds(for: fixture)
+            },
         ]
         list += DashboardPanelSnapshots.screens
         return list
@@ -283,8 +313,8 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// The screens of the 2.0 workstreams merged into this branch, in the
     /// order they are rendered: the app before 2.0 and the shell, the domain
-    /// (invoice amount, vehicle VAT), the year-end lists, and the private
-    /// share's rate before 2022. A merge that drops, renames or reorders one
+    /// (invoice amount, vehicle VAT), the year-end lists, the private
+    /// share's rate before 2022, and the stock of goods and the own goods. A merge that drops, renames or reorders one
     /// fails `testRegistryCoversEveryWorkstreamOnceInOrder`, which runs
     /// without TEST_RUNNER_MANGO_SNAPSHOTS.
     static let workstreamScreens = [
@@ -299,6 +329,8 @@ final class ScreenSnapshotTests: XCTestCase {
         "annual-report-full", "annual-report-preview", "annual-report-pdf-1", "annual-report-closed",
         "annual-report-equity-blocked", "annual-report-list-editor", "annual-report-list-not-itemised",
         "annual-report-pdf-legacy-lists",
+        "annual-report-stock", "annual-report-pdf-stock-1", "annual-report-list-editor-stock",
+        "annual-report-list-editor-own-goods",
     ]
 
     func testRegistryCoversEveryWorkstreamOnceInOrder() {

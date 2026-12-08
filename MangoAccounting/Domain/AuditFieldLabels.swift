@@ -94,6 +94,8 @@ enum AuditField {
         "cancelledDate": ("Cancelled on", "Storniert am"),
         "tracked": ("Status tracked", "Status erfasst"),
         "closedAt": ("Closed on", "Abgeschlossen am"),
+        // A closed year's entry that could not be read, as it was stored.
+        "storedEntry": ("Stored entry", "Gespeicherter Eintrag"),
         "closedYear": ("Closed fiscal year", "Abgeschlossenes Geschäftsjahr"),
         "voucherNumbersAssigned": ("Voucher numbers assigned", "Vergebene Belegnummern"),
         "perYear": ("Per year", "Pro Jahr"),
@@ -107,6 +109,14 @@ enum AuditField {
         "openingOtherReceivablesLines": ("List of receivables not invoiced in the app on 1 January", "Aufstellung Forderungen ohne Rechnung aus der App per 1. Januar"),
         "openingPayablesLines": ("List of unpaid supplier invoices on 1 January", "Aufstellung Kreditoren per 1. Januar"),
         "openingLiabilitiesLines": ("List of loans and other liabilities on 1 January", "Aufstellung Darlehen und übrige Verbindlichkeiten per 1. Januar"),
+        // The stock of goods and materials ("Bilanzwerte <year>") and the
+        // goods taken for private use ("Naturalbezüge <year>"), with lists.
+        "stock": ("Stock of goods and materials", "Waren- und Materialvorräte"),
+        "openingStock": ("Stock of goods and materials on 1 January", "Waren- und Materialvorräte per 1. Januar"),
+        "ownGoodsUse": ("Private use of own goods", "Naturalbezüge aus dem eigenen Geschäft"),
+        "stockLines": ("List of the stock of goods and materials", "Aufstellung Waren- und Materialvorräte"),
+        "openingStockLines": ("List of the stock of goods and materials on 1 January", "Aufstellung Waren- und Materialvorräte per 1. Januar"),
+        "ownGoodsUseLines": ("List of own goods for private use", "Aufstellung Naturalbezüge"),
     ]
 
     /// The English localisation key for `key`, or nil for a key without a

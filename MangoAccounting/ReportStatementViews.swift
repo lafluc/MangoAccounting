@@ -28,6 +28,8 @@ struct ReportStatementRow: Identifiable {
         case text(String)
         /// A balance-sheet figure the user has not entered.
         case notEntered
+        /// A balance-sheet figure whose stored value cannot be read.
+        case unreadable
         /// Nothing to show in this column.
         case empty
     }
@@ -122,6 +124,9 @@ struct ReportStatementTable: View {
                 .monospacedDigit()
         case .notEntered:
             Text("not entered")
+                .foregroundStyle(.orange)
+        case .unreadable:
+            Text("unreadable")
                 .foregroundStyle(.orange)
         case .empty:
             Text(verbatim: "–")
@@ -237,13 +242,23 @@ struct ReportKeyFigures: View {
             Text("Equity on 31 December")
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
-            AmountText(report.balance.equity, style: .signed)
-                .font(.title3.weight(.semibold))
-            if report.balance.liquidAssets == nil {
+            if report.balance.isUnreadable {
+                // The figures behind it cannot be read, so it is unknown.
+                Text("unreadable")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Label("Balance sheet unreadable", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else if report.balance.liquidAssets == nil {
+                AmountText(report.balance.equity, style: .signed)
+                    .font(.title3.weight(.semibold))
                 Label("Liquid assets not entered", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else {
+                AmountText(report.balance.equity, style: .signed)
+                    .font(.title3.weight(.semibold))
                 Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
@@ -383,6 +398,16 @@ struct ReportCheckText {
         case .debtsNotEntered:
             title = Text("Payables or loans not entered")
             detail = Text("The PDF shows them as “nicht erfasst”. Save an empty list if there are none.")
+        case .balanceFiguresUnreadable(let years):
+            let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
+            title = Text("Year-end figures cannot be read")
+            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
+        case .stockNotEntered:
+            title = Text("Stock on 31 December not entered")
+            detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.")
+        case .openingStockNotEntered(let previousYear):
+            title = Text("Stock on 1 January not entered")
+            detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods and the profit is too high. If the business had goods or materials then, enter them in this year's balance-sheet figures as the stock on 1 January.")
         case .figuresNotItemised(let count):
             title = Text("Year-end figures without a list: \(count)")
             detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
@@ -421,8 +446,12 @@ struct ReportCheckText {
             title = Text("Fiscal year not closed")
             detail = Text("Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.")
         case .yearClosed(let date):
-            title = Text("Fiscal year closed on \(SwissFormat.date(date))")
+            title = date.map { Text("Fiscal year closed on \(SwissFormat.date($0))") }
+                ?? Text("Fiscal year closed (closing date unreadable)")
             detail = Text("Changes to \(yearText) need a confirmation and are logged.")
+        case .closedYearsUnreadable:
+            title = Text("Closed years cannot be read")
+            detail = Text("The stored list of closed fiscal years cannot be read by this version of the app. It is kept unchanged, and every year counts as open until you close it again.")
         case .notArchived:
             title = Text("Report not archived")
             detail = Text("Generate the PDF and save it to the archive. It must be kept until \(Retention.retainUntilText(fiscalYear: report.year)).")
@@ -456,31 +485,23 @@ struct ReportEquityCard: View {
                     message: "Equity at the start of the year, plus the profit (or minus the loss), plus private contributions, minus private withdrawals, must equal the equity of the balance sheet. A difference means a private movement or a balance-sheet figure is missing."
                 )
                 Spacer()
-                if equity.isReconciled {
+                if equity.isUnknown {
+                    StatusBadge("Unreadable", tone: .warning, systemImage: "exclamationmark.triangle")
+                } else if equity.isReconciled {
                     StatusBadge("Reconciled", tone: .positive, systemImage: "checkmark")
                 } else {
                     StatusBadge("Difference", tone: .warning, systemImage: "exclamationmark.triangle")
                 }
             }
 
-            ReportStatementTable(columns: [], rows: [
-                ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
-                                   values: [.amount(equity.openingEquity)]),
-                ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
-                                   values: [.amount(equity.result)]),
-                ReportStatementRow(id: "contributions", label: Text("Private contributions"),
-                                   values: [.amount(equity.contributions)]),
-                ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"),
-                                   values: [.amount(-equity.withdrawals)]),
-                ReportStatementRow(id: "calculated", label: Text("Equity on 31 December, calculated"),
-                                   values: [.amount(equity.closingCalculated)], style: .total),
-                ReportStatementRow(id: "balance", label: Text("Equity per balance sheet"),
-                                   values: [.amount(equity.closingPerBalanceSheet)]),
-                ReportStatementRow(id: "difference", label: Text("Difference"),
-                                   values: [.amount(equity.difference)], style: .subtotal),
-            ])
+            ReportStatementTable(columns: [], rows: rows)
 
-            if equity.unexplainedDifference != 0 || treatsDifferenceAsPrivate {
+            if equity.isUnknown {
+                Text("The stored year-end figures cannot be read, so the equity cannot be reconciled.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if equity.unexplainedDifference != 0 || treatsDifferenceAsPrivate {
                 Divider()
                 Toggle(isOn: $treatsDifferenceAsPrivate) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -497,10 +518,41 @@ struct ReportEquityCard: View {
         }
     }
 
+    /// The reconciliation's rows. An equity whose figures cannot be read is
+    /// shown as unreadable, and so is the closing equity calculated from it;
+    /// without both ends there is no difference to show.
+    private var rows: [ReportStatementRow] {
+        func value(_ amount: Double, unreadable: Bool) -> [ReportStatementRow.Value] {
+            [unreadable ? .unreadable : .amount(amount)]
+        }
+        var rows = [
+            ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
+                               values: value(equity.openingEquity, unreadable: equity.openingIsUnreadable)),
+            ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
+                               values: [.amount(equity.result)]),
+            ReportStatementRow(id: "contributions", label: Text("Private contributions"),
+                               values: [.amount(equity.contributions)]),
+            ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"),
+                               values: [.amount(-equity.withdrawals)]),
+            ReportStatementRow(id: "calculated", label: Text("Equity on 31 December, calculated"),
+                               values: value(equity.closingCalculated, unreadable: equity.openingIsUnreadable),
+                               style: .total),
+            ReportStatementRow(id: "balance", label: Text("Equity per balance sheet"),
+                               values: value(equity.closingPerBalanceSheet, unreadable: equity.closingIsUnreadable)),
+        ]
+        if !equity.isUnknown {
+            rows.append(ReportStatementRow(id: "difference", label: Text("Difference"),
+                                           values: [.amount(equity.difference)], style: .subtotal))
+        }
+        return rows
+    }
+
     /// Why the choice is unavailable, or what it prints.
     private var caption: LocalizedStringKey {
         if isLocked { return "\(yearText) is closed. Reopen the year to change this." }
         switch equity.privateBalancingBlocker {
+        case .balanceUnreadable:
+            return "The stored year-end figures cannot be read, so the equity cannot be reconciled."
         case .liquidAssetsMissing:
             return "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance."
         case .debtsMissing:
@@ -553,7 +605,9 @@ struct ReportStatementSections: View {
 
             ReportDisclosureCard(
                 title: "Balance sheet", systemImage: "building.columns",
-                summary: Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))"),
+                summary: report.balance.isUnreadable
+                    ? Text("Balance sheet unreadable")
+                    : Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))"),
                 isExpanded: isExpanded(.balanceSheet)
             ) { balanceSheet }
 
@@ -618,6 +672,25 @@ struct ReportStatementSections: View {
         return VStack(alignment: .leading, spacing: 8) {
             ReportStatementTable(columns: columns, rows: rows)
             footnote("Payments received and made, plus the change in customer receivables, work in progress and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.")
+            if report.showsStock {
+                footnote("The change in the stock of goods and materials, the stock at the start of the year minus that at its end, is part of the cost of goods.")
+            }
+            if report.hasOwnGoodsUse {
+                footnote("Goods taken for private use count as revenue and as a private withdrawal, but not towards the revenue thresholds.")
+            }
+            if report.identity.isVATRegistered {
+                footnote("The app does not split off VAT: bookings count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.")
+                if let vat = report.invoicedVAT, vat.hasInvoices {
+                    if vat.invoiceCount > 0 {
+                        footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: \(SwissFormat.chf(vat.amount)).")
+                        if vat.unknownCount > 0 {
+                            footnote("Not included: invoices without stored invoice data or not in CHF, \(String(vat.unknownCount)).")
+                        }
+                    } else {
+                        footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: \(String(vat.unknownCount))).")
+                    }
+                }
+            }
         }
     }
 
@@ -628,12 +701,17 @@ struct ReportStatementSections: View {
         let sheets = showsPrevious ? [report.balance, report.openingBalance] : [report.balance]
         let columns = [Text(verbatim: "31.12.\(yearText)")] + (showsPrevious ? [Text(verbatim: "31.12.\(previousYearText)")] : [])
 
-        func values(_ value: (BalanceSheet) -> Double?) -> [ReportStatementRow.Value] {
-            sheets.map { sheet in value(sheet).map { .amount($0) } ?? .notEntered }
+        /// A sheet whose stored figures cannot be read shows every figure
+        /// as unreadable, except the fixed assets from the asset register.
+        func values(fromInputs: Bool = true, _ value: (BalanceSheet) -> Double?) -> [ReportStatementRow.Value] {
+            sheets.map { sheet in
+                if fromInputs, sheet.isUnreadable { return .unreadable }
+                return value(sheet).map { .amount($0) } ?? .notEntered
+            }
         }
 
-        // Work in progress and other receivables only where there are any,
-        // as in the PDF.
+        // Work in progress, other receivables and the stock only where there
+        // are any, as in the PDF.
         let lists = report.yearEndLists
         let showsWorkInProgress = sheets.contains { $0.workInProgress != 0 } || !lists.workInProgress.lines.isEmpty
         let showsOtherReceivables = sheets.contains { $0.otherReceivables != 0 } || !lists.otherReceivables.lines.isEmpty
@@ -651,8 +729,13 @@ struct ReportStatementSections: View {
             rows.append(ReportStatementRow(id: "other-receivables", label: Text("Other receivables"),
                                            values: values { $0.otherReceivables }, indent: 12))
         }
+        if report.showsStock {
+            rows.append(ReportStatementRow(id: "stock", label: Text("Stock of goods and materials"),
+                                           values: values { $0.stock }, indent: 12))
+        }
         rows += [
-            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"), values: values { $0.fixedAssets }, indent: 12),
+            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"),
+                               values: values(fromInputs: false) { $0.fixedAssets }, indent: 12),
             ReportStatementRow(id: "assets-total", label: Text("Total assets"), values: values { $0.totalAssets }, style: .total),
             ReportStatementRow(id: "liabilities", label: Text("Liabilities and equity"), style: .group),
             ReportStatementRow(id: "payables", label: Text("Unpaid supplier invoices"), values: values { $0.payables }, indent: 12),
@@ -667,6 +750,12 @@ struct ReportStatementSections: View {
             ReportStatementTable(columns: columns, rows: rows)
             if showsPrevious, report.openingBalance.source == .openingInputs {
                 footnote("The previous-year column shows the opening values entered for 1 January \(yearText).")
+            }
+            if showsPrevious, report.openingBalance.stockIsOpeningValue {
+                footnote("The previous-year column shows the stock entered for 1 January \(yearText): the year-end figures of \(previousYearText) have no stock.")
+            }
+            if sheets.contains(where: \.isUnreadable) {
+                footnote("“unreadable”: the stored figures cannot be read by this version of the app; they are kept unchanged.")
             }
         }
     }
@@ -856,8 +945,10 @@ extension ReportLine {
         switch kind {
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
+        case .ownGoodsUse: return Text("Private use of own goods")
         case .receivablesChange: return Text("Change in open receivables")
         case .workInProgressChange: return Text("Change in work in progress")
+        case .stockChange: return Text("Change in stock of goods and materials (start minus end)")
         case .payablesChange: return Text("Change in unpaid supplier invoices")
         case .depreciation: return Text("Depreciation (asset register)")
         case .disposalGain: return Text("Gain on disposal of fixed assets")
@@ -877,6 +968,12 @@ extension PrivateEntry {
             return Text("Private share of vehicle \(name) (flat rate)")
         case .assetWithdrawal(let name):
             return Text("Asset taken into private use: \(name) (market value)")
+        case .ownGoodsUse(let name, let note):
+            // A total entered without lines has no name.
+            if name.isEmpty { return Text("Private use of own goods") }
+            return note.isEmpty
+                ? Text("Own goods for private use: \(name)")
+                : Text("Own goods for private use: \(name) (\(note))")
         case .balancingDifference(let isWithdrawal):
             return isWithdrawal
                 ? Text("Private withdrawals (balance, calculated)")

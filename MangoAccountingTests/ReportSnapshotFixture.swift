@@ -16,6 +16,12 @@
 //  reconciliation still ties. Last year's figures are single totals, as
 //  entered before the lists existed (not itemised).
 //
+//  The stock screens add a stock of goods and materials on 31 December of
+//  both years and goods taken for private use this year (ESTV Form 15a,
+//  Ziffern 2 and 1 b). The stock changes the result and the closing equity
+//  by the same amount, and the own goods are revenue and a withdrawal at
+//  once, so the reconciliation still ties there too.
+//
 
 import SwiftUI
 import XCTest
@@ -228,7 +234,11 @@ enum ReportSnapshots {
     /// the screen, "-1" replaced by the page number), and the PDF itself as
     /// "NN-<screen>-document".
     static func printedPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
-        let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
+        pages(of: report(for: fixture), includesJournal: true, screenName: screenName)
+    }
+
+    private static func pages(of report: AnnualReport, includesJournal: Bool, screenName: String) -> AnyView {
+        let layout = ReportDocumentLayout(report: report, includesJournal: includesJournal)
         let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
         let stem = String(format: "%02d-%@", index, String(screenName.dropLast(2)))
 
@@ -254,5 +264,219 @@ enum ReportSnapshots {
             activity.add(attachment)
         }
         return AnyView(AnnualReportPDFView(layout: layout, pageNumber: 1))
+    }
+
+    // MARK: - Stock of goods and own goods
+
+    /// The stock on 31 December of this year: two kinds of material.
+    static let stockLines = [
+        BalanceSheetLine(name: "Fotopapier A3, matt", note: "12 Packungen à 38.00", amount: 456),
+        BalanceSheetLine(name: "Bilderrahmen 30 × 40", note: "20 Stück à 14.50", amount: 290),
+    ]
+
+    /// The stock on 31 December of last year, this year's opening stock.
+    static let previousStockLines = [
+        BalanceSheetLine(name: "Fotopapier A3, matt", note: "20 Packungen à 38.00", amount: 760),
+    ]
+
+    /// Goods taken for private use this year, at the price charged elsewhere.
+    static let ownGoodsLines = [
+        BalanceSheetLine(name: "Fotodrucke für die Wohnung", note: "6 Stück A3", amount: 240),
+        BalanceSheetLine(name: "Bilderrahmen 30 × 40", note: "2 Stück", amount: 58),
+    ]
+
+    /// The fixture's stores with the stock of both years and this year's own
+    /// goods.
+    static func storesWithStock(for fixture: SnapshotFixture) -> Stores {
+        let stores = stores(for: fixture)
+        var previous = stores.balance.inputs(for: fixture.year - 1) ?? BalanceSheetInputs()
+        previous.setLines(previousStockLines, for: .stock)
+        stores.balance.set(previous, for: fixture.year - 1)
+        var current = stores.balance.inputs(for: fixture.year) ?? BalanceSheetInputs()
+        current.setLines(stockLines, for: .stock)
+        current.setLines(ownGoodsLines, for: .ownGoodsUse)
+        current.setLines(payableLinesWithGoods, for: .payables)
+        stores.balance.set(current, for: fixture.year)
+        return stores
+    }
+
+    /// This year's unpaid supplier invoices: one for goods, one other.
+    static let payableLinesWithGoods = [
+        BalanceSheetLine(name: "Papeterie Zürich AG", note: "Fotopapier, Rechnung 4711", amount: 320,
+                         payableKind: .goodsAndMaterials),
+        BalanceSheetLine(name: "Swisscom (Schweiz) AG", note: "Rechnung Dezember", amount: 180),
+    ]
+
+    /// The Annual Report tab with the stock and the own goods, every section
+    /// open.
+    static func stockScreen(for fixture: SnapshotFixture) -> AnyView {
+        let stores = storesWithStock(for: fixture)
+        return AnyView(NavigationStack {
+            AnnualReportView(
+                balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
+                expandedSections: Set(ReportSectionID.allCases)
+            )
+        })
+    }
+
+    /// The printed report with the stock and the own goods, without the
+    /// journal: page 1 as the screen's image, the others attached.
+    static func stockPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
+        let stores = storesWithStock(for: fixture)
+        let report = AnnualReportBuilder(
+            year: fixture.year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+        return pages(of: report, includesJournal: false, screenName: screenName)
+    }
+
+    /// The sheet that edits the stock on 31 December.
+    static func stockListEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .stock, opening: false, year: fixture.year, figure: .itemised(stockLines),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+
+    /// The sheet that edits the goods taken for private use during the year.
+    static func ownGoodsListEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .ownGoodsUse, opening: false, year: fixture.year, figure: .itemised(ownGoodsLines),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+}
+
+// MARK: - Unreadable figures, the opening stock, goods debts
+
+extension ReportSnapshots {
+
+    /// Replaces the stored figures of `year` with `json`, as a later version
+    /// of the app might have written them.
+    private static func storeFigures(_ json: String, for year: Int) {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let stored = defaults.data(forKey: BalanceSheetStore.storageKey) ?? Data("{}".utf8)
+        var members = Dictionary(uniqueKeysWithValues: (JSONObjectSlices.members(of: stored) ?? []).map { ($0.key, $0.value) })
+        members[String(year)] = Data(json.utf8)
+        defaults.set(JSONObjectSlices.object(members), forKey: BalanceSheetStore.storageKey)
+    }
+
+    private static func buildReport(_ stores: Stores, year: Int, fixture: SnapshotFixture) -> AnnualReport {
+        AnnualReportBuilder(
+            year: year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            closedOn: stores.yearLock.closedDate(year),
+            isClosed: stores.yearLock.isClosed(year),
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+    }
+
+    /// The key figures, the equity card and the checklist of a year whose
+    /// stored figures cannot be read.
+    static func unreadableYear(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        storeFigures(#"{"liquidAssets":"viertausend"}"#, for: fixture.year)
+        let report = buildReport(stores, year: fixture.year, fixture: fixture)
+        return AnyView(ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ReportKeyFigures(report: report)
+                ReportEquityCard(report: report, treatsDifferenceAsPrivate: .constant(false))
+                ReportChecklistCard(report: report) { _ in }
+            }
+            .padding(24)
+        })
+    }
+
+    /// The Annual Report tab on last year, which is closed but whose stored
+    /// closing entry cannot be read.
+    static func closedWithoutDate(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.set(Data(#"{"\#(fixture.year - 1)":{"when":"März"}}"#.utf8), forKey: FiscalYearLock.storageKey)
+        let yearLock = FiscalYearLock(defaults: defaults)
+        return AnyView(NavigationStack {
+            AnnualReportView(
+                balanceStore: stores.balance, documentStore: stores.documents, yearLock: yearLock,
+                expandedSections: [], selectedYear: fixture.year - 1
+            )
+        })
+    }
+
+    /// The balance-sheet card of a year that keeps a stock while last year's
+    /// year-end figures have none: the stock on 1 January is entered here.
+    static func openingStockCard(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        var current = stores.balance.inputs(for: fixture.year) ?? BalanceSheetInputs()
+        current.setLines(stockLines, for: .stock)
+        current.setLines(previousStockLines, for: .stock, opening: true)
+        stores.balance.set(current, for: fixture.year)
+        let report = buildReport(stores, year: fixture.year, fixture: fixture)
+        let editor = ReportBalanceEditor(year: fixture.year, store: stores.balance, isLocked: false)
+        return AnyView(ScrollView {
+            ReportBalanceInputsCard(report: report, editor: editor).padding(24)
+        })
+    }
+
+    /// The sheet that edits the unpaid supplier invoices, one for goods.
+    static func payablesListEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .payables, opening: false, year: fixture.year, figure: .itemised(payableLinesWithGoods),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+
+    /// The income statement of a VAT-registered business: its notes say how
+    /// VAT is counted and state the VAT on the year's invoices.
+    static func vatNotes(for fixture: SnapshotFixture) -> AnyView {
+        let stores = stores(for: fixture)
+        var vatIdentity = identity
+        vatIdentity.vatNumber = "\(identity.uid) MWST"
+        vatIdentity.isVATRegistered = true
+        let documents = stores.documents.listDocuments()
+        var builder = AnnualReportBuilder(
+            year: fixture.year,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: documents,
+            balanceStore: stores.balance,
+            identity: vatIdentity,
+            generatedAt: fixture.date(0, 11, 22)
+        )
+        builder.invoicedVAT = InvoicedVAT.of(year: fixture.year, documents: documents) { stores.documents.draft(for: $0) }
+        let report = builder.build()
+        return AnyView(ScrollView {
+            ReportStatementSections(report: report, expanded: .constant([.incomeStatement])).padding(24)
+        })
+    }
+
+    /// The thresholds card while last year's year-end figures cannot be
+    /// read: both revenues are incomplete.
+    static func incompleteThresholds(for fixture: SnapshotFixture) -> AnyView {
+        var figures = ReceivableFigures()
+        figures.unreadableYearEnds = [fixture.year - 1]
+        let standings = [
+            ThresholdYearStanding(year: fixture.year, revenue: 84_250, isIncomplete: true),
+            ThresholdYearStanding(year: fixture.year - 1, revenue: 61_900, isIncomplete: true),
+        ]
+        return AnyView(VStack {
+            ThresholdsCard(standings: standings, year: fixture.year, figures: figures)
+            Spacer(minLength: 0)
+        }
+        .padding(24))
     }
 }

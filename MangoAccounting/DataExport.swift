@@ -74,6 +74,9 @@ struct ExportSummary: Equatable {
     /// Files that could not be read or copied, as "path: reason". The export
     /// is incomplete when this is not empty.
     var skipped: [String] = []
+    /// Files holding stored values this version could not read, as kept
+    /// unchanged (`DataExport.keptUnreadableValues`).
+    var keptUnreadable: [String] = []
 
     /// The counts the change log records for the export, as JSON.
     var auditDetails: String? {
@@ -92,6 +95,24 @@ enum DataExport {
     static let auditLogFile = "audit-log.csv"
     static let balanceSheetFile = "balance-sheet.csv"
     static let balanceSheetListsFile = "balance-sheet-lists.csv"
+    /// Written only when stored balance-sheet figures cannot be read.
+    static let balanceSheetUnreadableFile = "balance-sheet-unreadable.json"
+
+    /// Stored values this version could not read, each kept unchanged under a
+    /// key of its own so that the next save does not write over it
+    /// (`CategoryManager.keepUnreadableList`, `InvoiceFormAutosave.load`,
+    /// `FiscalYearLock`), and the file the export writes it to.
+    static let keptUnreadableValues: [(key: String, file: String)] = [
+        (CategoryManager.incomeStorageKey + "-unreadable", "income-categories-unreadable.json"),
+        (CategoryManager.expenseStorageKey + "-unreadable", "expense-categories-unreadable.json"),
+        (InvoiceFormAutosave.unreadableKey, "invoice-in-progress-unreadable.json"),
+        (FiscalYearLock.damagedValueKey, "closed-years-unreadable.json"),
+    ]
+
+    /// The kept values `defaults` holds, by export file, in the order above.
+    static func keptUnreadable(in defaults: UserDefaults) -> [(file: String, data: Data)] {
+        keptUnreadableValues.compactMap { value in defaults.data(forKey: value.key).map { (value.file, $0) } }
+    }
     static let closedYearsFile = "closed-years.csv"
     static let businessFile = "business.json"
     static let categoriesFile = "categories.csv"
@@ -180,12 +201,19 @@ enum DataExport {
 
     /// The receivables columns are the whole list of receivables not
     /// invoiced in the app (customer receivables, work in progress and other
-    /// receivables); balance-sheet-lists.csv splits them by kind.
+    /// receivables); balance-sheet-lists.csv splits them by kind. The stock
+    /// and the goods taken for private use, added in 2.0, come last, so the
+    /// earlier columns keep their places; after them, the part of the
+    /// Kreditoren owed for goods and materials (ESTV Form 15a, Ziffer 2 c and
+    /// d), blank when the Kreditoren are not entered or not itemised.
     static let balanceSheetHeader = [
         "Jahr", "Flüssige Mittel CHF", "Darlehen und übrige Verbindlichkeiten CHF", "Kreditoren CHF",
         "Forderungen ohne Rechnung aus der App CHF", "Anfangsbestand Flüssige Mittel CHF",
         "Anfangsbestand Verbindlichkeiten CHF", "Anfangsbestand Kreditoren CHF",
         "Anfangsbestand Forderungen ohne Rechnung aus der App CHF", "Differenz als Privatanteil",
+        "Waren- und Materialvorräte CHF", "Anfangsbestand Waren- und Materialvorräte CHF",
+        "Naturalbezüge aus dem eigenen Geschäft CHF",
+        "davon Warenschulden CHF", "Anfangsbestand davon Warenschulden CHF",
     ]
 
     /// One row per year with balance-sheet figures. A blank cell is a figure
@@ -199,6 +227,8 @@ enum DataExport {
                 cell(value.otherReceivables), cell(value.openingLiquidAssets),
                 cell(value.openingLiabilities), cell(value.openingPayables),
                 cell(value.openingOtherReceivables), value.treatDifferenceAsPrivate ? "ja" : "nein",
+                cell(value.stock), cell(value.openingStock), cell(value.ownGoodsUse),
+                cell(value.figure(.payables).goodsDebts), cell(value.figure(.payables, opening: true).goodsDebts),
             ]
         }
         return CSVFormat.data(header: balanceSheetHeader, rows: rows)
@@ -209,26 +239,30 @@ enum DataExport {
     ]
 
     /// One row per line of the year-end lists, by year, 31 December before
-    /// 1 January, in balance-sheet order. A figure entered as one total
-    /// before the lists existed is one row named "(nicht aufgeschlüsselt)",
-    /// so every list adds up to its figure in balance-sheet.csv. A list with
-    /// no lines (there are none) and a figure not entered have no rows.
+    /// 1 January, in balance-sheet order, then the goods taken for private
+    /// use during the year (dated with the whole year). A figure entered as
+    /// one total before the lists existed is one row named "(nicht
+    /// aufgeschlüsselt)", so every list adds up to its figure in
+    /// balance-sheet.csv. A list with no lines (there are none) and a figure
+    /// not entered have no rows.
     static func balanceSheetListsRows(_ inputs: [String: BalanceSheetInputs]) -> [[String]] {
         inputs.keys.sorted().flatMap { year -> [[String]] in
             guard let value = inputs[year] else { return [] }
-            return [false, true].flatMap { opening in
-                let date = opening ? "01.01.\(year)" : "31.12.\(year)"
-                return BalanceSheetList.allCases.flatMap { list -> [[String]] in
-                    switch value.figure(list, opening: opening) {
-                    case .notEntered:
-                        return []
-                    case .notItemised(let total):
-                        return [[year, date, list.germanTitle, "", "(nicht aufgeschlüsselt)", "", CSVFormat.amount(total)]]
-                    case .itemised(let lines):
-                        return lines.map { line in
-                            [year, date, list.germanTitle, line.kind?.germanLabel ?? "", line.name, line.note,
-                             CSVFormat.amount(line.amount)]
-                        }
+            let figures = [false, true].flatMap { opening in
+                BalanceSheetList.yearEndLists.map { (list: $0, opening: opening) }
+            } + [(list: BalanceSheetList.ownGoodsUse, opening: false)]
+            return figures.flatMap { list, opening -> [[String]] in
+                let date = list.isYearEndList ? (opening ? "01.01.\(year)" : "31.12.\(year)") : "01.01.–31.12.\(year)"
+                switch value.figure(list, opening: opening) {
+                case .notEntered:
+                    return []
+                case .notItemised(let total):
+                    return [[year, date, list.germanTitle, "", "(nicht aufgeschlüsselt)", "", CSVFormat.amount(total)]]
+                case .itemised(let lines):
+                    return lines.map { line in
+                        [year, date, list.germanTitle, line.kind?.germanLabel ?? line.payableKind?.germanLabel ?? "",
+                         line.name, line.note,
+                         CSVFormat.amount(line.amount)]
                     }
                 }
             }
@@ -239,8 +273,12 @@ enum DataExport {
         CSVFormat.data(header: balanceSheetListsHeader, rows: balanceSheetListsRows(inputs))
     }
 
-    static func closedYearsCSV(_ closed: [Int: Date]) -> Data {
-        let rows = closed.keys.sorted().map { [FiscalCalendar.yearText($0), closed[$0].map(CSVFormat.timestamp) ?? ""] }
+    /// A year whose stored closing entry cannot be read counts as closed; its
+    /// date reads "nicht lesbar".
+    static func closedYearsCSV(_ closed: [Int: Date], unreadable: [Int] = []) -> Data {
+        let rows = Set(closed.keys).union(unreadable).sorted().map { year in
+            [FiscalCalendar.yearText(year), closed[year].map(CSVFormat.timestamp) ?? "nicht lesbar"]
+        }
         return CSVFormat.data(header: ["Geschäftsjahr", "Abgeschlossen am"], rows: rows)
     }
 
@@ -353,8 +391,8 @@ enum DataExport {
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
           audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren.
-          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>").
-          balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Kreditoren, Darlehen und übrige Verbindlichkeiten, je Position mit Betrag.
+          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (Kreditoren für Waren und Material). Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
+          balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, Kreditoren, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchhaltung.
           categories.csv      Die Kategorien für Einnahmen und Ausgaben.
@@ -372,8 +410,8 @@ enum DataExport {
           transactions.csv    All bookings of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
           audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years.
-          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>").
-          balance-sheet-lists.csv  The year-end lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, unpaid supplier invoices, loans and other debts, item by item.
+          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods and the unpaid bills for goods and materials. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
+          balance-sheet-lists.csv  The lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, stock of goods and materials, unpaid supplier invoices, loans and other debts, and the private use of own goods, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.
           categories.csv      The income and expense categories.
@@ -382,6 +420,17 @@ enum DataExport {
           archive/            Archived PDF documents, invoice data (.invoice.json) and metadata.json (\(summary.archiveFileCount) files).
 
         """
+        if !summary.keptUnreadable.isEmpty {
+            text += """
+
+            NICHT LESBARE WERTE / UNREADABLE VALUES
+            ---------------------------------------
+            Diese gespeicherten Werte kann diese Version der App nicht lesen. Sie sind unverändert aufbewahrt und hier als Datei enthalten.
+            This version of the app cannot read these stored values. They are kept unchanged and included here as files.
+
+            """
+            for file in summary.keptUnreadable { text += "  \(file)\n" }
+        }
         if !summary.skipped.isEmpty {
             text += """
 
@@ -442,9 +491,22 @@ enum DataExport {
 
         try sink.write(balanceSheetCSVData(defaults: defaults, summary: &summary), to: balanceSheetFile)
         try sink.write(balanceSheetListsCSVData(defaults: defaults, summary: &summary), to: balanceSheetListsFile)
-        let closed = FiscalYearLock(defaults: defaults).closedDates
-        summary.closedYearCount = closed.count
-        try sink.write(closedYearsCSV(closed), to: closedYearsFile)
+        try writeUnreadableBalanceSheet(defaults: defaults, sink: sink, summary: &summary)
+        let lock = FiscalYearLock(defaults: defaults)
+        var kept = keptUnreadable(in: defaults)
+        // A damaged list of closed years stays under its own key until the
+        // first close or reopen keeps it apart.
+        let damagedClosedYears = "closed-years-unreadable.json"
+        if lock.isStoredValueDamaged, !kept.contains(where: { $0.file == damagedClosedYears }),
+           let raw = defaults.data(forKey: FiscalYearLock.storageKey) {
+            kept.append((damagedClosedYears, raw))
+        }
+        for value in kept {
+            try sink.write(value.data, to: value.file)
+            summary.keptUnreadable.append(value.file)
+        }
+        summary.closedYearCount = lock.closedYears.count
+        try sink.write(closedYearsCSV(lock.closedDates, unreadable: lock.unreadableYears), to: closedYearsFile)
         try sink.write(businessJSON(defaults: defaults), to: businessFile)
         try sink.write(
             categoriesCSV(
@@ -461,6 +523,22 @@ enum DataExport {
         let inputs = BalanceSheetStore(defaults: defaults).all()
         summary.balanceSheetYearCount = inputs.count
         return balanceSheetCSV(inputs)
+    }
+
+    /// The stored balance-sheet figures exactly as kept, when a year (or the
+    /// whole value) cannot be read: the CSV files leave such a year out, so
+    /// the export carries the stored bytes and the README says why.
+    private static func writeUnreadableBalanceSheet(defaults: UserDefaults, sink: ExportSink,
+                                                    summary: inout ExportSummary) throws {
+        let stored = BalanceSheetStore(defaults: defaults).contents()
+        guard stored.isDamaged || !stored.unreadable.isEmpty,
+              let raw = defaults.data(forKey: BalanceSheetStore.storageKey) else { return }
+        try sink.write(raw, to: balanceSheetUnreadableFile)
+        let years = stored.isDamaged ? "all years" : stored.unreadable.keys.sorted().joined(separator: ", ")
+        summary.skipped.append(
+            "\(balanceSheetFile): figures that cannot be read (\(years)) are left out; "
+                + "the stored data is in \(balanceSheetUnreadableFile), unchanged"
+        )
     }
 
     private static func balanceSheetListsCSVData(defaults: UserDefaults, summary: inout ExportSummary) -> Data {

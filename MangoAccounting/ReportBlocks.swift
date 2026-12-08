@@ -42,6 +42,62 @@ struct ReportBlockBuilder {
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
     private var yearEndText: String { "31.12.\(yearText)" }
 
+    private var showsStock: Bool { report.showsStock }
+    /// Whether either date of the balance sheet has debts for goods and
+    /// materials.
+    private var showsGoodsDebts: Bool {
+        (report.balance.goodsDebts ?? 0) != 0 || (report.openingBalance.goodsDebts ?? 0) != 0
+    }
+
+    /// The figures of ESTV Form 15a, Ziffer 2 (cost of goods) that the app
+    /// knows, and the one it does not: which payments were for goods and
+    /// materials, which the categories do not say.
+    private var costOfGoodsNote: String {
+        func text(_ sheet: BalanceSheet, _ value: Double?, total: Double?) -> String {
+            if sheet.isUnreadable { return Self.unreadableText }
+            if let value { return SwissFormat.amount(value) }
+            return total == nil ? "nicht erfasst" : Self.notItemisedLabel
+        }
+        let (start, end) = (report.openingBalance, report.balance)
+        return "Für ESTV-Formular 15a, Ziffer 2: Waren- und Materialvorräte am Anfang (a) "
+            + "\(text(start, start.stock, total: nil)); Warenschulden am Ende (c) "
+            + "\(text(end, end.goodsDebts, total: end.payables)); abzuziehen (d) die Waren- und Materialvorräte am Ende "
+            + "\(text(end, end.stock, total: nil)) und die Warenschulden am Anfang "
+            + "\(text(start, start.goodsDebts, total: start.payables)). Die Zahlungen für Waren und Material (b), "
+            + "und damit der Waren- und Materialaufwand (e) und der Bruttogewinn (Ziffer 3), sind hier nicht "
+            + "ermittelt: Die App weiss nicht, in welchen Ausgaben-Kategorien Waren und Material gebucht sind."
+    }
+    private var hasOwnGoodsUse: Bool { report.hasOwnGoodsUse }
+
+    /// The title of the year-end lists, naming the stock when there is one.
+    private var yearEndListsTitle: String {
+        showsStock ? Self.yearEndListsWithStockTitle : Self.yearEndListsTitle
+    }
+
+    /// Printed for a VAT-registered business: the bookings carry no VAT of
+    /// their own, so the app cannot take it out of the figures.
+    static let vatNote = "MWST: Die App trennt die MWST nicht ab. Buchungen zählen mit dem erfassten Betrag, "
+        + "Zahlungen also mit der MWST, die sie enthielten; offene Rechnungen aus der App zählen mit ihrem "
+        + "Rechnungsbetrag einschliesslich MWST. ESTV-Formular 15a verlangt den Umsatz und den Waren- und "
+        + "Materialaufwand ohne MWST (Ziffern 1 e und 2 d); auch die Umsatzgrenze der MWST-Pflicht gilt ohne MWST "
+        + "(Art. 10 Abs. 2bis MWSTG)."
+
+    /// The VAT shown on the year's invoices from the app, when it has any.
+    static func invoicedVATNote(_ vat: InvoicedVAT?, yearText: String) -> String? {
+        guard let vat, vat.hasInvoices else { return nil }
+        let lead = "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum \(yearText), ohne stornierte: "
+        guard vat.invoiceCount > 0 else {
+            // A total of 0.00 would read as "no VAT"; it is not known.
+            return lead + "nicht bekannt. Keine dieser Rechnungen hat gespeicherte Rechnungsdaten in CHF "
+                + "(Rechnungen: \(vat.unknownCount))."
+        }
+        var text = lead + "\(SwissFormat.chf(vat.amount))."
+        if vat.unknownCount > 0 {
+            text += " Darin fehlen Rechnungen ohne gespeicherte Rechnungsdaten oder nicht in CHF: \(vat.unknownCount)."
+        }
+        return text
+    }
+
     /// The sections in print order, numbered; the journal is an appendix.
     private func plannedSections() -> [ReportContentsEntry] {
         var titles: [(ReportSectionID, String)] = [
@@ -50,7 +106,7 @@ struct ReportBlockBuilder {
             (.privateStatement, "Privatentnahmen und Privateinlagen, Eigenkapitalnachweis"),
             (.assetSchedule, "Anlageverzeichnis und Abschreibungstabelle"),
             (.receivables, "Debitorenliste"),
-            (.yearEndLists, Self.yearEndListsTitle),
+            (.yearEndLists, yearEndListsTitle),
         ]
         if report.logbook.totalKilometres > 0 {
             titles.append((.logbook, "Fahrtenbuch"))
@@ -101,7 +157,9 @@ struct ReportBlockBuilder {
             amountRow("Total Ertrag", texts: [SwissFormat.amount(current.totalRevenue)], style: .line),
             amountRow("Total Aufwand", texts: [SwissFormat.amount(current.totalExpenses)], style: .line),
             amountRow(resultLabel(current.result, nil), texts: [SwissFormat.amount(current.result)], style: .subtotal),
-            amountRow("Eigenkapital per \(yearEndText)", texts: [SwissFormat.amount(report.balance.equity)], style: .line),
+            amountRow("Eigenkapital per \(yearEndText)", texts: [
+                report.balance.isUnreadable ? Self.unreadableText : SwissFormat.amount(report.balance.equity),
+            ], style: .line),
         ].map { rowBlock($0, table) }
 
         blocks.append(spacer(14))
@@ -133,10 +191,32 @@ struct ReportBlockBuilder {
 
         var notes = [
             "Einnahmen und Ausgaben sind bei Zahlung erfasst. Die Veränderung der Kundenguthaben, der "
-                + "angefangenen Arbeiten und der unbezahlten Lieferantenrechnungen zwischen Jahresanfang und "
-                + "Jahresende grenzt das Ergebnis ab (vgl. ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen "
-                + "und Privateinlagen sind nicht enthalten (Abschnitt 3).",
+                + "angefangenen Arbeiten\(showsStock ? ", der Waren- und Materialvorräte" : "") und der unbezahlten "
+                + "Lieferantenrechnungen zwischen Jahresanfang und Jahresende grenzt das Ergebnis ab (vgl. "
+                + "ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen und Privateinlagen sind nicht enthalten "
+                + "(Abschnitt 3).",
         ]
+        if showsStock {
+            notes.append(
+                "Die Bestandesänderung der Waren- und Materialvorräte (Abschnitt \(sectionNumber(.yearEndLists))) "
+                    + "gehört zum Waren- und Materialaufwand: Ein tieferer Bestand am Jahresende erhöht den Aufwand, "
+                    + "ein höherer senkt ihn."
+            )
+        }
+        if showsStock || showsGoodsDebts {
+            notes.append(costOfGoodsNote)
+        }
+        if hasOwnGoodsUse {
+            notes.append(
+                "Naturalbezüge aus dem eigenen Geschäft: Waren für den Privatbedarf, einzeln aufgeführt in Abschnitt "
+                    + "\(sectionNumber(.privateStatement)); als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b) und als "
+                    + "Privatentnahme."
+            )
+        }
+        if report.identity.isVATRegistered {
+            notes.append(Self.vatNote)
+            if let invoiced = Self.invoicedVATNote(report.invoicedVAT, yearText: yearText) { notes.append(invoiced) }
+        }
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
                 "Hinweis: Der Umsatz \(previousYearText) betrug \(SwissFormat.chf(previousRevenue)). Ab \(yearText) "
@@ -144,10 +224,19 @@ struct ReportBlockBuilder {
                     + "(\(RevenueThreshold.fullBookkeeping.legalReference))."
             )
         }
+        if report.balance.isUnreadable || report.openingBalance.isUnreadable {
+            notes.append(
+                "Die Bilanzwerte \(Self.unreadableYearsText(report)) sind nicht lesbar (Abschnitt "
+                    + "\(sectionNumber(.balanceSheet))). Die Veränderungen der Guthaben, der angefangenen Arbeiten, "
+                    + "der Vorräte und der Schulden sowie die Naturalbezüge eines nicht lesbaren Jahres sind darum im "
+                    + "Ergebnis nicht enthalten."
+            )
+        }
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
-                    + "der angefangenen Arbeiten): "
+                    + "der angefangenen Arbeiten\(report.current.ownGoodsUse != 0 ? ", ohne Naturalbezüge" : "")"
+                    + "\(report.identity.isVATRegistered ? ", inklusive MWST" : "")): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
             notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
@@ -170,17 +259,23 @@ struct ReportBlockBuilder {
             "", texts: [yearEndText] + (showsPrevious ? ["31.12.\(previousYearText)"] : []), style: .columnHeader
         )
 
+        /// A sheet whose stored figures cannot be read prints every figure
+        /// as «nicht lesbar», except the fixed assets.
         func values(_ value: (BalanceSheet) -> Double?, style: ReportRow.Style = .line, label: String,
-                    indent: CGFloat = 10) -> ReportRow {
+                    indent: CGFloat = 10, fromInputs: Bool = true) -> ReportRow {
             let sheets = showsPrevious ? [balance, opening] : [balance]
             return amountRow(
                 label,
-                texts: sheets.map { sheet in value(sheet).map(SwissFormat.amount) ?? "nicht erfasst" },
+                texts: sheets.map { sheet in
+                    if fromInputs, sheet.isUnreadable { return Self.unreadableText }
+                    return value(sheet).map(SwissFormat.amount) ?? "nicht erfasst"
+                },
                 style: style, indent: indent
             )
         }
 
-        // Work in progress and other receivables only where there are any.
+        // Work in progress, other receivables and the stock only where there
+        // are any.
         let lists = report.yearEndLists
         let showsWorkInProgress = balance.workInProgress != 0 || !lists.workInProgress.lines.isEmpty
             || (showsPrevious && opening.workInProgress != 0)
@@ -199,11 +294,14 @@ struct ReportBlockBuilder {
         if showsOtherReceivables {
             rows.append(values({ $0.otherReceivables }, label: "Übrige Forderungen", indent: 20))
         }
+        if showsStock {
+            rows.append(values({ $0.stock }, label: "Waren- und Materialvorräte", indent: 20))
+        }
         rows += [
             values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
             groupRow("Anlagevermögen", table, indent: 10),
-            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20),
-            values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen"),
+            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20, fromInputs: false),
+            values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen", fromInputs: false),
             values({ $0.totalAssets }, style: .total, label: "Total Aktiven", indent: 0),
             groupRow("Passiven", table),
             groupRow("Fremdkapital", table, indent: 10),
@@ -215,19 +313,32 @@ struct ReportBlockBuilder {
         ]
 
         var notes: [String] = []
-        if balance.missingInputs > 0 || (showsPrevious && opening.missingInputs > 0) {
+        let stockMissing = showsStock && ((balance.stock == nil && !balance.isUnreadable)
+            || (showsPrevious && opening.stock == nil && !opening.isUnreadable))
+        if (balance.missingInputs > 0 && !balance.isUnreadable)
+            || (showsPrevious && opening.missingInputs > 0 && !opening.isUnreadable) || stockMissing {
             notes.append("«nicht erfasst»: Wert nicht eingegeben, mit 0 gerechnet.")
+        }
+        if balance.isUnreadable || (showsPrevious && opening.isUnreadable) {
+            notes.append(Self.unreadableNote)
         }
         notes.append(
             "Forderungen aus Lieferungen und Leistungen: gemäss Debitorenliste (Abschnitt "
                 + "\(sectionNumber(.receivables))). Flüssige Mittel, \(showsWorkInProgress ? "angefangene Arbeiten, " : "")"
-                + "\(showsOtherReceivables ? "übrige Forderungen, " : "")Verbindlichkeiten und Darlehen: gemäss "
+                + "\(showsOtherReceivables ? "übrige Forderungen, " : "")"
+                + "\(showsStock ? "Waren- und Materialvorräte, " : "")Verbindlichkeiten und Darlehen: gemäss "
                 + "Aufstellungen per \(yearEndText) (Abschnitt \(sectionNumber(.yearEndLists))). Sachanlagen: "
                 + "Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich aus den Aktiven "
                 + "abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
         )
         if showsPrevious, opening.source == .openingInputs {
             notes.append("Vorjahresspalte: Eröffnungswerte per 01.01.\(yearText).")
+        }
+        if showsPrevious, opening.stockIsOpeningValue {
+            notes.append(
+                "Vorjahresspalte, Waren- und Materialvorräte: Eröffnungswert per 01.01.\(yearText); die "
+                    + "Jahresendwerte \(previousYearText) enthalten keine Waren- und Materialvorräte."
+            )
         }
 
         return [sectionTitleBlock(entry, title: "Bilanz",
@@ -266,22 +377,46 @@ struct ReportBlockBuilder {
 
         let equity = report.equity
         let equityTable = statementTable(amountColumns: 1)
-        let equityRows = [
-            amountRow("Eigenkapital per 01.01.\(yearText)", [equity.openingEquity], style: .line),
+        // An equity whose figures cannot be read is printed as such, and so
+        // is everything calculated from it; without both ends there is no
+        // difference to show.
+        func equityText(_ amount: Double, unreadable: Bool) -> String {
+            unreadable ? Self.unreadableText : SwissFormat.amount(amount)
+        }
+        var equityRows = [
+            amountRow("Eigenkapital per 01.01.\(yearText)",
+                      texts: [equityText(equity.openingEquity, unreadable: equity.openingIsUnreadable)], style: .line),
             amountRow(resultLabel(equity.result, nil), [equity.result], style: .line),
             amountRow("Privateinlagen", [equity.contributions], style: .line),
             amountRow("Privatentnahmen", [-equity.withdrawals], style: .line),
-            amountRow("Eigenkapital per \(yearEndText) (rechnerisch)", [equity.closingCalculated], style: .total),
-            amountRow("Eigenkapital per \(yearEndText) gemäss Bilanz", [equity.closingPerBalanceSheet], style: .line),
-            amountRow("Differenz", [equity.difference], style: .result),
+            amountRow("Eigenkapital per \(yearEndText) (rechnerisch)",
+                      texts: [equityText(equity.closingCalculated, unreadable: equity.openingIsUnreadable)], style: .total),
+            amountRow("Eigenkapital per \(yearEndText) gemäss Bilanz",
+                      texts: [equityText(equity.closingPerBalanceSheet, unreadable: equity.closingIsUnreadable)], style: .line),
         ]
+        if !equity.isUnknown {
+            equityRows.append(amountRow("Differenz", [equity.difference], style: .result))
+        }
 
         var notes = [
             report.openingBalance.source == .openingInputs
                 ? "Eigenkapital per 01.01.\(yearText): aus den Eröffnungswerten per 01.01.\(yearText)."
                 : "Eigenkapital per 01.01.\(yearText): gemäss Bilanz per 31.12.\(previousYearText).",
         ]
-        if equity.isDifferenceTreatedAsPrivate, equity.unexplainedDifference != 0 {
+        if report.openingBalance.stockIsOpeningValue {
+            notes.append(
+                "Die Waren- und Materialvorräte darin sind der Eröffnungswert per 01.01.\(yearText), denn die "
+                    + "Jahresendwerte \(previousYearText) enthalten keine. Das Eigenkapital per 01.01.\(yearText) "
+                    + "ist darum um diesen Wert höher als im Abschluss \(previousYearText)."
+            )
+        }
+        if equity.isUnknown {
+            notes.append(
+                "Der Eigenkapitalnachweis ist nicht möglich: Die Bilanzwerte \(Self.unreadableYearsText(report)) sind "
+                    + "nicht lesbar. Eine Differenz lässt sich darum weder berechnen noch als Privatentnahme oder "
+                    + "Privateinlage ausweisen."
+            )
+        } else if equity.isDifferenceTreatedAsPrivate, equity.unexplainedDifference != 0 {
             notes.append(
                 "Die Differenz von \(SwissFormat.chf(abs(equity.unexplainedDifference))) ist als "
                     + (equity.unexplainedDifference < 0 ? "Privatentnahme" : "Privateinlage")
@@ -295,6 +430,12 @@ struct ReportBlockBuilder {
         }
         if statement.withdrawals.contains(where: { if case .vehiclePrivateShare = $0.source { return true } else { return false } }) {
             notes.append("Privatanteil Fahrzeug: Pauschale gemäss Anlageverzeichnis (Abschnitt 4).")
+        }
+        if statement.withdrawals.contains(where: { if case .ownGoodsUse = $0.source { return true } else { return false } }) {
+            notes.append(
+                "Naturalbezüge: Waren aus dem eigenen Geschäft für den Privatbedarf; in der Erfolgsrechnung "
+                    + "(Abschnitt 1) als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b)."
+            )
         }
 
         return [sectionTitleBlock(entry, title: "Privatentnahmen und Privateinlagen",
@@ -509,18 +650,30 @@ struct ReportBlockBuilder {
     // MARK: - 6 Year-end lists
 
     static let yearEndListsTitle = "Guthaben und Schulden"
+    static let yearEndListsWithStockTitle = "Vorräte, Guthaben und Schulden"
+    static let unreadableText = "nicht lesbar"
+    static let unreadableNote = "«nicht lesbar»: Die gespeicherten Bilanzwerte können von dieser Version der App "
+        + "nicht gelesen werden. Sie sind unverändert aufbewahrt; die betroffenen Werte und Totale sind unbekannt."
+
+    /// The years whose stored balance-sheet figures this report cannot read.
+    static func unreadableYearsText(_ report: AnnualReport) -> String {
+        Set([report.balance, report.openingBalance].filter(\.isUnreadable).map(\.year))
+            .sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
+    }
     static let notItemisedLabel = "nicht aufgeschlüsselt"
     static let notItemisedNote = "«nicht aufgeschlüsselt»: als ein Betrag erfasst, bevor die App Aufstellungen "
         + "führte; die einzelnen Positionen sind nicht erfasst."
 
     /// A line of a year-end list: its name, with the note in grey below.
     private static func lineCell(_ line: BalanceSheetLine, span: Int = 1) -> ReportCell {
-        ReportCell(text: line.name.isEmpty ? "–" : line.name, details: line.note.isEmpty ? [] : [line.note], span: span)
+        var details = line.note.isEmpty ? [] : [line.note]
+        if let kind = line.payableKind { details.append(kind.germanLabel) }
+        return ReportCell(text: line.name.isEmpty ? "–" : line.name, details: details, span: span)
     }
 
-    /// Bank and cash, work in progress, other receivables, payables and loans
-    /// on 31 December, each list with its total, which is the balance-sheet
-    /// line of the same name.
+    /// Bank and cash, work in progress, other receivables, the stock, payables
+    /// and loans on 31 December, each list with its total, which is the
+    /// balance-sheet line of the same name.
     private func yearEndListsBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
         let lists = report.yearEndLists
         let table = ReportTable(fontSize: 8, [(nil, .leading), (84, .trailing)])
@@ -530,6 +683,11 @@ struct ReportBlockBuilder {
         var hasMissing = false
         func append(_ title: String, _ figure: BalanceSheetFigure) {
             rows.append(groupRow(title, table))
+            if lists.isUnreadable {
+                rows.append(mutedRow("Nicht lesbar", table))
+                rows.append(spanningTotal("Total \(title)", Self.unreadableText, table))
+                return
+            }
             switch figure {
             case .notEntered:
                 hasMissing = true
@@ -553,7 +711,14 @@ struct ReportBlockBuilder {
         append("Flüssige Mittel", lists.liquidAssets)
         if !lists.workInProgress.lines.isEmpty { append("Angefangene Arbeiten", lists.workInProgress) }
         if !lists.otherReceivables.lines.isEmpty { append("Übrige Forderungen", lists.otherReceivables) }
+        if showsStock { append("Waren- und Materialvorräte", lists.stock) }
         append("Verbindlichkeiten aus Lieferungen und Leistungen", lists.payables)
+        if !lists.isUnreadable, lists.payables.lines.contains(where: { $0.payableKind == .goodsAndMaterials }) {
+            rows.append(ReportRow(cells: [
+                ReportCell(text: "davon Warenschulden (ESTV-Formular 15a, Ziffer 2 c)"),
+                ReportCell(text: SwissFormat.amount(lists.payables.goodsDebts ?? 0)),
+            ], style: .line, indent: 10))
+        }
         append("Darlehen und übrige Verbindlichkeiten", lists.liabilities)
 
         var notes = [
@@ -564,10 +729,11 @@ struct ReportBlockBuilder {
         ]
         if !lists.notItemised.isEmpty { notes.append(Self.notItemisedNote) }
         if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
+        if lists.isUnreadable { notes.append(Self.unreadableNote) }
 
-        return [sectionTitleBlock(entry, title: Self.yearEndListsTitle,
+        return [sectionTitleBlock(entry, title: yearEndListsTitle,
                                   subtitle: "Aufstellungen per \(yearEndText) · Beträge in CHF")]
-            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.yearEndListsTitle) (Fortsetzung)",
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(yearEndListsTitle) (Fortsetzung)",
                           keepsGroupsTogether: true)
             + paragraphBlocks(notes)
     }

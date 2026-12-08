@@ -29,6 +29,14 @@ struct CategoryManagementSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if categoryManager.hasUnreadableCopy {
+                    Section {
+                        FieldMessage(
+                            "A stored category list could not be read by this version of the app. It is kept unchanged, and Export All Data… includes it.",
+                            kind: .warning
+                        )
+                    }
+                }
                 ForEach(kinds) { kind in
                     section(for: kind)
                 }

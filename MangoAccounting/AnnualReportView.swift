@@ -35,6 +35,9 @@ struct AnnualReportView: View {
     @AppStorage("annualReport.includesJournal") private var includesJournal = false
 
     @State private var documents: [SavedDocument] = []
+    /// The stored invoice data of the archived invoices, by document id, for
+    /// the VAT they show.
+    @State private var invoiceDrafts: [String: InvoiceDraft] = [:]
     @State private var expanded: Set<ReportSectionID>
     @State private var preview: ReportPreview?
     @State private var alert: AlertRequest?
@@ -193,6 +196,8 @@ struct AnnualReportView: View {
                 HStack(spacing: 6) {
                     if let closedOn = report.closedOn {
                         StatusBadge("Closed on \(SwissFormat.date(closedOn))", tone: .positive, systemImage: "lock.fill")
+                    } else if report.isClosed {
+                        StatusBadge("Closed (date unreadable)", tone: .positive, systemImage: "lock.fill")
                     } else {
                         StatusBadge("Open", tone: .neutral, systemImage: "lock.open")
                     }
@@ -238,15 +243,15 @@ struct AnnualReportView: View {
             Button {
                 requestCloseOrReopen()
             } label: {
-                if report.closedOn == nil {
-                    Label("Close Year…", systemImage: "lock")
-                } else {
+                if report.isClosed {
                     Label("Reopen Year…", systemImage: "lock.open")
+                } else {
+                    Label("Close Year…", systemImage: "lock")
                 }
             }
-            .help(report.closedOn == nil
-                  ? Text("Record that the statements of \(yearText) are final")
-                  : Text("Allow changes to \(yearText) again; reopening is logged"))
+            .help(report.isClosed
+                  ? Text("Allow changes to \(yearText) again; reopening is logged")
+                  : Text("Record that the statements of \(yearText) are final"))
         }
     }
 
@@ -258,27 +263,44 @@ struct AnnualReportView: View {
         var years = Set(transactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
         years.formUnion(assets.compactMap(\.purchaseYear))
         years.formUnion(documents.map(\.fiscalYear))
-        years.formUnion(balanceStore.all().keys.compactMap { Int($0) })
+        years.formUnion(balanceStore.storedYears())
         years.insert(FiscalCalendar.year(of: .now))
         years.insert(selectedYear)
         return years.sorted(by: >)
     }
 
     private func makeReport() -> AnnualReport {
-        AnnualReportBuilder(
+        let identity = ReportIdentity(settings: userSettings)
+        var builder = AnnualReportBuilder(
             year: selectedYear,
             transactions: Array(transactions),
             assets: Array(assets),
             invoices: documents,
             balanceStore: balanceStore,
-            identity: ReportIdentity(settings: userSettings),
-            closedOn: yearLock.closedDate(selectedYear)
-        ).build()
+            identity: identity,
+            closedOn: yearLock.closedDate(selectedYear),
+            // A year whose closing entry cannot be read counts as closed, as
+            // the editors of its entries treat it.
+            isClosed: yearLock.isClosed(selectedYear),
+            closedYearsUnreadable: yearLock.isStoredValueDamaged
+        )
+        if identity.isVATRegistered {
+            builder.invoicedVAT = InvoicedVAT.of(year: selectedYear, documents: documents) { invoiceDrafts[$0.id] }
+        }
+        return builder.build()
     }
 
     private func reloadDocuments() {
         let current = documentStore.listDocuments()
-        if current != documents { documents = current }
+        guard current != documents else { return }
+        documents = current
+        // Read with the archive, not on every redraw.
+        invoiceDrafts = Dictionary(
+            current.filter { $0.type == .invoice }.compactMap { document in
+                documentStore.draft(for: document).map { (document.id, $0) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     /// Reads the archive again now if the tab is shown, or once it is shown.
@@ -289,7 +311,7 @@ struct AnnualReportView: View {
     /// Writes the year's balance-sheet figures and logs each change; read-only
     /// once the year is closed.
     private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
-        .logging(year: report.year, store: balanceStore, isLocked: report.closedOn != nil, context: viewContext)
+        .logging(year: report.year, store: balanceStore, isLocked: report.isClosed, context: viewContext)
     }
 
     /// Fresh fields per year and lock state.
@@ -340,10 +362,12 @@ struct AnnualReportView: View {
         let report = makeReport()
         let year = report.year
         let yearText = FiscalCalendar.yearText(year)
-        if let closedOn = report.closedOn {
+        if report.isClosed {
+            let closed = report.closedOn.map { Text("\(yearText) was closed on \(SwissFormat.date($0)).") }
+                ?? Text("\(yearText) is closed; its closing date cannot be read.")
             alert = .confirm(
                 title: "Reopen this fiscal year?",
-                message: Text("\(yearText) was closed on \(SwissFormat.date(closedOn)).") + Text(verbatim: " ")
+                message: closed + Text(verbatim: " ")
                     + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
                 label: "Reopen",
                 role: nil

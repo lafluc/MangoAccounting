@@ -130,13 +130,14 @@ struct YearEndListStorageTests {
         #expect(own.inputs.liquidAssets == 10)
     }
 
-    @Test("a list that cannot be read keeps its stored total, and the other lists stay")
+    @Test("a list that cannot be read makes its year unreadable, and the year's JSON is kept as stored")
     func unreadableList() throws {
-        let stored = Data(#"{"2026":{"liquidAssets":500,"payables":150,"lines":{"liquidAssets":[{"name":"UBS","amount":"500"}],"payables":[{"name":"Swisscom","amount":150}]}}}"#.utf8)
-        let read = try #require(BalanceSheetStore.decode(stored)["2026"])
-        #expect(read.figure(.liquidAssets) == .notItemised(500))
-        #expect(read.figure(.payables).lines.map(\.name) == ["Swisscom"])
-        #expect(read.payables == 150)
+        let year = #"{"liquidAssets":500,"payables":150,"lines":{"liquidAssets":[{"name":"UBS","amount":"500"}],"payables":[{"name":"Swisscom","amount":150}]}}"#
+        let stored = Data(#"{"2026":\#(year)}"#.utf8)
+        #expect(BalanceSheetStore.decode(stored)["2026"] == nil)
+        let contents = BalanceSheetStore.contents(of: stored)
+        #expect(contents.unreadable["2026"] == Data(year.utf8))
+        #expect(BalanceSheetStore.encode(contents) == stored)
     }
 
     @Test("figures stored by 1.2 and by an earlier 2.0 build survive itemising a list, and the reports stay the same")
@@ -373,8 +374,11 @@ struct YearEndListReportTests {
         scenario.itemiseFigures()
         let itemised = scenario.report(year)
 
-        #expect(legacy.balance == itemised.balance)
-        #expect(legacy.openingBalance == itemised.openingBalance)
+        // One total does not say which part of the supplier invoices is for
+        // goods and materials; everything else is the same.
+        #expect(legacy.balance.ignoringGoodsDebts == itemised.balance.ignoringGoodsDebts)
+        #expect(legacy.openingBalance.ignoringGoodsDebts == itemised.openingBalance.ignoringGoodsDebts)
+        #expect(legacy.balance.goodsDebts == nil && itemised.balance.goodsDebts == 0)
         #expect(legacy.current == itemised.current)
         #expect(legacy.previous == itemised.previous)
         #expect(legacy.revenueLines == itemised.revenueLines)
@@ -571,7 +575,17 @@ struct YearEndListExportTests {
         #expect(lists.contains("UBS") && lists.contains("Kasse"))
         let readme = try #require(sink.text(DataExport.readmeFile))
         #expect(readme.contains("balance-sheet-lists.csv"))
-        #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>")."#))
+        #expect(readme.contains(#"Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>")."#))
         #expect(!readme.contains("not in the change log"))
+    }
+}
+
+private extension BalanceSheet {
+    /// The sheet without the goods debts, which a figure typed in as one
+    /// total cannot give.
+    var ignoringGoodsDebts: BalanceSheet {
+        var sheet = self
+        sheet.goodsDebts = nil
+        return sheet
     }
 }

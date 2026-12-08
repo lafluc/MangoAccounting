@@ -62,11 +62,20 @@ enum InvoiceFormAutosave {
 
     static let storageKey = "invoiceFormInProgress"
 
+    /// Where a stored draft that cannot be read is kept: the composer then
+    /// starts empty, and its first autosave would otherwise write over it.
+    static let unreadableKey = "invoiceFormInProgress-unreadable"
+
     static func load(from defaults: UserDefaults = .standard) -> InvoiceDraft? {
         guard let data = defaults.data(forKey: storageKey) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(InvoiceDraft.self, from: data)
+        if let draft = try? decoder.decode(InvoiceDraft.self, from: data) { return draft }
+        // Kept once, unchanged; a later unreadable draft does not replace it.
+        if defaults.object(forKey: unreadableKey) == nil {
+            defaults.set(data, forKey: unreadableKey)
+        }
+        return nil
     }
 
     static func save(_ draft: InvoiceDraft, to defaults: UserDefaults = .standard) {

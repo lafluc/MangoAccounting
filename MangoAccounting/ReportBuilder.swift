@@ -5,13 +5,14 @@
 // balance-sheet figures typed in per year.
 //
 // Bookings are cash-based (a customer payment is income when it is received).
-// As ESTV Form 15a does for the revenue, the statements add the change in
-// customer receivables (invoices unpaid on 31 December plus those not invoiced
-// through the app), the change in work in progress and the change in unpaid
-// supplier invoices, so the year shows what it earned and owed rather than
-// only what was paid. Other receivables (deposits, loans granted) and loans
-// taken are on the balance sheet only: paying or receiving them is not income
-// or expense.
+// As ESTV Form 15a does for the revenue and the cost of goods, the statements
+// add the goods taken for private use (Ziffer 1 b), the change in customer
+// receivables (invoices unpaid on 31 December plus those not invoiced through
+// the app), the change in work in progress, the change in the stock of goods
+// and materials (Ziffer 2) and the change in unpaid supplier invoices, so the
+// year shows what it earned and used rather than only what was paid. Other
+// receivables (deposits, loans granted) and loans taken are on the balance
+// sheet only: paying or receiving them is not income or expense.
 
 import CoreData
 import Foundation
@@ -26,10 +27,21 @@ struct AnnualReportBuilder {
     let invoices: [SavedDocument]
     let balanceStore: BalanceSheetStore
     let identity: ReportIdentity
-    /// When the year was closed, if it was.
+    /// When the year was closed, if it was and the date can be read.
     let closedOn: Date?
+    /// Whether the year is closed, also when its closing date cannot be read
+    /// (`FiscalYearLock.isClosed`).
+    let isClosed: Bool
+    /// The stored list of closed years cannot be read at all, so every year
+    /// reads as open (`FiscalYearLock.isStoredValueDamaged`).
+    let closedYearsUnreadable: Bool
     let generatedAt: Date
+    /// The VAT on the year's invoices from the app, which the caller reads
+    /// from the archive (`InvoicedVAT.of`); the report states it for a
+    /// VAT-registered business.
+    var invoicedVAT: InvoicedVAT? = nil
 
+    /// `isClosed` defaults to whether there is a closing date.
     init(
         year: Int,
         bookings: [ReportTransaction],
@@ -38,6 +50,8 @@ struct AnnualReportBuilder {
         balanceStore: BalanceSheetStore,
         identity: ReportIdentity,
         closedOn: Date? = nil,
+        isClosed: Bool? = nil,
+        closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
         self.year = year
@@ -47,6 +61,8 @@ struct AnnualReportBuilder {
         self.balanceStore = balanceStore
         self.identity = identity
         self.closedOn = closedOn
+        self.isClosed = isClosed ?? (closedOn != nil)
+        self.closedYearsUnreadable = closedYearsUnreadable
         self.generatedAt = generatedAt
     }
 
@@ -60,6 +76,8 @@ struct AnnualReportBuilder {
         balanceStore: BalanceSheetStore,
         identity: ReportIdentity,
         closedOn: Date? = nil,
+        isClosed: Bool? = nil,
+        closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
         self.init(
@@ -70,6 +88,8 @@ struct AnnualReportBuilder {
             balanceStore: balanceStore,
             identity: identity,
             closedOn: closedOn,
+            isClosed: isClosed,
+            closedYearsUnreadable: closedYearsUnreadable,
             generatedAt: generatedAt
         )
     }
@@ -82,14 +102,18 @@ struct AnnualReportBuilder {
         // own activity; its figures end on the balance this report shows for
         // that 31 December, so both previous-year columns agree even when the
         // previous year has no year-end figures and this year's opening
-        // values stand in for them.
+        // values stand in for them. A stock that only this year's opening
+        // value gives was not part of the previous year's statements, so its
+        // column ends without it, as its own report does.
+        let previousYearEnd = opening.stockIsOpeningValue ? closingBalance(of: year - 1) : opening
         let previous = incomeFigures(for: year - 1).hasActivity
-            ? incomeFigures(for: year - 1, endingWith: opening)
+            ? incomeFigures(for: year - 1, endingWith: previousYearEnd)
             : nil
         let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
 
         // Private movements and the equity they explain.
         var withdrawals = recordedPrivateEntries(of: .privateWithdrawal) + vehicleShareEntries() + assetWithdrawalEntries()
+            + ownGoodsUseEntries(inputs)
         var contributions = recordedPrivateEntries(of: .privateContribution)
         let explained = Money.roundToCents(
             opening.equity + current.result
@@ -117,7 +141,9 @@ struct AnnualReportBuilder {
             closingPerBalanceSheet: balance.equity,
             unexplainedDifference: unexplained,
             isDifferenceTreatedAsPrivate: treatsDifferenceAsPrivate,
-            privateBalancingBlocker: blocker
+            privateBalancingBlocker: blocker,
+            openingIsUnreadable: opening.isUnreadable,
+            closingIsUnreadable: balance.isUnreadable
         )
 
         let schedule = assets
@@ -129,14 +155,15 @@ struct AnnualReportBuilder {
             customerReceivables: inputs.figure(.otherReceivables).receivables(of: .customer),
             untrackedInvoiceCount: untrackedInvoices(upTo: year)
         )
-        let yearEndLists = YearEndLists(inputs: inputs)
+        let yearEndLists = YearEndLists(inputs: inputs, isUnreadable: balanceStore.isUnreadable(year))
 
         let yearBookings = bookings(in: year)
         let logbook = LogbookSummary(trips: yearBookings.filter { $0.isCarExpense && $0.kilometres > 0 })
 
         // The dashboard's computation, so both show the same revenue. It
         // equals the income bookings plus the changes in trade receivables
-        // and in work in progress on the income statement, except in a year
+        // and in work in progress on the income statement (not the goods
+        // taken for private use; see `ThresholdRevenue`), except in a year
         // without year-end figures of its own whose following year has
         // opening values: the revenue then ends on those opening values, as
         // the following year's report does, while this year's statements show
@@ -178,8 +205,10 @@ struct AnnualReportBuilder {
             revenue: revenue,
             previousRevenue: previousRevenue,
             checks: ReportCheck.sorted(checks),
-            closedOn: closedOn,
-            archivedVersions: archivedVersions
+            closedOn: isClosed ? closedOn : nil,
+            isClosed: isClosed,
+            archivedVersions: archivedVersions,
+            invoicedVAT: invoicedVAT
         )
     }
 
@@ -191,8 +220,8 @@ struct AnnualReportBuilder {
     }
 
     /// The income statement of `year`. Its changes in receivables, work in
-    /// progress and payables run up to `yearEnd`, by default the year's own
-    /// 31 December figures.
+    /// progress, stock and payables run up to `yearEnd`, by default the
+    /// year's own 31 December figures.
     func incomeFigures(for year: Int, endingWith yearEnd: BalanceSheet? = nil) -> IncomeFigures {
         var income: [String: [Double]] = [:]
         var expenses: [String: [Double]] = [:]
@@ -208,14 +237,23 @@ struct AnnualReportBuilder {
         let closing = yearEnd ?? closingBalance(of: year)
         let opening = openingBalance(of: year)
         let disposalResults = assets.map { $0.disposalGainOrLoss(forYear: year) }
+        // A change against figures that cannot be read is unknown; it is left
+        // out rather than computed against 0.
+        let isKnown = !closing.isUnreadable && !opening.isUnreadable
+        func change(_ end: Double, _ start: Double) -> Double { isKnown ? Money.roundToCents(end - start) : 0 }
 
         return IncomeFigures(
             year: year,
             incomeByCategory: income.mapValues { Money.sumOfRounded($0) },
             expenseByCategory: expenses.mapValues { Money.sumOfRounded($0) },
-            receivablesChange: Money.roundToCents(closing.receivables - opening.receivables),
-            workInProgressChange: Money.roundToCents(closing.workInProgress - opening.workInProgress),
-            payablesChange: Money.roundToCents((closing.payables ?? 0) - (opening.payables ?? 0)),
+            // 0 while the year's stored figures cannot be read; the checks
+            // say so.
+            ownGoodsUse: balanceStore.inputs(for: year)?.figure(.ownGoodsUse).total ?? 0,
+            receivablesChange: change(closing.receivables, opening.receivables),
+            workInProgressChange: change(closing.workInProgress, opening.workInProgress),
+            // Start minus end: a stock that went down is an expense.
+            stockChange: change(opening.stock ?? 0, closing.stock ?? 0),
+            payablesChange: change(closing.payables ?? 0, opening.payables ?? 0),
             depreciation: Money.sumOfRounded(assets.map { $0.depreciation(forYear: year) }),
             disposalGain: Money.sumOfRounded(disposalResults.filter { $0 > 0 }),
             disposalLoss: Money.sumOfRounded(disposalResults.filter { $0 < 0 }.map(abs)),
@@ -227,6 +265,7 @@ struct AnnualReportBuilder {
         categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil) {
             .income(category: $0)
         } + specialLines([
+            (.ownGoodsUse, current.ownGoodsUse, previous?.ownGoodsUse),
             (.receivablesChange, current.receivablesChange, previous?.receivablesChange),
             (.workInProgressChange, current.workInProgressChange, previous?.workInProgressChange),
             (.disposalGain, current.disposalGain, previous?.disposalGain),
@@ -237,6 +276,7 @@ struct AnnualReportBuilder {
         categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil) {
             .expense(category: $0)
         } + specialLines([
+            (.stockChange, current.stockChange, previous?.stockChange),
             (.payablesChange, current.payablesChange, previous?.payablesChange),
             (.depreciation, current.depreciation, previous?.depreciation),
             (.disposalLoss, current.disposalLoss, previous?.disposalLoss),
@@ -287,16 +327,29 @@ struct AnnualReportBuilder {
             liquidAssets: inputs.figure(.liquidAssets).total,
             invoiceReceivables: invoiceReceivables(atEndOf: year),
             listedReceivables: listedReceivables(inputs, opening: false),
+            stock: inputs.figure(.stock).total,
             fixedAssets: fixedAssets(atEndOf: year),
             payables: inputs.figure(.payables).total,
-            liabilities: inputs.figure(.liabilities).total
+            liabilities: inputs.figure(.liabilities).total,
+            isUnreadable: balanceStore.isUnreadable(year),
+            goodsDebts: inputs.figure(.payables).goodsDebts
         )
     }
 
     /// 31 December of the year before `year`: that year's closing figures,
-    /// or `year`'s opening figures when the previous year has none.
+    /// or `year`'s opening figures when the previous year has none. A
+    /// previous year without a stock of its own takes the stock from
+    /// `year`'s opening value, if one is entered.
     func openingBalance(of year: Int) -> BalanceSheet {
-        guard balanceStore.usesOpeningValues(for: year) else { return closingBalance(of: year - 1) }
+        guard balanceStore.usesOpeningValues(for: year) else {
+            var sheet = closingBalance(of: year - 1)
+            if balanceStore.usesOpeningStock(for: year),
+               let stock = balanceStore.inputs(for: year)?.figure(.stock, opening: true).total {
+                sheet.stock = stock
+                sheet.stockIsOpeningValue = true
+            }
+            return sheet
+        }
         let inputs = balanceStore.inputs(for: year) ?? BalanceSheetInputs()
         return BalanceSheet(
             year: year - 1,
@@ -304,9 +357,12 @@ struct AnnualReportBuilder {
             liquidAssets: inputs.figure(.liquidAssets, opening: true).total,
             invoiceReceivables: invoiceReceivables(atEndOf: year - 1),
             listedReceivables: listedReceivables(inputs, opening: true),
+            stock: inputs.figure(.stock, opening: true).total,
             fixedAssets: fixedAssets(atEndOf: year - 1),
             payables: inputs.figure(.payables, opening: true).total,
-            liabilities: inputs.figure(.liabilities, opening: true).total
+            liabilities: inputs.figure(.liabilities, opening: true).total,
+            isUnreadable: balanceStore.isUnreadable(year),
+            goodsDebts: inputs.figure(.payables, opening: true).goodsDebts
         )
     }
 
@@ -359,6 +415,23 @@ struct AnnualReportBuilder {
             }
     }
 
+    /// Goods taken for private use this year, one entry per line of the
+    /// year's list (a total entered without lines is one entry).
+    private func ownGoodsUseEntries(_ inputs: BalanceSheetInputs) -> [PrivateEntry] {
+        func entry(_ index: Int, _ name: String, _ note: String, _ amount: Double) -> PrivateEntry {
+            PrivateEntry(
+                id: "ownGoodsUse:\(index)", source: .ownGoodsUse(name: name, note: note),
+                date: nil, voucherLabel: nil, text: "", amount: Money.roundToCents(amount)
+            )
+        }
+        switch inputs.figure(.ownGoodsUse) {
+        case .notEntered: return []
+        case .notItemised(let total): return [entry(0, "", "", total)]
+        case .itemised(let lines):
+            return lines.enumerated().map { entry($0.offset, $0.element.name, $0.element.note, $0.element.amount) }
+        }
+    }
+
     /// Assets taken into private use this year, at their market value.
     private func assetWithdrawalEntries() -> [PrivateEntry] {
         assets
@@ -387,9 +460,12 @@ struct AnnualReportBuilder {
         opening.source == .openingInputs && !opening.hasEnteredValues && existedBefore(opening: opening)
     }
 
-    /// What keeps the equity difference from being shown as private: a
-    /// missing bank balance, debts or opening balance, in that order.
+    /// What keeps the equity difference from being shown as private: figures
+    /// that cannot be read, then a missing bank balance, debts or opening
+    /// balance, in that order. Against figures that cannot be read, the
+    /// difference is unknown, not private money.
     private func privateBalancingBlocker(balance: BalanceSheet, opening: BalanceSheet) -> PrivateBalancingBlocker? {
+        if balance.isUnreadable || opening.isUnreadable { return .balanceUnreadable }
         if balance.liquidAssets == nil { return .liquidAssetsMissing }
         if balance.payables == nil || balance.liabilities == nil { return .debtsMissing }
         if isOpeningBalanceMissing(opening) { return .openingBalanceMissing }
@@ -449,28 +525,56 @@ struct AnnualReportBuilder {
         }
 
         // Without the bank balance the difference says nothing new: the
-        // missing figure is flagged on its own.
-        if equity.unexplainedDifference != 0, balance.liquidAssets != nil {
+        // missing figure is flagged on its own. Against figures that cannot
+        // be read there is no difference to speak of; the error below says
+        // why.
+        if !equity.isUnknown, equity.unexplainedDifference != 0, balance.liquidAssets != nil {
             checks.append(equity.isDifferenceTreatedAsPrivate
                 ? ReportCheck(.equityDifferenceShownAsPrivate(equity.unexplainedDifference), .info)
                 : ReportCheck(.equityDifference(equity.unexplainedDifference), .warning, action: .reviewEquity))
         }
 
-        if balance.liquidAssets == nil {
+        // Figures that cannot be read are unknown, not missing: one error
+        // instead of the checks for figures not entered.
+        let unreadableYears = (balance.isUnreadable ? [balance.year] : []) + (opening.isUnreadable ? [opening.year] : [])
+        if !unreadableYears.isEmpty {
+            checks.append(ReportCheck(
+                .balanceFiguresUnreadable(years: Array(Set(unreadableYears)).sorted()), .error, action: .enterBalanceSheet
+            ))
+        }
+
+        if balance.liquidAssets == nil, !balance.isUnreadable {
             checks.append(ReportCheck(.liquidAssetsMissing, .warning, action: .enterBalanceSheet))
         }
-        if balance.payables == nil || balance.liabilities == nil {
+        if balance.payables == nil || balance.liabilities == nil, !balance.isUnreadable {
             checks.append(ReportCheck(.debtsNotEntered, .info, action: .enterBalanceSheet))
         }
 
-        if isOpeningBalanceMissing(opening) {
+        if isOpeningBalanceMissing(opening), !opening.isUnreadable {
             checks.append(ReportCheck(.openingBalanceMissing(previousYear: year - 1), .warning, action: .enterBalanceSheet))
+        }
+
+        // Only a business that keeps goods or materials enters a stock, so a
+        // stock that is not entered is flagged only next to one that is: at
+        // the start without the end, the whole stock counts as used up; at
+        // the end without the start, as bought this year.
+        if !balance.isUnreadable, !opening.isUnreadable {
+            if balance.stock == nil, (opening.stock ?? 0) != 0 {
+                checks.append(ReportCheck(.stockNotEntered, isClosed ? .info : .warning,
+                                          action: .enterBalanceSheet))
+            }
+            // While the year is open, a warning: without the stock on 1
+            // January, the year's profit is too high by that stock.
+            if opening.stock == nil, (balance.stock ?? 0) != 0, existedBefore(opening: opening) {
+                checks.append(ReportCheck(.openingStockNotEntered(previousYear: year - 1), isClosed ? .info : .warning,
+                                          action: .enterBalanceSheet))
+            }
         }
 
         // A filed and closed year is not pushed to change; it is still noted.
         if !yearEndLists.notItemised.isEmpty {
             checks.append(ReportCheck(
-                .figuresNotItemised(yearEndLists.notItemised.count), closedOn == nil ? .warning : .info,
+                .figuresNotItemised(yearEndLists.notItemised.count), isClosed ? .info : .warning,
                 action: .enterBalanceSheet
             ))
         }
@@ -517,7 +621,7 @@ struct AnnualReportBuilder {
             }
         }
 
-        if equity.unexplainedDifference == 0 {
+        if !equity.isUnknown, equity.unexplainedDifference == 0 {
             checks.append(ReportCheck(.equityReconciled, .ok))
         }
 
@@ -530,7 +634,11 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.notArchived, .info, action: .generatePDF))
         }
 
-        if let closedOn {
+        // Without the stored list of closed years, every year reads as open.
+        if closedYearsUnreadable {
+            checks.append(ReportCheck(.closedYearsUnreadable, .warning))
+        }
+        if isClosed {
             checks.append(ReportCheck(.yearClosed(closedOn), .ok))
         } else if inProgress {
             checks.append(ReportCheck(.yearInProgress, .info))

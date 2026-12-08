@@ -62,6 +62,9 @@ enum UITestSupport {
         // Bookkeeping
         "balanceSheetInputs", "closedFiscalYears", "firstYearDepreciationRule",
         "kilometreRate",
+        // Copies of stored values that could not be read
+        "income_categories-unreadable", "expense_categories-unreadable",
+        "invoiceFormInProgress-unreadable", "closedFiscalYears-unreadable",
     ]
 
     /// Clears the archived-document folder and the defaults the tests assert on.

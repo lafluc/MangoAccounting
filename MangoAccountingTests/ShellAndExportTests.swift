@@ -410,6 +410,36 @@ struct DataExportTests {
     }
 
     @MainActor
+    @Test("stored values that cannot be read are exported unchanged and named in the README")
+    func keptUnreadableValues() throws {
+        let context = try seededContext()
+        let (defaults, cleanup) = try isolatedDefaults()
+        defer { cleanup() }
+        defaults.set(Data("[1,2".utf8), forKey: CategoryManager.incomeStorageKey)
+        #expect(CategoryManager(defaults: defaults).hasUnreadableCopy)
+        defaults.set(Data(#"{"number":7}"#.utf8), forKey: InvoiceFormAutosave.storageKey)
+        #expect(InvoiceFormAutosave.load(from: defaults) == nil)
+        // Not a JSON object, and not yet kept apart by a close or reopen.
+        defaults.set(Data("nicht json".utf8), forKey: FiscalYearLock.storageKey)
+
+        let sink = MemorySink()
+        let summary = try DataExport.export(
+            context: context, archiveDirectory: nil, defaults: defaults, now: day(2026, 11, 22),
+            appVersion: "2.0 (4)", sink: sink
+        )
+        #expect(summary.keptUnreadable == [
+            "income-categories-unreadable.json", "invoice-in-progress-unreadable.json", "closed-years-unreadable.json",
+        ])
+        #expect(sink.files["income-categories-unreadable.json"] == Data("[1,2".utf8))
+        #expect(sink.files["invoice-in-progress-unreadable.json"] == Data(#"{"number":7}"#.utf8))
+        #expect(sink.files["closed-years-unreadable.json"] == Data("nicht json".utf8))
+        let readme = try #require(sink.text("README.txt"))
+        #expect(readme.contains("NICHT LESBARE WERTE / UNREADABLE VALUES"))
+        #expect(readme.contains("  invoice-in-progress-unreadable.json\n"))
+        #expect(!summary.skipped.contains { $0.contains("unreadable.json") })
+    }
+
+    @MainActor
     @Test("the export writes a folder on disk, next to an existing one of the same name")
     func writesFolder() throws {
         let context = try seededContext()

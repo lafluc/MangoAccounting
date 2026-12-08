@@ -17,6 +17,9 @@ struct BalanceSheetInputs: Codable, Hashable {
     var payables: Double?
     /// Receivables that were not invoiced through the app, on 31 December.
     var otherReceivables: Double?
+    /// Waren- und Materialvorräte: the stock of goods and materials on 31
+    /// December.
+    var stock: Double?
 
     // Opening values, used only when the previous year has no 31 December
     // figures of its own (typically the first year kept in the app); see
@@ -25,6 +28,12 @@ struct BalanceSheetInputs: Codable, Hashable {
     var openingLiabilities: Double?
     var openingPayables: Double?
     var openingOtherReceivables: Double?
+    var openingStock: Double?
+
+    /// Naturalbezüge aus dem eigenen Geschäft: goods of the business taken
+    /// for private use during the year. A figure for the whole year, not for
+    /// a date.
+    var ownGoodsUse: Double?
 
     /// Show an unexplained equity difference as a private withdrawal or
     /// contribution ("Saldo, rechnerisch ermittelt") so the statements tie.
@@ -42,10 +51,13 @@ struct BalanceSheetInputs: Codable, Hashable {
         liabilities: Double? = nil,
         payables: Double? = nil,
         otherReceivables: Double? = nil,
+        stock: Double? = nil,
         openingLiquidAssets: Double? = nil,
         openingLiabilities: Double? = nil,
         openingPayables: Double? = nil,
         openingOtherReceivables: Double? = nil,
+        openingStock: Double? = nil,
+        ownGoodsUse: Double? = nil,
         treatDifferenceAsPrivate: Bool = false,
         lines: [String: [BalanceSheetLine]] = [:]
     ) {
@@ -53,14 +65,17 @@ struct BalanceSheetInputs: Codable, Hashable {
         self.liabilities = liabilities
         self.payables = payables
         self.otherReceivables = otherReceivables
+        self.stock = stock
         self.openingLiquidAssets = openingLiquidAssets
         self.openingLiabilities = openingLiabilities
         self.openingPayables = openingPayables
         self.openingOtherReceivables = openingOtherReceivables
+        self.openingStock = openingStock
+        self.ownGoodsUse = ownGoodsUse
         self.treatDifferenceAsPrivate = treatDifferenceAsPrivate
         self.lines = [:]
         for list in BalanceSheetList.allCases {
-            for opening in [false, true] {
+            for opening in list.openings {
                 if let listLines = lines[list.key(opening: opening)] {
                     setLines(listLines, for: list, opening: opening)
                 }
@@ -69,8 +84,9 @@ struct BalanceSheetInputs: Codable, Hashable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case liquidAssets, liabilities, payables, otherReceivables
-        case openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables
+        case liquidAssets, liabilities, payables, otherReceivables, stock
+        case openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables, openingStock
+        case ownGoodsUse
         case treatDifferenceAsPrivate
         case lines
     }
@@ -83,22 +99,31 @@ struct BalanceSheetInputs: Codable, Hashable {
         liabilities = try container.decodeIfPresent(Double.self, forKey: .liabilities)
         payables = try container.decodeIfPresent(Double.self, forKey: .payables)
         otherReceivables = try container.decodeIfPresent(Double.self, forKey: .otherReceivables)
+        stock = try container.decodeIfPresent(Double.self, forKey: .stock)
         openingLiquidAssets = try container.decodeIfPresent(Double.self, forKey: .openingLiquidAssets)
         openingLiabilities = try container.decodeIfPresent(Double.self, forKey: .openingLiabilities)
         openingPayables = try container.decodeIfPresent(Double.self, forKey: .openingPayables)
         openingOtherReceivables = try container.decodeIfPresent(Double.self, forKey: .openingOtherReceivables)
+        openingStock = try container.decodeIfPresent(Double.self, forKey: .openingStock)
+        ownGoodsUse = try container.decodeIfPresent(Double.self, forKey: .ownGoodsUse)
         treatDifferenceAsPrivate = try container.decodeIfPresent(Bool.self, forKey: .treatDifferenceAsPrivate) ?? false
         // Lists of an unknown figure are dropped; each known list sets its
-        // figure, so the totals always equal the sums of the lines. A list
-        // that cannot be read is dropped on its own: its figure keeps the
-        // stored total (shown as not itemised), and the other lists stay.
-        let storedLines = (try? container.decodeIfPresent([String: StoredList].self, forKey: .lines)) ?? [:]
+        // figure, so the totals always equal the sums of the lines. A known
+        // list that cannot be read makes the whole entry unreadable: the
+        // store then keeps the year's JSON as it is, where dropping the list
+        // would lose its lines on the next save.
+        let storedLines = try container.decodeIfPresent([String: StoredList].self, forKey: .lines) ?? [:]
         lines = [:]
         for list in BalanceSheetList.allCases {
-            for opening in [false, true] {
-                if let listLines = storedLines[list.key(opening: opening)]?.lines {
-                    setLines(listLines, for: list, opening: opening)
+            for opening in list.openings {
+                guard let stored = storedLines[list.key(opening: opening)] else { continue }
+                guard let listLines = stored.lines else {
+                    throw DecodingError.dataCorruptedError(
+                        forKey: .lines, in: container,
+                        debugDescription: "The list \(list.key(opening: opening)) cannot be read."
+                    )
                 }
+                setLines(listLines, for: list, opening: opening)
             }
         }
     }
@@ -121,10 +146,13 @@ struct BalanceSheetInputs: Codable, Hashable {
         try container.encodeIfPresent(liabilities, forKey: .liabilities)
         try container.encodeIfPresent(payables, forKey: .payables)
         try container.encodeIfPresent(otherReceivables, forKey: .otherReceivables)
+        try container.encodeIfPresent(stock, forKey: .stock)
         try container.encodeIfPresent(openingLiquidAssets, forKey: .openingLiquidAssets)
         try container.encodeIfPresent(openingLiabilities, forKey: .openingLiabilities)
         try container.encodeIfPresent(openingPayables, forKey: .openingPayables)
         try container.encodeIfPresent(openingOtherReceivables, forKey: .openingOtherReceivables)
+        try container.encodeIfPresent(openingStock, forKey: .openingStock)
+        try container.encodeIfPresent(ownGoodsUse, forKey: .ownGoodsUse)
         if treatDifferenceAsPrivate {
             try container.encode(true, forKey: .treatDifferenceAsPrivate)
         }
@@ -135,29 +163,65 @@ struct BalanceSheetInputs: Codable, Hashable {
 
     /// True when nothing was entered.
     var isEmpty: Bool {
-        [liquidAssets, liabilities, payables, otherReceivables,
-         openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables]
+        [liquidAssets, liabilities, payables, otherReceivables, stock,
+         openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables, openingStock,
+         ownGoodsUse]
             .allSatisfy { $0 == nil } && !treatDifferenceAsPrivate
     }
 
-    /// Whether any closing (31 December) figure was entered.
+    /// Whether any closing (31 December) figure was entered. The goods taken
+    /// for private use are a figure of the year, not of 31 December.
     var hasClosingValues: Bool {
-        [liquidAssets, liabilities, payables, otherReceivables].contains { $0 != nil }
+        [liquidAssets, liabilities, payables, otherReceivables, stock].contains { $0 != nil }
     }
 }
 
 /// Balance-sheet inputs per fiscal year, stored in UserDefaults under
 /// "balanceSheetInputs" as JSON `{ "2025": { … }, … }` — the format used since
 /// the balance sheet was introduced.
+///
+/// Each year is decoded on its own. A year whose JSON cannot be decoded (a
+/// damaged entry, or a shape this version does not know) is kept byte for
+/// byte and written back unchanged on every save; it reads as unreadable,
+/// not as empty, and cannot be changed. When the stored value is not a JSON
+/// object at all, every year reads as unreadable and nothing is written, so
+/// the stored bytes stay as they are. Reading never writes.
 struct BalanceSheetStore {
 
     static let storageKey = "balanceSheetInputs"
 
     var defaults: UserDefaults = .standard
 
-    /// Every stored year. An unreadable value reads as empty.
+    /// What the stored JSON holds, year by year.
+    struct Contents: Equatable {
+        /// The years that could be read, keyed like the JSON ("2025").
+        var years: [String: BalanceSheetInputs] = [:]
+        /// The stored JSON of each year that could not be read.
+        var unreadable: [String: Data] = [:]
+        /// The stored value is not a JSON object: no year can be read or written.
+        var isDamaged = false
+    }
+
+    func contents() -> Contents {
+        Self.contents(of: defaults.data(forKey: Self.storageKey) ?? Data())
+    }
+
+    /// Every stored year that could be read.
     func all() -> [String: BalanceSheetInputs] {
-        Self.decode(defaults.data(forKey: Self.storageKey) ?? Data())
+        contents().years
+    }
+
+    /// Every year with stored figures, whether they can be read or not.
+    func storedYears() -> [Int] {
+        let stored = contents()
+        return Set(stored.years.keys).union(stored.unreadable.keys).compactMap { Int($0) }.sorted()
+    }
+
+    /// Whether the year's stored figures cannot be read. They are then
+    /// unknown, not missing, and the year cannot be changed.
+    func isUnreadable(_ year: Int) -> Bool {
+        let stored = contents()
+        return stored.isDamaged || stored.unreadable[FiscalCalendar.yearText(year)] != nil
     }
 
     func inputs(for year: Int) -> BalanceSheetInputs? {
@@ -179,33 +243,79 @@ struct BalanceSheetStore {
 
     /// Whether `year` starts from its own opening values: only when the
     /// previous year has no 31 December figure to carry over. A previous year
-    /// holding only the switch or only opening values does not count.
+    /// holding only the switch or only opening values does not count. A
+    /// previous year that cannot be read may have such figures, so the year
+    /// does not start from opening values then.
     func usesOpeningValues(for year: Int) -> Bool {
-        !hasClosingValues(for: year - 1)
+        !hasClosingValues(for: year - 1) && !isUnreadable(year - 1)
     }
 
-    /// Stores the year's inputs; nil or empty inputs remove the year.
-    func set(_ inputs: BalanceSheetInputs?, for year: Int) {
-        var stored = all()
+    /// Whether `year` takes its stock of goods and materials on 1 January
+    /// from its own opening value: with the other opening values
+    /// (`usesOpeningValues(for:)`), and also when the previous year has
+    /// year-end figures but no stock entered, as for a business that starts
+    /// keeping its stock in the app after a year that may already be filed.
+    /// Not when the previous year cannot be read.
+    func usesOpeningStock(for year: Int) -> Bool {
+        if usesOpeningValues(for: year) { return true }
+        guard !isUnreadable(year - 1) else { return false }
+        return inputs(for: year - 1)?.figure(.stock).isEntered != true
+    }
+
+    /// Stores the year's inputs; nil or empty inputs remove the year. The
+    /// other years are written back as they were read, an unreadable one byte
+    /// for byte. Refused (false) for a year that cannot be read and when the
+    /// stored value is damaged.
+    @discardableResult
+    func set(_ inputs: BalanceSheetInputs?, for year: Int) -> Bool {
+        var stored = contents()
         let key = FiscalCalendar.yearText(year)
+        guard !stored.isDamaged, stored.unreadable[key] == nil else { return false }
         if let inputs, !inputs.isEmpty {
-            stored[key] = inputs
+            stored.years[key] = inputs
         } else {
-            stored.removeValue(forKey: key)
+            stored.years.removeValue(forKey: key)
         }
-        if let data = Self.encode(stored) {
-            defaults.set(data, forKey: Self.storageKey)
-        }
+        guard let data = Self.encode(stored) else { return false }
+        defaults.set(data, forKey: Self.storageKey)
+        return true
     }
 
+    /// The stored JSON, each year decoded on its own.
+    static func contents(of data: Data) -> Contents {
+        guard !data.isEmpty else { return Contents() }
+        guard let members = JSONObjectSlices.members(of: data) else { return Contents(isDamaged: true) }
+        var contents = Contents()
+        for (key, value) in members {
+            if let inputs = try? JSONDecoder().decode(BalanceSheetInputs.self, from: value) {
+                contents.years[key] = inputs
+            } else {
+                contents.unreadable[key] = value
+            }
+        }
+        return contents
+    }
+
+    /// The years that can be read; see `contents(of:)` for the others.
     static func decode(_ data: Data) -> [String: BalanceSheetInputs] {
-        guard !data.isEmpty else { return [:] }
-        return (try? JSONDecoder().decode([String: BalanceSheetInputs].self, from: data)) ?? [:]
+        contents(of: data).years
     }
 
     static func encode(_ inputs: [String: BalanceSheetInputs]) -> Data? {
+        encode(Contents(years: inputs))
+    }
+
+    /// Readable years encoded with sorted keys, as before 2.0, and each
+    /// unreadable year's stored JSON unchanged; nil for damaged contents.
+    static func encode(_ contents: Contents) -> Data? {
+        guard !contents.isDamaged else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        return try? encoder.encode(inputs)
+        var members = contents.unreadable
+        for (key, inputs) in contents.years {
+            guard let data = try? encoder.encode(inputs) else { return nil }
+            members[key] = data
+        }
+        return JSONObjectSlices.object(members)
     }
 }

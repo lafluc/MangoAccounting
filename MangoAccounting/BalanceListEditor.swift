@@ -1,8 +1,9 @@
 // BalanceListEditor.swift
 //
-// The sheet that edits one year-end list (bank and cash, receivables not
-// invoiced in the app, unpaid supplier invoices, loans) line by line. Nothing
-// is stored until the list is saved; the card then stores and logs it.
+// The sheet that edits one list of a year (bank and cash, receivables not
+// invoiced in the app, stock, unpaid supplier invoices, loans, goods taken
+// for private use) line by line. Nothing is stored until the list is saved;
+// the card then stores and logs it.
 
 import SwiftUI
 
@@ -21,19 +22,22 @@ struct BalanceListDraft: Equatable {
         var amountText: String
         /// Used by the receivables list only.
         var kind: ReceivableKind
+        /// Used by the unpaid supplier invoices only.
+        var payableKind: PayableKind
 
         init(id: UUID = UUID(), name: String = "", note: String = "", amountText: String = "",
-             kind: ReceivableKind = .customer) {
+             kind: ReceivableKind = .customer, payableKind: PayableKind = .other) {
             self.id = id
             self.name = name
             self.note = note
             self.amountText = amountText
             self.kind = kind
+            self.payableKind = payableKind
         }
 
         init(_ line: BalanceSheetLine) {
             self.init(id: line.id, name: line.name, note: line.note, amountText: Self.amountText(line.amount),
-                      kind: line.kind ?? .customer)
+                      kind: line.kind ?? .customer, payableKind: line.payableKind ?? .other)
         }
 
         /// An amount as the app's other number fields show it, in the Swiss
@@ -105,14 +109,14 @@ struct BalanceListDraft: Equatable {
             guard case .amount(let amount) = line.reading else { return nil }
             return list.normalised(BalanceSheetLine(
                 id: line.id, name: line.name, note: line.note, amount: amount,
-                kind: list.hasKinds ? line.kind : nil
+                kind: list.hasKinds ? line.kind : nil, payableKind: line.payableKind
             ))
         }
     }
 
     /// A new blank line, of the kind of the line before it.
     mutating func addLine() {
-        lines.append(Line(kind: lines.last?.kind ?? .customer))
+        lines.append(Line(kind: lines.last?.kind ?? .customer, payableKind: lines.last?.payableKind ?? .other))
     }
 
     mutating func removeLine(_ id: UUID) {
@@ -203,7 +207,9 @@ struct BalanceListEditorSheet: View {
                     FieldMessage("\(yearText) is closed. Reopen the year to change these figures.")
                 }
             } header: {
-                if opening {
+                if !list.isYearEndList {
+                    Text("During \(yearText)")
+                } else if opening {
                     Text("Opening values on 1 January \(yearText)")
                 } else {
                     Text("On 31 December \(yearText)")
@@ -246,7 +252,8 @@ struct BalanceListEditorSheet: View {
     }
 
     /// One line: its number, name, amount and buttons; below, the note and
-    /// (for receivables) the kind; then what keeps it from being saved.
+    /// (for receivables and supplier invoices) the kind; then what keeps it
+    /// from being saved.
     private func lineEditor(index: Int, line: BalanceListDraft.Line) -> some View {
         let binding = lineBinding(line.id)
         return VStack(alignment: .leading, spacing: 8) {
@@ -272,8 +279,7 @@ struct BalanceListEditorSheet: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Color.clear.frame(width: Self.indent - 8, height: 1)
-                TextField("Note on this line", text: binding.note,
-                          prompt: Text("Note, e.g. account or invoice number (optional)"))
+                TextField("Note on this line", text: binding.note, prompt: Text(list.notePrompt))
                     .accessibilityLabel(Text("Note on this line"))
                 if list.hasKinds {
                     Picker("Kind", selection: binding.kind) {
@@ -284,6 +290,19 @@ struct BalanceListEditorSheet: View {
                     .fixedSize()
                     .frame(width: Self.kindWidth, alignment: .trailing)
                     .help(Text("Kind"))
+                    .accessibilityLabel(Text("Kind"))
+                }
+                if list.hasPayableKinds {
+                    // ESTV Form 15a counts the debts for goods and materials
+                    // in the cost of goods.
+                    Picker("Kind", selection: binding.payableKind) {
+                        ForEach(PayableKind.allCases) { kind in
+                            Text(kind.label).tag(kind)
+                        }
+                    }
+                    .fixedSize()
+                    .frame(width: Self.kindWidth, alignment: .trailing)
+                    .help(Text("Goods and materials: a bill for goods or materials the business bought to sell or to use in its products."))
                     .accessibilityLabel(Text("Kind"))
                 }
                 Color.clear.frame(width: Self.actionsWidth, height: 1)

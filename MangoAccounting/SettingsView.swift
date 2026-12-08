@@ -92,6 +92,7 @@ private struct DataSettingsSection: View {
                 Button("Export All Data…") { isChoosingFolder = true }
             }
             NavigationLink("Change Log") { AuditLogView() }
+            keptUnreadableValues
             closedYears
             locationRow("Database", url: storeFolderURL, reveal: storeFileURL)
             locationRow("Archive", url: archiveURL, reveal: archiveURL)
@@ -117,10 +118,34 @@ private struct DataSettingsSection: View {
         })
     }
 
+    // MARK: Values that cannot be read
+
+    /// Stored values this version could not read: kept unchanged, and
+    /// written into the export, whose README names them.
+    @ViewBuilder private var keptUnreadableValues: some View {
+        let files = DataExport.keptUnreadable(in: .standard).map(\.file)
+        if !files.isEmpty {
+            FieldMessage(
+                Text("Some stored values cannot be read by this version of the app. They are kept unchanged, and Export All Data… includes them:")
+                    + Text(verbatim: " " + files.joined(separator: ", ")),
+                kind: .warning
+            )
+        }
+    }
+
     // MARK: Closed years
 
     @ViewBuilder private var closedYears: some View {
-        if lock.closedYears.isEmpty {
+        if lock.isStoredValueDamaged {
+            // Every year reads as open; say why instead of "None".
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Closed fiscal years")
+                FieldMessage(
+                    "The stored list of closed fiscal years cannot be read by this version of the app. It is kept unchanged, and every year counts as open until you close it again.",
+                    kind: .warning
+                )
+            }
+        } else if lock.closedYears.isEmpty {
             LabeledContent("Closed fiscal years") {
                 Text("None").foregroundStyle(.secondary)
             }
@@ -132,6 +157,9 @@ private struct DataSettingsSection: View {
                         Text(verbatim: FiscalCalendar.yearText(year)).monospacedDigit()
                         if let closed = lock.closedDate(year) {
                             Text(verbatim: "· " + SwissFormat.date(closed))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("· closing date unreadable")
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
