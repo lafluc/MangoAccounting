@@ -134,7 +134,10 @@ enum JournalCSV {
 /// The change log as CSV: one row per event, newest first as given.
 enum AuditLogCSV {
 
-    static let header = ["Zeitpunkt", "Aktion", "Bereich", "Referenz", "Beschreibung", "Details", "Anhang"]
+    /// "Änderungen" is the readable form of "Details" (see
+    /// `AuditEvent.readableDetails`); "Details" keeps the raw JSON, so the
+    /// record is complete even where the readable text leaves something out.
+    static let header = ["Zeitpunkt", "Aktion", "Bereich", "Referenz", "Beschreibung", "Änderungen", "Details", "Anhang"]
 
     /// The row of one event. Reads no attachment bytes.
     ///
@@ -148,6 +151,7 @@ enum AuditLogCSV {
             event.auditEntityKind?.germanLabel ?? "",
             event.reference ?? "",
             event.summary ?? "",
+            event.readableDetails,
             event.details ?? "",
             attachmentFileName ?? event.attachmentFilename ?? "",
         ]

@@ -24,7 +24,7 @@ enum AuditField {
         "previousFilename": ("Previous receipt file", "Frühere Beleg-Datei"),
         "newFilename": ("New receipt file", "Neue Beleg-Datei"),
         "total": ("Invoice amount", "Rechnungsbetrag"),
-        "dueDate": ("Due Date", "Fälligkeitsdatum"),
+        "dueDate": ("Due date", "Fälligkeitsdatum"),
         "fiscalYear": ("Fiscal year", "Geschäftsjahr"),
         "affectedYears": ("Affected fiscal years", "Betroffene Geschäftsjahre"),
         "liquidAssets": ("Liquid assets (bank and cash)", "Flüssige Mittel (Bank und Kasse)"),
@@ -45,7 +45,7 @@ enum AuditField {
         "amount": ("Amount", "Betrag"),
         "billFilename": ("Receipt file", "Beleg-Datei"),
         "billType": ("Receipt type", "Belegart"),
-        "carKilometers": ("Kilometers", "Kilometer"),
+        "carKilometers": ("Kilometres", "Kilometer"),
         "category": ("Category", "Kategorie"),
         "counterparty": ("Counterparty", "Gegenpartei"),
         "createdAt": ("Created", "Erfasst"),
@@ -62,8 +62,8 @@ enum AuditField {
         "receipt": ("Receipt", "Beleg"),
         // Assets
         "name": ("Name", "Name"),
-        "purchaseDate": ("Purchase Date", "Kaufdatum"),
-        "purchasePrice": ("Purchase Price", "Kaufpreis"),
+        "purchaseDate": ("Purchase date", "Kaufdatum"),
+        "purchasePrice": ("Purchase price", "Kaufpreis"),
         "originalPrice": ("Original price", "Originalpreis"),
         "depreciationRate": ("Depreciation rate", "Abschreibungssatz"),
         "isLinear": ("Linear", "Linear"),
@@ -101,11 +101,11 @@ enum AuditField {
         // ("Bilanzwerte <year>"); the totals have their own keys.
         "liquidAssetsLines": ("List of liquid assets", "Aufstellung flüssige Mittel"),
         "otherReceivablesLines": ("List of receivables not invoiced in the app", "Aufstellung Forderungen ohne Rechnung aus der App"),
-        "payablesLines": ("List of unpaid supplier invoices", "Aufstellung Kreditoren"),
+        "payablesLines": ("List of unpaid supplier invoices", "Aufstellung unbezahlte Lieferantenrechnungen"),
         "liabilitiesLines": ("List of loans and other liabilities", "Aufstellung Darlehen und übrige Verbindlichkeiten"),
         "openingLiquidAssetsLines": ("List of liquid assets on 1 January", "Aufstellung flüssige Mittel per 1. Januar"),
         "openingOtherReceivablesLines": ("List of receivables not invoiced in the app on 1 January", "Aufstellung Forderungen ohne Rechnung aus der App per 1. Januar"),
-        "openingPayablesLines": ("List of unpaid supplier invoices on 1 January", "Aufstellung Kreditoren per 1. Januar"),
+        "openingPayablesLines": ("List of unpaid supplier invoices on 1 January", "Aufstellung unbezahlte Lieferantenrechnungen per 1. Januar"),
         "openingLiabilitiesLines": ("List of loans and other liabilities on 1 January", "Aufstellung Darlehen und übrige Verbindlichkeiten per 1. Januar"),
     ]
 
@@ -163,6 +163,43 @@ extension AuditEvent {
                 oldValue: Self.text(of: change["old"]),
                 newValue: Self.text(of: change["new"])
             )
+        }
+    }
+
+    /// The details as text for the change-log CSV, in German like the other CSV
+    /// exports: "Feld: alt → neu" for every changed field of an update, then
+    /// "Feld: Wert" for the other plain values and one line with the saved
+    /// values of a deleted record. One line per item; an empty value is "–".
+    /// Nested values other than the two above are left to the raw JSON column.
+    var readableDetails: String {
+        var lines = fieldChanges.map { change in
+            "\(AuditField.germanLabel(for: change.key)): \(change.oldValue ?? "–") → \(change.newValue ?? "–")"
+        }
+        let details = detailsObject
+        for key in details.keys.sorted() where key != "changes" && key != "snapshot" {
+            if let text = Self.plainText(of: details[key]) {
+                lines.append("\(AuditField.germanLabel(for: key)): \(text)")
+            }
+        }
+        if let snapshot = details["snapshot"] as? [String: Any] {
+            let values = snapshot.keys.sorted().compactMap { key in
+                Self.plainText(of: snapshot[key]).map { "\(AuditField.germanLabel(for: key)) = \($0)" }
+            }
+            if !values.isEmpty {
+                lines.append("\(AuditField.germanLabel(for: "snapshot")): " + values.joined(separator: "; "))
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// A string, number, boolean or flat list of those as text; nil for anything nested.
+    private static func plainText(of value: Any?) -> String? {
+        switch value {
+        case is [String: Any]: return nil
+        case let list as [Any]:
+            let items = list.compactMap { $0 is [String: Any] || $0 is [Any] ? nil : text(of: $0) }
+            return items.count == list.count ? items.joined(separator: ", ") : nil
+        default: return text(of: value) ?? "–"
         }
     }
 

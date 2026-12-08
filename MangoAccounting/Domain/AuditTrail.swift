@@ -94,7 +94,7 @@ struct AuditEntityKind: RawRepresentable, Hashable, Codable {
         case .asset: return "Asset"
         case .invoice: return "Invoice"
         case .report: return "Annual Accounts"
-        case .fiscalYear: return "Fiscal Year"
+        case .fiscalYear: return "Fiscal year"
         case .app: return "App"
         default: return rawValue
         }

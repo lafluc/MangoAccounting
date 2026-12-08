@@ -352,7 +352,7 @@ enum DataExport {
 
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
-          audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren.
+          audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren. «Änderungen» zeigt sie lesbar (Feld: alt → neu), «Details» die Rohdaten (JSON).
           balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>").
           balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Kreditoren, Darlehen und übrige Verbindlichkeiten, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
@@ -371,7 +371,7 @@ enum DataExport {
 
           transactions.csv    All bookings of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
-          audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years.
+          audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years. "Änderungen" shows them readably (field: old → new), "Details" holds the raw data (JSON).
           balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>").
           balance-sheet-lists.csv  The year-end lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, unpaid supplier invoices, loans and other debts, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
