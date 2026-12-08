@@ -148,8 +148,8 @@
     "frk": "Gspeicherter Eintrach"
   },
   "The app does not split off VAT: transactions count with the amount entered, so payments with the VAT they contained, and open invoices from the app with their total including VAT. ESTV Form 15a and the VAT threshold count revenue without VAT.": {
-    "de": "Die App trennt die MWST nicht ab: Buchungen zählen mit dem erfassten Betrag, Zahlungen also mit der MWST, die sie enthielten, und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. ESTV-Formular 15a und die Umsatzgrenze der MWST-Pflicht zählen den Umsatz ohne MWST.",
-    "frk": "Die App trennt die MWST ned raus: Buchunga zähln mit'm eigebna Betrag, Zahlunga also mit der MWST, die drin woar, und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. ESTV-Formular 15a und die Umsatzgrenz für die MWST-Pflicht zähln den Umsatz ohne MWST."
+    "de": "Die App trennt die MWST nicht ab: Buchungen zählen mit dem erfassten Betrag, Zahlungen also mit der MWST, die sie enthielten, und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. ESTV-Formular 15a und die MWST-Schwelle zählen den Umsatz ohne MWST.",
+    "frk": "Die App trennt die MWST ned raus: Buchunga zähln mit'm eigebna Betrag, Zahlunga also mit der MWST, die drin woar, und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. ESTV-Formular 15a und die MWST-Schwelln zähln den Umsatz ohne MWST."
   },
   "The change in the stock of goods and materials, the stock at the start of the year minus that at its end, is part of the cost of goods.": {
     "de": "Die Bestandesänderung der Waren- und Materialvorräte, also der Bestand am Jahresanfang minus jener am Jahresende, gehört zum Waren- und Materialaufwand.",

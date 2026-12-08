@@ -31,6 +31,8 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | depreciation | Abschreibung / Abschreibungen | |
 | depreciation rate | Abschreibungssatz | |
 | inventory of goods and materials | Vorräte | The ESTV form's term; the compliance lane adds the strings. |
+| private use of own goods | Naturalbezüge | Form 15a, Ziffer 1 b. One item: Naturalbezug. |
+| revenue threshold, VAT threshold | Umsatzschwelle, MWST-Schwelle | The app's texts; the printed report keeps the ESTV wording "Umsatzgrenze der MWST-Pflicht". |
 | dashboard | Übersicht | |
 | settings | Einstellungen | |
 | cash | Kasse / Kassenbestand | "Bank und Kasse"; "Flüssige Mittel" for liquid assets. |
