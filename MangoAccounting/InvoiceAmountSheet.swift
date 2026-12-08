@@ -99,7 +99,8 @@ struct InvoiceAmountSheet: View {
             Section {
                 LabeledContent("Amount payable") {
                     HStack(spacing: 6) {
-                        TextField("Amount payable", value: $amount, format: .number, prompt: Text(verbatim: "0.00"))
+                        TextField("Amount payable", value: $amount, format: .swissNumber(fractionDigits: 0...2),
+                                  prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 140)
@@ -118,8 +119,7 @@ struct InvoiceAmountSheet: View {
                     LabeledContent("Due Date") {
                         DatePicker("Due Date", selection: $dueDate, in: invoiceDate..., displayedComponents: .date)
                             .labelsHidden()
-                            .environment(\.timeZone, FiscalCalendar.timeZone)
-                            .environment(\.locale, SwissFormat.uiLocale)
+                            .swissDateFormatting()
                     }
                 }
                 if !blockedYears.isEmpty {
