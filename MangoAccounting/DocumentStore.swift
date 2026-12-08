@@ -130,6 +130,30 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         return true
     }
 
+    /// What the invoice adds to the open receivables at `asOf`: its total
+    /// while it is an open receivable then, otherwise 0.
+    func openReceivableAmount(asOf: Date) -> Double {
+        isOpenReceivable(asOf: asOf) ? Money.roundToCents(total ?? 0) : 0
+    }
+
+    /// The fiscal years at whose 31 December `old` and `new` add different
+    /// amounts to the open receivables: a change of status or of the amount.
+    /// Checked from the earlier invoice year through the current year (`now`)
+    /// or the last year a payment or cancellation date falls in. `new` is nil
+    /// for a deletion.
+    static func receivableYearsChanged(from old: SavedDocument, to new: SavedDocument?, now: Date = .now) -> [Int] {
+        let versions = [old] + (new.map { [$0] } ?? [])
+        let invoiceYears = versions.map { FiscalCalendar.year(of: $0.invoiceDate ?? $0.date) }
+        let eventYears = versions.flatMap { [$0.paidDate, $0.cancelledDate].compactMap { $0 } }.map(FiscalCalendar.year(of:))
+        let first = invoiceYears.min() ?? FiscalCalendar.year(of: now)
+        let last = max(FiscalCalendar.year(of: now), eventYears.max() ?? first, invoiceYears.max() ?? first)
+        guard first <= last else { return [] }
+        return (first...last).filter { year in
+            let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
+            return old.openReceivableAmount(asOf: end) != (new?.openReceivableAmount(asOf: end) ?? 0)
+        }
+    }
+
     /// The fiscal year the document belongs to: for an invoice the year of its
     /// invoice date; for a report the year in its number ("2026", "2026-2"),
     /// not the day it was archived, which is usually in the following year.
@@ -759,7 +783,9 @@ final class DocumentStore {
     }
 
     /// Applies `mutate` to the stored entry of `document`, writes the index and
-    /// logs `action`.
+    /// logs `action` with `details`, the invoice's fiscal year and the fiscal
+    /// years whose open receivables at 31 December the change alters
+    /// ("affectedYears").
     private func updateEntry(
         _ document: SavedDocument,
         action: AuditAction,
@@ -767,12 +793,14 @@ final class DocumentStore {
         mutate: (inout SavedDocument) -> Void
     ) throws -> SavedDocument {
         lock.lock()
+        let before: SavedDocument
         let updated: SavedDocument
         do {
             var index = try loadIndexLocked()
             guard let position = index.firstIndex(where: { $0.id == document.id }) else {
                 throw DocumentStoreError.documentNotFound
             }
+            before = index[position]
             mutate(&index[position])
             index[position] = Self.persisted(index[position])
             updated = index[position]
@@ -783,6 +811,9 @@ final class DocumentStore {
         }
         lock.unlock()
 
+        var details = details
+        details["fiscalYear"] = updated.fiscalYear
+        details["affectedYears"] = SavedDocument.receivableYearsChanged(from: before, to: updated)
         audit(action, updated, details: details)
         postChange()
         return updated

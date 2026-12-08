@@ -3,8 +3,9 @@
 //  MangoAccountingTests
 //
 //  What the archive tells the rest of the app about a change: the change
-//  notification after every write. Years are counted from the current one, so
-//  the expectations hold in any year the tests run.
+//  notification after every write and the fiscal years in the change log's
+//  details. Years are counted from the current one, so the expectations hold
+//  in any year the tests run.
 //
 
 import Combine
@@ -126,5 +127,66 @@ struct ArchiveChangeNotificationTests {
             Task.detached { _ = try? store.setStatusTracked(legacy) }
         }
         #expect(onMain)
+    }
+}
+
+// MARK: - Fiscal years in the change log
+
+@Suite("Archive change log: fiscal years")
+struct ArchiveAuditYearsTests {
+
+    @Test("payments, status changes and cancellations name the invoice's year and the years they change")
+    func yearsInDetails() throws {
+        try withStore { store in
+            var records: [DocumentAuditRecord] = []
+            store.auditHandler = { records.append($0) }
+            let lastYear = currentYear - 1
+
+            // Issued last November, open at its end; paid this January.
+            var invoice = try saveFormInvoice(store, number: "RE-1", issued: day(lastYear, 11, 10))
+            invoice = try store.setPayment(for: invoice, paidDate: day(currentYear, 1, 15), amount: 1_000)
+            var details = try lastDetails(records)
+            #expect(details["fiscalYear"] as? Int == lastYear)
+            #expect(details["affectedYears"] as? [Int] == [currentYear])
+
+            invoice = try store.clearPayment(for: invoice)
+            details = try lastDetails(records)
+            #expect(details["affectedYears"] as? [Int] == [currentYear])
+
+            // Cancelled within its own year: no year-end sees it open any more.
+            invoice = try store.cancel(invoice, on: day(lastYear, 12, 1))
+            details = try lastDetails(records)
+            #expect(details["fiscalYear"] as? Int == lastYear)
+            #expect(details["affectedYears"] as? [Int] == [lastYear, currentYear])
+
+            // A 1.x invoice with an amount, set to open: open at every year-end since.
+            let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: day(currentYear - 2, 5, 5), total: 800)
+            try store.setStatusTracked(legacy)
+            details = try lastDetails(records)
+            #expect(details["fiscalYear"] as? Int == currentYear - 2)
+            #expect(details["affectedYears"] as? [Int] == [currentYear - 2, lastYear, currentYear])
+            #expect(details["tracked"] as? Bool == true)
+
+            // Without an amount the status changes no figure.
+            let noAmount = try saveLegacyInvoice(store, number: "RE-0004", issued: day(lastYear, 5, 5))
+            try store.setStatusTracked(noAmount)
+            #expect(try lastDetails(records)["affectedYears"] as? [Int] == [])
+        }
+    }
+
+    @Test("the receivable years see changes of the amount as well as of the status")
+    func amountAwareYears() {
+        let lastYear = currentYear - 1
+        let open = SavedDocument(
+            number: "RE-1", fileName: "a.pdf", date: day(lastYear, 3, 1), type: .invoice,
+            total: 500, invoiceDate: day(lastYear, 3, 1), paymentStatusTracked: true
+        )
+        var larger = open
+        larger.total = 650
+        #expect(SavedDocument.receivableYearsChanged(from: open, to: larger) == [lastYear, currentYear])
+        #expect(SavedDocument.receivableYearsChanged(from: open, to: open).isEmpty)
+        #expect(SavedDocument.receivableYearsChanged(from: open, to: nil) == [lastYear, currentYear])
+        // The closed-year warnings use the same years.
+        #expect(ReceivableImpact.closedYearsChanged(from: open, to: larger, isClosed: { $0 == lastYear }) == [lastYear])
     }
 }
