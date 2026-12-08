@@ -74,6 +74,9 @@ struct ExportSummary: Equatable {
     /// Files that could not be read or copied, as "path: reason". The export
     /// is incomplete when this is not empty.
     var skipped: [String] = []
+    /// Files holding stored values this version could not read, as kept
+    /// unchanged (`DataExport.keptUnreadableValues`).
+    var keptUnreadable: [String] = []
 
     /// The counts the change log records for the export, as JSON.
     var auditDetails: String? {
@@ -94,6 +97,22 @@ enum DataExport {
     static let balanceSheetListsFile = "balance-sheet-lists.csv"
     /// Written only when stored balance-sheet figures cannot be read.
     static let balanceSheetUnreadableFile = "balance-sheet-unreadable.json"
+
+    /// Stored values this version could not read, each kept unchanged under a
+    /// key of its own so that the next save does not write over it
+    /// (`CategoryManager.keepUnreadableList`, `InvoiceFormAutosave.load`,
+    /// `FiscalYearLock`), and the file the export writes it to.
+    static let keptUnreadableValues: [(key: String, file: String)] = [
+        (CategoryManager.incomeStorageKey + "-unreadable", "income-categories-unreadable.json"),
+        (CategoryManager.expenseStorageKey + "-unreadable", "expense-categories-unreadable.json"),
+        (InvoiceFormAutosave.unreadableKey, "invoice-in-progress-unreadable.json"),
+        (FiscalYearLock.damagedValueKey, "closed-years-unreadable.json"),
+    ]
+
+    /// The kept values `defaults` holds, by export file, in the order above.
+    static func keptUnreadable(in defaults: UserDefaults) -> [(file: String, data: Data)] {
+        keptUnreadableValues.compactMap { value in defaults.data(forKey: value.key).map { (value.file, $0) } }
+    }
     static let closedYearsFile = "closed-years.csv"
     static let businessFile = "business.json"
     static let categoriesFile = "categories.csv"
@@ -401,6 +420,17 @@ enum DataExport {
           archive/            Archived PDF documents, invoice data (.invoice.json) and metadata.json (\(summary.archiveFileCount) files).
 
         """
+        if !summary.keptUnreadable.isEmpty {
+            text += """
+
+            NICHT LESBARE WERTE / UNREADABLE VALUES
+            ---------------------------------------
+            Diese gespeicherten Werte kann diese Version der App nicht lesen. Sie sind unverändert aufbewahrt und hier als Datei enthalten.
+            This version of the app cannot read these stored values. They are kept unchanged and included here as files.
+
+            """
+            for file in summary.keptUnreadable { text += "  \(file)\n" }
+        }
         if !summary.skipped.isEmpty {
             text += """
 
@@ -463,6 +493,18 @@ enum DataExport {
         try sink.write(balanceSheetListsCSVData(defaults: defaults, summary: &summary), to: balanceSheetListsFile)
         try writeUnreadableBalanceSheet(defaults: defaults, sink: sink, summary: &summary)
         let lock = FiscalYearLock(defaults: defaults)
+        var kept = keptUnreadable(in: defaults)
+        // A damaged list of closed years stays under its own key until the
+        // first close or reopen keeps it apart.
+        let damagedClosedYears = "closed-years-unreadable.json"
+        if lock.isStoredValueDamaged, !kept.contains(where: { $0.file == damagedClosedYears }),
+           let raw = defaults.data(forKey: FiscalYearLock.storageKey) {
+            kept.append((damagedClosedYears, raw))
+        }
+        for value in kept {
+            try sink.write(value.data, to: value.file)
+            summary.keptUnreadable.append(value.file)
+        }
         summary.closedYearCount = lock.closedYears.count
         try sink.write(closedYearsCSV(lock.closedDates, unreadable: lock.unreadableYears), to: closedYearsFile)
         try sink.write(businessJSON(defaults: defaults), to: businessFile)

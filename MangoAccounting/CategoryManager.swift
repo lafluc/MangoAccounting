@@ -315,6 +315,12 @@ final class CategoryManager: ObservableObject {
         }
     }
 
+    /// Whether a stored category list could not be read and is kept
+    /// unchanged (`keepUnreadableList`); the data export includes the copy.
+    var hasUnreadableCopy: Bool {
+        [Self.incomeStorageKey, Self.expenseStorageKey].contains { defaults.object(forKey: $0 + "-unreadable") != nil }
+    }
+
     /// A stored list that cannot be read reads as empty, and the next change
     /// writes over it. So it is first copied, once and unchanged, to
     /// "<key>-unreadable", where it stays for a support case to restore.

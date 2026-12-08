@@ -92,6 +92,7 @@ private struct DataSettingsSection: View {
                 Button("Export All Data…") { isChoosingFolder = true }
             }
             NavigationLink("Change Log") { AuditLogView() }
+            keptUnreadableValues
             closedYears
             locationRow("Database", url: storeFolderURL, reveal: storeFileURL)
             locationRow("Archive", url: archiveURL, reveal: archiveURL)
@@ -115,6 +116,21 @@ private struct DataSettingsSection: View {
         .modifier(ExportCommandHandler(enabled: handlesMenuCommands, manager: tabManager) {
             if exportProgress == nil { isChoosingFolder = true }
         })
+    }
+
+    // MARK: Values that cannot be read
+
+    /// Stored values this version could not read: kept unchanged, and
+    /// written into the export, whose README names them.
+    @ViewBuilder private var keptUnreadableValues: some View {
+        let files = DataExport.keptUnreadable(in: .standard).map(\.file)
+        if !files.isEmpty {
+            FieldMessage(
+                Text("Some stored values cannot be read by this version of the app. They are kept unchanged, and Export All Data… includes them:")
+                    + Text(verbatim: " " + files.joined(separator: ", ")),
+                kind: .warning
+            )
+        }
     }
 
     // MARK: Closed years
