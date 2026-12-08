@@ -147,6 +147,69 @@ struct AssetDraftTests {
         #expect(draft.issues == [.exchangeRateInvalid])
     }
 
+    @Test func theOtherCurrencyPlaceholderCannotBeSaved() {
+        var draft = AssetDraft(today: day(2026, 1, 1))
+        draft.name = "Lens"
+        draft.originalPrice = 500
+        draft.setCurrency("OTHER")
+        #expect(draft.issues == [.currencyMissing])
+        #expect(!draft.canSave)
+        draft.setCurrency("GBP")
+        #expect(draft.issues == [.exchangeRateMissing])
+    }
+
+    @Test func aForeignCurrencyNeedsItsRateEntered() {
+        var draft = AssetDraft(today: day(2026, 1, 1))
+        draft.name = "Lens"
+        draft.originalPrice = 500
+        draft.setCurrency("EUR")
+        #expect(draft.exchangeRate == nil)
+        #expect(draft.priceCHF == nil)
+        #expect(draft.issues == [.exchangeRateMissing])
+        draft.exchangeRate = 0.93
+        #expect(draft.canSave)
+        #expect(draft.priceCHF == 465)
+        draft.setCurrency("CHF")
+        #expect(draft.exchangeRate == 1.0)
+    }
+
+    @Test func changingTheCurrencyOfAStoredAssetClearsItsRate() {
+        let stored = Store.asset(rate: 40, assetClass: .it, price: 465, original: 500, currency: "EUR")
+        var draft = AssetDraft(asset: stored)
+        #expect(draft.exchangeRate == 0.93)
+        draft.setCurrency("USD")
+        #expect(draft.exchangeRate == nil)
+        #expect(!draft.canSave)
+        draft.setCurrency("EUR")
+        #expect(draft.exchangeRate == 0.93)
+        #expect(draft.canSave)
+    }
+
+    @Test func aDisposalOnTheSameDayIsNotBeforeThePurchase() {
+        var draft = AssetDraft(today: day(2026, 3, 1))
+        draft.name = "Lens"
+        draft.originalPrice = 500
+        draft.purchaseDate = FiscalCalendar.calendar.date(bySettingHour: 15, minute: 0, second: 0, of: day(2026, 3, 1))!
+        draft.setDisposal(.sale, now: day(2026, 3, 1))
+        draft.disposalProceeds = 100
+        draft.disposalDate = FiscalCalendar.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day(2026, 3, 1))!
+        #expect(draft.canSave)
+        draft.disposalDate = day(2026, 2, 28)
+        #expect(draft.issues == [.disposalBeforePurchase])
+    }
+
+    @Test func aGuessedClassIsNotStoredUntilConfirmed() {
+        let legacy = Store.asset(rate: 40, assetClass: nil)
+        var draft = AssetDraft(asset: legacy)
+        #expect(draft.classNeedsConfirmation)
+        draft.name = "Camera (fixed typo)"
+        draft.apply(to: legacy)
+        #expect(legacy.assetClass == nil)
+        draft.classNeedsConfirmation = false
+        draft.apply(to: legacy)
+        #expect(legacy.assetClass == draft.assetClass.rawValue)
+    }
+
     @Test func disposalIssues() {
         var draft = AssetDraft(today: day(2026, 1, 1))
         draft.name = "Lens"
@@ -185,12 +248,13 @@ struct AssetDraftTests {
     @Test func aLegacyAssetKeepsItsRateAndGetsItsClassAndRuleStoredExplicitly() {
         let legacy = Store.asset(rate: 30, assetClass: nil)
         #expect(!legacy.hasStoredClass)
-        let draft = AssetDraft(asset: legacy)
+        var draft = AssetDraft(asset: legacy)
         #expect(draft.assetClass == .camera)
         #expect(draft.classNeedsConfirmation)
         #expect(draft.rate == 30)
         #expect(!draft.isLinear)
 
+        draft.classNeedsConfirmation = false
         draft.apply(to: legacy)
         #expect(legacy.assetClass == AssetClass.camera.rawValue)
         #expect(legacy.hasStoredClass)
@@ -312,22 +376,59 @@ struct AssetPreviewTests {
         #expect(AssetPreview.years(purchaseYear: 2028, currentYear: 2026) == 2028...2033)
     }
 
+    @Test func anAssetDisposedBeforeLastYearStillShowsItsDisposalYear() {
+        #expect(AssetPreview.years(purchaseYear: 2021, currentYear: 2026, disposalYear: 2023) == 2023...2028)
+        #expect(AssetPreview.years(purchaseYear: 2021, currentYear: 2026, disposalYear: 2026) == 2025...2030)
+        let drone = laptop(price: 3_000, bought: day(2021, 4, 1), disposal: (day(2023, 5, 1), .sale, 1_000))
+        let rows = drone.schedule(years: AssetPreview.years(purchaseYear: 2021, currentYear: 2026, disposalYear: 2023))
+        #expect(!rows.isEmpty)
+        #expect(rows.first?.year == 2023)
+    }
+
     @Test func theNoticeNamesRetentionAndClosedYears() {
+        // Still in use in 2026: its 2026 books are kept until 31.12.2036.
         let notice = AssetDeletionNotice(
             asset: laptop(), isClosed: { $0 == 2025 }, currentYear: 2026, now: day(2026, 11, 22)
         )
         #expect(notice.name == "Laptop a")
-        #expect(notice.retainUntilText == "31.12.2034")
+        #expect(notice.lastYear == 2026)
+        #expect(notice.retainUntilText == "31.12.2036")
+        #expect(notice.isInUse)
         #expect(notice.closedYears == [2025])
     }
 
-    @Test func noRetentionNoticeOnceThePeriodHasPassed() {
+    @Test func anOldAssetStillInUseIsStillInTheBooks() {
         let notice = AssetDeletionNotice(
             asset: laptop(bought: day(2010, 1, 5)), isClosed: { _ in false }, currentYear: 2026,
             now: day(2026, 11, 22)
         )
-        #expect(notice.retainUntilText == nil)
-        #expect(notice.closedYears.isEmpty)
+        #expect(notice.retainUntilText == "31.12.2036")
+    }
+
+    @Test func aDisposedAssetIsKeptTenYearsFromItsDisposalYear() {
+        let recent = laptop(bought: day(2014, 1, 5), disposal: (day(2020, 6, 1), .sale, 100))
+        let within = AssetDeletionNotice(asset: recent, isClosed: { _ in false }, currentYear: 2026, now: day(2026, 11, 22))
+        #expect(within.lastYear == 2020)
+        #expect(within.retainUntilText == "31.12.2030")
+        #expect(!within.isInUse)
+
+        let old = laptop(bought: day(2008, 1, 5), disposal: (day(2012, 6, 1), .scrapped, 0))
+        let passed = AssetDeletionNotice(asset: old, isClosed: { _ in false }, currentYear: 2026, now: day(2026, 11, 22))
+        #expect(passed.retainUntilText == nil)
+    }
+
+    @Test func pastYearsThatAreNotClosedAreReportedForAnEdit() {
+        // 40 % declining to 20 % linear on an asset bought in 2025 changes 2025.
+        let old = laptop(price: 2_890, bought: day(2025, 2, 10))
+        let changed = DepreciableAsset(
+            id: "a", name: "Laptop a", purchaseDate: day(2025, 2, 10), purchasePrice: 2_890, depreciationRate: 20,
+            isLinear: true, assetClass: .it, rule: .fullYear
+        )
+        let years = AssetChangeImpact.openPastYears(old: old, new: changed, currentYear: 2026, isClosed: { _ in false })
+        #expect(years == [2025])
+        #expect(AssetChangeImpact.openPastYears(old: old, new: changed, currentYear: 2026, isClosed: { $0 == 2025 }).isEmpty)
+        #expect(AssetChangeImpact.openPastYears(old: nil, new: changed, currentYear: 2026, isClosed: { _ in false }).isEmpty)
+        #expect(AssetChangeImpact.openPastYears(old: old, new: old, currentYear: 2026, isClosed: { _ in false }).isEmpty)
     }
 }
 
@@ -343,11 +444,17 @@ struct AssetListModelTests {
     @Test func sectionsFollowTheSelectedYear() {
         let model = AssetListModel(assets: assets, year: 2026)
         #expect(model.inUse.entries.map(\.id) == ["new", "mid"])
-        #expect(model.disposed.entries.map(\.id) == ["old"])
 
         let earlier = AssetListModel(assets: assets, year: 2024)
         #expect(earlier.inUse.entries.map(\.id) == ["mid", "old"])
         #expect(earlier.disposed.entries.isEmpty)
+    }
+
+    @Test func anAssetDisposedInAnEarlierYearIsNotListed() {
+        let model = AssetListModel(assets: assets, year: 2026)
+        #expect(model.disposed.entries.isEmpty)
+        #expect(!model.inUse.entries.map(\.id).contains("old"))
+        #expect(AssetListModel(assets: assets, year: 2025).disposed.entries.map(\.id) == ["old"])
     }
 
     @Test func entriesCarryBookValueAndDepreciationOfTheYear() {
@@ -363,6 +470,7 @@ struct AssetListModelTests {
 
     @Test func totalsAddUpTheRoundedRows() {
         let model = AssetListModel(assets: assets, year: 2026)
+        #expect(AssetListModel(assets: assets, year: 2025).disposed.cost == 10_000)
         #expect(model.inUse.cost == 13_000)
         #expect(model.inUse.bookValue == 3_960)
         #expect(model.inUse.depreciation == 2_640)
@@ -376,8 +484,6 @@ struct AssetListModelTests {
         #expect(inYear?.gainOrLoss == -3_600)
         #expect(inYear?.status == .disposed(.scrapped))
         #expect(inYear?.depreciation == 0)
-        let later = AssetListModel(assets: assets, year: 2026).disposed.entries.first
-        #expect(later?.gainOrLoss == nil)
     }
 
     @Test func yearsCoverEarliestPurchaseThroughNowNewestFirst() {

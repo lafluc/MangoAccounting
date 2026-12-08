@@ -14,6 +14,8 @@ import SwiftUI
 enum AssetFormIssue: Hashable {
     case nameMissing
     case priceMissing
+    case currencyMissing
+    case exchangeRateMissing
     case exchangeRateInvalid
     case rateMissing
     case rateTooHigh
@@ -24,6 +26,8 @@ enum AssetFormIssue: Hashable {
         switch self {
         case .nameMissing: return "Enter a name for the asset."
         case .priceMissing: return "Enter the purchase price (more than 0)."
+        case .currencyMissing: return "Enter a currency code and confirm it with OK."
+        case .exchangeRateMissing: return "Enter the exchange rate."
         case .exchangeRateInvalid: return "The exchange rate must be more than 0."
         case .rateMissing: return "Enter the yearly depreciation rate (more than 0)."
         case .rateTooHigh: return "The yearly rate cannot be above 100 %."
@@ -35,7 +39,8 @@ enum AssetFormIssue: Hashable {
     /// A field that is simply still empty, as opposed to a wrong value.
     var isMissingInput: Bool {
         switch self {
-        case .nameMissing, .priceMissing, .rateMissing, .proceedsMissing: return true
+        case .nameMissing, .priceMissing, .rateMissing, .proceedsMissing, .currencyMissing, .exchangeRateMissing:
+            return true
         case .exchangeRateInvalid, .rateTooHigh, .disposalBeforePurchase: return false
         }
     }
@@ -64,8 +69,9 @@ struct AssetDraft: Equatable {
     var purchaseDate: Date
     var currency = "CHF"
     var originalPrice: Double?
-    /// CHF per unit of `currency`; unused for CHF.
-    var exchangeRate = 1.0
+    /// CHF per unit of `currency`; unused for CHF. Nil while a foreign currency
+    /// has no rate yet, so that a forgotten rate is never booked as 1.0.
+    var exchangeRate: Double? = 1.0
     var assetClass: AssetClass
     var isLinear = false
     /// Percent per year.
@@ -131,8 +137,13 @@ struct AssetDraft: Equatable {
            currency == "CHF" || stored.rate == exchangeRate {
             return stored.chf
         }
-        return Money.roundToCents(currency == "CHF" ? original : original * exchangeRate)
+        if currency == "CHF" { return Money.roundToCents(original) }
+        guard let exchangeRate else { return nil }
+        return Money.roundToCents(original * exchangeRate)
     }
+
+    /// True while the currency is the picker's "Other..." placeholder or empty.
+    var currencyIsUnset: Bool { currency.isEmpty || currency == "OTHER" }
 
     var isForeignCurrency: Bool { currency != "CHF" }
 
@@ -179,14 +190,27 @@ struct AssetDraft: Equatable {
         var found: [AssetFormIssue] = []
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { found.append(.nameMissing) }
         if (originalPrice ?? 0) <= 0 { found.append(.priceMissing) }
-        if isForeignCurrency && !(exchangeRate > 0) { found.append(.exchangeRateInvalid) }
+        if currencyIsUnset {
+            found.append(.currencyMissing)
+        } else if isForeignCurrency {
+            if let exchangeRate {
+                if !(exchangeRate > 0) { found.append(.exchangeRateInvalid) }
+            } else {
+                found.append(.exchangeRateMissing)
+            }
+        }
         if let rate {
             if rate <= 0 { found.append(.rateMissing) } else if rate > 100 { found.append(.rateTooHigh) }
         } else {
             found.append(.rateMissing)
         }
         if disposalKind != nil {
-            if depreciable().hasDisposalBeforePurchase { found.append(.disposalBeforePurchase) }
+            // Compare calendar days: a date picker keeps the time of day of the
+            // value it edits, which must not decide a same-day disposal.
+            let calendar = FiscalCalendar.calendar
+            if calendar.startOfDay(for: disposalDate) < calendar.startOfDay(for: purchaseDate) {
+                found.append(.disposalBeforePurchase)
+            }
             if (disposalKind != .scrapped && disposalProceeds == nil) || (disposalProceeds ?? 0) < 0 {
                 found.append(.proceedsMissing)
             }
@@ -197,6 +221,21 @@ struct AssetDraft: Equatable {
     var canSave: Bool { issues.isEmpty }
 
     // MARK: Changes the form makes
+
+    /// Picking a currency. A rate is kept only where it is known to be right:
+    /// 1 for CHF, the stored rate when going back to the stored currency;
+    /// every other foreign currency starts without a rate.
+    mutating func setCurrency(_ code: String) {
+        guard code != currency else { return }
+        currency = code
+        if code == "CHF" {
+            exchangeRate = 1.0
+        } else if let stored, stored.currency == code {
+            exchangeRate = stored.rate
+        } else {
+            exchangeRate = nil
+        }
+    }
 
     /// Picking a class sets its Normalsatz for the current method; a custom
     /// rate keeps whatever is entered.
@@ -238,7 +277,9 @@ struct AssetDraft: Equatable {
     // MARK: Saving
 
     /// Writes the draft to `asset`, storing the class and the first-year rule
-    /// explicitly (assets recorded before 2.0 had neither).
+    /// explicitly (assets recorded before 2.0 had neither). A class that is
+    /// only a guess from the rate is not stored until the user confirms it, so
+    /// that the list and the reports keep flagging the asset.
     func apply(to asset: AssetItem) {
         if asset.id == nil { asset.id = UUID() }
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -251,7 +292,7 @@ struct AssetDraft: Equatable {
         asset.currencyCode = currency
         asset.depreciationRate = rate ?? 0
         asset.isLinear = isLinear
-        asset.assetClass = assetClass.rawValue
+        if !classNeedsConfirmation { asset.assetClass = assetClass.rawValue }
         asset.privateUseFlatRate = privateUseFlatRate && isVehicle
         asset.depreciationRule = rule
 
@@ -289,6 +330,16 @@ enum AssetChangeImpact {
         }
     }
 
+    /// The years before `currentYear` whose figures an edit of an existing
+    /// asset changes and that are not closed: a return for them may already be
+    /// filed.
+    static func openPastYears(
+        old: DepreciableAsset?, new: DepreciableAsset?, currentYear: Int, isClosed: (Int) -> Bool
+    ) -> [Int] {
+        guard old != nil else { return [] }
+        return affectedYears(old: old, new: new, through: currentYear - 1).filter { !isClosed($0) }
+    }
+
     /// The fiscal years, up to `lastYear`, in which `old` and `new` give a
     /// different row of the depreciation schedule. `old` is nil for a new
     /// asset and `new` nil for a deleted one.
@@ -309,9 +360,10 @@ enum AssetPreview {
     static let yearCount = 6
 
     /// The years the editor previews: from the purchase year, or from last
-    /// year for an older asset, for `yearCount` years.
-    static func years(purchaseYear: Int, currentYear: Int) -> ClosedRange<Int> {
-        let start = max(purchaseYear, currentYear - 1)
+    /// year for an older asset, for `yearCount` years. An asset disposed of
+    /// before last year starts at its disposal year, so that row is shown.
+    static func years(purchaseYear: Int, currentYear: Int, disposalYear: Int? = nil) -> ClosedRange<Int> {
+        let start = max(purchaseYear, min(currentYear - 1, disposalYear ?? Int.max))
         return start...(start + yearCount - 1)
     }
 }
@@ -321,18 +373,23 @@ enum AssetPreview {
 /// What the delete confirmation tells the user.
 struct AssetDeletionNotice: Equatable {
     let name: String
-    /// Set while the purchase year's records must still be kept.
+    /// The last fiscal year in which the asset is in the books.
+    let lastYear: Int
+    /// Set while the books of `lastYear` must still be kept.
     let retainUntilText: String?
+    /// False once the asset was sold, scrapped or taken into private use.
+    let isInUse: Bool
     /// Closed fiscal years whose figures deleting the asset would change.
     let closedYears: [Int]
 
     init(asset: DepreciableAsset, isClosed: (Int) -> Bool, currentYear: Int, now: Date = .now) {
         name = asset.name
-        if let purchaseDate = asset.purchaseDate, Retention.isWithinRetention(purchaseDate, now: now) {
-            retainUntilText = Retention.retainUntilText(date: purchaseDate)
-        } else {
-            retainUntilText = nil
-        }
+        // The asset appears in the depreciation table of every year up to its
+        // disposal (or today), and each year's books are kept for ten years.
+        lastYear = min(asset.disposalYear ?? currentYear, currentYear)
+        isInUse = asset.disposalYear == nil
+        retainUntilText = now <= Retention.retainUntil(fiscalYear: lastYear)
+            ? Retention.retainUntilText(fiscalYear: lastYear) : nil
         let years = AssetChangeImpact.affectedYears(old: asset, new: nil, through: currentYear)
         closedYears = years.filter(isClosed)
     }
@@ -341,7 +398,11 @@ struct AssetDeletionNotice: Equatable {
         var text = Text("This removes “\(name)” from every depreciation table. The deletion stays in the change log and cannot be undone.")
         if let retainUntilText {
             text = text + Text(verbatim: "\n\n")
-                + Text("The records of its purchase year must be kept until \(retainUntilText). If the asset was only sold or scrapped, mark it as disposed instead of deleting it.")
+                + Text("Its figures are part of the books up to \(FiscalCalendar.yearText(lastYear)). These records must be kept until \(retainUntilText) (Art. 958f OR).")
+            if isInUse {
+                text = text + Text(verbatim: " ")
+                    + Text("If the asset was only sold or scrapped, mark it as disposed instead of deleting it.")
+            }
         }
         if !closedYears.isEmpty {
             let years = closedYears.map(FiscalCalendar.yearText).joined(separator: ", ")
@@ -409,7 +470,8 @@ struct AssetListSection: Hashable {
 }
 
 /// The list for one fiscal year: assets in use at its end, and those disposed
-/// of by then. Assets bought after the year are left out.
+/// of during it. Assets bought after the year, and assets disposed of in an
+/// earlier year, are left out.
 struct AssetListModel: Hashable {
     let year: Int
     let inUse: AssetListSection
@@ -424,6 +486,8 @@ struct AssetListModel: Hashable {
         for asset in assets {
             guard let purchaseYear = asset.purchaseYear, purchaseYear <= year else { continue }
             let isDisposed = asset.isDisposed(byEndOf: year)
+            // An asset that left the books in an earlier year is not part of this year.
+            if isDisposed && asset.disposalYear != year { continue }
             let entry = AssetListEntry(
                 id: asset.id,
                 name: asset.name,
