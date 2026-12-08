@@ -1,7 +1,7 @@
 // ReportChecks.swift
 //
 // What still needs attention before a year's report can be filed: missing
-// balance-sheet figures, an equity difference, bookings without receipts,
+// balance-sheet figures or lists, an equity difference, bookings without receipts,
 // possible double bookings of assets, invoices without a payment status, the
 // revenue thresholds of OR and MWSTG, and whether the year is closed and
 // archived. Computed by
@@ -33,6 +33,9 @@ struct ReportCheck: Identifiable, Hashable {
         /// The year starts from opening figures, none are entered, and the
         /// business existed before.
         case openingBalanceMissing(previousYear: Int)
+        /// Year-end figures entered as one total before the lists existed;
+        /// ESTV Wegleitung 15b asks for the lists themselves.
+        case figuresNotItemised(Int)
         /// Archived before 2.0 without a payment status; not in receivables.
         case untrackedInvoices(Int)
         case expensesWithoutReceipt(Int)
@@ -87,6 +90,7 @@ struct ReportCheck: Identifiable, Hashable {
         case .liquidAssetsMissing: return "liquidAssetsMissing"
         case .debtsNotEntered: return "debtsNotEntered"
         case .openingBalanceMissing: return "openingBalanceMissing"
+        case .figuresNotItemised: return "figuresNotItemised"
         case .untrackedInvoices: return "untrackedInvoices"
         case .expensesWithoutReceipt: return "expensesWithoutReceipt"
         case .assetsWithoutClass: return "assetsWithoutClass"

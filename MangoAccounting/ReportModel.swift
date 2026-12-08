@@ -214,8 +214,11 @@ struct IncomeFigures: Hashable {
     /// Income bookings per stored category ("" = none), each rounded.
     var incomeByCategory: [String: Double] = [:]
     var expenseByCategory: [String: Double] = [:]
-    /// Open receivables at the end of the year minus those at its start.
+    /// Trade receivables (open invoices and customer receivables) at the end
+    /// of the year minus those at its start.
     var receivablesChange: Double = 0
+    /// Work in progress at the end of the year minus that at its start.
+    var workInProgressChange: Double = 0
     /// Open payables at the end of the year minus those at its start.
     var payablesChange: Double = 0
     /// Total of the depreciation schedule.
@@ -231,7 +234,7 @@ struct IncomeFigures: Hashable {
     var expenseBookings: Double { Money.sumOfRounded(expenseByCategory.values) }
 
     var totalRevenue: Double {
-        Money.sumOfRounded([incomeBookings, receivablesChange, disposalGain])
+        Money.sumOfRounded([incomeBookings, receivablesChange, workInProgressChange, disposalGain])
     }
 
     var totalExpenses: Double {
@@ -244,7 +247,8 @@ struct IncomeFigures: Hashable {
     /// Whether the year has anything to show.
     var hasActivity: Bool {
         !incomeByCategory.isEmpty || !expenseByCategory.isEmpty
-            || [receivablesChange, payablesChange, depreciation, disposalGain, disposalLoss, vehiclePrivateShare]
+            || [receivablesChange, workInProgressChange, payablesChange, depreciation, disposalGain, disposalLoss,
+                vehiclePrivateShare]
                 .contains { $0 != 0 }
     }
 }
@@ -255,6 +259,7 @@ struct ReportLine: Identifiable, Hashable {
         case income(category: String)
         case expense(category: String)
         case receivablesChange
+        case workInProgressChange
         case payablesChange
         case depreciation
         case disposalGain
@@ -275,6 +280,7 @@ struct ReportLine: Identifiable, Hashable {
         case .income(let category): return CategoryDisplay.germanName(category, kind: .income)
         case .expense(let category): return CategoryDisplay.germanName(category, kind: .expense)
         case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
+        case .workInProgressChange: return "Bestandesänderung angefangene Arbeiten"
         case .payablesChange: return "Veränderung Verbindlichkeiten aus Lieferungen und Leistungen"
         // Never merged into a user category called "Abschreibungen".
         case .depreciation: return "Abschreibungen gemäss Abschreibungstabelle"
@@ -289,10 +295,10 @@ struct ReportLine: Identifiable, Hashable {
 
 /// The balance sheet on 31 December of `year`.
 ///
-/// Liquid assets, other receivables, payables and loans are typed in by the
-/// user (nil = not entered, counted as 0 and flagged); open invoices come
-/// from the archive and fixed assets from the depreciation schedule. Equity
-/// is what remains; whether it is explained is the job of
+/// Liquid assets, the receivables list, payables and loans come from the
+/// user's year-end lists (nil = not entered, counted as 0 and flagged); open
+/// invoices come from the archive and fixed assets from the depreciation
+/// schedule. Equity is what remains; whether it is explained is the job of
 /// `EquityReconciliation`.
 struct BalanceSheet: Hashable {
     enum Source: Hashable {
@@ -308,16 +314,24 @@ struct BalanceSheet: Hashable {
     let liquidAssets: Double?
     /// Open invoices from the archive.
     let invoiceReceivables: Double
-    /// Receivables not invoiced through the app.
-    let otherReceivables: Double?
+    /// The list of receivables not invoiced through the app, by kind; nil
+    /// when it is not entered.
+    let listedReceivables: ReceivableTotals?
     /// Book value of the fixed assets (depreciation schedule).
     let fixedAssets: Double
     let payables: Double?
     let liabilities: Double?
 
-    /// Forderungen aus Lieferungen und Leistungen.
-    var receivables: Double { Money.sumOfRounded([invoiceReceivables, otherReceivables ?? 0]) }
-    var currentAssets: Double { Money.sumOfRounded([liquidAssets ?? 0, receivables]) }
+    /// Forderungen aus Lieferungen und Leistungen: open invoices from the
+    /// archive plus the customer receivables on the list.
+    var receivables: Double { Money.sumOfRounded([invoiceReceivables, listedReceivables?.customer ?? 0]) }
+    /// Angefangene Arbeiten: work done but not invoiced yet.
+    var workInProgress: Double { listedReceivables?.workInProgress ?? 0 }
+    /// Übrige Forderungen: deposits, loans granted, refunds due. Not revenue.
+    var otherReceivables: Double { listedReceivables?.other ?? 0 }
+    var currentAssets: Double {
+        Money.sumOfRounded([liquidAssets ?? 0, receivables, workInProgress, otherReceivables])
+    }
     var totalAssets: Double { Money.sumOfRounded([currentAssets, fixedAssets]) }
     var debt: Double { Money.sumOfRounded([payables ?? 0, liabilities ?? 0]) }
     var equity: Double { Money.roundToCents(totalAssets - debt) }
@@ -325,7 +339,7 @@ struct BalanceSheet: Hashable {
 
     /// Whether the user entered any of the figures.
     var hasEnteredValues: Bool {
-        [liquidAssets, otherReceivables, payables, liabilities].contains { $0 != nil }
+        [liquidAssets, payables, liabilities].contains { $0 != nil } || listedReceivables != nil
     }
 
     /// Whether there is anything to show at all.
@@ -452,15 +466,47 @@ struct ReceivableEntry: Identifiable, Hashable {
     }
 }
 
-/// Debitorenliste: open invoices and other receivables on 31 December.
+/// Debitorenliste: open invoices and the other customer receivables on 31
+/// December.
 struct ReceivablesList: Hashable {
     let invoices: [ReceivableEntry]
-    let otherReceivables: Double?
+    /// Customer receivables not invoiced through the app: the customer lines
+    /// of the year-end list, a total entered before the lists existed, or not
+    /// entered.
+    let customerReceivables: BalanceSheetFigure
     /// Invoices archived without a payment status (left out of the list).
     let untrackedInvoiceCount: Int
 
     var invoiceTotal: Double { Money.sumOfRounded(invoices.map(\.amount)) }
-    var total: Double { Money.sumOfRounded([invoiceTotal, otherReceivables ?? 0]) }
+    var customerTotal: Double { customerReceivables.total ?? 0 }
+    /// Equals `BalanceSheet.receivables`.
+    var total: Double { Money.sumOfRounded([invoiceTotal, customerTotal]) }
+}
+
+/// The year-end lists on 31 December apart from the customer receivables
+/// (in `ReceivablesList`) and the fixed assets (in the depreciation
+/// schedule). Each total equals its line on the balance sheet.
+struct YearEndLists: Hashable {
+    let liquidAssets: BalanceSheetFigure
+    /// The work-in-progress lines of the receivables list.
+    let workInProgress: BalanceSheetFigure
+    /// The other-receivable lines of the receivables list.
+    let otherReceivables: BalanceSheetFigure
+    let payables: BalanceSheetFigure
+    let liabilities: BalanceSheetFigure
+    /// The year-end figures that are one total without a list, in
+    /// balance-sheet order.
+    let notItemised: [BalanceSheetList]
+
+    init(inputs: BalanceSheetInputs) {
+        let receivables = inputs.figure(.otherReceivables)
+        liquidAssets = inputs.figure(.liquidAssets)
+        workInProgress = receivables.receivables(of: .workInProgress)
+        otherReceivables = receivables.receivables(of: .other)
+        payables = inputs.figure(.payables)
+        liabilities = inputs.figure(.liabilities)
+        notItemised = BalanceSheetList.allCases.filter { inputs.figure($0).isNotItemised }
+    }
 }
 
 /// Fahrtenbuch: car-expense bookings with kilometres.
@@ -503,12 +549,14 @@ struct AnnualReport {
 
     let schedule: [AssetScheduleRow]
     let receivables: ReceivablesList
+    let yearEndLists: YearEndLists
     let logbook: LogbookSummary
     /// Every booking of the year with a known kind, in journal order.
     let journal: [ReportTransaction]
 
     /// Revenue as ESTV Form 15a defines it (payments received plus the change
-    /// in open receivables), for the thresholds.
+    /// in customer receivables and work in progress), for the thresholds; the
+    /// same computation as the dashboard's (`ThresholdRevenue`).
     let revenue: Double
     let previousRevenue: Double?
 

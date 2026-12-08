@@ -382,7 +382,10 @@ struct ReportCheckText {
             detail = Text("Enter the bank and cash balance on 31 December; without it the balance sheet is incomplete.")
         case .debtsNotEntered:
             title = Text("Payables or loans not entered")
-            detail = Text("The PDF shows them as “nicht erfasst”. Enter 0 if there are none.")
+            detail = Text("The PDF shows them as “nicht erfasst”. Save an empty list if there are none.")
+        case .figuresNotItemised(let count):
+            title = Text("Year-end figures without a list: \(count)")
+            detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
         case .openingBalanceMissing(let previousYear):
             title = Text("Opening balance missing")
             detail = Text("\(FiscalCalendar.yearText(previousYear)) has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.")
@@ -501,7 +504,7 @@ struct ReportEquityCard: View {
         case .liquidAssetsMissing:
             return "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance."
         case .debtsMissing:
-            return "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none)."
+            return "Enter the lists of unpaid supplier invoices and loans on 31 December first (an empty list if there are none)."
         case .openingBalanceMissing:
             return "Enter the opening values on 1 January first."
         case nil:
@@ -614,7 +617,7 @@ struct ReportStatementSections: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             ReportStatementTable(columns: columns, rows: rows)
-            footnote("Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.")
+            footnote("Payments received and made, plus the change in customer receivables, work in progress and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.")
         }
     }
 
@@ -629,11 +632,26 @@ struct ReportStatementSections: View {
             sheets.map { sheet in value(sheet).map { .amount($0) } ?? .notEntered }
         }
 
-        let rows = [
+        // Work in progress and other receivables only where there are any,
+        // as in the PDF.
+        let lists = report.yearEndLists
+        let showsWorkInProgress = sheets.contains { $0.workInProgress != 0 } || !lists.workInProgress.lines.isEmpty
+        let showsOtherReceivables = sheets.contains { $0.otherReceivables != 0 } || !lists.otherReceivables.lines.isEmpty
+
+        var rows = [
             // Its own key: "Assets" names the Assets tab (de "Inventar").
             ReportStatementRow(id: "assets", label: Text("Assets (balance sheet)"), style: .group),
             ReportStatementRow(id: "liquid", label: Text("Liquid assets"), values: values { $0.liquidAssets }, indent: 12),
             ReportStatementRow(id: "receivables", label: Text("Trade receivables"), values: values { $0.receivables }, indent: 12),
+        ]
+        if showsWorkInProgress {
+            rows.append(ReportStatementRow(id: "work", label: Text("Work in progress"), values: values { $0.workInProgress }, indent: 12))
+        }
+        if showsOtherReceivables {
+            rows.append(ReportStatementRow(id: "other-receivables", label: Text("Other receivables"),
+                                           values: values { $0.otherReceivables }, indent: 12))
+        }
+        rows += [
             ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"), values: values { $0.fixedAssets }, indent: 12),
             ReportStatementRow(id: "assets-total", label: Text("Total assets"), values: values { $0.totalAssets }, style: .total),
             ReportStatementRow(id: "liabilities", label: Text("Liabilities and equity"), style: .group),
@@ -753,13 +771,29 @@ struct ReportStatementSections: View {
                 values: [.amount(invoice.amount)]
             )
         }
-        if let other = list.otherReceivables {
-            rows.append(ReportStatementRow(id: "other", label: Text("Other receivables"), values: [.amount(other)]))
+        switch list.customerReceivables {
+        case .notEntered:
+            break
+        case .notItemised(let total):
+            rows.append(ReportStatementRow(
+                id: "customers-total", label: Text("Customer receivables not invoiced in the app"),
+                detail: Text("Not itemised"), values: [.amount(total)]
+            ))
+        case .itemised(let lines):
+            rows += lines.map { line in
+                ReportStatementRow(
+                    id: "customer-\(line.id)", label: Text(verbatim: line.name.isEmpty ? "–" : line.name),
+                    detail: line.note.isEmpty
+                        ? Text("Not invoiced in the app")
+                        : Text("Not invoiced in the app") + Text(verbatim: " · \(line.note)"),
+                    values: [.amount(line.amount)]
+                )
+            }
         }
         rows.append(ReportStatementRow(id: "total", label: Text("Total"), values: [.amount(list.total)], style: .total))
 
         return VStack(alignment: .leading, spacing: 8) {
-            if list.invoices.isEmpty, list.otherReceivables == nil {
+            if list.invoices.isEmpty, list.customerReceivables.lines.isEmpty, !list.customerReceivables.isNotItemised {
                 footnote("No open receivables on 31 December \(yearText).")
             } else {
                 ReportStatementTable(columns: [Text(verbatim: "31.12.\(yearText)")], rows: rows)
@@ -823,6 +857,7 @@ extension ReportLine {
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
         case .receivablesChange: return Text("Change in open receivables")
+        case .workInProgressChange: return Text("Change in work in progress")
         case .payablesChange: return Text("Change in unpaid supplier invoices")
         case .depreciation: return Text("Depreciation (asset register)")
         case .disposalGain: return Text("Gain on disposal of fixed assets")

@@ -133,7 +133,7 @@ struct ReportPrintedFiguresTests {
         let rows = printedRows(ReportDocumentLayout(report: report, includesJournal: true))
 
         for section in ["Erfolgsrechnung", "Privatentnahmen und Privateinlagen", "Anlageverzeichnis und Abschreibungstabelle",
-                        "Debitorenliste", "Fahrtenbuch", "Journal \(year)"] {
+                        "Debitorenliste", "Guthaben und Schulden", "Fahrtenbuch", "Journal \(year)"] {
             expectLinesSumToTotals(rows, section: section)
         }
 
@@ -151,7 +151,10 @@ struct ReportPrintedFiguresTests {
         let bilanz = "Bilanz"
         for column in report.showsPreviousBalance ? [1, 2] : [1] {
             func v(_ label: String) -> Double { value(rows, bilanz, label, column: column) ?? .nan }
-            #expect(Money.roundToCents(v("Flüssige Mittel") + v("Forderungen aus Lieferungen und Leistungen"))
+            // Printed only where there are any.
+            func optional(_ label: String) -> Double { value(rows, bilanz, label, column: column) ?? 0 }
+            #expect(Money.roundToCents(v("Flüssige Mittel") + v("Forderungen aus Lieferungen und Leistungen")
+                                       + optional("Angefangene Arbeiten") + optional("Übrige Forderungen"))
                     == v("Total Umlaufvermögen"))
             #expect(v("Sachanlagen gemäss Anlageverzeichnis") == v("Total Anlagevermögen"))
             #expect(Money.roundToCents(v("Total Umlaufvermögen") + v("Total Anlagevermögen")) == v("Total Aktiven"))
@@ -253,9 +256,10 @@ struct ReportPaginationTests {
     func optionalSections() {
         let withoutKilometres = ReportDocumentLayout(report: longReport(), includesJournal: false)
         #expect(withoutKilometres.contents.map(\.section) == [
-            .incomeStatement, .balanceSheet, .privateStatement, .assetSchedule, .receivables, .confirmation,
+            .incomeStatement, .balanceSheet, .privateStatement, .assetSchedule, .receivables, .yearEndLists,
+            .confirmation,
         ])
-        #expect(withoutKilometres.contents.last?.number == "6")
+        #expect(withoutKilometres.contents.last?.number == "7")
         let withKilometres = ReportDocumentLayout(report: TwoYearScenario().report(2026), includesJournal: false)
         #expect(withKilometres.contents.map(\.section).contains(.logbook))
         let signatures = withKilometres.pages.flatMap(\.blocks).filter {
@@ -495,5 +499,154 @@ struct ReportAmountParserTests {
     ])
     func roundTrip(amount: Double) {
         #expect(ReportAmountParser.parse(SwissFormat.amount(amount)) == amount)
+    }
+}
+
+@Suite("Printed year-end lists")
+@MainActor
+struct ReportPrintedListsTests {
+
+    private let section = "Guthaben und Schulden"
+
+    @Test("the lists are a section of their own, each total printed as its balance-sheet line")
+    func listsTieToThePrintedBalanceSheet() throws {
+        let report = TwoYearScenario.withWorkAndDeposit().report(2026)
+        let layout = ReportDocumentLayout(report: report, includesJournal: false)
+        let rows = printedRows(layout)
+
+        let entry = try #require(layout.contents.first { $0.section == .yearEndLists })
+        #expect(entry.title == section)
+        #expect(entry.number == "6")
+        #expect(layout.contents.map(\.section).firstIndex(of: .yearEndLists)
+                == layout.contents.map(\.section).firstIndex(of: .receivables).map { $0 + 1 })
+
+        expectLinesSumToTotals(rows, section: section)
+        expectLinesSumToTotals(rows, section: "Debitorenliste")
+        for (list, line) in [
+            ("Flüssige Mittel", "Flüssige Mittel"),
+            ("Angefangene Arbeiten", "Angefangene Arbeiten"),
+            ("Übrige Forderungen", "Übrige Forderungen"),
+            ("Verbindlichkeiten aus Lieferungen und Leistungen", "Verbindlichkeiten aus Lieferungen und Leistungen"),
+            ("Darlehen und übrige Verbindlichkeiten", "Darlehen und übrige Verbindlichkeiten"),
+        ] {
+            let total = try #require(value(rows, section, "Total \(list)"), "no total for \(list)")
+            #expect(total == value(rows, "Bilanz", line), "\(list)")
+        }
+        let debtors = rows.first { $0.section == "Debitorenliste" && $0.style == .total }
+        #expect(debtors?.values[4] == value(rows, "Bilanz", "Forderungen aus Lieferungen und Leistungen"))
+        #expect(value(rows, "Bilanz", "Angefangene Arbeiten") == 800)
+        #expect(value(rows, "Bilanz", "Übrige Forderungen") == 3_000)
+        #expect(value(rows, "Bilanz", "Total Aktiven") == value(rows, "Bilanz", "Total Passiven"))
+        #expect(value(rows, "Erfolgsrechnung", "Bestandesänderung angefangene Arbeiten") == 800)
+        #expect(rows.contains { $0.section == section && $0.label == "Mietkaution Atelier" && $0.values[1] == 3_000 })
+    }
+
+    @Test("a total without a list prints as one line marked «nicht aufgeschlüsselt»")
+    func notItemisedLine() {
+        let report = TwoYearScenario().report(2025)
+        let layout = ReportDocumentLayout(report: report, includesJournal: false)
+        let rows = printedRows(layout)
+        #expect(value(rows, section, "Flüssige Mittel, nicht aufgeschlüsselt") == 12_605)
+        #expect(value(rows, "Debitorenliste", "Kundenguthaben ohne Rechnung aus der App, nicht aufgeschlüsselt",
+                      column: 4) == 250)
+        let notes = layout.pages.flatMap(\.blocks).compactMap { block -> String? in
+            if case .paragraph(let paragraph) = block.content { return paragraph.text }
+            return nil
+        }
+        #expect(notes.contains { $0.hasPrefix("«nicht aufgeschlüsselt»") })
+    }
+
+    @Test("customer receivables listed by hand follow the invoices in the Debitorenliste")
+    func customerLines() {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        let rows = printedRows(ReportDocumentLayout(report: scenario.report(2025), includesJournal: false))
+        let debtors = rows.filter { $0.section == "Debitorenliste" }
+        #expect(debtors.map(\.label) == [
+            "RE-2025-1", "Kundenguthaben ohne Rechnung aus der App", "Hotel Alpenblick",
+            "Total Forderungen aus Lieferungen und Leistungen",
+        ])
+        #expect(debtors.last?.values[4] == 3_250)
+    }
+
+    @Test("a list not entered prints «nicht erfasst», as the balance sheet does")
+    func listNotEntered() {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        scenario.updateInputs(of: 2026) { $0.clearFigure(.payables) }
+        let layout = ReportDocumentLayout(report: scenario.report(2026), includesJournal: false)
+        let texts = layout.pages.flatMap(\.blocks).compactMap { block -> [String]? in
+            if case .row(let row, _) = block.content,
+               row.cells.first?.text == "Total Verbindlichkeiten aus Lieferungen und Leistungen" {
+                return row.cells.map(\.text)
+            }
+            return nil
+        }
+        #expect(texts == [["Total Verbindlichkeiten aus Lieferungen und Leistungen", "nicht erfasst"]])
+    }
+
+    /// The index of the table row whose first cell is `text`.
+    private func rowIndex(_ blocks: [ReportBlock], _ text: String, _ style: ReportRow.Style) -> Int? {
+        blocks.firstIndex { block in
+            if case .row(let row, _) = block.content { return row.style == style && row.cells.first?.text == text }
+            return false
+        }
+    }
+
+    /// The blocks of the year-end lists section, from its title to its notes.
+    private func yearEndSection(_ report: AnnualReport) throws -> [ReportBlock] {
+        let blocks = ReportBlockBuilder(report: report, includesJournal: false).build().blocks
+        let start = try #require(blocks.firstIndex { $0.section == .yearEndLists })
+        let end = blocks[(start + 1)...].firstIndex { $0.section != nil } ?? blocks.endIndex
+        return Array(blocks[start..<end])
+    }
+
+    @Test("a short list moves to the next page whole instead of leaving its title and first line behind")
+    func shortListsStayTogether() throws {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([
+                BalanceSheetLine(name: "UBS Geschäftskonto", amount: 40_000),
+                BalanceSheetLine(name: "PostFinance", amount: 2_000),
+                BalanceSheetLine(name: "Kasse", amount: 225),
+            ], for: .liquidAssets)
+        }
+        // Something else fills the top of the page; the page ends just after
+        // the first line of bank and cash.
+        let blocks = [ReportBlock(content: .spacer, height: 100)] + (try yearEndSection(scenario.report(2026)))
+        let title = try #require(rowIndex(blocks, "Flüssige Mittel", .group))
+        let total = try #require(rowIndex(blocks, "Total Flüssige Mittel", .total))
+        #expect(total == title + 4)
+        let firstPage = blocks[...(title + 1)].reduce(0) { $0 + $1.height } + 1
+
+        let pages = ReportPaginator.paginate(
+            blocks, firstPageHeight: firstPage, pageHeight: ReportPageMetrics.bodyHeight(onFirstPage: false)
+        )
+        #expect(pages.count == 2)
+        #expect(pages.first == [blocks[0]], "the section title goes along with its first list")
+        let page = { (index: Int) in pages.firstIndex { $0.contains(blocks[index]) } }
+        #expect(page(title) == 1)
+        #expect(page(total) == 1)
+    }
+
+    @Test("a list longer than a third of a page breaks like any table, its title kept with its first line")
+    func longListsBreak() throws {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines((1...60).map { BalanceSheetLine(name: "Darlehen \($0)", amount: 100) }, for: .liabilities)
+        }
+        let blocks = try yearEndSection(scenario.report(2026))
+        let title = try #require(rowIndex(blocks, "Darlehen und übrige Verbindlichkeiten", .group))
+        let total = try #require(rowIndex(blocks, "Total Darlehen und übrige Verbindlichkeiten", .total))
+        #expect(blocks[title...total].reduce(0) { $0 + $1.height } > ReportBlockBuilder.maxKeptGroupHeight)
+        #expect(blocks[title].keepWithNext)
+        #expect(blocks[(title + 1)..<(total - 1)].allSatisfy { !$0.keepWithNext })
+        #expect(blocks[total - 1].keepWithNext, "the last line stays with the total")
+
+        let payablesTitle = try #require(rowIndex(blocks, "Verbindlichkeiten aus Lieferungen und Leistungen", .group))
+        let payablesTotal = try #require(rowIndex(blocks, "Total Verbindlichkeiten aus Lieferungen und Leistungen", .total))
+        #expect(blocks[payablesTitle..<payablesTotal].allSatisfy { $0.keepWithNext })
     }
 }

@@ -5,10 +5,13 @@
 // balance-sheet figures typed in per year.
 //
 // Bookings are cash-based (a customer payment is income when it is received).
-// As ESTV Form 15a does for the revenue, the statements add the change in open
-// receivables (invoices unpaid on 31 December plus receivables not invoiced
-// through the app) and the change in unpaid supplier invoices, so the year
-// shows what it earned and owed rather than only what was paid.
+// As ESTV Form 15a does for the revenue, the statements add the change in
+// customer receivables (invoices unpaid on 31 December plus those not invoiced
+// through the app), the change in work in progress and the change in unpaid
+// supplier invoices, so the year shows what it earned and owed rather than
+// only what was paid. Other receivables (deposits, loans granted) and loans
+// taken are on the balance sheet only: paying or receiving them is not income
+// or expense.
 
 import CoreData
 import Foundation
@@ -123,14 +126,21 @@ struct AnnualReportBuilder {
 
         let receivables = ReceivablesList(
             invoices: ThresholdRevenue.openInvoices(atEndOf: year, in: invoices).map(ReceivableEntry.init(document:)),
-            otherReceivables: inputs.otherReceivables,
+            customerReceivables: inputs.figure(.otherReceivables).receivables(of: .customer),
             untrackedInvoiceCount: untrackedInvoices(upTo: year)
         )
+        let yearEndLists = YearEndLists(inputs: inputs)
 
         let yearBookings = bookings(in: year)
         let logbook = LogbookSummary(trips: yearBookings.filter { $0.isCarExpense && $0.kilometres > 0 })
 
-        // The dashboard's computation, so both show the same revenue.
+        // The dashboard's computation, so both show the same revenue. It
+        // equals the income bookings plus the changes in trade receivables
+        // and in work in progress on the income statement, except in a year
+        // without year-end figures of its own whose following year has
+        // opening values: the revenue then ends on those opening values, as
+        // the following year's report does, while this year's statements show
+        // its 31 December as not entered.
         let revenue = ThresholdRevenue.revenue(
             of: year, incomeBookings: current.incomeBookings, documents: invoices, balanceStore: balanceStore
         )
@@ -144,7 +154,7 @@ struct AnnualReportBuilder {
 
         let checks = makeChecks(
             balance: balance, opening: opening, equity: equity, schedule: schedule,
-            receivables: receivables, revenue: revenue, previousRevenue: previousRevenue,
+            receivables: receivables, yearEndLists: yearEndLists, revenue: revenue, previousRevenue: previousRevenue,
             archivedVersions: archivedVersions
         )
 
@@ -162,6 +172,7 @@ struct AnnualReportBuilder {
             equity: equity,
             schedule: schedule,
             receivables: receivables,
+            yearEndLists: yearEndLists,
             logbook: logbook,
             journal: yearBookings.filter { $0.kind != nil },
             revenue: revenue,
@@ -179,8 +190,9 @@ struct AnnualReportBuilder {
         bookings.filter { $0.fiscalYear == year }.sorted(by: ReportTransaction.journalOrder)
     }
 
-    /// The income statement of `year`. Its changes in receivables and payables
-    /// run up to `yearEnd`, by default the year's own 31 December figures.
+    /// The income statement of `year`. Its changes in receivables, work in
+    /// progress and payables run up to `yearEnd`, by default the year's own
+    /// 31 December figures.
     func incomeFigures(for year: Int, endingWith yearEnd: BalanceSheet? = nil) -> IncomeFigures {
         var income: [String: [Double]] = [:]
         var expenses: [String: [Double]] = [:]
@@ -202,6 +214,7 @@ struct AnnualReportBuilder {
             incomeByCategory: income.mapValues { Money.sumOfRounded($0) },
             expenseByCategory: expenses.mapValues { Money.sumOfRounded($0) },
             receivablesChange: Money.roundToCents(closing.receivables - opening.receivables),
+            workInProgressChange: Money.roundToCents(closing.workInProgress - opening.workInProgress),
             payablesChange: Money.roundToCents((closing.payables ?? 0) - (opening.payables ?? 0)),
             depreciation: Money.sumOfRounded(assets.map { $0.depreciation(forYear: year) }),
             disposalGain: Money.sumOfRounded(disposalResults.filter { $0 > 0 }),
@@ -215,6 +228,7 @@ struct AnnualReportBuilder {
             .income(category: $0)
         } + specialLines([
             (.receivablesChange, current.receivablesChange, previous?.receivablesChange),
+            (.workInProgressChange, current.workInProgressChange, previous?.workInProgressChange),
             (.disposalGain, current.disposalGain, previous?.disposalGain),
         ])
     }
@@ -270,12 +284,12 @@ struct AnnualReportBuilder {
         return BalanceSheet(
             year: year,
             source: .closingInputs,
-            liquidAssets: inputs.liquidAssets,
+            liquidAssets: inputs.figure(.liquidAssets).total,
             invoiceReceivables: invoiceReceivables(atEndOf: year),
-            otherReceivables: inputs.otherReceivables,
+            listedReceivables: listedReceivables(inputs, opening: false),
             fixedAssets: fixedAssets(atEndOf: year),
-            payables: inputs.payables,
-            liabilities: inputs.liabilities
+            payables: inputs.figure(.payables).total,
+            liabilities: inputs.figure(.liabilities).total
         )
     }
 
@@ -287,13 +301,18 @@ struct AnnualReportBuilder {
         return BalanceSheet(
             year: year - 1,
             source: .openingInputs,
-            liquidAssets: inputs.openingLiquidAssets,
+            liquidAssets: inputs.figure(.liquidAssets, opening: true).total,
             invoiceReceivables: invoiceReceivables(atEndOf: year - 1),
-            otherReceivables: inputs.openingOtherReceivables,
+            listedReceivables: listedReceivables(inputs, opening: true),
             fixedAssets: fixedAssets(atEndOf: year - 1),
-            payables: inputs.openingPayables,
-            liabilities: inputs.openingLiabilities
+            payables: inputs.figure(.payables, opening: true).total,
+            liabilities: inputs.figure(.liabilities, opening: true).total
         )
+    }
+
+    /// The receivables list by kind; nil when it is not entered.
+    private func listedReceivables(_ inputs: BalanceSheetInputs, opening: Bool) -> ReceivableTotals? {
+        inputs.figure(.otherReceivables, opening: opening).isEntered ? inputs.receivables(opening: opening) : nil
     }
 
     private func fixedAssets(atEndOf year: Int) -> Double {
@@ -417,6 +436,7 @@ struct AnnualReportBuilder {
         equity: EquityReconciliation,
         schedule: [AssetScheduleRow],
         receivables: ReceivablesList,
+        yearEndLists: YearEndLists,
         revenue: Double,
         previousRevenue: Double?,
         archivedVersions: [SavedDocument]
@@ -445,6 +465,14 @@ struct AnnualReportBuilder {
 
         if isOpeningBalanceMissing(opening) {
             checks.append(ReportCheck(.openingBalanceMissing(previousYear: year - 1), .warning, action: .enterBalanceSheet))
+        }
+
+        // A filed and closed year is not pushed to change; it is still noted.
+        if !yearEndLists.notItemised.isEmpty {
+            checks.append(ReportCheck(
+                .figuresNotItemised(yearEndLists.notItemised.count), closedOn == nil ? .warning : .info,
+                action: .enterBalanceSheet
+            ))
         }
 
         if receivables.untrackedInvoiceCount > 0 {

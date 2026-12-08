@@ -42,6 +42,7 @@ struct YearEndListStorageTests {
         #expect(stored.lines.isEmpty)
         let written = try #require(BalanceSheetStore.encode(["2025": stored]))
         #expect(String(data: written, encoding: .utf8) == #"{"2025":{"openingPayables":0,"payables":0}}"#)
+        #expect(YearEndLists(inputs: stored).notItemised.isEmpty)
     }
 
     @Test("lines set the figure to their sum, rounded to the rappen and tidied")
@@ -179,6 +180,108 @@ extension TwoYearScenario {
             ], for: .otherReceivables)
         }
         return scenario
+    }
+}
+
+@Suite("Year-end lists in the annual report")
+struct YearEndListReportTests {
+
+    @Test("every list adds up to its balance-sheet line, and the balance sheet balances", arguments: [2025, 2026])
+    func listsTieToTheBalanceSheet(year: Int) {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        let report = scenario.report(year)
+        let lists = report.yearEndLists
+        let balance = report.balance
+
+        #expect(lists.liquidAssets.total == balance.liquidAssets)
+        #expect(lists.payables.total == balance.payables)
+        #expect(lists.liabilities.total == balance.liabilities)
+        #expect(lists.workInProgress.total == balance.workInProgress)
+        #expect(lists.otherReceivables.total == balance.otherReceivables)
+        #expect(report.receivables.total == balance.receivables)
+        #expect(Money.sumOfRounded([balance.liquidAssets ?? 0, balance.receivables, balance.workInProgress,
+                                    balance.otherReceivables, balance.fixedAssets]) == balance.totalAssets)
+        #expect(Money.sumOfRounded([balance.payables ?? 0, balance.liabilities ?? 0, balance.equity])
+                == balance.totalLiabilitiesAndEquity)
+        #expect(balance.totalAssets == balance.totalLiabilitiesAndEquity)
+        #expect(report.equity.unexplainedDifference == 0)
+        #expect(lists.notItemised.isEmpty)
+        #expect(!report.checks.contains { $0.id == "figuresNotItemised" })
+    }
+
+    @Test("a total without a list gives the same report as the same figure itemised", arguments: [2025, 2026])
+    func legacyTotalsGiveTheSameReport(year: Int) {
+        let legacy = TwoYearScenario().report(year)
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        let itemised = scenario.report(year)
+
+        #expect(legacy.balance == itemised.balance)
+        #expect(legacy.openingBalance == itemised.openingBalance)
+        #expect(legacy.current == itemised.current)
+        #expect(legacy.previous == itemised.previous)
+        #expect(legacy.revenueLines == itemised.revenueLines)
+        #expect(legacy.expenseLines == itemised.expenseLines)
+        #expect(legacy.equity == itemised.equity)
+        #expect(legacy.revenue == itemised.revenue)
+        #expect(legacy.previousRevenue == itemised.previousRevenue)
+        #expect(legacy.receivables.total == itemised.receivables.total)
+        #expect(legacy.receivables.invoices == itemised.receivables.invoices)
+    }
+
+    @Test("a total without a list is flagged until itemised: a warning in an open year, a note in a closed one")
+    func notItemisedCheck() throws {
+        let scenario = TwoYearScenario()
+        let open = scenario.report(2025)
+        #expect(open.yearEndLists.notItemised == [.liquidAssets, .otherReceivables, .payables, .liabilities])
+        let check = try #require(open.checks.first { $0.id == "figuresNotItemised" })
+        #expect(check.kind == .figuresNotItemised(4))
+        #expect(check.severity == .warning)
+        #expect(check.action == .enterBalanceSheet)
+
+        let closed = scenario.report(2025, closedOn: ReportTestSupport.day(2026, 3, 1))
+        #expect(closed.checks.first { $0.id == "figuresNotItemised" }?.severity == .info)
+    }
+
+    @Test("work in progress counts as revenue on its own line; a deposit is on the balance sheet only")
+    func workInProgressAndOtherReceivables() throws {
+        let plain = TwoYearScenario().report(2026)
+        let report = TwoYearScenario.withWorkAndDeposit().report(2026)
+
+        #expect(report.balance.workInProgress == 800)
+        #expect(report.balance.otherReceivables == 3_000)
+        #expect(report.balance.receivables == 5_000, "trade receivables are the open invoice only")
+        #expect(report.current.workInProgressChange == 800)
+        #expect(report.current.receivablesChange == plain.current.receivablesChange)
+        #expect(report.current.result == Money.roundToCents(plain.current.result + 800))
+        let line = try #require(report.revenueLines.first { $0.kind == .workInProgressChange })
+        #expect(line.amount == 800)
+        #expect(line.germanLabel == "Bestandesänderung angefangene Arbeiten")
+        #expect(report.equity.unexplainedDifference == 0, "the deposit moved money from the bank, not the result")
+        // Form 15a: payments 45'000 + (5'000 + 800) at the end − 3'250 at the start.
+        #expect(report.revenue == 47_550)
+        #expect(report.yearEndLists.workInProgress.lines.map(\.name) == ["Website Bäckerei"])
+        #expect(report.yearEndLists.otherReceivables.lines.map(\.name) == ["Mietkaution Atelier"])
+        #expect(report.receivables.customerReceivables == .itemised([]))
+    }
+
+    @Test("the next year's comparison column ends where this year's report does")
+    func nextYearStartsWhereThisEnds() {
+        let scenario = TwoYearScenario.withWorkAndDeposit()
+        scenario.updateInputs(of: 2027) {
+            $0.setLines([BalanceSheetLine(name: "UBS Geschäftskonto", amount: 39_225)], for: .liquidAssets)
+        }
+        let report2026 = scenario.report(2026)
+        let builder = AnnualReportBuilder(
+            year: 2027, bookings: scenario.bookings, assets: scenario.assets, invoices: scenario.invoices,
+            balanceStore: scenario.store, identity: scenario.identity, generatedAt: TwoYearScenario.generatedAt
+        )
+        let report2027 = builder.build()
+        #expect(report2027.openingBalance == report2026.balance)
+        #expect(report2027.previous == report2026.current)
+        #expect(report2027.previousRevenue == report2026.revenue)
+        #expect(report2027.current.workInProgressChange == -800)
     }
 }
 

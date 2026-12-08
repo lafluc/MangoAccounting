@@ -165,12 +165,13 @@ struct AnnualReportTieOutTests {
         })
     }
 
-    @Test("receivables are the tracked invoices open on 31 December plus the other receivables")
+    @Test("receivables are the tracked invoices open on 31 December plus the customer receivables listed")
     func receivables() {
         let first = TwoYearScenario().report(2025)
         // RE-2025-1 is paid only in January; RE-2025-2 is cancelled; RE-ALT has no status.
         #expect(first.receivables.invoices.map(\.number) == ["RE-2025-1"])
-        #expect(first.receivables.otherReceivables == 250)
+        // Entered as one total before the lists existed: a customer receivable, not itemised.
+        #expect(first.receivables.customerReceivables == .notItemised(250))
         #expect(first.receivables.total == 3_250)
         #expect(first.receivables.untrackedInvoiceCount == 1)
         #expect(first.balance.receivables == first.receivables.total)
