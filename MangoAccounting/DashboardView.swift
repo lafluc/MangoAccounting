@@ -21,9 +21,11 @@ struct DashboardView: View {
     @State private var receivables = ReceivableFigures()
 
     private let store: DocumentStore
+    private let balanceStore: BalanceSheetStore
 
-    init(store: DocumentStore = .shared) {
+    init(store: DocumentStore = .shared, balanceStore: BalanceSheetStore = BalanceSheetStore()) {
         self.store = store
+        self.balanceStore = balanceStore
     }
 
     private var currentYear: Int { FiscalCalendar.year(of: .now) }
@@ -90,10 +92,11 @@ struct DashboardView: View {
     }
 
     private func reloadReceivables() {
-        receivables = ReceivableFigures(store: store, year: currentYear)
+        receivables = ReceivableFigures(store: store, year: currentYear, balanceStore: balanceStore)
     }
 
-    /// Revenue of this year and last year against the three thresholds.
+    /// Revenue of this year and last year against the three thresholds, as
+    /// the annual report computes it.
     private var standings: [ThresholdYearStanding] {
         ThresholdYearStanding.make(
             years: [currentYear, currentYear - 1],
@@ -127,8 +130,10 @@ struct DashboardView: View {
 /// instant, so they cannot disagree with each other.
 struct ReceivableFigures: Equatable {
     var open = DashboardMetrics.Receivables(count: 0, total: 0, overdueCount: 0)
-    /// Open receivables (Debitoren) at 31.12. of the current and the two
-    /// previous years, by year.
+    /// The receivables that count towards the revenue at 31.12. of the
+    /// current and the two previous years, by year: open invoices plus the
+    /// customer receivables and work in progress on the year-end lists
+    /// (`ThresholdRevenue.receivablesAtEnd`, as in the annual report).
     var atYearEnd: [Int: Double] = [:]
     /// Invoices archived before 2.0 that have no payment status yet; they are
     /// in none of the figures above.
@@ -139,16 +144,15 @@ struct ReceivableFigures: Equatable {
 
     init() {}
 
-    init(store: DocumentStore, year: Int, now: Date = .now) {
-        self.init(documents: store.listDocuments(), year: year, now: now)
+    init(store: DocumentStore, year: Int, balanceStore: BalanceSheetStore, now: Date = .now) {
+        self.init(documents: store.listDocuments(), year: year, balanceStore: balanceStore, now: now)
     }
 
-    init(documents: [SavedDocument], year: Int, now: Date = .now) {
+    init(documents: [SavedDocument], year: Int, balanceStore: BalanceSheetStore, now: Date = .now) {
         open = DashboardMetrics.receivables(documents.filter { $0.isOpenReceivable(asOf: now) }, asOf: now)
         for yearEnd in (year - 2)...year {
-            let end = FiscalCalendar.yearBounds(yearEnd).end.addingTimeInterval(-1)
-            atYearEnd[yearEnd] = Money.sumOfRounded(
-                documents.filter { $0.isOpenReceivable(asOf: end) }.map { $0.total ?? 0 }
+            atYearEnd[yearEnd] = ThresholdRevenue.receivablesAtEnd(
+                of: yearEnd, documents: documents, balanceStore: balanceStore
             )
         }
         untrackedCount = documents.filter { $0.type == .invoice && !$0.isTracked && $0.cancelledDate == nil }.count
@@ -165,7 +169,8 @@ struct ThresholdYearStanding: Identifiable, Equatable {
     var id: Int { year }
 
     /// Payments received in the year plus receivables at its end minus those
-    /// at its start (ESTV Form 15a), per year.
+    /// at its start (ESTV Form 15a), per year; `receivablesAtYearEnd` from
+    /// `ReceivableFigures`, so the figure is the annual report's.
     static func make(years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double]) -> [ThresholdYearStanding] {
         years.map { year in
             ThresholdYearStanding(
@@ -326,7 +331,7 @@ struct ThresholdsCard: View {
                 }
                 InfoHint(
                     title: "Revenue thresholds",
-                    message: "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
+                    message: "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
                 )
             }
             ForEach(RevenueThreshold.allCases) { threshold in

@@ -204,7 +204,14 @@ final class ScreenSnapshotTests: XCTestCase {
                 // Core Data store does not contain.
                 switch tab {
                 case .saved: return AnyView(DocumentListView(store: ArchiveSnapshotSupport.store))
-                case .dashboard: return AnyView(NavigationStack { DashboardView(store: ArchiveSnapshotSupport.store) })
+                case .dashboard:
+                    // An empty balance store of its own: never the app's figures.
+                    let defaults = UserDefaults(suiteName: "MangoDashboardSnapshots")!
+                    defaults.removePersistentDomain(forName: "MangoDashboardSnapshots")
+                    let balance = BalanceSheetStore(defaults: defaults)
+                    return AnyView(NavigationStack {
+                        DashboardView(store: ArchiveSnapshotSupport.store, balanceStore: balance)
+                    })
                 default: return AnyView(tab.view)
                 }
             })

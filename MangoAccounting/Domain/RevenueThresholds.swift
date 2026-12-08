@@ -74,9 +74,49 @@ enum ThresholdRevenue {
 
     /// Revenue of a fiscal year as ESTV Form 15a defines it for simplified
     /// bookkeeping: customer payments received (income bookings), plus the
-    /// open receivables at the end of the year, minus those at its start.
+    /// receivables that count as revenue at the end of the year, minus those
+    /// at its start (`receivablesAtEnd(of:documents:balanceStore:)`).
     static func revenue(incomeBookings: Double, receivablesAtEnd: Double, receivablesAtStart: Double) -> Double {
         Money.roundToCents(incomeBookings + receivablesAtEnd - receivablesAtStart)
+    }
+
+    /// Revenue of `year` (see `revenue(incomeBookings:receivablesAtEnd:receivablesAtStart:)`).
+    /// The dashboard and the annual report both use this computation, so
+    /// they show the same figure for the same year.
+    static func revenue(
+        of year: Int, incomeBookings: Double, documents: [SavedDocument], balanceStore: BalanceSheetStore
+    ) -> Double {
+        revenue(
+            incomeBookings: incomeBookings,
+            receivablesAtEnd: receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
+            receivablesAtStart: receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore)
+        )
+    }
+
+    /// The receivables that count as revenue on 31 December of `year`
+    /// (Form 15a, Ziffer 1 c and d): invoices from the archive still unpaid
+    /// then, plus the customer receivables and the work in progress on the
+    /// year-end list. Other receivables on that list (deposits, loans
+    /// granted, refunds due) are not revenue and do not count.
+    ///
+    /// The list is the one that stands for that date
+    /// (`BalanceSheetStore.figuresOnDecember31(of:)`), so the end of one year
+    /// and the start of the next are always the same figure.
+    static func receivablesAtEnd(of year: Int, documents: [SavedDocument], balanceStore: BalanceSheetStore) -> Double {
+        let invoices = Money.sumOfRounded(openInvoices(atEndOf: year, in: documents).map { $0.total ?? 0 })
+        let figures = balanceStore.figuresOnDecember31(of: year)
+        let list = figures.inputs.receivables(opening: figures.opening)
+        return Money.sumOfRounded([invoices, list.revenueRelevant])
+    }
+
+    /// Invoices written in the app and unpaid on 31 December of `year`,
+    /// 23:59:59 Swiss time (as `DocumentStore.openReceivables(atEndOfYear:)`),
+    /// oldest first.
+    static func openInvoices(atEndOf year: Int, in documents: [SavedDocument]) -> [SavedDocument] {
+        let asOf = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
+        return documents
+            .filter { $0.isOpenReceivable(asOf: asOf) }
+            .sorted { ($0.invoiceDate ?? $0.date, $0.number) < ($1.invoiceDate ?? $1.date, $1.number) }
     }
 
     /// The income bookings of `year` in CHF, summed as displayed. Private

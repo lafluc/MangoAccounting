@@ -122,7 +122,7 @@ struct AnnualReportBuilder {
             .sorted { ($0.purchaseDate, $0.name, $0.id) < ($1.purchaseDate, $1.name, $1.id) }
 
         let receivables = ReceivablesList(
-            invoices: openInvoices(atEndOf: year).map(ReceivableEntry.init(document:)),
+            invoices: ThresholdRevenue.openInvoices(atEndOf: year, in: invoices).map(ReceivableEntry.init(document:)),
             otherReceivables: inputs.otherReceivables,
             untrackedInvoiceCount: untrackedInvoices(upTo: year)
         )
@@ -130,16 +130,13 @@ struct AnnualReportBuilder {
         let yearBookings = bookings(in: year)
         let logbook = LogbookSummary(trips: yearBookings.filter { $0.isCarExpense && $0.kilometres > 0 })
 
+        // The dashboard's computation, so both show the same revenue.
         let revenue = ThresholdRevenue.revenue(
-            incomeBookings: current.incomeBookings,
-            receivablesAtEnd: balance.receivables,
-            receivablesAtStart: opening.receivables
+            of: year, incomeBookings: current.incomeBookings, documents: invoices, balanceStore: balanceStore
         )
         let previousRevenue = previous.map { figures in
             ThresholdRevenue.revenue(
-                incomeBookings: figures.incomeBookings,
-                receivablesAtEnd: opening.receivables,
-                receivablesAtStart: openingBalance(of: year - 1).receivables
+                of: year - 1, incomeBookings: figures.incomeBookings, documents: invoices, balanceStore: balanceStore
             )
         }
 
@@ -303,17 +300,9 @@ struct AnnualReportBuilder {
         Money.sumOfRounded(assets.map { $0.bookValue(atEndOfYear: year) })
     }
 
-    /// Invoices unpaid on 31 December of `year`, 23:59:59 Swiss time (as
-    /// `DocumentStore.openReceivables(atEndOfYear:)`), oldest first.
-    private func openInvoices(atEndOf year: Int) -> [SavedDocument] {
-        let asOf = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
-        return invoices
-            .filter { $0.isOpenReceivable(asOf: asOf) }
-            .sorted { ($0.invoiceDate ?? $0.date, $0.number) < ($1.invoiceDate ?? $1.date, $1.number) }
-    }
-
+    /// Invoices unpaid on 31 December of `year`.
     private func invoiceReceivables(atEndOf year: Int) -> Double {
-        Money.sumOfRounded(openInvoices(atEndOf: year).map { $0.total ?? 0 })
+        Money.sumOfRounded(ThresholdRevenue.openInvoices(atEndOf: year, in: invoices).map { $0.total ?? 0 })
     }
 
     /// Invoices issued by the end of `year` whose payment status is unknown

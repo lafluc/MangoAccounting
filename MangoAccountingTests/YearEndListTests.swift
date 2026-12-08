@@ -138,3 +138,125 @@ struct YearEndListStorageTests {
         #expect(read.payables == 150)
     }
 }
+
+// MARK: - Annual report
+
+extension TwoYearScenario {
+
+    /// The scenario's figures entered as lists with the same sums.
+    func itemiseFigures() {
+        func line(_ name: String, _ amount: Double, _ kind: ReceivableKind? = nil) -> BalanceSheetLine {
+            BalanceSheetLine(name: name, amount: amount, kind: kind)
+        }
+        updateInputs(of: 2025) {
+            $0.setLines([line("UBS Geschäftskonto", 12_000), line("PostFinance", 500), line("Kasse", 105)], for: .liquidAssets)
+            $0.setLines([line("Hotel Alpenblick", 250, .customer)], for: .otherReceivables)
+            $0.setLines([line("Swisscom", 150), line("Druckerei", 250)], for: .payables)
+            $0.setLines([line("Bankkredit", 20_000), line("Darlehen Eltern", 5_000)], for: .liabilities)
+            $0.setLines([line("UBS Geschäftskonto", 10_000)], for: .liquidAssets, opening: true)
+            $0.setLines([], for: .otherReceivables, opening: true)
+            $0.setLines([], for: .payables, opening: true)
+            $0.setLines([line("Darlehen Eltern", 5_000)], for: .liabilities, opening: true)
+        }
+        updateInputs(of: 2026) {
+            $0.setLines([line("UBS Geschäftskonto", 42_225)], for: .liquidAssets)
+            $0.setLines([], for: .otherReceivables)
+            $0.setLines([line("Swisscom", 150)], for: .payables)
+            $0.setLines([line("Bankkredit", 20_000)], for: .liabilities)
+        }
+    }
+
+    /// Itemised, and in 2026 work not invoiced yet (800) and a rent deposit
+    /// (3'000) paid from the bank without a booking.
+    static func withWorkAndDeposit() -> TwoYearScenario {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([BalanceSheetLine(name: "UBS Geschäftskonto", amount: 39_225)], for: .liquidAssets)
+            $0.setLines([
+                BalanceSheetLine(name: "Website Bäckerei", amount: 800, kind: .workInProgress),
+                BalanceSheetLine(name: "Mietkaution Atelier", amount: 3_000, kind: .other),
+            ], for: .otherReceivables)
+        }
+        return scenario
+    }
+}
+
+// MARK: - Threshold revenue
+
+@Suite("Threshold revenue: one computation for the dashboard and the annual report")
+@MainActor
+struct ThresholdRevenueSharedTests {
+
+    /// The scenario's bookings as stored entries, as the dashboard reads them.
+    private func storedBookings(_ scenario: TwoYearScenario, in context: NSManagedObjectContext) -> [TransactionItem] {
+        scenario.bookings.map { booking in
+            let item = TransactionItem(context: context)
+            item.id = UUID()
+            item.kind = booking.kind
+            item.amount = booking.amount
+            item.date = booking.date
+            item.category = booking.category
+            return item
+        }
+    }
+
+    private func expectSameRevenue(_ scenario: TwoYearScenario, sourceLocation: SourceLocation = #_sourceLocation) {
+        let context = PersistenceController(inMemory: true).container.viewContext
+        let transactions = storedBookings(scenario, in: context)
+        let report = AnnualReportBuilder(
+            year: 2026, transactions: transactions, assets: [], invoices: scenario.invoices,
+            balanceStore: scenario.store, identity: scenario.identity, generatedAt: TwoYearScenario.generatedAt
+        ).build()
+        let figures = ReceivableFigures(
+            documents: scenario.invoices, year: 2026, balanceStore: scenario.store, now: TwoYearScenario.generatedAt
+        )
+        let standings = ThresholdYearStanding.make(
+            years: [2026, 2025], transactions: transactions, receivablesAtYearEnd: figures.atYearEnd
+        )
+        #expect(standings.first { $0.year == 2026 }?.revenue == report.revenue, sourceLocation: sourceLocation)
+        #expect(standings.first { $0.year == 2025 }?.revenue == report.previousRevenue, sourceLocation: sourceLocation)
+    }
+
+    @Test("a receivables total entered before the lists counts on the dashboard as in the report")
+    func legacyTotalCountsOnBoth() {
+        let scenario = TwoYearScenario()
+        // 2025: 32'000 received + 3'000 open invoice + 250 receivables entered by hand.
+        #expect(scenario.report(2026).previousRevenue == 35_250)
+        expectSameRevenue(scenario)
+    }
+
+    @Test("work in progress counts on both, other receivables on neither")
+    func kindsCountTheSameOnBoth() {
+        let scenario = TwoYearScenario()
+        scenario.itemiseFigures()
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([
+                BalanceSheetLine(name: "Website Bäckerei", amount: 800, kind: .workInProgress),
+                BalanceSheetLine(name: "Mietkaution", amount: 3_000, kind: .other),
+                BalanceSheetLine(name: "Kunde ohne App-Rechnung", amount: 120, kind: .customer),
+            ], for: .otherReceivables)
+        }
+        #expect(scenario.report(2026).revenue == Money.roundToCents(46_750 + 800 + 120))
+        expectSameRevenue(scenario)
+    }
+
+    @Test("a year without year-end figures ends on the next year's opening values, on both")
+    func openingValuesStandForTheYearEnd() {
+        let balance = IsolatedBalanceStore()
+        var next = BalanceSheetInputs()
+        next.setLines([BalanceSheetLine(name: "Kunde", amount: 700, kind: .customer)], for: .otherReceivables, opening: true)
+        balance.store.set(next, for: 2026)
+        let invoice = ReportTestSupport.invoice("RE-1", total: 1_000, issued: ReportTestSupport.day(2025, 12, 1))
+
+        let atEnd2025 = ThresholdRevenue.receivablesAtEnd(of: 2025, documents: [invoice], balanceStore: balance.store)
+        #expect(atEnd2025 == 1_700)
+        let revenue2026 = ThresholdRevenue.revenue(
+            of: 2026, incomeBookings: 2_000, documents: [invoice], balanceStore: balance.store
+        )
+        // 2'000 received + 1'000 still open at the end − 1'700 at the start.
+        #expect(revenue2026 == 1_300)
+        let figures = ReceivableFigures(documents: [invoice], year: 2026, balanceStore: balance.store)
+        #expect(figures.atYearEnd[2025] == atEnd2025)
+    }
+}
