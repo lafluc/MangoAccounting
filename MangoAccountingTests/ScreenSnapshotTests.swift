@@ -187,6 +187,8 @@ final class ScreenSnapshotTests: XCTestCase {
     nonisolated static let windowSize = CGSize(width: 1280, height: 820)
     /// Sheets are rendered at about the size they open at.
     nonisolated static let sheetSize = CGSize(width: 680, height: 780)
+    /// The asset editor is a long form; it is rendered tall enough to show all of it.
+    nonisolated static let assetSheetSize = CGSize(width: 640, height: 1_250)
 
     /// Every screen, in attachment order.
     static let screens: [Screen] = {
@@ -218,9 +220,18 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "transaction-detail-foreign", size: sheetSize) { fixture in
                 AnyView(TransactionDetailView(transaction: fixture.transactions["Adobe Creative Cloud"]!))
             },
-            Screen(name: "add-asset", size: sheetSize) { _ in AnyView(AddAssetView()) },
-            Screen(name: "edit-asset", size: sheetSize) { fixture in
-                AnyView(AddAssetView(assetToEdit: fixture.assets["VW Caddy"]))
+            Screen(name: "add-asset", size: assetSheetSize) { _ in
+                AnyView(NavigationStack { AddAssetView() })
+            },
+            Screen(name: "edit-asset", size: assetSheetSize) { fixture in
+                AnyView(NavigationStack { AddAssetView(assetToEdit: fixture.assets["VW Caddy"]) })
+            },
+            Screen(name: "edit-asset-disposed", size: assetSheetSize) { fixture in
+                AnyView(NavigationStack { AddAssetView(assetToEdit: fixture.assets["Old monitor"]) })
+            },
+            Screen(name: "edit-asset-legacy", size: assetSheetSize) { fixture in
+                let legacy = AssetSnapshotFixtures.legacyAsset(in: fixture.context, fixture: fixture)
+                return AnyView(NavigationStack { AddAssetView(assetToEdit: legacy) })
             },
             Screen(name: "categories", size: sheetSize) { _ in
                 // An isolated list, so rendering never touches the app's stored categories.

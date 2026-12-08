@@ -1,204 +1,94 @@
 import SwiftUI
 
+/// The asset editor: details, purchase, depreciation, a live depreciation
+/// preview and, for a saved asset, its disposal.
+///
+/// The form edits an `AssetDraft` and writes it to the stored asset only on
+/// save. Nothing recomputes the rate or the CHF price while the form opens, so
+/// an untouched edit re-saves the stored figures.
 struct AddAssetView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     @StateObject private var userSettings = UserSettings()
+    @ObservedObject private var yearLock = FiscalYearLock.shared
 
     var assetToEdit: AssetItem?
+    private let startsWithDisposal: Bool
+    private static let disposalAnchor = "disposal"
 
-    @State private var name: String = ""
-    @State private var purchaseDate: Date = .now
-    @State private var depreciationRate: Double?
-    @State private var isLinear: Bool = false
-    @State private var selectedAssetCategory: AssetCategory = .custom
-
-    @State private var selectedCurrency: String = "CHF"
-    @State private var isCustomCurrency: Bool = false
-    @State private var customCurrencyCode: String = ""
-    @State private var originalPriceInput: Double?
-    @State private var exchangeRate: Double = 1.0
-
+    @State private var draft: AssetDraft
+    @State private var isCustomCurrency = false
+    @State private var customCurrencyCode = ""
+    /// The currency to return to when "Other..." is cancelled.
+    @State private var previousCurrency = "CHF"
     @State private var alert: AlertRequest?
-    @State private var hasLoadedAsset = false
-    /// True while `loadAssetOnce()` writes stored values into the form, so the
-    /// pickers' onChange handlers stand down.
-    @State private var isApplyingStoredValues = false
-    /// The rate implied by the stored amounts, kept so an untouched edit re-saves
-    /// the original CHF figure instead of one recomputed from a rounded rate.
-    @State private var storedExchangeRate: Double = 1.0
 
-    private var basePriceCHF: Double? {
-        guard let original = originalPriceInput else { return nil }
-        if selectedCurrency == "CHF" {
-            return original
-        }
-        return original * exchangeRate
+    /// `startsWithDisposal` opens a saved asset with the disposal section
+    /// already set to "Sold", for the list's "Mark as Disposed".
+    init(assetToEdit: AssetItem? = nil, startsWithDisposal: Bool = false) {
+        self.assetToEdit = assetToEdit
+        self.startsWithDisposal = startsWithDisposal
+        var initial = assetToEdit.map(AssetDraft.init(asset:)) ?? AssetDraft()
+        if startsWithDisposal, initial.disposalKind == nil { initial.setDisposal(.sale) }
+        _draft = State(initialValue: initial)
     }
 
+    // MARK: Derived
+
+    private var currentYear: Int { FiscalCalendar.year(of: .now) }
+    private var language: String { locale.language.languageCode?.identifier ?? "en" }
+
+    private var original: DepreciableAsset? { assetToEdit?.depreciable() }
+    private var current: DepreciableAsset { draft.depreciable(id: original?.id ?? "draft") }
+
+    /// Closed fiscal years whose schedule figures this edit would change.
+    private var closedYearsAffected: [Int] {
+        let last = max(currentYear, yearLock.closedYears.last ?? 0)
+        return AssetChangeImpact.affectedYears(old: original, new: current, through: last)
+            .filter(yearLock.isClosed)
+    }
+
+    /// Years before this one that an edit changes but that are not closed: a
+    /// return for them may already be filed.
+    private var openPastYears: [Int] {
+        AssetChangeImpact.openPastYears(
+            old: original, new: current, currentYear: currentYear, isClosed: yearLock.isClosed)
+    }
+
+    private var openPastYearsText: String { openPastYears.map(FiscalCalendar.yearText).joined(separator: ", ") }
+
+    private var ruleChangeBlocked: Bool { draft.ruleChanged && !closedYearsAffected.isEmpty }
+    private var canSave: Bool { draft.canSave && !ruleChangeBlocked }
+
+    private var closedYearsText: String {
+        closedYearsAffected.map(FiscalCalendar.yearText).joined(separator: ", ")
+    }
+
+    // MARK: Body
+
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    SectionView(title: "Asset Details") {
-                        CardView {
-                            VStack(spacing: 12) {
-                                TextField("Asset Name (e.g., RED Komodo)", text: $name)
-                                    .textFieldStyle(.roundedBorder)
-
-                                Divider()
-
-                                HStack {
-                                    Text("Currency")
-                                        .foregroundColor(AppTheme.textSecondary)
-                                    Spacer()
-
-                                    if isCustomCurrency {
-                                        TextField("Code", text: $customCurrencyCode)
-                                            .frame(width: 60)
-                                            .textFieldStyle(.roundedBorder)
-                                        Button("OK") {
-                                            let trimmed = customCurrencyCode
-                                                .trimmingCharacters(in: .whitespacesAndNewlines)
-                                                .uppercased()
-
-                                            guard !trimmed.isEmpty else { return }
-                                            userSettings.addCurrency(trimmed)
-                                            selectedCurrency = trimmed
-                                            isCustomCurrency = false
-                                        }
-                                    } else {
-                                        Picker("", selection: $selectedCurrency) {
-                                            ForEach(userSettings.usedCurrencies, id: \.self) { currency in
-                                                Text(currency).tag(currency)
-                                            }
-                                            Text("Other...").tag("OTHER")
-                                        }
-                                        .pickerStyle(.menu)
-                                        .onChange(of: selectedCurrency) {
-                                            if selectedCurrency == "OTHER" {
-                                                isCustomCurrency = true
-                                                customCurrencyCode = ""
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Divider()
-
-                                HStack {
-                                    Text(selectedCurrency)
-                                        .foregroundColor(AppTheme.textSecondary)
-                                        .font(.caption)
-                                        .frame(width: 35, alignment: .leading)
-
-                                    TextField("Purchase Price", value: $originalPriceInput, format: .number)
-                                        #if os(iOS)
-                                        .keyboardType(.decimalPad)
-                                        #endif
-                                        .textFieldStyle(.roundedBorder)
-                                }
-
-                                if selectedCurrency != "CHF" {
-                                    Divider()
-
-                                    HStack {
-                                        Text("Rate (1 \(selectedCurrency) = ? CHF)")
-                                            .foregroundColor(AppTheme.textSecondary)
-                                            .font(.caption)
-
-                                        TextField("Rate", value: $exchangeRate, format: .number)
-                                            #if os(iOS)
-                                            .keyboardType(.decimalPad)
-                                            #endif
-                                            .multilineTextAlignment(.trailing)
-                                            .textFieldStyle(.roundedBorder)
-                                    }
-
-                                    if let base = basePriceCHF {
-                                        Divider()
-                                        HStack {
-                                            Text("Total in CHF:")
-                                                .foregroundColor(AppTheme.textSecondary)
-                                            Spacer()
-                                            Text(base, format: .currency(code: "CHF"))
-                                                .foregroundColor(AppTheme.textPrimary)
-                                        }
-                                    }
-                                }
-
-                                Divider()
-
-                                DatePicker("Purchase Date", selection: $purchaseDate, displayedComponents: .date)
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-
-                    SectionView(title: "Depreciation Settings") {
-                        CardView {
-                            VStack(spacing: 12) {
-                                Picker("Asset Class (ESTV)", selection: $selectedAssetCategory) {
-                                    ForEach(AssetCategory.allCases) { category in
-                                        Text(LocalizedStringKey(category.rawValue)).tag(category)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .onChange(of: selectedAssetCategory) {
-                                    // Skipped while loading a stored asset:
-                                    // assigning the matched class used to fire this
-                                    // handler and rewrite the asset's own rate and
-                                    // linear flag, which then got saved back.
-                                    guard !isApplyingStoredValues else { return }
-                                    if selectedAssetCategory != .custom {
-                                        depreciationRate = selectedAssetCategory.defaultDegressiveRate
-                                        isLinear = false
-                                    }
-                                }
-
-                                Divider()
-
-                                Toggle("Linear Depreciation", isOn: $isLinear)
-                                    .tint(AppTheme.accent)
-                                    .onChange(of: isLinear) {
-                                        guard !isApplyingStoredValues else { return }
-                                        if let currentRate = depreciationRate, selectedAssetCategory != .custom {
-                                            if isLinear {
-                                                depreciationRate = currentRate / 2.0
-                                            } else {
-                                                depreciationRate = currentRate * 2.0
-                                            }
-                                        }
-                                    }
-
-                                Divider()
-
-                                HStack {
-                                    Text("Yearly Rate (%)")
-                                    Spacer()
-                                    TextField("e.g. 40", value: $depreciationRate, format: .number.precision(.fractionLength(0...3)))
-                                        .multilineTextAlignment(.trailing)
-                                        .textFieldStyle(.roundedBorder)
-                                        .frame(width: 100)
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-
-                    Text("Note: ESTV standard degressive rates are 40% for IT & Vehicles, 30% for Camera Gear, and 25% for Furniture. Linear rates are exactly half.")
-                        .font(.caption)
-                        .foregroundColor(AppTheme.textSecondary)
-                        .padding(.horizontal)
-                }
-                .padding(24)
+        ScrollViewReader { proxy in
+            Form {
+                historySection
+                detailsSection
+                purchaseSection
+                depreciationSection
+                previewSection
+                if assetToEdit != nil { disposalSection.id(Self.disposalAnchor) }
+                if assetToEdit != nil { deleteSection }
             }
-
-            deleteSection
+            .formStyle(.grouped)
+            .onAppear {
+                // "Mark as Disposed" opens the editor at the disposal fields.
+                guard startsWithDisposal else { return }
+                DispatchQueue.main.async { proxy.scrollTo(Self.disposalAnchor, anchor: .top) }
+            }
         }
+        .environment(\.timeZone, FiscalCalendar.timeZone)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppTheme.background.ignoresSafeArea())
+        .background(AppTheme.background)
         .navigationTitle(assetToEdit == nil ? "New Asset" : "Edit Asset")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -206,141 +96,373 @@ struct AddAssetView: View {
                     .keyboardShortcut(.cancelAction)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(assetToEdit == nil ? "Save Asset" : "Update Asset") { saveAsset() }
-                    .disabled(!canSaveAsset)
+                Button(assetToEdit == nil ? "Save Asset" : "Update Asset") { requestSave() }
+                    .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .appAlert($alert)
-        .task { loadAssetOnce() }
     }
 
-    /// Whether the amount, currency and rate are all exactly as stored.
-    private func moneyIsUnchanged(from asset: AssetItem?) -> Bool {
-        guard let asset else { return false }
-        let storedCode = (asset.currencyCode?.isEmpty == false ? asset.currencyCode : "CHF") ?? "CHF"
-        let storedOriginal = asset.originalPrice > 0 ? asset.originalPrice : asset.purchasePrice
-        return selectedCurrency == storedCode
-            && originalPriceInput == storedOriginal
-            && exchangeRate == storedExchangeRate
-    }
+    // MARK: Sections
 
-    /// Populates the form from the stored asset exactly once.
-    ///
-    /// Ran from `.onAppear` before, so it re-fired on every reappearance and
-    /// overwrote anything typed since.
-    private func loadAssetOnce() {
-        guard !hasLoadedAsset else { return }
-        hasLoadedAsset = true
-
-        guard let asset = assetToEdit else { return }
-
-        // Held for the whole load so the pickers' onChange handlers cannot rewrite
-        // the values being restored.
-        isApplyingStoredValues = true
-        defer { isApplyingStoredValues = false }
-
-        name = asset.name ?? ""
-        purchaseDate = asset.purchaseDate ?? .now
-        depreciationRate = asset.depreciationRate
-        isLinear = asset.isLinear
-
-        let storedCHF = asset.purchasePrice
-        let storedCode = (asset.currencyCode?.isEmpty == false ? asset.currencyCode : "CHF") ?? "CHF"
-        let storedOriginal = asset.originalPrice
-
-        selectedCurrency = storedCode
-        userSettings.addCurrency(storedCode)
-
-        originalPriceInput = storedOriginal > 0 ? storedOriginal : storedCHF
-        storedExchangeRate = storedOriginal > 0 ? storedCHF / storedOriginal : 1.0
-        exchangeRate = storedCode == "CHF" ? 1.0 : storedExchangeRate
-
-        // A linear asset's rate is half the class default, and .it and .vehicle
-        // share 40%, so this match is a display convenience only — it must never
-        // feed back into the stored rate.
-        if let match = AssetCategory.allCases.first(where: {
-            ($0.defaultDegressiveRate == asset.depreciationRate && !asset.isLinear) ||
-            (($0.defaultDegressiveRate / 2.0) == asset.depreciationRate && asset.isLinear)
-        }) {
-            selectedAssetCategory = match
-        } else {
-            selectedAssetCategory = .custom
+    private var detailsSection: some View {
+        Section("Asset Details") {
+            TextField("Name", text: $draft.name, prompt: Text("Asset Name (e.g., RED Komodo)"))
+            fieldIssues(.nameMissing)
+            TextField("Notes", text: $draft.notes, prompt: Text("Serial number, supplier, …"), axis: .vertical)
+                .lineLimit(1...4)
         }
     }
 
-    /// Only the destructive action stays in the content. The confirm action sits in
-    /// the sheet's bottom bar, matching the transaction editor and the platform,
-    /// where the system keeps it visible at any window size.
-    @ViewBuilder
-    private var deleteSection: some View {
-        if assetToEdit != nil {
-            Button("Delete Asset", role: .destructive) {
-                alert = .confirm(
-                    title: "Delete Asset",
-                    message: Text("Are you sure you want to delete this asset? This action cannot be undone."),
-                    label: "Delete"
-                ) {
-                    deleteAsset()
+    private var purchaseSection: some View {
+        Section {
+            // The locale is set on the picker only, so the label keeps the app language.
+            LabeledContent("Purchase Date") {
+                DatePicker("Purchase Date", selection: $draft.purchaseDate, displayedComponents: .date)
+                    .labelsHidden()
+                    .environment(\.locale, SwissFormat.uiLocale)
+            }
+            currencyRow
+            LabeledContent("Purchase Price") {
+                HStack(spacing: 6) {
+                    TextField("Purchase Price", value: $draft.originalPrice, format: .number,
+                              prompt: Text(verbatim: "0.00"))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 140)
+                    Text(verbatim: draft.currencyIsUnset ? "" : draft.currency).foregroundStyle(.secondary)
                 }
             }
-            // A destructive action used to render as the same mango pill as the
-            // primary Save button right above it.
-            .buttonStyle(PillButtonStyle(role: .destructive))
-            .padding()
-            .background(AppTheme.background)
+            fieldIssues(.priceMissing)
+            if draft.isForeignCurrency && !draft.currencyIsUnset {
+                LabeledContent("Rate (1 \(draft.currency) = ? CHF)") {
+                    TextField("Rate", value: $draft.exchangeRate, format: .number, prompt: Text("e.g. 0.93"))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 140)
+                }
+                fieldIssues(.exchangeRateMissing, .exchangeRateInvalid)
+                if let chf = draft.priceCHF {
+                    KeyValueRow("Total in CHF") { AmountText(chf) }
+                }
+            }
+            if draft.isVehicle && draft.privateUseFlatRate {
+                if userSettings.vatRegistered {
+                    FieldMessage("You recover the VAT, so the price excluding VAT is the cost. Enter the price excluding VAT: it is also the base of the private share.", kind: .info)
+                } else {
+                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.", kind: .info)
+                }
+            }
+            FieldMessage("Don't also book the purchase as an expense — it is deducted through depreciation.", kind: .info)
+        } header: {
+            Text("Purchase")
         }
     }
 
-    private var canSaveAsset: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && originalPriceInput != nil
-            && depreciationRate != nil
-            && hasUsableCurrency
-            && !(selectedCurrency != "CHF" && exchangeRate <= 0)
-    }
-
-    /// "OTHER" is the picker's sentinel for "let me type a code", not a currency.
-    private var hasUsableCurrency: Bool {
-        !isCustomCurrency && !selectedCurrency.isEmpty && selectedCurrency != "OTHER"
-    }
-
-    private func saveAsset() {
-        guard
-            let original = originalPriceInput,
-            let baseCHF = basePriceCHF,
-            let rate = depreciationRate,
-            baseCHF > 0,
-            rate > 0
-        else {
-            return
+    @ViewBuilder
+    private var currencyRow: some View {
+        if isCustomCurrency {
+            LabeledContent("Currency") {
+                HStack {
+                    TextField("Code", text: $customCurrencyCode, prompt: Text(verbatim: "GBP"))
+                        .labelsHidden()
+                        .frame(width: 70)
+                        .onSubmit { confirmCustomCurrency() }
+                    Button("OK") { confirmCustomCurrency() }
+                        .disabled(Self.normalizedCurrencyCode(customCurrencyCode) == nil)
+                    Button("Cancel") {
+                        draft.setCurrency(previousCurrency)
+                        isCustomCurrency = false
+                    }
+                }
+            }
+            fieldIssues(.currencyMissing)
+        } else {
+            Picker("Currency", selection: currencyBinding) {
+                ForEach(currencyOptions, id: \.self) { code in
+                    Text(verbatim: code).tag(code)
+                }
+                Text("Other...").tag("OTHER")
+            }
+            .onChange(of: draft.currency) { old, new in
+                if new == "OTHER" {
+                    previousCurrency = old
+                    isCustomCurrency = true
+                    customCurrencyCode = ""
+                }
+            }
         }
+    }
 
+    /// The used currencies, plus the asset's own when it is not among them
+    /// (for example after restoring a backup on another Mac).
+    private var currencyOptions: [String] {
+        var options = userSettings.usedCurrencies
+        if !draft.currencyIsUnset, !options.contains(draft.currency) { options.append(draft.currency) }
+        return options
+    }
+
+    /// A three-letter currency code in capitals, or nil.
+    static func normalizedCurrencyCode(_ text: String) -> String? {
+        let code = text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard code.count == 3, code.allSatisfy({ $0.isASCII && $0.isLetter }), code != "OTHER" else { return nil }
+        return code
+    }
+
+    private func confirmCustomCurrency() {
+        guard let code = Self.normalizedCurrencyCode(customCurrencyCode) else { return }
+        userSettings.addCurrency(code)
+        draft.setCurrency(code)
+        isCustomCurrency = false
+    }
+
+    private var depreciationSection: some View {
+        Section {
+            Picker("Asset Class (ESTV)", selection: classBinding) {
+                ForEach(AssetClass.allCases) { assetClass in
+                    Text(verbatim: Self.menuTitle(for: assetClass, language: language)).tag(assetClass)
+                }
+            }
+            if draft.assetClass != .custom {
+                Text(verbatim: draft.assetClass.estvCategoryGerman)
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if draft.classNeedsConfirmation {
+                HStack(alignment: .firstTextBaseline) {
+                    FieldMessage("Class inferred from the rate — please confirm. It is stored once you confirm it.", kind: .warning)
+                    Spacer()
+                    Button("Confirm Class") { draft.classNeedsConfirmation = false }
+                        .controlSize(.small)
+                        .help("Keep the class shown here")
+                }
+            }
+
+            Toggle("Linear Depreciation", isOn: linearBinding)
+            Text(methodExplanation).font(.caption).foregroundStyle(.secondary)
+
+            LabeledContent("Yearly Rate (%)") {
+                TextField("Yearly Rate (%)", value: $draft.rate,
+                          format: .number.precision(.fractionLength(0...3)), prompt: Text("e.g. 40"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 100)
+            }
+            fieldIssues(.rateMissing, .rateTooHigh)
+            if draft.exceedsNormalRate {
+                FieldMessage("This rate is above the ESTV standard rate for the class. The tax office may add the excess back.", kind: .warning)
+            }
+
+            Picker("First-year rule", selection: $draft.rule) {
+                ForEach(FirstYearDepreciationRule.allCases) { rule in
+                    Text(rule.label).tag(rule)
+                }
+            }
+            if draft.ruleChanged {
+                FieldMessage("Changing the rule changes the figures of past years for this asset.", kind: .warning)
+                if ruleChangeBlocked {
+                    FieldMessage("Fiscal year(s) \(closedYearsText) are closed. Reopen them before changing the rule.")
+                }
+            }
+
+            if draft.isVehicle { vehicleRows }
+        } header: {
+            Text("Depreciation Settings")
+        }
+    }
+
+    @ViewBuilder
+    private var vehicleRows: some View {
+        Toggle("Private use: flat rate 0.9 %/month (min. CHF 150)", isOn: $draft.privateUseFlatRate)
+        Text("For a business vehicle also used privately, the tax office accepts 0.9 % of the purchase price (excluding VAT) per month, at least CHF 150, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.")
+            .font(.caption).foregroundStyle(.secondary)
+        if draft.privateUseFlatRate, let monthly = draft.monthlyVehiclePrivateShare {
+            KeyValueRow("Private share per month") { AmountText(monthly) }
+        }
+    }
+
+    private var previewSection: some View {
+        Section {
+            let rows = previewRows
+            if rows.isEmpty {
+                Text("Enter a purchase price and a rate to see the depreciation.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                AssetPreviewTable(rows: rows)
+            }
+        } header: {
+            Text("Depreciation preview (CHF)")
+        }
+    }
+
+    private var previewRows: [AssetScheduleRow] {
+        guard let year = current.purchaseYear else { return [] }
+        return current.schedule(years: AssetPreview.years(
+            purchaseYear: year, currentYear: currentYear, disposalYear: current.disposalYear))
+    }
+
+    private var disposalSection: some View {
+        Section {
+            Picker("Status", selection: disposalBinding) {
+                Text("In use").tag(AssetDisposalKind?.none)
+                ForEach(AssetDisposalKind.allCases) { kind in
+                    Text(kind.label).tag(AssetDisposalKind?.some(kind))
+                }
+            }
+            if let kind = draft.disposalKind {
+                LabeledContent("Disposal date") {
+                    DatePicker("Disposal date", selection: $draft.disposalDate, displayedComponents: .date)
+                        .labelsHidden()
+                        .environment(\.locale, SwissFormat.uiLocale)
+                }
+                fieldIssues(.disposalBeforePurchase)
+                LabeledContent(proceedsLabel(kind)) {
+                    HStack(spacing: 6) {
+                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .number,
+                                  prompt: Text(verbatim: "0.00"))
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 140)
+                        Text(verbatim: "CHF").foregroundStyle(.secondary)
+                    }
+                }
+                fieldIssues(.proceedsMissing)
+                if let bookValue = current.bookValueAtDisposal() {
+                    KeyValueRow("Book value at disposal") { AmountText(bookValue) }
+                    let result = Money.roundToCents((draft.disposalProceeds ?? 0) - bookValue)
+                    // The label says gain or loss, so the amount is its size, not a sign.
+                    KeyValueRow(result < 0 ? "Loss on disposal" : "Gain on disposal") {
+                        AmountText(abs(result), style: result < 0 ? .expense : .plain)
+                    }
+                }
+                if kind == .privateWithdrawal {
+                    FieldMessage("A transfer into private use is booked at market value and counts as a private withdrawal.", kind: .info)
+                }
+                if assetToEdit?.disposalDate != nil {
+                    Button("Undo disposal") { draft.setDisposal(nil) }
+                        .help("Return the asset to use; it is depreciated again")
+                }
+            }
+        } header: {
+            Text("Disposal")
+        } footer: {
+            if draft.disposalKind == nil {
+                Text("Mark the asset as sold, scrapped or taken into private use. It then leaves the balance sheet and the depreciation table.")
+            }
+        }
+    }
+
+    /// Warnings about what saving does to years that are already over.
+    @ViewBuilder
+    private var historySection: some View {
+        let closed = closedYearsAffected
+        let past = openPastYears
+        if !draft.ruleChanged && (!closed.isEmpty || !past.isEmpty) {
+            Section {
+                if !closed.isEmpty {
+                    FieldMessage("Saving changes the figures of the closed fiscal year(s) \(closedYearsText). You will be asked to confirm.", kind: .warning)
+                }
+                if !past.isEmpty {
+                    FieldMessage("Saving changes the figures of \(openPastYearsText), which may already be filed. You will be asked to confirm.", kind: .warning)
+                }
+            }
+        }
+    }
+
+    /// The blocking problems of the draft that belong to one field, shown
+    /// directly under it.
+    @ViewBuilder
+    private func fieldIssues(_ kinds: AssetFormIssue...) -> some View {
+        ForEach(draft.issues.filter(kinds.contains), id: \.self) { issue in
+            FieldMessage(issue.message, kind: issue.isMissingInput ? .info : .error)
+        }
+    }
+
+    private var deleteSection: some View {
+        Section {
+            Button("Delete Asset", role: .destructive) {
+                guard let asset = assetToEdit else { return }
+                alert = .deleteAsset(asset, isClosed: yearLock.isClosed) { deleteAsset() }
+            }
+        }
+    }
+
+    // MARK: Bindings and text
+
+    private var classBinding: Binding<AssetClass> {
+        Binding(get: { draft.assetClass }, set: { draft.selectClass($0) })
+    }
+
+    private var currencyBinding: Binding<String> {
+        Binding(get: { draft.currency }, set: { draft.setCurrency($0) })
+    }
+
+    private var linearBinding: Binding<Bool> {
+        Binding(get: { draft.isLinear }, set: { draft.setLinear($0) })
+    }
+
+    private var disposalBinding: Binding<AssetDisposalKind?> {
+        Binding(get: { draft.disposalKind }, set: { draft.setDisposal($0) })
+    }
+
+    private func proceedsLabel(_ kind: AssetDisposalKind) -> LocalizedStringKey {
+        switch kind {
+        case .sale: return "Sale price"
+        case .scrapped: return "Proceeds (optional)"
+        case .privateWithdrawal: return "Market value"
+        }
+    }
+
+    private var methodExplanation: LocalizedStringKey {
+        let rate = SwissFormat.percent(draft.rate ?? 0)
+        return draft.isLinear
+            ? "Linear: \(rate) of the purchase price every year."
+            : "Declining balance: \(rate) of the remaining book value every year."
+    }
+
+    /// "Office Furniture — Mobiliar · 25 % / linear 12.5 %": the class in the app
+    /// language, its ESTV German category (once, if the two are the same) and
+    /// the Normalsätze.
+    static func menuTitle(for assetClass: AssetClass, language: String) -> String {
+        let name = AppLanguage.localized(assetClass.rawValue, language: language)
+        guard assetClass != .custom else { return name }
+        let linear = AppLanguage.localized("linear", language: language)
+        let category = assetClass.estvCategoryGerman
+        let label = category == name ? name : "\(name) — \(category)"
+        return "\(label) · \(SwissFormat.percent(assetClass.normalDegressiveRate)) / \(linear) \(SwissFormat.percent(assetClass.normalLinearRate))"
+    }
+
+    // MARK: Actions
+
+    private func requestSave() {
+        guard canSave else { return }
+        if !closedYearsAffected.isEmpty {
+            alert = .confirm(
+                title: "Change a Closed Year?",
+                message: Text("This changes the figures of the closed fiscal year(s) \(closedYearsText). The change is recorded in the change log."),
+                label: "Save Anyway",
+                role: nil
+            ) { save() }
+        } else if !openPastYears.isEmpty {
+            alert = .confirm(
+                title: "Change Past Years?",
+                message: Text("This changes the figures of \(openPastYearsText), which may already be filed. The change is recorded in the change log. Close filed years in the Annual Report to protect them."),
+                label: "Save Anyway",
+                role: nil
+            ) { save() }
+        } else {
+            save()
+        }
+    }
+
+    private func save() {
         let asset = assetToEdit ?? AssetItem(context: viewContext)
-        // An untouched foreign-currency edit must re-save the stored CHF figure.
-        // The rate in the field is the quotient of the stored amounts, and
-        // recomputing the amount from it shifted the value by fractions of a
-        // rappen on every open-and-save.
-        let priceCHF = moneyIsUnchanged(from: assetToEdit) ? (assetToEdit?.purchasePrice ?? baseCHF) : baseCHF
-        // Backfill rather than only assigning on insert: rows saved by earlier
-        // builds can have a nil id, and anything keyed on it then collides.
-        if asset.id == nil {
-            asset.id = UUID()
-        }
-
-        asset.name = name
-        asset.purchasePrice = priceCHF
-        asset.purchaseDate = purchaseDate
-        asset.depreciationRate = rate
-        asset.isLinear = isLinear
-        asset.currencyCode = selectedCurrency
-        asset.originalPrice = original
-
+        draft.apply(to: asset)
         if let message = viewContext.saveOrRollback() {
             alert = .error("Could Not Save", message)
             return
         }
-        userSettings.addCurrency(selectedCurrency)
+        userSettings.addCurrency(draft.currency)
         dismiss()
     }
 
@@ -354,5 +476,43 @@ struct AddAssetView: View {
             return
         }
         dismiss()
+    }
+}
+
+/// The years of an asset's depreciation: opening book value, additions and
+/// disposals where there are any, the year's depreciation and the closing book
+/// value.
+private struct AssetPreviewTable: View {
+    let rows: [AssetScheduleRow]
+
+    private var showsAddition: Bool { rows.contains { $0.addition != 0 } }
+    private var showsDisposal: Bool { rows.contains { $0.disposal != 0 } }
+
+    var body: some View {
+        Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 6) {
+            GridRow {
+                Text("Year").gridColumnAlignment(.leading)
+                Text("Opening")
+                if showsAddition { Text("Addition") }
+                if showsDisposal { Text("Disposal") }
+                Text("Depreciation")
+                Text("Closing")
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            Divider()
+            ForEach(rows) { row in
+                GridRow {
+                    Text(verbatim: FiscalCalendar.yearText(row.year)).gridColumnAlignment(.leading)
+                    AmountText(row.opening, showsCurrency: false)
+                    if showsAddition { AmountText(row.addition, showsCurrency: false) }
+                    if showsDisposal { AmountText(row.disposal, showsCurrency: false) }
+                    AmountText(row.depreciation, showsCurrency: false)
+                    AmountText(row.closing, showsCurrency: false)
+                }
+                .font(.callout)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
