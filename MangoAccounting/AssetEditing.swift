@@ -176,9 +176,26 @@ struct AssetDraft: Equatable {
             price: price, includesVAT: purchasePriceIncludesVAT, purchaseDate: purchaseDate)
     }
 
-    /// The monthly flat private share for a vehicle at the entered price.
+    /// The months of business use the private share counts, split where
+    /// the ESTV rate changes (`VehiclePrivateShareRates`); oldest first. For a
+    /// vehicle still in use they run to the month of `now`.
+    func vehiclePrivateSharePeriods(asOf now: Date = .now) -> [VehiclePrivateShareRates.Period] {
+        guard let months = depreciable().monthsInUse(asOf: now) else { return [] }
+        return VehiclePrivateShareRates.periods(from: months.lowerBound, through: months.upperBound)
+    }
+
+    /// The rate the editor states: the one of the latest month of business
+    /// use (the disposal month, or the current month while in use).
+    func vehiclePrivateShareEntry(asOf now: Date = .now) -> VehiclePrivateShareRates.Entry {
+        vehiclePrivateSharePeriods(asOf: now).last?.entry
+            ?? VehiclePrivateShareRates.entry(for: .init(purchaseDate))
+    }
+
+    /// The monthly flat private share for a vehicle at the entered price, at
+    /// the rate of its latest month of business use.
     var monthlyVehiclePrivateShare: Double? {
-        vehiclePrivateShareBase.map(DepreciableAsset.monthlyVehiclePrivateShare(base:))
+        let entry = vehiclePrivateShareEntry()
+        return vehiclePrivateShareBase.map { Money.roundToCents(entry.monthlyShare(base: $0)) }
     }
 
     var ruleChanged: Bool {

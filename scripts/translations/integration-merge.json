@@ -1,0 +1,18 @@
+{
+  "Private use: flat rate %@/month (min. %@)": {
+    "de": "Privatanteil: Pauschale %@/Monat (mind. %@)",
+    "frk": "Privatanteil: Pauschale %@/Monat (mind. %@)"
+  },
+  "For a business vehicle also used privately, the tax office accepts %@ of the purchase price (excluding VAT) per month, at least %@, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.": {
+    "de": "Bei einem privat mitbenutzten Geschäftsfahrzeug akzeptiert die Steuerbehörde %@ des Kaufpreises (ohne MWST) pro Monat, mindestens %@, als Privatanteil an den Fahrzeugkosten. Er wird als Kürzung der Fahrzeugkosten und als Privatentnahme ausgewiesen.",
+    "frk": "Bei am privat mitbenutztn Geschäftsfahrzeug akzeptiert es Finanzamt %@ vom Kaufpreis (ohne MWST) pro Monat, mindestns %@, als Privatanteil an die Fahrzeugkostn. Er werd als Kürzung der Fahrzeugkostn und als Privatentnahm ausgwiesn."
+  },
+  "%@ of this amount per month, at least %@": {
+    "de": "%@ dieses Betrags pro Monat, mindestens %@",
+    "frk": "%@ vo dem Betroch pro Monat, mindestns %@"
+  },
+  "Until %@: %@ per month (%@, at least %@)": {
+    "de": "Bis %@: %@ pro Monat (%@, mindestens %@)",
+    "frk": "Bis %@: %@ pro Monat (%@, mindestns %@)"
+  }
+}

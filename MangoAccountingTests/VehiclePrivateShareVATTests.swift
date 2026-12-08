@@ -2,12 +2,13 @@
 //  VehiclePrivateShareVATTests.swift
 //  MangoAccountingTests
 //
-//  The base of a vehicle's flat private share: 0.9 % a month of the purchase
-//  price excluding VAT (ESTV Merkblatt N 1/2007, Ziff. 5). A price stored
-//  including VAT has the normal rate of its purchase date taken out for the
-//  share only; the depreciation keeps the price as entered. Worked example: a
-//  van for CHF 34’592 including 8.1 % VAT, CHF 32’000 without, bought on
-//  15.01.2025, 40 % declining balance, full-year rule.
+//  The base of a vehicle's flat private share: a rate per month (0.9 % from
+//  2022) of the purchase price excluding VAT (ESTV Merkblatt N 1/2007,
+//  Ziff. 5). A price stored including VAT has the normal rate of its purchase
+//  date taken out for the share only; the depreciation keeps the price as
+//  entered. Worked example: a van for CHF 34’592 including 8.1 % VAT,
+//  CHF 32’000 without, bought on 15.01.2025, 40 % declining balance,
+//  full-year rule.
 //
 
 import CoreData
@@ -259,7 +260,7 @@ struct VehicleVATReportTests {
             }
         }
         #expect(texts.contains("Privatanteil 2025: CHF 3’456.00 (Pauschale auf CHF 32’000.00 ohne MWST, Abschnitt 3)"))
-        #expect(texts.contains(ReportBlockBuilder.vehicleShareNote))
+        #expect(texts.contains(ReportBlockBuilder.vehicleShareNote(for: report)))
         #expect(texts.contains(ReportBlockBuilder.vehicleShareVATNote))
 
         let unflagged = scenario(includesVAT: false).report(2025)

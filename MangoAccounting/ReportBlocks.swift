@@ -305,10 +305,21 @@ struct ReportBlockBuilder {
             + paragraphBlocks(notes)
     }
 
-    static let vehicleShareNote =
-        "Privatanteil Fahrzeug: Pauschale von 0.9 % des Kaufpreises ohne MWST pro Monat, "
-        + "mindestens CHF 150 pro Monat (ESTV-Merkblatt N 1/2007, Ziffer 5), für die Monate der geschäftlichen "
-        + "Nutzung; in der Erfolgsrechnung als Minderung des Aufwands, in Abschnitt 3 als Privatentnahme."
+    /// The note on the flat private share, with the rate and minimum in
+    /// force in the report's year (`VehiclePrivateShareRates`), and the
+    /// previous year's rate when its column shows a share at another rate.
+    static func vehicleShareNote(for report: AnnualReport) -> String {
+        let year = report.year
+        var rate = VehiclePrivateShareRates.germanRateText(forYear: year)
+        if (report.previous?.vehiclePrivateShare ?? 0) > 0 {
+            let previousRate = VehiclePrivateShareRates.germanRateText(forYear: year - 1)
+            if previousRate != rate { rate += " (\(FiscalCalendar.yearText(year - 1)): \(previousRate))" }
+        }
+        return "Privatanteil Fahrzeug: Pauschale von \(rate) des Kaufpreises ohne MWST pro Monat, mindestens "
+            + "\(VehiclePrivateShareRates.germanMinimumText(forYear: year)) pro Monat (ESTV-Merkblatt N 1/2007, "
+            + "Ziffer 5), für die Monate der geschäftlichen Nutzung; in der Erfolgsrechnung als Minderung des "
+            + "Aufwands, in Abschnitt 3 als Privatentnahme."
+    }
 
     /// Added when an asset's share is taken from a price that includes VAT.
     static let vehicleShareVATNote =
@@ -408,7 +419,7 @@ struct ReportBlockBuilder {
             notes.append("Anschaffungs- und Abgangsjahr: \(rule.germanDescription)")
         }
         if schedule.contains(where: { $0.vehiclePrivateShare > 0 }) {
-            notes.append(Self.vehicleShareNote)
+            notes.append(Self.vehicleShareNote(for: report))
         }
         if schedule.contains(where: { $0.vehiclePrivateShare > 0 && $0.vehiclePrivateShareBase != $0.cost }) {
             notes.append(Self.vehicleShareVATNote)

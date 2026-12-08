@@ -63,14 +63,6 @@
     "de": "Geschäftsjahr(e) %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst.",
     "frk": "Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
   },
-  "Private use: flat rate 0.9 %/month (min. CHF 150)": {
-    "de": "Privatanteil: Pauschale 0.9 %/Monat (mind. CHF 150)",
-    "frk": "Privatanteil: Pauschale 0.9 %/Monat (mind. CHF 150)"
-  },
-  "For a business vehicle also used privately, the tax office accepts 0.9 % of the purchase price (excluding VAT) per month, at least CHF 150, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.": {
-    "de": "Bei einem privat mitbenutzten Geschäftsfahrzeug akzeptiert die Steuerbehörde 0.9 % des Kaufpreises (ohne MWST) pro Monat, mindestens CHF 150, als Privatanteil an den Fahrzeugkosten. Er wird als Kürzung der Fahrzeugkosten und als Privatentnahme ausgewiesen.",
-    "frk": "Bei am privat mitbenutztn Geschäftsfahrzeug akzeptiert es Finanzamt 0.9 % vom Kaufpreis (ohne MWST) pro Monat, mindestns CHF 150, als Privatanteil an die Fahrzeugkostn. Er werd als Kürzung der Fahrzeugkostn und als Privatentnahm ausgwiesn."
-  },
   "Private share per month": {
     "de": "Privatanteil pro Monat",
     "frk": "Privatanteil pro Monat"

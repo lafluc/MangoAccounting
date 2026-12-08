@@ -26,8 +26,9 @@ extension AssetItem {
     @NSManaged public var disposalKind: String?
     /// Sale price, or market value for a transfer into private use, in CHF.
     @NSManaged public var disposalProceeds: Double
-    /// Vehicles only: deduct the ESTV flat private share (0.9 % of the purchase
-    /// price per month, at least CHF 150 per month).
+    /// Vehicles only: deduct the ESTV flat private share (a rate of the
+    /// purchase price per month, at least a minimum per month; the rates by
+    /// month are in `VehiclePrivateShareRates`).
     @NSManaged public var privateUseFlatRate: Bool
     @NSManaged public var notes: String?
     @NSManaged public var createdAt: Date?

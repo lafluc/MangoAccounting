@@ -271,10 +271,14 @@ struct AddAssetView: View {
         }
     }
 
+    /// The rate and minimum are the ESTV's for the vehicle's latest month of
+    /// business use; months before an earlier change of rate are listed with
+    /// their own rate below the monthly share.
     @ViewBuilder
     private var vehicleRows: some View {
-        Toggle("Private use: flat rate 0.9 %/month (min. CHF 150)", isOn: privateUseBinding)
-        Text("For a business vehicle also used privately, the tax office accepts 0.9 % of the purchase price (excluding VAT) per month, at least CHF 150, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.")
+        let entry = draft.vehiclePrivateShareEntry()
+        Toggle("Private use: flat rate \(entry.rateText)/month (min. \(entry.minimumText))", isOn: privateUseBinding)
+        Text("For a business vehicle also used privately, the tax office accepts \(entry.rateText) of the purchase price (excluding VAT) per month, at least \(entry.minimumText), as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.")
             .font(.caption).foregroundStyle(.secondary)
         if draft.privateUseFlatRate {
             Toggle("Price includes VAT", isOn: priceIncludesVATBinding)
@@ -283,12 +287,25 @@ struct AddAssetView: View {
                 .font(.caption).foregroundStyle(.secondary)
             if let base = draft.vehiclePrivateShareBase {
                 KeyValueRow("Base of the private share (excl. VAT)") { AmountText(base) }
-                    .help("0.9 % of this amount per month, at least CHF 150")
-            }
-            if let monthly = draft.monthlyVehiclePrivateShare {
-                KeyValueRow("Private share per month") { AmountText(monthly) }
+                    .help("\(entry.rateText) of this amount per month, at least \(entry.minimumText)")
+                if let monthly = draft.monthlyVehiclePrivateShare {
+                    KeyValueRow("Private share per month") { AmountText(monthly) }
+                }
+                ForEach(draft.vehiclePrivateSharePeriods().dropLast().reversed()) { period in
+                    Text("Until \(monthText(period.last)): \(SwissFormat.chf(Money.roundToCents(period.entry.monthlyShare(base: base)))) per month (\(period.entry.rateText), at least \(period.entry.minimumText))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
+    }
+
+    /// "December 2021" in the app's language.
+    private func monthText(_ month: VehiclePrivateShareRates.Month) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = SwissFormat.uiLocale
+        formatter.timeZone = FiscalCalendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("MMMMyyyy")
+        return formatter.string(from: month.firstDay)
     }
 
     /// What to set "Price includes VAT" to, for the price the purchase

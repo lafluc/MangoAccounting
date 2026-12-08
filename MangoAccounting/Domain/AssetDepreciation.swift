@@ -106,12 +106,6 @@ struct DepreciableAsset: Hashable {
     /// does reach zero and is not floored.
     static let degressiveResidual: Double = 1.0
 
-    /// ESTV flat private share for vehicles: 0.9 % of the purchase price
-    /// excluding VAT per month, at least CHF 150 per month (ESTV Merkblatt
-    /// N1/2007, Ziff. 5, as amended for tax periods from 2022).
-    static let vehiclePrivateShareMonthlyRate = 0.009
-    static let vehiclePrivateShareMonthlyMinimum = 150.0
-
     /// The base of the flat private share: the purchase price excluding VAT.
     /// A price that includes VAT is divided by 1 + the normal VAT rate in
     /// force on the purchase date (`VATRates`) and rounded to the rappen; a
@@ -120,11 +114,6 @@ struct DepreciableAsset: Hashable {
         guard includesVAT else { return Money.roundToCents(price) }
         let rate = VATRates.rate(.normal, on: purchaseDate)
         return Money.roundToCents(price / (1 + rate / 100))
-    }
-
-    /// The flat private share for one month of business use on `base`.
-    static func monthlyVehiclePrivateShare(base: Double) -> Double {
-        max(base * vehiclePrivateShareMonthlyRate, vehiclePrivateShareMonthlyMinimum)
     }
 
     /// Identity used for schedule rows; the asset's UUID for a stored asset.
@@ -341,10 +330,13 @@ struct DepreciableAsset: Hashable {
             price: purchasePrice, includesVAT: purchasePriceIncludesVAT, purchaseDate: purchaseDate)
     }
 
-    /// Flat private share of a business vehicle's costs for `year`: the months
-    /// in business use (purchase month counts, months after the disposal month
-    /// do not) × max(0.9 % of `vehiclePrivateShareBase`, CHF 150). 0 unless
-    /// the asset is a vehicle with the flat rate switched on.
+    /// Flat private share of a business vehicle's costs for `year`: for each
+    /// month in business use (the purchase month counts, months after the
+    /// disposal month do not) the ESTV rate of that month times
+    /// `vehiclePrivateShareBase`, at least the month's minimum
+    /// (`VehiclePrivateShareRates`: 0.8 % until December 2021, 0.9 % from
+    /// January 2022, at least CHF 150). 0 unless the asset is a vehicle with
+    /// the flat rate switched on.
     func vehiclePrivateShare(forYear year: Int) -> Double {
         guard privateUseFlatRate, effectiveClass == .vehicle,
               purchasePrice > 0, let purchaseDate, let firstYear = purchaseYear,
@@ -357,9 +349,21 @@ struct DepreciableAsset: Hashable {
             if year > disposalYear { return 0 }
             if year == disposalYear { endMonth = Self.month(of: disposalDate) }
         }
-        let months = max(0, endMonth - startMonth + 1)
-        let monthly = Self.monthlyVehiclePrivateShare(base: vehiclePrivateShareBase)
-        return Money.roundToCents(Double(months) * monthly)
+        return VehiclePrivateShareRates.share(
+            base: vehiclePrivateShareBase,
+            from: .init(year: year, month: startMonth),
+            through: .init(year: year, month: endMonth)
+        )
+    }
+
+    /// The months the asset is in business use: from the purchase month to
+    /// the disposal month, or to the month of `now` while it is still in use
+    /// (at least the purchase month). Nil without a purchase date.
+    func monthsInUse(asOf now: Date) -> ClosedRange<VehiclePrivateShareRates.Month>? {
+        guard let purchaseDate else { return nil }
+        let first = VehiclePrivateShareRates.Month(purchaseDate)
+        let last = VehiclePrivateShareRates.Month(effectiveDisposalDate ?? now)
+        return first...max(first, last)
     }
 
     // MARK: - Schedule row
