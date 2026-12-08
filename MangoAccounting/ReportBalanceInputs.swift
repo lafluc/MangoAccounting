@@ -451,7 +451,11 @@ struct ReportBalanceInputsCard: View {
             } else {
                 Divider()
                 Label {
-                    Text("Opening values come from the year-end figures of \(previousYearText).")
+                    if showsOpeningStock {
+                        Text("Opening values come from the year-end figures of \(previousYearText). Those have no stock, so the stock on 1 January is listed below.")
+                    } else {
+                        Text("Opening values come from the year-end figures of \(previousYearText).")
+                    }
                 } icon: {
                     Image(systemName: "arrow.uturn.down")
                 }
