@@ -92,7 +92,7 @@ struct AuditFieldCoverageTests {
             "id", "snapshot", "changes", "receipt", "change", "previousFilename", "newFilename", "closedYear",
             "replaced", "previousNumber", "previousSource", "reason", "replacedBy", "overwrote", "sharedFileKept",
             "paidDate", "previousPaidDate", "cancelledDate", "tracked", "total", "dueDate", "fiscalYear",
-            "affectedYears", "closedAt", "voucherNumbersAssigned", "perYear", "skipped",
+            "affectedYears", "closedAt", "storedEntry", "voucherNumbersAssigned", "perYear", "skipped",
         ]))
         // The year-end lists are logged as an update of the fiscal year, each
         // figure under its own key and its lines under "<figure>Lines"; a
@@ -200,9 +200,12 @@ struct AuditFieldCoverageTests {
         let suiteName = "MangoAuditCoverage-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        // 2022's stored entry cannot be read; reopening it logs the entry.
+        defaults.set(Data(#"{"2022":{"when":"März"}}"#.utf8), forKey: FiscalYearLock.storageKey)
         let lock = FiscalYearLock(defaults: defaults)
         lock.close(2023, context: context)
         lock.reopen(2023, context: context)
+        lock.reopen(2022, context: context)
 
         do {
             AuditTrail.isSuspended = true

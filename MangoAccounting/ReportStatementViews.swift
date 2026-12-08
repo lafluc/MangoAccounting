@@ -446,8 +446,12 @@ struct ReportCheckText {
             title = Text("Fiscal year not closed")
             detail = Text("Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.")
         case .yearClosed(let date):
-            title = Text("Fiscal year closed on \(SwissFormat.date(date))")
+            title = date.map { Text("Fiscal year closed on \(SwissFormat.date($0))") }
+                ?? Text("Fiscal year closed (closing date unreadable)")
             detail = Text("Changes to \(yearText) need a confirmation and are logged.")
+        case .closedYearsUnreadable:
+            title = Text("Closed years cannot be read")
+            detail = Text("The stored list of closed fiscal years cannot be read by this version of the app. It is kept unchanged, and every year counts as open until you close it again.")
         case .notArchived:
             title = Text("Report not archived")
             detail = Text("Generate the PDF and save it to the archive. It must be kept until \(Retention.retainUntilText(fiscalYear: report.year)).")

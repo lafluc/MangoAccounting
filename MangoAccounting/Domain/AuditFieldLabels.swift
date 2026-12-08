@@ -94,6 +94,8 @@ enum AuditField {
         "cancelledDate": ("Cancelled on", "Storniert am"),
         "tracked": ("Status tracked", "Status erfasst"),
         "closedAt": ("Closed on", "Abgeschlossen am"),
+        // A closed year's entry that could not be read, as it was stored.
+        "storedEntry": ("Stored entry", "Gespeicherter Eintrag"),
         "closedYear": ("Closed fiscal year", "Abgeschlossenes Geschäftsjahr"),
         "voucherNumbersAssigned": ("Voucher numbers assigned", "Vergebene Belegnummern"),
         "perYear": ("Per year", "Pro Jahr"),

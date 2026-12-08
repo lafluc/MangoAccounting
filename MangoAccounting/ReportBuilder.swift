@@ -27,10 +27,17 @@ struct AnnualReportBuilder {
     let invoices: [SavedDocument]
     let balanceStore: BalanceSheetStore
     let identity: ReportIdentity
-    /// When the year was closed, if it was.
+    /// When the year was closed, if it was and the date can be read.
     let closedOn: Date?
+    /// Whether the year is closed, also when its closing date cannot be read
+    /// (`FiscalYearLock.isClosed`).
+    let isClosed: Bool
+    /// The stored list of closed years cannot be read at all, so every year
+    /// reads as open (`FiscalYearLock.isStoredValueDamaged`).
+    let closedYearsUnreadable: Bool
     let generatedAt: Date
 
+    /// `isClosed` defaults to whether there is a closing date.
     init(
         year: Int,
         bookings: [ReportTransaction],
@@ -39,6 +46,8 @@ struct AnnualReportBuilder {
         balanceStore: BalanceSheetStore,
         identity: ReportIdentity,
         closedOn: Date? = nil,
+        isClosed: Bool? = nil,
+        closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
         self.year = year
@@ -48,6 +57,8 @@ struct AnnualReportBuilder {
         self.balanceStore = balanceStore
         self.identity = identity
         self.closedOn = closedOn
+        self.isClosed = isClosed ?? (closedOn != nil)
+        self.closedYearsUnreadable = closedYearsUnreadable
         self.generatedAt = generatedAt
     }
 
@@ -61,6 +72,8 @@ struct AnnualReportBuilder {
         balanceStore: BalanceSheetStore,
         identity: ReportIdentity,
         closedOn: Date? = nil,
+        isClosed: Bool? = nil,
+        closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
         self.init(
@@ -71,6 +84,8 @@ struct AnnualReportBuilder {
             balanceStore: balanceStore,
             identity: identity,
             closedOn: closedOn,
+            isClosed: isClosed,
+            closedYearsUnreadable: closedYearsUnreadable,
             generatedAt: generatedAt
         )
     }
@@ -183,7 +198,8 @@ struct AnnualReportBuilder {
             revenue: revenue,
             previousRevenue: previousRevenue,
             checks: ReportCheck.sorted(checks),
-            closedOn: closedOn,
+            closedOn: isClosed ? closedOn : nil,
+            isClosed: isClosed,
             archivedVersions: archivedVersions
         )
     }
@@ -524,7 +540,7 @@ struct AnnualReportBuilder {
         // the end without the start, as bought this year.
         if !balance.isUnreadable, !opening.isUnreadable {
             if balance.stock == nil, (opening.stock ?? 0) != 0 {
-                checks.append(ReportCheck(.stockNotEntered, closedOn == nil ? .warning : .info,
+                checks.append(ReportCheck(.stockNotEntered, isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
             if opening.stock == nil, (balance.stock ?? 0) != 0, existedBefore(opening: opening) {
@@ -536,7 +552,7 @@ struct AnnualReportBuilder {
         // A filed and closed year is not pushed to change; it is still noted.
         if !yearEndLists.notItemised.isEmpty {
             checks.append(ReportCheck(
-                .figuresNotItemised(yearEndLists.notItemised.count), closedOn == nil ? .warning : .info,
+                .figuresNotItemised(yearEndLists.notItemised.count), isClosed ? .info : .warning,
                 action: .enterBalanceSheet
             ))
         }
@@ -596,7 +612,11 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.notArchived, .info, action: .generatePDF))
         }
 
-        if let closedOn {
+        // Without the stored list of closed years, every year reads as open.
+        if closedYearsUnreadable {
+            checks.append(ReportCheck(.closedYearsUnreadable, .warning))
+        }
+        if isClosed {
             checks.append(ReportCheck(.yearClosed(closedOn), .ok))
         } else if inProgress {
             checks.append(ReportCheck(.yearInProgress, .info))

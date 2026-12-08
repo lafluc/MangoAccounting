@@ -342,6 +342,49 @@ struct FiscalYearLockSafetyTests {
         #expect(FiscalYearLock(defaults: isolated.defaults).closedYears == [2025])
     }
 
+    /// The report of `year` as the Annual Report tab builds it from `lock`.
+    private func report(_ year: Int, lock: FiscalYearLock) -> AnnualReport {
+        let scenario = TwoYearScenario()
+        return AnnualReportBuilder(
+            year: year, bookings: scenario.bookings, assets: scenario.assets, invoices: scenario.invoices,
+            balanceStore: scenario.store, identity: scenario.identity,
+            closedOn: lock.closedDate(year), isClosed: lock.isClosed(year),
+            closedYearsUnreadable: lock.isStoredValueDamaged, generatedAt: TwoYearScenario.generatedAt
+        ).build()
+    }
+
+    @Test("a year whose entry cannot be read is closed in the report too, without a date")
+    func reportOfUnreadableEntry() {
+        let isolated = seeded()
+        let lock = FiscalYearLock(defaults: isolated.defaults)
+        let closed = report(2024, lock: lock)
+        #expect(closed.isClosed && closed.closedOn == nil)
+        #expect(closed.checks.contains { $0.kind == .yearClosed(nil) && $0.severity == .ok })
+        #expect(!closed.checks.contains { ["yearOpen", "yearInProgress", "closedYearsUnreadable"].contains($0.id) })
+
+        let open = report(2026, lock: lock)
+        #expect(!open.isClosed && open.closedOn == nil)
+        let dated = report(2025, lock: lock)
+        #expect(dated.isClosed && dated.closedOn == lock.closedDate(2025))
+        #expect(dated.checks.contains { $0.kind == .yearClosed(lock.closedDate(2025)) })
+        withExtendedLifetime(isolated) {}
+    }
+
+    @Test("a stored value that is not a JSON object: every year reads as open, and the report says why")
+    func damagedValueInReport() {
+        let isolated = IsolatedDefaults()
+        isolated.defaults.set(Data("2025 closed".utf8), forKey: FiscalYearLock.storageKey)
+        let lock = FiscalYearLock(defaults: isolated.defaults)
+        #expect(lock.isStoredValueDamaged)
+        let damaged = report(2025, lock: lock)
+        #expect(!damaged.isClosed)
+        #expect(damaged.checks.contains { $0.kind == .closedYearsUnreadable && $0.severity == .warning })
+
+        lock.close(2025, context: nil)
+        #expect(!lock.isStoredValueDamaged, "the first write starts a new list")
+        #expect(!report(2025, lock: lock).checks.contains { $0.id == "closedYearsUnreadable" })
+    }
+
     @Test("the export lists an unreadable closed year with an unreadable date")
     func export() {
         let csv = String(decoding: DataExport.closedYearsCSV([:], unreadable: [2024]), as: UTF8.self)

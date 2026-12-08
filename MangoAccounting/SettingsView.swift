@@ -120,7 +120,16 @@ private struct DataSettingsSection: View {
     // MARK: Closed years
 
     @ViewBuilder private var closedYears: some View {
-        if lock.closedYears.isEmpty {
+        if lock.isStoredValueDamaged {
+            // Every year reads as open; say why instead of "None".
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Closed fiscal years")
+                FieldMessage(
+                    "The stored list of closed fiscal years cannot be read by this version of the app. It is kept unchanged, and every year counts as open until you close it again.",
+                    kind: .warning
+                )
+            }
+        } else if lock.closedYears.isEmpty {
             LabeledContent("Closed fiscal years") {
                 Text("None").foregroundStyle(.secondary)
             }
@@ -132,6 +141,9 @@ private struct DataSettingsSection: View {
                         Text(verbatim: FiscalCalendar.yearText(year)).monospacedDigit()
                         if let closed = lock.closedDate(year) {
                             Text(verbatim: "· " + SwissFormat.date(closed))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("· closing date unreadable")
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()

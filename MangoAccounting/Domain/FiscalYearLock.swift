@@ -31,8 +31,10 @@ final class FiscalYearLock: ObservableObject {
     /// closed year's confirmation.
     @Published private var unreadableEntries: [String: Data] = [:]
 
-    /// The stored value is not a JSON object, so no year could be read.
-    private var storedValueIsDamaged = false
+    /// The stored value is not a JSON object, so no year could be read and
+    /// every year reads as open. The first close or reopen keeps the value
+    /// under `damagedValueKey` and starts a new list.
+    @Published private(set) var isStoredValueDamaged = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -59,7 +61,9 @@ final class FiscalYearLock: ObservableObject {
     }
 
     /// Marks a year as closed and logs it. Closing an already closed year keeps
-    /// its original date.
+    /// its original date. A year whose stored entry cannot be read already
+    /// counts as closed and is left as it is; reopening it removes the entry
+    /// (the log keeps its stored text), after which it can be closed again.
     func close(_ year: Int, context: NSManagedObjectContext?, now: Date = .now) {
         guard !isClosed(year) else { return }
         closedDates[year] = now
@@ -75,18 +79,20 @@ final class FiscalYearLock: ObservableObject {
 
     /// Reopens a closed year and logs it, including when it had been closed.
     /// A year whose stored entry cannot be read is reopened too; its closing
-    /// date is logged as unknown.
+    /// date is logged as unknown, with the entry as it was stored.
     func reopen(_ year: Int, context: NSManagedObjectContext?) {
         let closedOn = closedDates.removeValue(forKey: year)
         let unreadable = unreadableEntries.removeValue(forKey: FiscalCalendar.yearText(year))
         guard closedOn != nil || unreadable != nil else { return }
         persist()
         if let context {
+            var details = ["closedAt": closedOn.map(AuditTrail.timestampText) ?? "?"]
+            if let unreadable { details["storedEntry"] = String(decoding: unreadable, as: UTF8.self) }
             AuditTrail.record(
                 action: .reopenYear, entityKind: .fiscalYear,
                 entityID: FiscalCalendar.yearText(year), reference: FiscalCalendar.yearText(year),
                 summary: FiscalCalendar.yearText(year),
-                details: AuditTrail.json(["closedAt": closedOn.map(AuditTrail.timestampText) ?? "?"]),
+                details: AuditTrail.json(details),
                 in: context
             )
         }
@@ -97,18 +103,18 @@ final class FiscalYearLock: ObservableObject {
         let stored = Self.load(from: defaults)
         closedDates = stored.dates
         unreadableEntries = stored.unreadable
-        storedValueIsDamaged = stored.isDamaged
+        isStoredValueDamaged = stored.isDamaged
     }
 
     /// Writes every readable year and each unreadable entry as it was
     /// stored. A damaged stored value is first kept under `damagedValueKey`.
     private func persist() {
-        if storedValueIsDamaged {
+        if isStoredValueDamaged {
             if defaults.data(forKey: Self.damagedValueKey) == nil,
                let damaged = defaults.data(forKey: Self.storageKey) {
                 defaults.set(damaged, forKey: Self.damagedValueKey)
             }
-            storedValueIsDamaged = false
+            isStoredValueDamaged = false
         }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

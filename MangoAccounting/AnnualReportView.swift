@@ -188,6 +188,8 @@ struct AnnualReportView: View {
                 HStack(spacing: 6) {
                     if let closedOn = report.closedOn {
                         StatusBadge("Closed on \(SwissFormat.date(closedOn))", tone: .positive, systemImage: "lock.fill")
+                    } else if report.isClosed {
+                        StatusBadge("Closed (date unreadable)", tone: .positive, systemImage: "lock.fill")
                     } else {
                         StatusBadge("Open", tone: .neutral, systemImage: "lock.open")
                     }
@@ -233,15 +235,15 @@ struct AnnualReportView: View {
             Button {
                 requestCloseOrReopen()
             } label: {
-                if report.closedOn == nil {
-                    Label("Close Year…", systemImage: "lock")
-                } else {
+                if report.isClosed {
                     Label("Reopen Year…", systemImage: "lock.open")
+                } else {
+                    Label("Close Year…", systemImage: "lock")
                 }
             }
-            .help(report.closedOn == nil
-                  ? Text("Record that the statements of \(yearText) are final")
-                  : Text("Allow changes to \(yearText) again; reopening is logged"))
+            .help(report.isClosed
+                  ? Text("Allow changes to \(yearText) again; reopening is logged")
+                  : Text("Record that the statements of \(yearText) are final"))
         }
     }
 
@@ -267,7 +269,11 @@ struct AnnualReportView: View {
             invoices: documents,
             balanceStore: balanceStore,
             identity: ReportIdentity(settings: userSettings),
-            closedOn: yearLock.closedDate(selectedYear)
+            closedOn: yearLock.closedDate(selectedYear),
+            // A year whose closing entry cannot be read counts as closed, as
+            // the editors of its entries treat it.
+            isClosed: yearLock.isClosed(selectedYear),
+            closedYearsUnreadable: yearLock.isStoredValueDamaged
         ).build()
     }
 
@@ -284,7 +290,7 @@ struct AnnualReportView: View {
     /// Writes the year's balance-sheet figures and logs each change; read-only
     /// once the year is closed.
     private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
-        .logging(year: report.year, store: balanceStore, isLocked: report.closedOn != nil, context: viewContext)
+        .logging(year: report.year, store: balanceStore, isLocked: report.isClosed, context: viewContext)
     }
 
     /// Fresh fields per year and lock state.
@@ -335,10 +341,12 @@ struct AnnualReportView: View {
         let report = makeReport()
         let year = report.year
         let yearText = FiscalCalendar.yearText(year)
-        if let closedOn = report.closedOn {
+        if report.isClosed {
+            let closed = report.closedOn.map { Text("\(yearText) was closed on \(SwissFormat.date($0)).") }
+                ?? Text("\(yearText) is closed; its closing date cannot be read.")
             alert = .confirm(
                 title: "Reopen this fiscal year?",
-                message: Text("\(yearText) was closed on \(SwissFormat.date(closedOn)).") + Text(verbatim: " ")
+                message: closed + Text(verbatim: " ")
                     + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
                 label: "Reopen",
                 role: nil

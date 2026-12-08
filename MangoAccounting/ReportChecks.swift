@@ -5,7 +5,7 @@
 // materials), an equity difference, bookings without receipts,
 // possible double bookings of assets, invoices without a payment status, the
 // revenue thresholds of OR and MWSTG, and whether the year is closed and
-// archived. Computed by
+// archived (and whether the closed years can be read). Computed by
 // `AnnualReportBuilder`; shown as the checklist on the Annual Report tab.
 
 import Foundation
@@ -64,7 +64,12 @@ struct ReportCheck: Identifiable, Hashable {
         /// The year has not ended yet: closing and archiving come later.
         case yearInProgress
         case yearOpen
-        case yearClosed(Date)
+        /// The year is closed; nil when its stored closing date cannot be
+        /// read.
+        case yearClosed(Date?)
+        /// The stored list of closed years cannot be read at all: it is kept
+        /// unchanged, and every year reads as open.
+        case closedYearsUnreadable
         case notArchived
         case archived(number: String, archivedOn: Date)
     }
@@ -116,6 +121,7 @@ struct ReportCheck: Identifiable, Hashable {
         case .yearInProgress: return "yearInProgress"
         case .yearOpen: return "yearOpen"
         case .yearClosed: return "yearClosed"
+        case .closedYearsUnreadable: return "closedYearsUnreadable"
         case .notArchived: return "notArchived"
         case .archived: return "archived"
         }

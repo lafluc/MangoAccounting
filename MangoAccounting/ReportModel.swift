@@ -611,7 +611,11 @@ struct AnnualReport {
     let previousRevenue: Double?
 
     let checks: [ReportCheck]
+    /// When the year was closed; nil while it is open, and for a closed
+    /// year whose stored closing date cannot be read.
     let closedOn: Date?
+    /// Whether the year is closed, with or without a readable date.
+    let isClosed: Bool
     /// Archived PDFs of this year's report, oldest first.
     let archivedVersions: [SavedDocument]
 
