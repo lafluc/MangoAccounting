@@ -15,7 +15,8 @@ struct DashboardView: View {
 
     // The tab stack keeps this view alive while another tab is shown, so its
     // figures are refreshed when the tab is selected again.
-    @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while the Dashboard is kept alive behind another tab.
+    @Environment(\.isActiveTab) private var isActiveTab
     @AppStorage(AppLanguage.storageKey) private var language = "en"
     @State private var selectedTimeframe: DashboardTimeframe = .allTime
     @State private var receivables = ReceivableFigures()
@@ -77,7 +78,7 @@ struct DashboardView: View {
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("Dashboard")
         .onAppear(perform: reloadReceivables)
-        .onChange(of: tabManager.selectedTab) { if tabManager.selectedTab == .dashboard { reloadReceivables() } }
+        .onChange(of: isActiveTab) { _, active in if active { reloadReceivables() } }
         .onChange(of: transactions.count) { reloadReceivables() }
         .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange)) { _ in reloadReceivables() }
         #if os(macOS)
@@ -90,6 +91,8 @@ struct DashboardView: View {
     }
 
     private func reloadReceivables() {
+        // A hidden Dashboard waits; it reloads when it is shown again.
+        guard isActiveTab else { return }
         receivables = ReceivableFigures(store: store, year: currentYear)
     }
 
@@ -475,6 +478,17 @@ struct ResultTrendCard: View {
         // Days are Zurich days, whatever the Mac's own time zone is.
         .environment(\.timeZone, FiscalCalendar.timeZone)
         .environment(\.calendar, FiscalCalendar.calendar)
+        // Dates in Swiss format whatever the app language: the chart would
+        // format them with the window's locale, which has no formats for frk.
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel {
+                    if let date = value.as(Date.self) { Text(verbatim: SwissFormat.date(date)) }
+                }
+            }
+        }
         .chartYAxis {
             AxisMarks { value in
                 AxisGridLine()

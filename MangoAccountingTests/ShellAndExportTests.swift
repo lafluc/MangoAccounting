@@ -205,10 +205,17 @@ struct ShellHelperTests {
         #expect(AuditLogView.fetchLimit(searchText: "", current: nil) == nil)
     }
 
-    @Test("the kept-alive tabs are the ones without toolbar content of their own")
+    @Test("every tab keeps its state while another tab is shown")
     func keepAlive() {
-        #expect(TabItem.annualReport.keepsStateWhenInactive)
-        #expect(!TabItem.transactions.keepsStateWhenInactive)
+        for tab in TabItem.allCases { #expect(tab.keepsStateWhenInactive, "\(tab.rawValue)") }
+    }
+
+    @Test("the window title of a tab is the title its screen sets")
+    func windowTitles() {
+        #expect(TabItem.assets.windowTitleKey == "Business Assets")
+        #expect(TabItem.saved.windowTitleKey == "Saved Files")
+        #expect(TabItem.transactions.windowTitleKey == "Transactions")
+        #expect(TabItem.dashboard.windowTitleKey == "Dashboard")
     }
 }
 

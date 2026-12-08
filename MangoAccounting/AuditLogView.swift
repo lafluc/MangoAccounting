@@ -46,6 +46,8 @@ struct CSVFileDocument: FileDocument {
 
 struct AuditLogView: View {
     @Environment(\.managedObjectContext) private var viewContext
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
 
     @State private var events: [AuditEvent] = []
     @State private var searchText = ""
@@ -97,19 +99,26 @@ struct AuditLogView: View {
             }
         }
         .navigationTitle("Change Log")
-        .searchable(text: $searchText, prompt: Text("Search the change log"))
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TabSearchField(text: $searchText, prompt: "Search the change log")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+        }
         .toolbar {
-            ToolbarItem {
-                Button {
-                    // The file must hold every matching entry, not just the newest page.
-                    if fetchLimit != nil { fetchLimit = nil; reload() }
-                    exportDocument = CSVFileDocument(data: AuditLogCSV.data(for: visibleEvents))
-                    isExporting = true
-                } label: {
-                    Label("Export CSV…", systemImage: "square.and.arrow.up")
+            // Pushed inside the Settings tab, which stays alive behind other tabs.
+            if isActiveTab {
+                ToolbarItem {
+                    Button {
+                        // The file must hold every matching entry, not just the newest page.
+                        if fetchLimit != nil { fetchLimit = nil; reload() }
+                        exportDocument = CSVFileDocument(data: AuditLogCSV.data(for: visibleEvents))
+                        isExporting = true
+                    } label: {
+                        Label("Export CSV…", systemImage: "square.and.arrow.up")
+                    }
+                    .help(Text("Export the entries shown as a CSV file"))
+                    .disabled(visibleEvents.isEmpty)
                 }
-                .help(Text("Export the entries shown as a CSV file"))
-                .disabled(visibleEvents.isEmpty)
             }
         }
         .fileExporter(

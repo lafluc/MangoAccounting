@@ -15,14 +15,15 @@ struct ContentView: View {
     private var tabOrder: [TabItem] { TabItem.decodeOrder(from: tabOrderData) }
 
     #if os(macOS)
-    /// The selected tab, plus every visited tab in `TabItem.keepsStateWhenInactive`
-    /// kept alive but invisible, inert and hidden from VoiceOver, so its year,
-    /// filters and uncommitted input survive a visit to another tab.
+    /// The selected tab, plus every tab visited so far kept alive but invisible,
+    /// inert and hidden from VoiceOver, so its year, filters, selection, scroll
+    /// position and uncommitted input survive a visit to another tab.
     ///
-    /// Not every tab can be kept alive yet: a hidden screen's `.toolbar` and
-    /// `.searchable` items would pile up in the window toolbar. A screen is
-    /// added to `keepsStateWhenInactive` once its toolbar content is wrapped in
-    /// `if isActiveTab` (the `\.isActiveTab` environment value set here).
+    /// A hidden tab must contribute nothing to the window: its toolbar items are
+    /// wrapped in `if isActiveTab` (the `\.isActiveTab` environment value set
+    /// here), its search field sits in its own content, its keyboard shortcuts
+    /// are disabled with the rest of the tab, and its background work waits
+    /// until the tab is shown again.
     private var tabStack: some View {
         ZStack {
             ForEach(TabItem.allCases) { tab in
@@ -39,12 +40,15 @@ struct ContentView: View {
                 }
             }
         }
-        .onAppear { visited.insert(tabManager.selectedTab) }
+        .onAppear {
+            visited.insert(tabManager.selectedTab)
+            WindowTitle.set(AppLanguage.localized(tabManager.selectedTab.windowTitleKey))
+        }
         .onChange(of: tabManager.selectedTab) { _, tab in
             visited.insert(tab)
             // A kept-alive screen does not set the window title again when it
             // comes back to the front, so set it here.
-            if tab.keepsStateWhenInactive { WindowTitle.set(AppLanguage.localized(tab.rawValue)) }
+            WindowTitle.set(AppLanguage.localized(tab.windowTitleKey))
         }
     }
     #endif
@@ -92,13 +96,16 @@ extension EnvironmentValues {
 }
 
 extension TabItem {
-    /// Tabs that stay built after the user leaves them. Only screens that add
-    /// nothing to the window toolbar while hidden belong here (see
-    /// `ContentView.tabStack`).
-    var keepsStateWhenInactive: Bool {
+    /// Every tab stays built after the user leaves it (see `ContentView.tabStack`).
+    var keepsStateWhenInactive: Bool { true }
+
+    /// The catalog key of the window title while this tab is shown: the title
+    /// the tab's own screen sets.
+    var windowTitleKey: String {
         switch self {
-        case .dashboard, .annualReport: return true
-        default: return false
+        case .assets: return "Business Assets"
+        case .saved: return "Saved Files"
+        default: return rawValue
         }
     }
 }

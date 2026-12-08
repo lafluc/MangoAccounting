@@ -147,6 +147,8 @@ struct DocumentListView: View {
     // environment, but InvoiceGeneratorView requires this object and would trap if
     // it ever did not — so it is passed explicitly rather than relied upon.
     @EnvironmentObject private var tabManager: TabSelectionManager
+    /// False while this tab is kept alive behind another one.
+    @Environment(\.isActiveTab) private var isActiveTab
     @State private var alert: AlertRequest?
 
     @State private var documentToExport: PDFFile?
@@ -169,6 +171,10 @@ struct DocumentListView: View {
             detail
         }
         .onAppear { viewModel.reload() }
+        // The archive changes in other tabs while this one is hidden.
+        .onChange(of: isActiveTab) { _, active in
+            if active { viewModel.reload() }
+        }
         .onChange(of: viewModel.query) { viewModel.ensureSelection() }
         .sheet(item: $invoiceEditorTarget, onDismiss: { viewModel.reload() }) { target in
             NavigationStack {
@@ -212,6 +218,12 @@ struct DocumentListView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
+            // Shown whether or not the archive is empty, so the field does not
+            // appear and disappear as files come and go.
+            TabSearchField(text: $viewModel.query.text, prompt: "Search number, client or amount")
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, viewModel.documents.isEmpty ? 10 : 0)
             if !viewModel.documents.isEmpty {
                 filterBar
                 Divider()
@@ -265,9 +277,6 @@ struct DocumentListView: View {
             }
         }
         .background(AppTheme.background)
-        // Attached whether or not the archive is empty, so the field does not
-        // appear and disappear as files come and go.
-        .searchable(text: $viewModel.query.text, prompt: "Search number, client or amount")
         .navigationTitle("Saved Files")
     }
 
@@ -363,8 +372,8 @@ struct DocumentListView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AppTheme.accentFill)
-                .keyboardShortcut("p", modifiers: [.command, .shift])
-                .help("Record the customer's payment of this invoice")
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .help("Record the customer's payment of this invoice (⇧⌘R)")
             case .unknown:
                 Menu {
                     Button("Paid…") { paymentTarget = document }
@@ -584,9 +593,11 @@ private struct CancelInvoiceSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             Section {
-                DatePicker("Cancellation date", selection: $date, in: invoiceDate..., displayedComponents: .date)
-                    .environment(\.timeZone, FiscalCalendar.timeZone)
-                    .environment(\.locale, SwissFormat.uiLocale)
+                LabeledContent("Cancellation date") {
+                    DatePicker("Cancellation date", selection: $date, in: invoiceDate..., displayedComponents: .date)
+                        .labelsHidden()
+                        .swissDateFormatting()
+                }
                 if !closedYears.isEmpty {
                     FieldMessage(
                         Text(verbatim: String(
