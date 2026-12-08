@@ -21,7 +21,7 @@ struct AddAssetView: View {
     @State private var draft: AssetDraft
     @State private var isCustomCurrency = false
     @State private var customCurrencyCode = ""
-    /// The currency to return to when "Other..." is cancelled.
+    /// The currency to return to when "Other…" is cancelled.
     @State private var previousCurrency = "CHF"
     @State private var alert: AlertRequest?
 
@@ -107,8 +107,8 @@ struct AddAssetView: View {
     // MARK: Sections
 
     private var detailsSection: some View {
-        Section("Asset Details") {
-            TextField("Name", text: $draft.name, prompt: Text("Asset Name (e.g., RED Komodo)"))
+        Section("Asset details") {
+            TextField("Name", text: $draft.name, prompt: Text("Asset name (e.g., RED Komodo)"))
             fieldIssues(.nameMissing)
             TextField("Notes", text: $draft.notes, prompt: Text("Serial number, supplier, …"), axis: .vertical)
                 .lineLimit(1...4)
@@ -118,15 +118,15 @@ struct AddAssetView: View {
     private var purchaseSection: some View {
         Section {
             // The locale is set on the picker only, so the label keeps the app language.
-            LabeledContent("Purchase Date") {
-                DatePicker("Purchase Date", selection: $draft.purchaseDate, displayedComponents: .date)
+            LabeledContent("Purchase date") {
+                DatePicker("Purchase date", selection: $draft.purchaseDate, displayedComponents: .date)
                     .labelsHidden()
                     .swissDateFormatting()
             }
             currencyRow
-            LabeledContent("Purchase Price") {
+            LabeledContent("Purchase price") {
                 HStack(spacing: 6) {
-                    TextField("Purchase Price", value: $draft.originalPrice, format: .swissNumber(fractionDigits: 0...2),
+                    TextField("Purchase price", value: $draft.originalPrice, format: .swissNumber(fractionDigits: 0...2),
                               prompt: Text(verbatim: "0.00"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
@@ -183,7 +183,7 @@ struct AddAssetView: View {
                 ForEach(currencyOptions, id: \.self) { code in
                     Text(verbatim: code).tag(code)
                 }
-                Text("Other...").tag("OTHER")
+                Text("Other…").tag("OTHER")
             }
             .onChange(of: draft.currency) { old, new in
                 if new == "OTHER" {
@@ -219,7 +219,7 @@ struct AddAssetView: View {
 
     private var depreciationSection: some View {
         Section {
-            Picker("Asset Class (ESTV)", selection: classBinding) {
+            Picker("Asset class (ESTV)", selection: classBinding) {
                 ForEach(AssetClass.allCases) { assetClass in
                     Text(verbatim: Self.menuTitle(for: assetClass, language: language)).tag(assetClass)
                 }
@@ -238,11 +238,11 @@ struct AddAssetView: View {
                 }
             }
 
-            Toggle("Linear Depreciation", isOn: linearBinding)
+            Toggle("Linear depreciation", isOn: linearBinding)
             Text(methodExplanation).font(.caption).foregroundStyle(.secondary)
 
-            LabeledContent("Yearly Rate (%)") {
-                TextField("Yearly Rate (%)", value: $draft.rate,
+            LabeledContent("Yearly rate (%)") {
+                TextField("Yearly rate (%)", value: $draft.rate,
                           format: .swissNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
@@ -267,7 +267,7 @@ struct AddAssetView: View {
 
             if draft.isVehicle { vehicleRows }
         } header: {
-            Text("Depreciation Settings")
+            Text("Depreciation settings")
         }
     }
 
@@ -373,10 +373,10 @@ struct AddAssetView: View {
                     }
                 }
                 if kind == .privateWithdrawal {
-                    FieldMessage("A transfer into private use is booked at market value and counts as a private withdrawal.", kind: .info)
+                    FieldMessage("A transfer into private use is recorded at market value and counts as a private withdrawal.", kind: .info)
                 }
                 if assetToEdit?.disposalDate != nil {
-                    Button("Undo disposal") { draft.setDisposal(nil) }
+                    Button("Undo Disposal") { draft.setDisposal(nil) }
                         .help("Return the asset to use; it is depreciated again")
                 }
             }

@@ -338,7 +338,7 @@ extension BalanceSheetList {
         case (.otherReceivables, false):
             return "Money owed to the business on 31 December that no open invoice of this app shows: invoices written elsewhere (customer receivables), work done but not invoiced yet (work in progress), and deposits, loans you granted or refunds due (other receivables). Customer receivables and work in progress count towards the revenue; other receivables do not."
         case (.payables, false):
-            return "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense. Mark bills for goods and materials as such: ESTV Form 15a counts them in the cost of goods (item 2)."
+            return "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense. Mark invoices for goods and materials as such: ESTV Form 15a counts them in the cost of goods (item 2)."
         case (.stock, false):
             return "One line for each kind of goods or materials on hand on 31 December: merchandise, raw materials, and finished or unfinished products. Value each at most at what it cost to buy or make (Art. 960a OR); if it will sell for less, after the costs still to come, enter that lower value (Art. 960c OR). The stock at the start of the year minus the stock at its end counts towards the cost of goods."
         case (.liabilities, false):
@@ -348,7 +348,7 @@ extension BalanceSheetList {
         case (.otherReceivables, true):
             return "Money owed to the business on 1 January that no invoice of this app shows: customer receivables, work in progress and other receivables."
         case (.payables, true):
-            return "Bills received but not yet paid on 1 January. Mark bills for goods and materials as such."
+            return "Supplier invoices received but not yet paid on 1 January. Mark invoices for goods and materials as such."
         case (.stock, true):
             return "The stock of goods and materials on 1 January, valued as on 31 December of the year before."
         case (.liabilities, true):
@@ -424,7 +424,7 @@ struct ReportBalanceInputsCard: View {
             derivedRow(
                 "Open invoices from the archive",
                 value: report.receivables.invoiceTotal,
-                detail: Text("Invoices: \(report.receivables.invoices.count)")
+                detail: Text("Invoices: \(SwissFormat.count(report.receivables.invoices.count))")
             )
             derivedRow(
                 "Fixed assets (asset register)",
@@ -508,7 +508,7 @@ struct ReportBalanceInputsCard: View {
             .foregroundStyle(AppTheme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text("List what the bookings cannot show, item by item; each figure is the total of its list. Lists are saved for \(yearText) only, and each change is logged.")
+            Text("List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for \(yearText) only, and each change is logged.")
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

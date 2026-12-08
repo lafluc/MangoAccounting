@@ -130,8 +130,90 @@ struct JournalCSVTests {
         #expect(row[1] == "Aus dem Archiv gelöscht")
         #expect(row[2] == "Rechnung")
         #expect(row[3] == "RE-1")
-        #expect(row[5] == #"{"fileName":"Invoice-RE-1.pdf"}"#)
-        #expect(row[6] == "Invoice-RE-1.pdf")
-        #expect(AuditLogCSV.row(for: event, attachmentFileName: "attachments/1.pdf")[6] == "attachments/1.pdf")
+        #expect(row[5].hasSuffix("Invoice-RE-1.pdf"))
+        #expect(row[6] == #"{"fileName":"Invoice-RE-1.pdf"}"#)
+        #expect(row[7] == "Invoice-RE-1.pdf")
+        #expect(AuditLogCSV.row(for: event, attachmentFileName: "attachments/1.pdf")[7] == "attachments/1.pdf")
+    }
+
+    @Test("the readable column shows 'Feld: alt → neu' and the raw JSON column stays")
+    func auditReadableColumn() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let raw = #"{"changes":{"amount":{"old":12.5,"new":20},"details":{"old":null,"new":"Hotel"}}}"#
+        let event = try #require(AuditTrail.record(
+            action: .update, entityKind: .transaction, entityID: "t1", reference: "B-1",
+            summary: "B-1", details: raw, in: context
+        ))
+        let row = AuditLogCSV.row(for: event)
+        #expect(row[5] == "Betrag: 12.50 → 20.00\n\(AuditField.germanLabel(for: "details")): – → Hotel")
+        #expect(row[6] == raw)
+    }
+
+    @Test("plain values and the saved values of a deleted record are readable too; nested values are left to the raw column")
+    func auditReadablePlainValues() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let event = try #require(AuditTrail.record(
+            action: .delete, entityKind: .asset, entityID: "a1", reference: "MacBook",
+            summary: "MacBook",
+            details: #"{"snapshot":{"name":"MacBook","purchasePrice":2890},"nested":{"x":1},"fiscalYear":2025}"#,
+            in: context
+        ))
+        let text = event.readableDetails
+        #expect(text.contains("\(AuditField.germanLabel(for: "fiscalYear")): 2025"))
+        #expect(text.contains("\(AuditField.germanLabel(for: "snapshot")): "))
+        #expect(text.contains("Kaufpreis = 2890.00"))
+        #expect(!text.contains("nested"))
+    }
+
+    @Test("the readable column shows amounts, dates, booleans and stored raw values as German text")
+    func auditReadableValueFormats() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let raw = #"""
+        {"changes":{"amount":{"old":88,"new":95.40000000000001},
+        "date":{"old":"2026-03-01T10:00:00+01:00","new":"2026-03-05T10:00:00+01:00"},
+        "privateUseFlatRate":{"old":0,"new":1},"tracked":{"old":false,"new":true},
+        "category":{"old":"Car Expenses","new":"Rent and premises"},"type":{"old":"Expense","new":"Income"},
+        "firstYearRule":{"old":"fullYear","new":"proRataMonths"}},
+        "receipt":{"change":"replaced","previousFilename":"Photo.jpeg","newFilename":"Photo.jpeg"},
+        "snapshot":{"id":"X","createdAt":"2026-03-01T10:00:00+01:00","modifiedAt":"2026-03-01T10:00:00+01:00","amount":12}}
+        """#
+        let event = try #require(AuditTrail.record(
+            action: .update, entityKind: .transaction, entityID: "t2", reference: "B-2",
+            summary: "B-2", details: raw, in: context
+        ))
+        let text = event.readableDetails
+        #expect(text.contains("Betrag: 88.00 → 95.40"))
+        #expect(text.contains("Datum: 01.03.2026 → 05.03.2026"))
+        #expect(text.contains("Privatanteil pauschal: nein → ja"))
+        #expect(text.contains("Status erfasst: nein → ja"))
+        #expect(text.contains("Kategorie: Fahrzeugaufwand → Rent and premises"))
+        #expect(text.contains("Art: Ausgabe → Einnahme"))
+        #expect(text.contains("Beleg: ersetzt (Photo.jpeg → Photo.jpeg)"))
+        #expect(text.contains("Gespeicherte Werte: Betrag = 12.00"))
+        #expect(!text.contains("Erfasst"))
+        #expect(!text.contains("ID ="))
+    }
+
+    @Test("an event without details has an empty readable column")
+    func auditReadableEmpty() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let event = try #require(AuditTrail.record(
+            action: .closeYear, entityKind: .fiscalYear, entityID: "y2025", reference: "2025",
+            summary: "2025", details: nil, in: context
+        ))
+        #expect(event.readableDetails.isEmpty)
+        #expect(AuditLogCSV.row(for: event).count == AuditLogCSV.header.count)
     }
 }

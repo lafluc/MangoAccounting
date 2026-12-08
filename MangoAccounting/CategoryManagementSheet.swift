@@ -58,7 +58,7 @@ struct CategoryManagementSheet: View {
                 }
             }
             .alert("Rename Category", isPresented: $showRenameAlert) {
-                TextField("New Category Name", text: $renamedText)
+                TextField("New category name", text: $renamedText)
                 Button("Save") { commitRename() }
                 Button("Cancel", role: .cancel) { renaming = nil }
             } message: {
@@ -87,7 +87,7 @@ struct CategoryManagementSheet: View {
             }
             addRow(kind)
         } header: {
-            Text(kind == .income ? "Income Categories" : "Expense Categories")
+            Text(kind == .income ? "Income categories" : "Expense categories")
                 .font(.headline)
         }
     }
@@ -108,7 +108,7 @@ struct CategoryManagementSheet: View {
                 Text(verbatim: SwissFormat.decimal(Double(uses), maxFractionDigits: 0))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textSecondary)
-                    .help("Entries using this category")
+                    .help("Transactions using this category")
             }
             Button {
                 renaming = (kind, name)
@@ -194,8 +194,8 @@ struct CategoryManagementSheet: View {
         alert = .confirm(
             title: "Rename in a Closed Fiscal Year?",
             message: count == 1
-                ? Text("Renames 1 entry in closed fiscal year \(years). The change is logged.")
-                : Text("Renames \(count) entries in closed fiscal year \(years). The change is logged."),
+                ? Text("Renames 1 transaction in closed fiscal year \(years). The change is logged.")
+                : Text("Renames \(SwissFormat.count(count)) transactions in closed fiscal year \(years). The change is logged."),
             label: "Rename",
             role: nil
         ) { performRename(target) }
@@ -225,10 +225,10 @@ struct CategoryManagementSheet: View {
         alert = .confirm(
             title: "Delete Category?",
             message: uses == 0
-                ? Text("No entries use this category.")
+                ? Text("No transactions use this category.")
                 : uses == 1
-                ? Text("Used by 1 entry. It keeps this category name and still appears under it in reports, but it will no longer be offered for new entries.")
-                : Text("Used by \(uses) entries. They keep this category name and still appear under it in reports, but it will no longer be offered for new entries."),
+                ? Text("Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.")
+                : Text("Used by \(SwissFormat.count(uses)) transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions."),
             label: "Delete"
         ) {
             withAnimation { categoryManager.delete(name, kind: kind) }

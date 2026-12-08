@@ -22,7 +22,14 @@
 //    python3 -c 'import json,os,sys; d=sys.argv[1]; [os.rename(os.path.join(d,a["exportedFileName"]), os.path.join(d,a["suggestedHumanReadableName"].split("_")[0]+".png")) for t in json.load(open(os.path.join(d,"manifest.json"))) for a in t["attachments"]]' <dir>/png
 //
 //  Optional, also with the TEST_RUNNER_ prefix:
-//    MANGO_SNAPSHOT_LANGUAGE=de   render in German (or frk)
+//    MANGO_SNAPSHOT_LANGUAGE=de   render in German; "frk" renders in Oberfränkisch;
+//                                 "en" (the default) renders in English. Any other
+//                                 value is rendered as English text.
+//                                 The value sets the SwiftUI locale and also the in-app
+//                                 language (AppLanguage), so strings built in code are
+//                                 translated as well. The in-app language lives in a
+//                                 throw-away UserDefaults suite that is removed at the
+//                                 end; the user's own settings are not read or written.
 //    MANGO_SNAPSHOT_FILTER=invoice   only screens whose name contains the text
 //
 //  Attachments are named "NN-screen-scheme", e.g. "02-transactions-dark".
@@ -43,6 +50,10 @@ final class SnapshotFixture {
     let persistence = PersistenceController(inMemory: true)
     let tabManager = TabSelectionManager()
     let language: String
+    /// Holds the in-app language for the screens' `@AppStorage` and for
+    /// `AppLanguage.current`; a throw-away suite, so the user's setting stays untouched.
+    let defaults: UserDefaults
+    private let suiteName = "MangoSnapshot-\(UUID().uuidString)"
     private(set) var transactions: [String: TransactionItem] = [:]
     private(set) var assets: [String: AssetItem] = [:]
 
@@ -53,7 +64,20 @@ final class SnapshotFixture {
 
     init(language: String) {
         self.language = language
+        defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
+        defaults.set(language, forKey: AppLanguage.storageKey)
         seed()
+    }
+
+    /// Makes `AppLanguage.current` read the suite. Call `finish()` afterwards.
+    func activateLanguage() {
+        AppLanguage.store = defaults
+    }
+
+    /// Puts the in-app language setting back and removes the suite.
+    func finish() {
+        AppLanguage.store = .standard
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func date(_ yearOffset: Int, _ month: Int, _ day: Int) -> Date {
@@ -145,6 +169,7 @@ final class SnapshotFixture {
             .environment(\.managedObjectContext, context)
             .environmentObject(tabManager)
             .environment(\.locale, Locale(identifier: language))
+            .defaultAppStorage(defaults)
     }
 }
 
@@ -369,6 +394,8 @@ final class ScreenSnapshotTests: XCTestCase {
         let language = environment["MANGO_SNAPSHOT_LANGUAGE"] ?? "en"
         let filter = environment["MANGO_SNAPSHOT_FILTER"]?.lowercased()
         let fixture = SnapshotFixture(language: language)
+        fixture.activateLanguage()
+        defer { fixture.finish() }
 
         var captured = 0
         for (index, screen) in Self.screens.enumerated() {

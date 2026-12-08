@@ -177,7 +177,7 @@ struct ReportBalanceEditorTests {
         // Five year-end lists on two dates, and the goods taken for private use.
         #expect(keys.count == 11)
         #expect(keys.isSubset(of: AuditField.knownKeys), "\(keys.subtracting(AuditField.knownKeys))")
-        #expect(AuditField.germanLabel(for: "payablesLines") == "Aufstellung Kreditoren")
+        #expect(AuditField.germanLabel(for: "payablesLines") == "Aufstellung unbezahlte Lieferantenrechnungen")
     }
 
     @Test("in the app, a saved list becomes an update of the fiscal year in the change log")

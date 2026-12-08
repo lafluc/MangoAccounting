@@ -127,10 +127,10 @@ struct AssetsListView: View {
 
     private func header(_ model: AssetListModel) -> some View {
         HStack(spacing: 12) {
-            Text("Fiscal Year:")
+            Text("Fiscal year:")
                 .font(.headline)
                 .foregroundStyle(.secondary)
-            Picker("Fiscal Year", selection: $selectedYear) {
+            Picker("Fiscal year", selection: $selectedYear) {
                 ForEach(availableYears, id: \.self) { year in
                     Text(verbatim: FiscalCalendar.yearText(year)).tag(year)
                 }

@@ -27,14 +27,14 @@ enum CategoryRules {
     /// reserved car category, which has no kilometre fields.
     static var reservedNames: Set<String> {
         var names: Set<String> = [
-            CategoryDisplay.carExpensesKey, CategoryDisplay.uncategorizedKey,
+            CategoryDisplay.carExpensesKey, CategoryDisplay.carExpensesDisplayKey, CategoryDisplay.uncategorizedKey,
             "Fahrzeugaufwand", "Sonstige Einnahmen", "Sonstige Ausgaben",
             // Fixed lines of the annual report's profit and loss.
             "Abschreibungen", "Privatanteil Fahrzeug",
             "Gewinn/Verlust aus Abgang von Anlagevermögen",
         ]
         for language in ["en", "de", "frk"] {
-            names.insert(AppLanguage.localized(CategoryDisplay.carExpensesKey, language: language))
+            names.insert(AppLanguage.localized(CategoryDisplay.carExpensesDisplayKey, language: language))
             names.insert(AppLanguage.localized(CategoryDisplay.uncategorizedKey, language: language))
         }
         return names

@@ -64,13 +64,12 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     "Vehicles": ("Fahrzeuge", "Fahrzeuch"),
     "Office Furniture": ("Büromobiliar", "Büromöbl"),
     "Custom Rate": ("Eigener Satz", "Eichner Satz"),
-    "Purchase Price": ("Kaufpreis", "Kaufpreis"),
+    "Purchase price": ("Kaufpreis", "Kaufpreis"),
 
     # ---- Previously missing everyday strings ----
     "Uncategorized": ("Ohne Kategorie", "Ohne Kategorie"),
     "N/A": ("k. A.", "k. A."),
     "PDF Document": ("PDF-Dokument", "PDF-Dokument"),
-    "Edit Transaction": ("Eintrag bearbeiten", "Eintrach bearbeitn"),
     "Update": ("Aktualisieren", "Aktualisiern"),
     "Duplicate": ("Duplizieren", "Dupliziern"),
 
@@ -80,9 +79,6 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     "01.01.%@ – 31.12.%@": ("01.01.%@ – 31.12.%@", "01.01.%@ – 31.12.%@"),
 
     # ---- Error and confirmation titles ----
-    "Could Not Save": ("Konnte nicht gespeichert werden", "Hods ned gspeichert"),
-    "Could Not Delete": ("Konnte nicht gelöscht werden", "Hods ned glöscht"),
-    "Could Not Rename": ("Konnte nicht umbenannt werden", "Hods ned umbenannt"),
     "Invoice": ("Rechnung", "Rechnung"),
 
     # ---- Transactions ----
@@ -90,17 +86,13 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
         "Keine Treffer für diese Filter", "Nix gfundn mit den Filtern"),
     "No transactions in this year, type or category. "
     "Try a different fiscal year or clear the filters.": (
-        "Keine Einträge in diesem Jahr, Typ oder dieser Kategorie. "
+        "Keine Buchungen in diesem Jahr, Typ oder dieser Kategorie. "
         "Wähle ein anderes Geschäftsjahr oder setze die Filter zurück.",
-        "Kane Einträch in dem Johr, Typ oder der Kategorie. "
+        "Kane Buchunga in dem Johr, Typ oder der Kategorie. "
         "Nimm a anders Gschäftsjohr oder mach die Filter weg."),
     "Use the ‘+’ button to add your first income or expense entry for this year.": (
-        "Nutze den ‘+’ Knopf, um den ersten Eintrag für dieses Jahr zu erstellen.",
-        "Nimm den ‘+’ Knopf für dein erschtn Eintrach in dem Johr."),
-    "Transaction Deleted": ("Eintrag gelöscht", "Eintrach glöscht"),
-    "Pick another entry from the list.": (
-        "Wähle einen anderen Eintrag aus der Liste.",
-        "Nimm an andern Eintrach aus der Listn."),
+        "Nutze den ‘+’ Knopf, um die erste Buchung für dieses Jahr zu erstellen.",
+        "Nimm den ‘+’ Knopf für dei erschte Buchung in dem Johr."),
     "Use this title and fill in its usual type, category and currency": (
         "Diesen Titel übernehmen und Typ, Kategorie und Währung wie üblich ausfüllen",
         "Den Titl nehma und Typ, Kategorie und Währung wie üblich neidou"),
@@ -120,13 +112,6 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     "The PDF could not be created. Please try again.": (
         "Das PDF konnte nicht erstellt werden. Bitte versuche es erneut.",
         "Des PDF hods ned hikriecht. Probier's nochmal."),
-    "This invoice was saved before editing was supported, so its details are not "
-    "stored. Use \"Duplicate as New Invoice\" to re-enter them once.": (
-        "Diese Rechnung wurde gespeichert, bevor Bearbeiten möglich war; ihre Details "
-        "sind nicht hinterlegt. Nutze „Als neue Rechnung duplizieren“, um sie einmal "
-        "neu zu erfassen.",
-        "Die Rechnung is gspeichert wordn, bevors Bearbeitn ganga is – d'Details sinn "
-        "ned hinterlegt. Nimm „Als neue Rechnung dupliziern“ und gib's amol neu ei."),
 
     # ---- Database recovery ----
     "Your data could not be opened": (
@@ -134,16 +119,9 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     "Try Again": ("Erneut versuchen", "Nochmal probiern"),
     "Back Up My Data and Start Fresh": (
         "Daten sichern und neu beginnen", "Datn sichern und neu anfanga"),
-    "Show Backup in Finder": ("Sicherung im Finder zeigen", "Sicherung im Finder zeing"),
     "Your previous database was kept as a backup.": (
         "Deine bisherige Datenbank wurde als Sicherung behalten.",
         "Dei alte Datnbank is als Sicherung dablieebn."),
-    "Your existing database is renamed, never deleted. You can send it to support "
-    "or restore it later.": (
-        "Deine bestehende Datenbank wird umbenannt, nie gelöscht. Du kannst sie "
-        "später wiederherstellen oder einsenden.",
-        "Dei bestehende Datnbank wird bloß umbenannt, nie glöscht. Du konnst se "
-        "später widda hulln."),
     "The database was created by a version of MangoAccounting that this version "
     "cannot read. Quitting and reopening sometimes clears this. Nothing has been "
     "changed on disk.": (
@@ -152,14 +130,6 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
         "Festplatte wurde nichts verändert.",
         "D'Datnbank is mit ana Version vo MangoAccounting gmacht wordn, die die do "
         "ned lesn konn. A Neustart hilft manchmal. Auf der Plattn is nix verändert wordn."),
-    "The database file could not be read. This is often temporary — a full disk, a "
-    "file still in use, or missing permissions. Nothing has been changed on disk.": (
-        "Die Datenbankdatei konnte nicht gelesen werden. Das ist oft vorübergehend – "
-        "volle Festplatte, Datei noch in Benutzung oder fehlende Rechte. Auf der "
-        "Festplatte wurde nichts verändert.",
-        "D'Datnbankdatei hods ned lesn könna. Des is oft bloß vorübergehend – volle "
-        "Plattn, Datei nu in Benutzung oder fehlende Rechte. Auf der Plattn is nix "
-        "verändert wordn."),
     "The database is available again.": (
         "Die Datenbank ist wieder verfügbar.", "D'Datnbank is widda do."),
 
@@ -183,8 +153,7 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
 # Keys whose English originals are in use again; the German literals that had
 # replaced them are gone.
 REVIVE = [
-    "Revenue", "Total Revenue", "Expenses", "Total Expenses",
-    "Annual Profit", "Annual Loss",
+    "Revenue", "Expenses",
     # Marked stale but still referenced by the source.
     "Bill Photo", "Timeframe",
 ]
@@ -192,10 +161,32 @@ REVIVE = [
 # Keys no longer referenced anywhere in the source. Verified with a repo-wide
 # search before listing here.
 REMOVE = [
+    # Renamed in the review pass (verified unused by a repo-wide search).
+    "%@ bookings, %@ assets, %@ receipts and %@ archive files were exported.",
+    "All Fiscal Years",
+    "Annual Accounts",
+    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.",
+    "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.",
+    # Renamed in the 2.0 wording pass (casing, one term per concept; a
+    # repo-wide search verified that no source file still uses them). The
+    # stored category name "Car Expenses" is data, not a catalog key:
+    # CategoryDisplay shows it as "Car expenses".
+    "Annual Loss", "Annual Profit", "Asset Class (ESTV)", "Asset Details",
+    "Asset Name (e.g., RED Komodo)", "Client Information", "Depreciation Settings",
+    "Due Date", "Expense Categories", "Fiscal Year:", "Income Categories",
+    "Invoice Date", "Invoice Details", "Invoice Number", "Kilometers", "Line Items",
+    "Linear Depreciation", "New Category Name", "No Bill Photo", "Other...",
+    "Pick another entry from the list.", "Purchase Date", "Purchase Price",
+    "Recent Transactions", "Total Expense", "Total Expenses", "Total Income",
+    "Total Revenue", "Yearly Rate (%)", "Your Information", "Car Expenses",
+    # Unused catalog entries that named assets "Inventar".
+    "Unknown Asset", "Anlagevermogen (Inventar)",
+    "Are you sure you want to delete this asset? This action cannot be undone.",
     "Purchase Price (CHF)",
     "Driver's Log",
     "Generiert durch MangoAccounting",
     "Note: Swiss ESTV generally allows 40% Degressive or 20% Linear for IT & Camera Equipment.",
+    "Tap the ‘+’ button to add your first income or expense entry for this year.",
     "Tap the ‘+’ button to add your first income or expense entry.",
     "from January 1 to December 31, %@",
     "vom 1. Januar bis 31. Dezember %@",

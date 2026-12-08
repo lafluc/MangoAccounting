@@ -1,93 +1,314 @@
 {
-  "Private Withdrawal": { "de": "Privatentnahme", "frk": "Privatentnahm" },
-  "Private Contribution": { "de": "Privateinlage", "frk": "Privateinlach" },
-
-  "Street": { "de": "Strasse", "frk": "Strassn" },
-  "Building Number": { "de": "Hausnummer", "frk": "Hausnummer" },
-  "Postal Code": { "de": "PLZ", "frk": "PLZ" },
-  "Town": { "de": "Ort", "frk": "Ort" },
-  "Country": { "de": "Land", "frk": "Land" },
+  "Private Withdrawal": {
+    "de": "Privatentnahme",
+    "frk": "Privatentnahm"
+  },
+  "Private Contribution": {
+    "de": "Privateinlage",
+    "frk": "Privateinlach"
+  },
+  "Street": {
+    "de": "Strasse",
+    "frk": "Strassn"
+  },
+  "Town": {
+    "de": "Ort",
+    "frk": "Ort"
+  },
+  "Country": {
+    "de": "Land",
+    "frk": "Land"
+  },
   "Two-letter country code, e.g. CH or LI": {
     "de": "Zweistelliger Ländercode, z. B. CH oder LI",
     "frk": "Zwaastelliger Ländercode, z. B. CH oder LI"
   },
-  "Missing for the QR-bill:": { "de": "Für die QR-Rechnung fehlt:", "frk": "Für die QR-Rechnung fehlt nu:" },
-  "Too long for the QR-bill:": { "de": "Zu lang für die QR-Rechnung:", "frk": "Z'lang für die QR-Rechnung:" },
-
-  "Software & Intangibles": { "de": "Software & immaterielle Werte", "frk": "Software & immaterielle Werte" },
-  "Machines & Equipment": { "de": "Maschinen & Apparate", "frk": "Maschina & Apparate" },
-  "Tools & Devices": { "de": "Werkzeuge & Geräte", "frk": "Werkzeuch & Gerät" },
-
-  "Sold": { "de": "Verkauft", "frk": "Verkaaft" },
-  "Scrapped": { "de": "Entsorgt", "frk": "Wechgschmissn" },
-  "Taken into private use": { "de": "Ins Privatvermögen übernommen", "frk": "Ins Privatvermögn übernumma" },
-
+  "Missing for the QR-bill:": {
+    "de": "Für die QR-Rechnung fehlt:",
+    "frk": "Für die QR-Rechnung fehlt nu:"
+  },
+  "Too long for the QR-bill:": {
+    "de": "Zu lang für die QR-Rechnung:",
+    "frk": "Z'lang für die QR-Rechnung:"
+  },
+  "Software & Intangibles": {
+    "de": "Software & immaterielle Werte",
+    "frk": "Software & immaterielle Werte"
+  },
+  "Machines & Equipment": {
+    "de": "Maschinen & Apparate",
+    "frk": "Maschina & Apparate"
+  },
+  "Tools & Devices": {
+    "de": "Werkzeuge & Geräte",
+    "frk": "Werkzeuch & Gerät"
+  },
+  "Sold": {
+    "de": "Verkauft",
+    "frk": "Verkaaft"
+  },
+  "Scrapped": {
+    "de": "Entsorgt",
+    "frk": "Wechgschmissn"
+  },
+  "Taken into private use": {
+    "de": "Ins Privatvermögen übernommen",
+    "frk": "Ins Privatvermögn übernumma"
+  },
   "Full year in the year of purchase": {
     "de": "Volles Jahr im Anschaffungsjahr",
     "frk": "Volls Johr im Anschaffungsjohr"
   },
-  "Pro rata by month": { "de": "Monatsgenau (pro rata temporis)", "frk": "Monatsgenau (pro rata temporis)" },
-
-  "Created": { "de": "Erfasst", "frk": "Erfasst" },
-  "Changed": { "de": "Geändert", "frk": "Gändert" },
-  "Deleted": { "de": "Gelöscht", "frk": "Glöscht" },
-  "Fiscal year closed": { "de": "Geschäftsjahr abgeschlossen", "frk": "Gschäftsjohr abgschlossn" },
-  "Fiscal year reopened": { "de": "Geschäftsjahr wieder geöffnet", "frk": "Gschäftsjohr widda aufgmacht" },
-  "Saved to archive": { "de": "Im Archiv gespeichert", "frk": "Im Archiv gspeichert" },
-  "Deleted from archive": { "de": "Aus dem Archiv gelöscht", "frk": "Ausm Archiv glöscht" },
-  "Marked as paid": { "de": "Als bezahlt markiert", "frk": "Als zahlt markiert" },
-  "Marked as unpaid": { "de": "Als unbezahlt markiert", "frk": "Als ned zahlt markiert" },
-  "Invoice cancelled": { "de": "Rechnung storniert", "frk": "Rechnung storniert" },
-  "Payment status set": { "de": "Zahlungsstatus gesetzt", "frk": "Zahlungsstatus gsetzt" },
-  "Data updated": { "de": "Daten aktualisiert", "frk": "Datn aktualisiert" },
-  "Data exported": { "de": "Daten exportiert", "frk": "Datn exportiert" },
-
-  "Transaction": { "de": "Buchung", "frk": "Buchung" },
-  "Asset": { "de": "Anlage", "frk": "Anlach" },
-  "Annual Accounts": { "de": "Jahresrechnung", "frk": "Jahresrechnung" },
-  "Fiscal Year": { "de": "Geschäftsjahr", "frk": "Gschäftsjohr" },
-  "App": { "de": "App", "frk": "App" },
-
-  "Receipt file": { "de": "Beleg-Datei", "frk": "Beleg-Datei" },
-  "Receipt type": { "de": "Belegart", "frk": "Belegart" },
-  "Counterparty": { "de": "Gegenpartei", "frk": "Gegnpartei" },
-  "Linked invoice": { "de": "Verknüpfte Rechnung", "frk": "Verknüpfte Rechnung" },
-  "Original amount": { "de": "Originalbetrag", "frk": "Originalbetrach" },
-  "Trip details": { "de": "Fahrtangaben", "frk": "Fahrtangabn" },
-  "Voucher No.": { "de": "Beleg-Nr.", "frk": "Beleg-Nr." },
-  "Voucher year": { "de": "Belegjahr", "frk": "Belegjohr" },
-  "Receipt": { "de": "Beleg", "frk": "Beleg" },
-  "Original price": { "de": "Originalpreis", "frk": "Originalpreis" },
-  "Depreciation rate": { "de": "Abschreibungssatz", "frk": "Abschreibungssatz" },
-  "Asset class": { "de": "Anlageklasse", "frk": "Anlachklass" },
-  "First-year rule": { "de": "Regel für Anschaffungs- und Abgangsjahr", "frk": "Regl fürs Anschaffungs- und Abgangsjohr" },
-  "Disposal date": { "de": "Abgangsdatum", "frk": "Abgangsdatum" },
-  "Disposal": { "de": "Abgang", "frk": "Abgang" },
-  "Disposal proceeds": { "de": "Erlös aus Abgang", "frk": "Erlös ausm Abgang" },
-  "Private use flat rate": { "de": "Privatanteil pauschal", "frk": "Privatanteil pauschal" },
-  "Notes": { "de": "Notizen", "frk": "Notizn" },
-  "File": { "de": "Datei", "frk": "Datei" },
-  "Checksum (SHA-256)": { "de": "Prüfsumme (SHA-256)", "frk": "Prüfsumm (SHA-256)" },
-  "Replaced": { "de": "Ersetzt", "frk": "Ersetzt" },
-  "Previous number": { "de": "Frühere Nummer", "frk": "Alte Nummer" },
-  "Previous file": { "de": "Frühere Datei", "frk": "Alte Datei" },
-  "Previous checksum": { "de": "Frühere Prüfsumme", "frk": "Alte Prüfsumm" },
-  "Previous invoice data": { "de": "Frühere Rechnungsdaten", "frk": "Alte Rechnungsdatn" },
-  "Invoice data": { "de": "Rechnungsdaten", "frk": "Rechnungsdatn" },
-  "Reason": { "de": "Grund", "frk": "Grund" },
-  "Replaced by": { "de": "Ersetzt durch", "frk": "Ersetzt durch" },
-  "Overwrote": { "de": "Überschrieb", "frk": "Hod überschriebn" },
-  "Shared file kept": { "de": "Gemeinsame Datei behalten", "frk": "Gmeinsame Datei bhaltn" },
-  "Paid on": { "de": "Bezahlt am", "frk": "Zahlt am" },
-  "Previous payment date": { "de": "Früheres Zahlungsdatum", "frk": "Alts Zahlungsdatum" },
-  "Previous amount": { "de": "Früherer Betrag", "frk": "Alter Betrach" },
-  "Cancelled on": { "de": "Storniert am", "frk": "Storniert am" },
-  "Status tracked": { "de": "Status erfasst", "frk": "Status erfasst" },
-  "Closed on": { "de": "Abgeschlossen am", "frk": "Abgschlossn am" },
-  "Closed fiscal year": { "de": "Abgeschlossenes Geschäftsjahr", "frk": "Abgschlossns Gschäftsjohr" },
-  "Voucher numbers assigned": { "de": "Vergebene Belegnummern", "frk": "Vergebne Belegnummern" },
-  "Per year": { "de": "Pro Jahr", "frk": "Pro Johr" },
-  "VAT registration": { "de": "MWST-Pflicht", "frk": "MWST-Pflicht" },
-  "Commercial register entry": { "de": "Handelsregistereintrag", "frk": "Handelsregistereintrach" },
-  "Full bookkeeping": { "de": "Doppelte Buchhaltung", "frk": "Doppelte Buchhaltung" }
+  "Pro rata by month": {
+    "de": "Monatsgenau (pro rata temporis)",
+    "frk": "Monatsgenau (pro rata temporis)"
+  },
+  "Created": {
+    "de": "Erfasst",
+    "frk": "Erfasst"
+  },
+  "Changed": {
+    "de": "Geändert",
+    "frk": "Gändert"
+  },
+  "Deleted": {
+    "de": "Gelöscht",
+    "frk": "Glöscht"
+  },
+  "Fiscal year closed": {
+    "de": "Geschäftsjahr abgeschlossen",
+    "frk": "Gschäftsjohr abgschlossn"
+  },
+  "Fiscal year reopened": {
+    "de": "Geschäftsjahr wieder geöffnet",
+    "frk": "Gschäftsjohr widda aufgmacht"
+  },
+  "Saved to archive": {
+    "de": "Im Archiv gespeichert",
+    "frk": "Im Archiv gspeichert"
+  },
+  "Deleted from archive": {
+    "de": "Aus dem Archiv gelöscht",
+    "frk": "Ausm Archiv glöscht"
+  },
+  "Marked as paid": {
+    "de": "Als bezahlt markiert",
+    "frk": "Als zahlt markiert"
+  },
+  "Marked as unpaid": {
+    "de": "Als unbezahlt markiert",
+    "frk": "Als ned zahlt markiert"
+  },
+  "Invoice cancelled": {
+    "de": "Rechnung storniert",
+    "frk": "Rechnung storniert"
+  },
+  "Payment status set": {
+    "de": "Zahlungsstatus gesetzt",
+    "frk": "Zahlungsstatus gsetzt"
+  },
+  "Data updated": {
+    "de": "Daten aktualisiert",
+    "frk": "Datn aktualisiert"
+  },
+  "Data exported": {
+    "de": "Daten exportiert",
+    "frk": "Datn exportiert"
+  },
+  "Transaction": {
+    "de": "Buchung",
+    "frk": "Buchung"
+  },
+  "Asset": {
+    "de": "Anlage",
+    "frk": "Anlach"
+  },
+  "Annual Accounts": {
+    "de": "Jahresrechnung",
+    "frk": "Jahresrechnung"
+  },
+  "App": {
+    "de": "App",
+    "frk": "App"
+  },
+  "Receipt file": {
+    "de": "Beleg-Datei",
+    "frk": "Beleg-Datei"
+  },
+  "Receipt type": {
+    "de": "Belegart",
+    "frk": "Belegart"
+  },
+  "Counterparty": {
+    "de": "Gegenpartei",
+    "frk": "Gegnpartei"
+  },
+  "Linked invoice": {
+    "de": "Verknüpfte Rechnung",
+    "frk": "Verknüpfte Rechnung"
+  },
+  "Original amount": {
+    "de": "Originalbetrag",
+    "frk": "Originalbetrach"
+  },
+  "Trip details": {
+    "de": "Fahrtangaben",
+    "frk": "Fahrtangabn"
+  },
+  "Voucher No.": {
+    "de": "Beleg-Nr.",
+    "frk": "Beleg-Nr."
+  },
+  "Voucher year": {
+    "de": "Belegjahr",
+    "frk": "Belegjohr"
+  },
+  "Receipt": {
+    "de": "Beleg",
+    "frk": "Beleg"
+  },
+  "Original price": {
+    "de": "Originalpreis",
+    "frk": "Originalpreis"
+  },
+  "Depreciation rate": {
+    "de": "Abschreibungssatz",
+    "frk": "Abschreibungssatz"
+  },
+  "Asset class": {
+    "de": "Anlageklasse",
+    "frk": "Anlachklass"
+  },
+  "First-year rule": {
+    "de": "Regel für Anschaffungs- und Abgangsjahr",
+    "frk": "Regl fürs Anschaffungs- und Abgangsjohr"
+  },
+  "Disposal date": {
+    "de": "Abgangsdatum",
+    "frk": "Abgangsdatum"
+  },
+  "Disposal": {
+    "de": "Abgang",
+    "frk": "Abgang"
+  },
+  "Disposal proceeds": {
+    "de": "Erlös aus Abgang",
+    "frk": "Erlös ausm Abgang"
+  },
+  "Private use flat rate": {
+    "de": "Privatanteil pauschal",
+    "frk": "Privatanteil pauschal"
+  },
+  "Notes": {
+    "de": "Notizen",
+    "frk": "Notizn"
+  },
+  "File": {
+    "de": "Datei",
+    "frk": "Datei"
+  },
+  "Checksum (SHA-256)": {
+    "de": "Prüfsumme (SHA-256)",
+    "frk": "Prüfsumm (SHA-256)"
+  },
+  "Replaced": {
+    "de": "Ersetzt",
+    "frk": "Ersetzt"
+  },
+  "Previous number": {
+    "de": "Frühere Nummer",
+    "frk": "Alte Nummer"
+  },
+  "Previous file": {
+    "de": "Frühere Datei",
+    "frk": "Alte Datei"
+  },
+  "Previous checksum": {
+    "de": "Frühere Prüfsumme",
+    "frk": "Alte Prüfsumm"
+  },
+  "Previous invoice data": {
+    "de": "Frühere Rechnungsdaten",
+    "frk": "Alte Rechnungsdatn"
+  },
+  "Invoice data": {
+    "de": "Rechnungsdaten",
+    "frk": "Rechnungsdatn"
+  },
+  "Reason": {
+    "de": "Grund",
+    "frk": "Grund"
+  },
+  "Replaced by": {
+    "de": "Ersetzt durch",
+    "frk": "Ersetzt durch"
+  },
+  "Overwrote": {
+    "de": "Überschrieb",
+    "frk": "Hod überschriebn"
+  },
+  "Shared file kept": {
+    "de": "Gemeinsame Datei behalten",
+    "frk": "Gmeinsame Datei bhaltn"
+  },
+  "Paid on": {
+    "de": "Bezahlt am",
+    "frk": "Zahlt am"
+  },
+  "Previous payment date": {
+    "de": "Früheres Zahlungsdatum",
+    "frk": "Alts Zahlungsdatum"
+  },
+  "Previous amount": {
+    "de": "Früherer Betrag",
+    "frk": "Alter Betrach"
+  },
+  "Cancelled on": {
+    "de": "Storniert am",
+    "frk": "Storniert am"
+  },
+  "Status tracked": {
+    "de": "Status erfasst",
+    "frk": "Status erfasst"
+  },
+  "Closed on": {
+    "de": "Abgeschlossen am",
+    "frk": "Abgschlossn am"
+  },
+  "Closed fiscal year": {
+    "de": "Abgeschlossenes Geschäftsjahr",
+    "frk": "Abgschlossns Gschäftsjohr"
+  },
+  "Voucher numbers assigned": {
+    "de": "Vergebene Belegnummern",
+    "frk": "Vergebne Belegnummern"
+  },
+  "Per year": {
+    "de": "Pro Jahr",
+    "frk": "Pro Johr"
+  },
+  "VAT registration": {
+    "de": "MWST-Pflicht",
+    "frk": "MWST-Pflicht"
+  },
+  "Commercial register entry": {
+    "de": "Handelsregistereintrag",
+    "frk": "Handelsregistereintrach"
+  },
+  "Full bookkeeping": {
+    "de": "Doppelte Buchführung",
+    "frk": "Doppelte Buchführung"
+  },
+  "Building number": {
+    "de": "Hausnummer",
+    "frk": "Hausnummer"
+  },
+  "Fiscal year": {
+    "de": "Geschäftsjahr",
+    "frk": "Gschäftsjohr"
+  },
+  "Postal code": {
+    "de": "PLZ",
+    "frk": "PLZ"
+  }
 }

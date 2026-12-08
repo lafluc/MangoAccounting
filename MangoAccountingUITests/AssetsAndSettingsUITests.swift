@@ -49,8 +49,8 @@ final class AssetsUITests: UITestCase {
         assertUsable(app.buttons["Save Asset"].firstMatch, "Save Asset")
         XCTAssertTrue(sheet.textFields.count >= 2, "the asset form is missing fields")
         XCTAssertTrue(sheet.datePickers.count >= 1, "the purchase-date picker is missing")
-        XCTAssertTrue(sheet.checkBoxes["Linear Depreciation"].exists
-                      || sheet.switches["Linear Depreciation"].exists,
+        XCTAssertTrue(sheet.checkBoxes["Linear depreciation"].exists
+                      || sheet.switches["Linear depreciation"].exists,
                       "the linear-depreciation toggle is missing")
         attachScreenshot("add-asset-sheet")
         dismissSheet()
@@ -63,7 +63,7 @@ final class AssetsUITests: UITestCase {
 
         _ = sheet()
         assertUsable(app.buttons["Update Asset"].firstMatch, "Update Asset")
-        let name = field(placeholder: "Asset Name (e.g., RED Komodo)")
+        let name = field(placeholder: "Asset name (e.g., RED Komodo)")
         XCTAssertEqual(name.value as? String, UITestCase.seededAssetName,
                        "the edit sheet did not load the asset")
         assertUsable(app.buttons["Delete Asset"].firstMatch, "Delete Asset inside the editor")
@@ -125,7 +125,7 @@ final class SettingsUITests: UITestCase {
         let name = app.textFields["Name"].firstMatch
         type("Test Issuer", into: name)
         XCTAssertEqual(name.value as? String, "Test Issuer", "the name field did not accept input")
-        for label in ["Street", "Postal Code", "Town", "UID", "IBAN"] {
+        for label in ["Street", "Postal code", "Town", "UID", "IBAN"] {
             XCTAssertTrue(app.textFields[label].firstMatch.exists,
                           "the '\(label)' field is missing from Settings")
         }

@@ -74,6 +74,14 @@ enum SwissFormat {
         "\(decimal(value, maxFractionDigits: 2)) %"
     }
 
+    /// "1’234" — a whole number such as a count, grouped like amounts. Text
+    /// that interpolates an `Int` directly formats it with the window locale,
+    /// which has no number format for Oberfränkisch ("frk"); counts that can
+    /// exceed 999 go through this instead.
+    static func count(_ value: Int) -> String {
+        decimal(Double(value), maxFractionDigits: 0)
+    }
+
     /// A plain number with grouping and at most `maxFractionDigits` decimals
     /// (trailing zeros dropped): "1’234.5" kilometres, "2" hours.
     static func decimal(_ value: Double, maxFractionDigits: Int = 2) -> String {

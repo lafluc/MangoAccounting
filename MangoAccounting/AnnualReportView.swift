@@ -231,14 +231,14 @@ struct AnnualReportView: View {
 
             Toggle("Include journal", isOn: $includesJournal)
                 .toggleStyle(.checkbox)
-                .help(Text("Add every booking of the year as an appendix"))
+                .help(Text("Add every transaction of the year as an appendix"))
 
             Spacer(minLength: 16)
 
             Button(action: exportJournal) {
                 Label("Export Journal…", systemImage: "tablecells")
             }
-            .help(Text("Save the year's bookings as a CSV file for Excel or your tax adviser"))
+            .help(Text("Save the year's transactions as a CSV file for Excel or your tax adviser"))
 
             Button {
                 requestCloseOrReopen()
@@ -366,7 +366,7 @@ struct AnnualReportView: View {
             let closed = report.closedOn.map { Text("\(yearText) was closed on \(SwissFormat.date($0)).") }
                 ?? Text("\(yearText) is closed; its closing date cannot be read.")
             alert = .confirm(
-                title: "Reopen this fiscal year?",
+                title: "Reopen This Fiscal Year?",
                 message: closed + Text(verbatim: " ")
                     + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
                 label: "Reopen",
@@ -376,7 +376,7 @@ struct AnnualReportView: View {
             }
             return
         }
-        var message = Text("Closing records that the \(yearText) statements are final. Entries stay editable, but every change in \(yearText) asks for a confirmation and is logged.")
+        var message = Text("Closing records that the \(yearText) statements are final. Transactions stay editable, but every change in \(yearText) asks for a confirmation and is logged.")
         if year >= FiscalCalendar.year(of: .now) {
             message = Text("\(yearText) has not ended yet.") + Text(verbatim: " ") + message
         }

@@ -39,10 +39,6 @@
     "de": "Aufstellung löschen…",
     "frk": "Aufstellung löschn…"
   },
-  "Delete this list?": {
-    "de": "Diese Aufstellung löschen?",
-    "frk": "Die Aufstellung löschn?"
-  },
   "Edit List…": {
     "de": "Aufstellung bearbeiten…",
     "frk": "Aufstellung bearbeitn…"
@@ -60,8 +56,8 @@
     "frk": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kaane gibt)."
   },
   "Entered as one total before lists existed. Itemise it so the report lists each item.": {
-    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Schlüssle ihn auf, damit der Bericht jede Position aufführt.",
-    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass der Bericht jede Postn aufführt."
+    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Schlüssle ihn auf, damit die Jahresrechnung jede Position aufführt.",
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass die Jahresrechnung jede Postn aufführt."
   },
   "Entered as one total before lists existed. Reopen the year to itemise it.": {
     "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne das Jahr wieder, um ihn aufzuschlüsseln.",
@@ -112,16 +108,12 @@
     "frk": "Aufstellung Forderunga ohne Rechnung aus der App zum 1. Januar"
   },
   "List of unpaid supplier invoices": {
-    "de": "Aufstellung Kreditoren",
-    "frk": "Aufstellung Kreditoren"
+    "de": "Aufstellung unbezahlte Lieferantenrechnungen",
+    "frk": "Aufstellung unbezahlte Lieferantenrechnunga"
   },
   "List of unpaid supplier invoices on 1 January": {
-    "de": "Aufstellung Kreditoren per 1. Januar",
-    "frk": "Aufstellung Kreditoren zum 1. Januar"
-  },
-  "List what the bookings cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
-    "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
-    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Gsamt vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+    "de": "Aufstellung unbezahlte Lieferantenrechnungen per 1. Januar",
+    "frk": "Aufstellung unbezahlte Lieferantenrechnunga zum 1. Januar"
   },
   "Loans, credit-card balances and other debts of the business on 31 December, one line each.": {
     "de": "Darlehen, Kreditkartensaldi und übrige Schulden des Geschäfts per 31. Dezember, je eine Position.",
@@ -155,10 +147,6 @@
     "de": "Bemerkung, z. B. Konto- oder Rechnungsnummer (optional)",
     "frk": "Bemerkung, z. B. Konto- oder Rechnungsnummer (wennst magst)"
   },
-  "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense.": {
-    "de": "Eine Position für jede Rechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
-    "frk": "A Postn für jede Rechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
-  },
   "One line for each business bank or postal account and for the cash, with the balance on 31 December as on the year-end statements. An overdrawn account is entered with a minus sign.": {
     "de": "Eine Position für jedes Bank- oder Postkonto des Geschäfts und eine für die Kasse, mit dem Bestand per 31. Dezember wie auf den Auszügen zum Jahresende. Ein überzogenes Konto erfasst du mit einem Minuszeichen.",
     "frk": "A Postn für jeds Bank- oder Postkonto vom Gschäft und ane für die Kass, mit'm Bestand zum 31. Dezember wie auf de Auszüch zum Johresend. A überzogns Konto gibst mit am Minus ei."
@@ -176,8 +164,8 @@
     "frk": "Forderunga ohne Rechnung aus der App zum 1. Januar"
   },
   "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
-    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
-    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchhaltung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
   },
   "Save List": {
     "de": "Aufstellung speichern",
@@ -196,8 +184,8 @@
     "frk": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kaane gibt."
   },
   "They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.": {
-    "de": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet das Steueramt Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen.",
-    "frk": "Die sin als a Betrach erfasst worn. Bei der vereinfachtn Buchführung will des Steueramt Aufstellunga vo Bank und Kass, vo de Forderunga und vo de Schuldn zum 31. Dezember. Mach jeden Wert mit «Ned aufgschlüsselt» auf und gib seine Postn ei."
+    "de": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet die Steuerverwaltung Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen.",
+    "frk": "Die sin als a Betrach erfasst worn. Bei der vereinfachtn Buchführung will die Steuerverwaltung Aufstellunga vo Bank und Kass, vo de Forderunga und vo de Schuldn zum 31. Dezember. Mach jeden Wert mit «Ned aufgschlüsselt» auf und gib seine Postn ei."
   },
   "This figure was entered as one total of %@ before lists existed. Name the item, or replace it with one line per item. Until you save, the total stays as it is.": {
     "de": "Dieser Wert wurde als ein Betrag von %@ erfasst, bevor es Aufstellungen gab. Benenne die Position oder teile sie in mehrere Positionen auf. Bis du speicherst, bleibt der Betrag, wie er ist.",
@@ -211,8 +199,20 @@
     "de": "Angefangene Arbeiten",
     "frk": "Angfangne Arbeitn"
   },
-  "Year-end figures without a list: %lld": {
-    "de": "Jahresendwerte ohne Aufstellung: %lld",
-    "frk": "Johresendwerte ohne Aufstellung: %lld"
+  "Delete This List?": {
+    "de": "Diese Aufstellung löschen?",
+    "frk": "Die Aufstellung löschn?"
+  },
+  "List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
+    "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
+    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Gsamt vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+  },
+  "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense.": {
+    "de": "Eine Position für jede Lieferantenrechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest. Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
+    "frk": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
+  },
+  "Year-end figures without a list: %@": {
+    "de": "Jahresendwerte ohne Aufstellung: %@",
+    "frk": "Johresendwerte ohne Aufstellung: %@"
   }
 }

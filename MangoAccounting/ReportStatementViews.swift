@@ -200,15 +200,15 @@ struct ReportKeyFigures: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             figure(
-                "Total Revenue", value: report.current.totalRevenue,
+                "Total revenue", value: report.current.totalRevenue,
                 previous: report.previous?.totalRevenue, color: AppTheme.positive
             )
             figure(
-                "Total Expenses", value: report.current.totalExpenses,
+                "Total operating expenses", value: report.current.totalExpenses,
                 previous: report.previous?.totalExpenses, color: AppTheme.negative
             )
             figure(
-                report.current.result >= 0 ? "Annual Profit" : "Annual Loss", value: report.current.result,
+                report.current.result >= 0 ? "Annual profit" : "Annual loss", value: report.current.result,
                 previous: report.previous?.result, color: AppTheme.accentSecondary
             )
             equityFigure
@@ -289,7 +289,7 @@ struct ReportChecklistCard: View {
                 if attentionCount == 0 {
                     StatusBadge("Nothing open", tone: .positive, systemImage: "checkmark")
                 } else {
-                    StatusBadge(text: "To review: \(attentionCount)", tone: .warning)
+                    StatusBadge(text: "To review: \(SwissFormat.count(attentionCount))", tone: .warning)
                 }
             }
             VStack(spacing: 0) {
@@ -409,28 +409,28 @@ struct ReportCheckText {
             title = Text("Stock on 1 January not entered")
             detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods and the profit is too high. If the business had goods or materials then, enter them in this year's balance-sheet figures as the stock on 1 January.")
         case .figuresNotItemised(let count):
-            title = Text("Year-end figures without a list: \(count)")
+            title = Text("Year-end figures without a list: \(SwissFormat.count(count))")
             detail = Text("They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.")
         case .openingBalanceMissing(let previousYear):
             title = Text("Opening balance missing")
             detail = Text("\(FiscalCalendar.yearText(previousYear)) has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.")
         case .untrackedInvoices(let count):
-            title = Text("Invoices without payment status: \(count)")
+            title = Text("Invoices without payment status: \(SwissFormat.count(count))")
             detail = Text("Invoices archived before version 2.0 count as receivables only once you set whether they are paid.")
         case .expensesWithoutReceipt(let count):
-            title = Text("Expenses without a receipt: \(count)")
-            detail = Text("Every booking needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
+            title = Text("Expenses without a receipt: \(SwissFormat.count(count))")
+            detail = Text("Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
         case .assetsWithoutClass(let count):
-            title = Text("Assets without a class: \(count)")
+            title = Text("Assets without a class: \(SwissFormat.count(count))")
             detail = Text("Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.")
         case .ratesAboveNormal(let count):
-            title = Text("Rates above the ESTV standard rate: \(count)")
+            title = Text("Rates above the ESTV standard rate: \(SwissFormat.count(count))")
             detail = Text("The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).")
         case .unknownEntryTypes(let count):
-            title = Text("Entries of unknown type: \(count)")
+            title = Text("Transactions of unknown type: \(SwissFormat.count(count))")
             detail = Text("They are left out of the report. Open them in Transactions and choose a type.")
         case .possibleDoubleBookings(let count):
-            title = Text("Possible double bookings: \(count)")
+            title = Text("Possible duplicate transactions: \(SwissFormat.count(count))")
             detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
         case .revenueThreshold(let threshold, let revenue):
             switch threshold {
@@ -444,7 +444,7 @@ struct ReportCheckText {
             detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")
         case .yearOpen:
             title = Text("Fiscal year not closed")
-            detail = Text("Close the year once its report is filed. Entries stay editable, but changes need a confirmation and are logged.")
+            detail = Text("Close the year once its report is filed. Transactions stay editable, but changes need a confirmation and are logged.")
         case .yearClosed(let date):
             title = date.map { Text("Fiscal year closed on \(SwissFormat.date($0))") }
                 ?? Text("Fiscal year closed (closing date unreadable)")
@@ -528,7 +528,7 @@ struct ReportEquityCard: View {
         var rows = [
             ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
                                values: value(equity.openingEquity, unreadable: equity.openingIsUnreadable)),
-            ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
+            ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual profit") : Text("Annual loss"),
                                values: [.amount(equity.result)]),
             ReportStatementRow(id: "contributions", label: Text("Private contributions"),
                                values: [.amount(equity.contributions)]),
@@ -658,13 +658,13 @@ struct ReportStatementSections: View {
         rows += report.revenueLines.map {
             ReportStatementRow(id: "r-\($0.id)", label: $0.uiLabel, values: lineValues($0), indent: 12)
         }
-        rows.append(ReportStatementRow(id: "revenue-total", label: Text("Total Revenue"),
+        rows.append(ReportStatementRow(id: "revenue-total", label: Text("Total revenue"),
                                        values: values(current.totalRevenue, previous?.totalRevenue), style: .total))
         rows.append(ReportStatementRow(id: "expenses", label: Text("Expenses"), style: .group))
         rows += report.expenseLines.map {
             ReportStatementRow(id: "e-\($0.id)", label: $0.uiLabel, values: lineValues($0), indent: 12)
         }
-        rows.append(ReportStatementRow(id: "expenses-total", label: Text("Total Expenses"),
+        rows.append(ReportStatementRow(id: "expenses-total", label: Text("Total operating expenses"),
                                        values: values(current.totalExpenses, previous?.totalExpenses), style: .total))
         rows.append(ReportStatementRow(id: "result", label: Self.resultLabel(current.result, previous?.result),
                                        values: values(current.result, previous?.result), style: .result))
@@ -889,7 +889,7 @@ struct ReportStatementSections: View {
             }
             if list.untrackedInvoiceCount > 0 {
                 FieldMessage(
-                    Text("Not included: invoices without a payment status: \(list.untrackedInvoiceCount)"),
+                    Text("Not included: invoices without a payment status: \(SwissFormat.count(list.untrackedInvoiceCount))"),
                     kind: .warning
                 )
             }
@@ -916,17 +916,17 @@ struct ReportStatementSections: View {
         return ReportStatementTable(columns: [Text(verbatim: "km"), Text(verbatim: "CHF")], rows: rows)
     }
 
-    /// "Annual Profit" or "Annual Loss"; "Annual Result" when the two years differ.
+    /// "Annual profit" or "Annual loss"; "Annual result" when the two years differ.
     static func resultLabel(_ result: Double, _ previous: Double?) -> Text {
-        if let previous, (previous >= 0) != (result >= 0) { return Text("Annual Result") }
-        return result >= 0 ? Text("Annual Profit") : Text("Annual Loss")
+        if let previous, (previous >= 0) != (result >= 0) { return Text("Annual result") }
+        return result >= 0 ? Text("Annual profit") : Text("Annual loss")
     }
 
     private var logbookSummary: Text {
         let kilometres = SwissFormat.decimal(report.logbook.totalKilometres, maxFractionDigits: 1)
         return report.logbook.tripCount == 1
             ? Text("\(kilometres) km in 1 trip")
-            : Text("\(kilometres) km in \(report.logbook.tripCount) trips")
+            : Text("\(kilometres) km in \(SwissFormat.count(report.logbook.tripCount)) trips")
     }
 
     private func footnote(_ text: LocalizedStringKey) -> some View {

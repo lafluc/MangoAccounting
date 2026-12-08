@@ -60,8 +60,8 @@ struct SwissAddress: Codable, Hashable {
             switch self {
             case .name: return "Name"
             case .street: return "Street"
-            case .buildingNumber: return "Building Number"
-            case .postalCode: return "Postal Code"
+            case .buildingNumber: return "Building number"
+            case .postalCode: return "Postal code"
             case .town: return "Town"
             case .countryCode: return "Country"
             }

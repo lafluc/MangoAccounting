@@ -30,7 +30,7 @@ final class TransactionsUITests: UITestCase {
         assertUsable(app.buttons["Add"].firstMatch, "the Add (+) button")
         // Both are exposed as MenuButton, not Button.
         assertUsable(app.menuButtons["Sort & Filter"].firstMatch, "the Sort & Filter menu")
-        assertUsable(app.menuButtons["Fiscal Year"].firstMatch, "the Fiscal Year menu")
+        assertUsable(app.menuButtons["Fiscal year"].firstMatch, "the Fiscal Year menu")
     }
 
     func testAddButtonStaysUsableAfterSelectingARow() throws {
@@ -264,7 +264,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testFiscalYearMenuOffersTheYearsWithData() throws {
-        let yearMenu = app.menuButtons["Fiscal Year"].firstMatch
+        let yearMenu = app.menuButtons["Fiscal year"].firstMatch
         XCTAssertTrue(yearMenu.waitForExistence(timeout: 5))
         yearMenu.click()
         XCTAssertGreaterThan(app.menuItems.count, 0, "the fiscal-year menu is empty")

@@ -1,0 +1,50 @@
+{
+  "The folder for saved files could not be opened: %@": {
+    "de": "Der Ordner für gespeicherte Dateien konnte nicht geöffnet werden: %@",
+    "frk": "Der Ordner für gspeicherde Datein hods ned aufmachn könna: %@"
+  },
+  "The list of saved files could not be read, so nothing was changed: %@": {
+    "de": "Die Liste der gespeicherten Dateien konnte nicht gelesen werden, darum wurde nichts geändert: %@",
+    "frk": "Die Listn vo dä gspeicherdn Datein hods ned lesn könna, drum is nix gändert worn: %@"
+  },
+  "The file could not be saved: %@": {
+    "de": "Die Datei konnte nicht gespeichert werden: %@",
+    "frk": "Die Datei hods ned speichern könna: %@"
+  },
+  "The document is no longer in the archive.": {
+    "de": "Das Dokument ist nicht mehr im Archiv.",
+    "frk": "Des Dokument is nimmer im Archiv."
+  },
+  "Before the database is updated for this version, a copy of it is made. The copy could not be written, so nothing was changed: %@": {
+    "de": "Bevor die Datenbank für diese Version aktualisiert wird, wird eine Kopie davon angelegt. Die Kopie konnte nicht geschrieben werden, darum wurde nichts geändert: %@",
+    "frk": "Bevor die Datenbank für die Version aktualisiert wird, werd a Kopie davo gmacht. Die Kopie hods ned schreibn könna, drum is nix gändert worn: %@"
+  },
+  "The location of the database could not be determined.": {
+    "de": "Der Speicherort der Datenbank konnte nicht ermittelt werden.",
+    "frk": "Wou die Datenbank liechd, hods ned rausfinna könna."
+  },
+  "The database could not be moved aside: %@": {
+    "de": "Die Datenbank konnte nicht beiseitegelegt werden: %@",
+    "frk": "Die Datenbank hods ned beiseitleng könna: %@"
+  },
+  "Find": {
+    "de": "Suchen",
+    "frk": "Sucha"
+  },
+  "MangoAccounting": {
+    "de": "MangoAccounting",
+    "frk": "MangoAccounting"
+  },
+  "Number of invoices": {
+    "de": "Anzahl Rechnungen",
+    "frk": "Anzahl Rechnunga"
+  },
+  "Total operating expenses": {
+    "de": "Total Aufwand",
+    "frk": "Total Aufwand"
+  },
+  "Saved": {
+    "de": "Archiv",
+    "frk": "Archiv"
+  }
+}

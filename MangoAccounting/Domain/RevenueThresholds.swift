@@ -65,7 +65,7 @@ enum RevenueThreshold: String, CaseIterable, Identifiable {
         case .commercialRegister:
             return "Umsatz ab CHF 100’000: Eintragung ins Handelsregister prüfen (\(legalReference))"
         case .fullBookkeeping:
-            return "Umsatz ab CHF 500’000: ab dem folgenden Geschäftsjahr doppelte Buchhaltung "
+            return "Umsatz ab CHF 500’000: ab dem folgenden Geschäftsjahr doppelte Buchführung "
                 + "und Rechnungslegung nötig (\(legalReference))"
         }
     }

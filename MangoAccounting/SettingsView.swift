@@ -42,7 +42,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             } header: {
-                Text("Appearance & Language")
+                Text("Appearance & language")
             }
 
             Section {
@@ -99,7 +99,7 @@ private struct DataSettingsSection: View {
         } header: {
             Text("Data")
         } footer: {
-            Text("The export is a folder with every booking, asset, receipt, archived document and the change log, readable without this app.")
+            Text("The export is a folder with every transaction, asset, receipt, archived document and the change log, readable without this app.")
         }
         // The destination is chosen first; the export folder is then written
         // inside it, in the background, so a cancelled dialog costs nothing.
@@ -174,7 +174,7 @@ private struct DataSettingsSection: View {
 
     private func confirmReopen(_ year: Int) {
         alert = .confirm(
-            title: "Reopen this fiscal year?",
+            title: "Reopen This Fiscal Year?",
             message: Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
             label: "Reopen"
         ) {
@@ -270,16 +270,17 @@ private struct DataSettingsSection: View {
                 alert = .info(
                     "Export Complete",
                     String(
-                        format: AppLanguage.localized("%lld bookings, %lld assets, %lld receipts and %lld archive files were exported."),
-                        summary.transactionCount, summary.assetCount, summary.receiptCount, summary.archiveFileCount
+                        format: AppLanguage.localized("%@ transactions, %@ assets, %@ receipts and %@ archive files were exported."),
+                        SwissFormat.count(summary.transactionCount), SwissFormat.count(summary.assetCount),
+                        SwissFormat.count(summary.receiptCount), SwissFormat.count(summary.archiveFileCount)
                     )
                 )
             } else {
                 alert = .error(
                     "Export Incomplete",
                     String(
-                        format: AppLanguage.localized("%lld files could not be read and are missing from the export. They are listed in README.txt: %@"),
-                        summary.skipped.count, summary.skipped.prefix(3).joined(separator: "; ")
+                        format: AppLanguage.localized("%@ files could not be read and are missing from the export. They are listed in README.txt: %@"),
+                        SwissFormat.count(summary.skipped.count), summary.skipped.prefix(3).joined(separator: "; ")
                     )
                 )
             }

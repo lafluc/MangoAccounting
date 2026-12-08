@@ -4,7 +4,7 @@
     "frk": "A Währungscode hot drei Buchstom, zum Beispiel GBP."
   },
   "A flat rate per kilometre, set in Settings. It is a simplification: a flat rate may not match the actual costs of your vehicle.": {
-    "de": "Ein Pauschalansatz pro Kilometer, festgelegt in den Einstellungen. Er ist eine Vereinfachung: Eine Pauschale entspricht möglicherweise nicht den tatsächlichen Kosten Ihres Fahrzeugs.",
+    "de": "Ein Pauschalansatz pro Kilometer, festgelegt in den Einstellungen. Er ist eine Vereinfachung: Eine Pauschale entspricht möglicherweise nicht den tatsächlichen Kosten deines Fahrzeugs.",
     "frk": "A Pauschaln pro Kilometer, eigstellt in den Einstellungen. Der is a Vereinfachung: A Pauschaln stimmt vielleicht ned mit den echtn Kostn vo deim Auto überei."
   },
   "Add Swiss Standard Categories": {
@@ -12,15 +12,11 @@
     "frk": "Schweizer Standardkategorien dazuduan"
   },
   "Add the Swiss standard categories that are not in your lists yet": {
-    "de": "Fügt die Schweizer Standardkategorien hinzu, die noch nicht in Ihren Listen sind",
-    "frk": "Duat die Schweizer Standardkategorien dazu, die in deine Listn no fehln"
-  },
-  "Add your first income or expense entry for this year.": {
-    "de": "Erfassen Sie Ihre erste Einnahme oder Ausgabe für dieses Jahr.",
-    "frk": "Erfass dei erschde Einnahm oder Ausgab für des Jahr."
+    "de": "Füge die Schweizer Standardkategorien hinzu, die noch nicht in deinen Listen sind",
+    "frk": "Tu die Schweizer Standardkategorien dazu, die in deine Listn no fehln"
   },
   "All Swiss standard categories are already in your lists.": {
-    "de": "Alle Schweizer Standardkategorien sind bereits in Ihren Listen.",
+    "de": "Alle Schweizer Standardkategorien sind bereits in deinen Listen.",
     "frk": "Alle Schweizer Standardkategorien sin scho in deine Listn."
   },
   "Amount = km × CHF %@": {
@@ -34,14 +30,6 @@
   "Balance %@": {
     "de": "Saldo %@",
     "frk": "Saldo %@"
-  },
-  "Change History": {
-    "de": "Änderungsverlauf",
-    "frk": "Änderungsverlauf"
-  },
-  "Choose an entry to see its details and attachment.": {
-    "de": "Wählen Sie einen Eintrag, um Details und Beleg zu sehen.",
-    "frk": "Wähl an Eintrag aus, damit du Details und Beleg siehst."
   },
   "Clear Filters": {
     "de": "Filter zurücksetzen",
@@ -63,22 +51,6 @@
     "de": "Kategorie löschen?",
     "frk": "Kategorie lösche?"
   },
-  "Delete Entry?": {
-    "de": "Eintrag löschen?",
-    "frk": "Eintrag lösche?"
-  },
-  "Delete these %lld entries?": {
-    "de": "Diese %lld Einträge löschen?",
-    "frk": "Die %lld Einträge lösche?"
-  },
-  "Delete this entry": {
-    "de": "Diesen Eintrag löschen",
-    "frk": "Den Eintrag lösche"
-  },
-  "Delete this entry?": {
-    "de": "Diesen Eintrag löschen?",
-    "frk": "Den Eintrag lösche?"
-  },
   "Delete…": {
     "de": "Löschen…",
     "frk": "Lösche…"
@@ -95,17 +67,9 @@
     "de": "Beleg hierher ziehen oder eine Datei auswählen.",
     "frk": "Beleg hierher ziehn oder a Datei aussuchn."
   },
-  "Edit this entry": {
-    "de": "Diesen Eintrag bearbeiten",
-    "frk": "Den Eintrag bearbeitn"
-  },
   "Enter a name.": {
-    "de": "Geben Sie einen Namen ein.",
+    "de": "Gib einen Namen ein.",
     "frk": "Gib an Namen ei."
-  },
-  "Entries using this category": {
-    "de": "Einträge mit dieser Kategorie",
-    "frk": "Einträge mit der Kategorie"
   },
   "Exchange rate": {
     "de": "Wechselkurs",
@@ -120,11 +84,11 @@
     "frk": "Gschäftsjahr abgschlossn"
   },
   "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
-    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchhaltung. Die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchhaltung. Die Änderung wärd protokolliert."
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert.",
+    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
   },
   "Fiscal year %@ is closed. You can still save; the change is logged.": {
-    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Sie können trotzdem speichern; die Änderung wird protokolliert.",
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert.",
     "frk": "Des Gschäftsjahr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
   },
   "From – to, purpose (e.g. Zurich – Lucerne, client shoot)": {
@@ -145,27 +109,15 @@
   },
   "No Transaction Selected": {
     "de": "Keine Buchung ausgewählt",
-    "frk": "Kei Buchung ausgwählt"
-  },
-  "No changes recorded for this entry.": {
-    "de": "Für diesen Eintrag sind keine Änderungen protokolliert.",
-    "frk": "Für den Eintrag sin kei Änderungen protokolliert."
-  },
-  "No entries use this category.": {
-    "de": "Keine Einträge verwenden diese Kategorie.",
-    "frk": "Kei Einträge verwendn die Kategorie."
+    "frk": "Kane Buchung ausgwählt"
   },
   "No receipt": {
     "de": "Kein Beleg",
     "frk": "Kei Beleg"
   },
   "No receipt attached. Use Edit to add one.": {
-    "de": "Kein Beleg angehängt. Mit Bearbeiten können Sie einen hinzufügen.",
+    "de": "Kein Beleg angehängt. Mit «Bearbeiten» kannst du einen hinzufügen.",
     "frk": "Kei Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
-  },
-  "No receipt attached. You can still save, but every booking should be backed by a receipt.": {
-    "de": "Kein Beleg angehängt. Sie können trotzdem speichern, aber jede Buchung sollte durch einen Beleg belegt sein.",
-    "frk": "Kei Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
   },
   "Open in Preview": {
     "de": "In Vorschau öffnen",
@@ -198,10 +150,6 @@
   "Receipt replaced": {
     "de": "Beleg ersetzt",
     "frk": "Beleg ersetzt"
-  },
-  "Records must be kept until %@ (Art. 958f OR). Delete only entries recorded in error. The deletion is logged and the receipt is kept in the change log.": {
-    "de": "Geschäftsunterlagen müssen bis %@ aufbewahrt werden (Art. 958f OR). Löschen Sie nur irrtümlich erfasste Einträge. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
-    "frk": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Einträge. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
   },
   "Remove": {
     "de": "Entfernen",
@@ -249,7 +197,7 @@
   },
   "The amount must be greater than zero.": {
     "de": "Der Betrag muss grösser als null sein.",
-    "frk": "Der Betrag muss grösser als null sei."
+    "frk": "Der Betrach muss grösser wie null sei."
   },
   "The car logbook depends on this category, so it cannot be renamed or deleted.": {
     "de": "Das Fahrtenbuch hängt von dieser Kategorie ab, sie kann daher nicht umbenannt oder gelöscht werden.",
@@ -288,32 +236,16 @@
     "frk": "Des Gschäftsjahr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
   },
   "This name is used by the app itself. Choose another one.": {
-    "de": "Dieser Name wird von der App selbst verwendet. Wählen Sie einen anderen.",
+    "de": "Dieser Name wird von der App selbst verwendet. Wähle einen anderen.",
     "frk": "Der Name wärd vo der App selber verwendt. Such dir an andern aus."
   },
   "Total in CHF": {
     "de": "Total in CHF",
     "frk": "Total in CHF"
   },
-  "Used by %lld entries. They keep this category name and still appear under it in reports, but it will no longer be offered for new entries.": {
-    "de": "Von %lld Einträgen verwendet. Sie behalten diesen Kategorienamen und erscheinen weiterhin darunter in den Berichten, aber die Kategorie wird für neue Einträge nicht mehr angeboten.",
-    "frk": "Vo %lld Einträgn verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in de Berichte, aber die Kategorie wärd für neue Einträge nimmer angebotn."
-  },
-  "Your changes to this entry have not been saved.": {
-    "de": "Ihre Änderungen an diesem Eintrag wurden nicht gespeichert.",
-    "frk": "Deine Änderungen an dem Eintrag wurdn ned gspeichert."
-  },
   "%lld categories were added.": {
     "de": "%lld Kategorien wurden hinzugefügt.",
     "frk": "%lld Kategorien wurdn dazugeduan."
-  },
-  "%lld Entries Selected": {
-    "de": "%lld Einträge ausgewählt",
-    "frk": "%lld Einträge ausgwählt"
-  },
-  "%lld entries": {
-    "de": "%lld Einträge",
-    "frk": "%lld Einträge"
   },
   "e.g. GBP": {
     "de": "z. B. GBP",
@@ -332,46 +264,38 @@
     "frk": "Datei ersetzn…"
   },
   "Could Not Attach Receipt": {
-    "de": "Beleg konnte nicht angehängt werden",
-    "frk": "Beleg hat sich nit dranhängn lassn"
+    "de": "Beleg anhängen nicht möglich",
+    "frk": "Beleg anhänga ned möglich"
   },
   "Could Not Open Receipt": {
-    "de": "Beleg konnte nicht geöffnet werden",
-    "frk": "Beleg hat sich nit öffnen lassn"
+    "de": "Beleg öffnen nicht möglich",
+    "frk": "Beleg aufmachn ned möglich"
   },
   "Only PDF files and images (JPG, PNG, HEIC, TIFF) can be attached.": {
     "de": "Nur PDF-Dateien und Bilder (JPG, PNG, HEIC, TIFF) können angehängt werden.",
     "frk": "Nur PDF-Dateien und Bilder (JPG, PNG, HEIC, TIFF) könna dranghängt wärn."
   },
   "Total income": {
-    "de": "Einnahmen",
-    "frk": "Einnahma"
+    "de": "Total Einnahmen",
+    "frk": "Total Einnahma"
   },
   "Total expenses": {
-    "de": "Ausgaben",
-    "frk": "Ausgabn"
-  },
-  "1 entry": {
-    "de": "1 Eintrag",
-    "frk": "1 Eintrag"
+    "de": "Total Ausgaben",
+    "frk": "Total Ausgabn"
   },
   "1 category was added.": {
     "de": "1 Kategorie wurde hinzugefügt.",
     "frk": "1 Kategorie wurd dazugeduan."
   },
-  "Used by 1 entry. It keeps this category name and still appears under it in reports, but it will no longer be offered for new entries.": {
-    "de": "Von 1 Eintrag verwendet. Er behält diesen Kategorienamen und erscheint weiterhin darunter in den Berichten, aber die Kategorie wird für neue Einträge nicht mehr angeboten.",
-    "frk": "Vo 1 Eintrag verwendt. Der behält den Kategorienamen und erscheint weiter drunter in de Berichte, aber die Kategorie wärd für neue Einträge nimmer angebotn."
-  },
   "Enter the exchange rate for this currency.": {
-    "de": "Geben Sie den Wechselkurs für diese Währung ein.",
+    "de": "Gib den Wechselkurs für diese Währung ein.",
     "frk": "Gib den Wechselkurs für die Währung ei."
   },
   "The kilometres cannot be negative.": {
     "de": "Die Kilometer dürfen nicht negativ sein.",
     "frk": "Die Kilometer dürfn nit negativ sei."
   },
-  "All Fiscal Years": {
+  "All fiscal years": {
     "de": "Alle Geschäftsjahre",
     "frk": "Alle Gschäftsjahre"
   },
@@ -383,16 +307,92 @@
     "de": "Umbenennen",
     "frk": "Umbenenna"
   },
-  "Renames 1 entry in closed fiscal year %@. The change is logged.": {
-    "de": "Benennt 1 Eintrag im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt 1 Eintrag im abgschlossenen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
-  },
-  "Renames %lld entries in closed fiscal year %@. The change is logged.": {
-    "de": "Benennt %lld Einträge im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt %lld Einträge im abgschlossenen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
-  },
   "The 10-year retention period for these records ended on %@. The deletion is logged and the receipt is kept in the change log.": {
     "de": "Die 10-jährige Aufbewahrungsfrist für diese Unterlagen ist am %@ abgelaufen. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
     "frk": "Die 10-jährige Aufbewahrungsfrist für die Unterlagn is am %@ abgloufn. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+  },
+  "1 transaction": {
+    "de": "1 Buchung",
+    "frk": "1 Buchung"
+  },
+  "Add your first income or expense transaction for this year.": {
+    "de": "Erfasse deine erste Einnahme oder Ausgabe für dieses Jahr.",
+    "frk": "Erfass dei erschde Einnahm oder Ausgab für des Jahr."
+  },
+  "Change log": {
+    "de": "Änderungsprotokoll",
+    "frk": "Änderungsprotokoll"
+  },
+  "Choose a transaction to see its details and attachment.": {
+    "de": "Wähle eine Buchung, um Details und Beleg zu sehen.",
+    "frk": "Wähl a Buchung aus, damit du Details und Beleg siehst."
+  },
+  "Delete Transaction?": {
+    "de": "Buchung löschen?",
+    "frk": "Buchung löschn?"
+  },
+  "Delete this transaction": {
+    "de": "Diese Buchung löschen",
+    "frk": "Die Buchung löschn"
+  },
+  "Delete this transaction?": {
+    "de": "Diese Buchung löschen?",
+    "frk": "Die Buchung löschn?"
+  },
+  "Edit this transaction": {
+    "de": "Diese Buchung bearbeiten",
+    "frk": "Die Buchung bearbeitn"
+  },
+  "Transactions using this category": {
+    "de": "Buchungen mit dieser Kategorie",
+    "frk": "Buchunga mit derra Kategorie"
+  },
+  "No changes recorded for this transaction.": {
+    "de": "Für diese Buchung sind keine Änderungen protokolliert.",
+    "frk": "Für die Buchung sin kei Änderungen protokolliert."
+  },
+  "No transactions use this category.": {
+    "de": "Keine Buchungen verwenden diese Kategorie.",
+    "frk": "Kane Buchunga hom die Kategorie."
+  },
+  "Your changes to this transaction have not been saved.": {
+    "de": "Deine Änderungen an dieser Buchung wurden nicht gespeichert.",
+    "frk": "Deine Änderungen an derra Buchung wurdn ned gspeichert."
+  },
+  "Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.": {
+    "de": "Von 1 Buchung verwendet. Sie behält diesen Kategorienamen und erscheint weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
+    "frk": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+  },
+  "Renames 1 transaction in closed fiscal year %@. The change is logged.": {
+    "de": "Benennt 1 Buchung im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
+    "frk": "Benennt 1 Buchung im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+  },
+  "Records must be kept until %@ (Art. 958f OR). Delete only transactions recorded in error. The deletion is logged and the receipt is kept in the change log.": {
+    "de": "Geschäftsunterlagen müssen bis %@ aufbewahrt werden (Art. 958f OR). Lösche nur irrtümlich erfasste Buchungen. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
+    "frk": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Buchunga. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+  },
+  "No receipt attached. You can still save, but every transaction should be backed by a receipt.": {
+    "de": "Kein Beleg angehängt. Du kannst trotzdem speichern, aber jede Buchung sollte durch einen Beleg belegt sein.",
+    "frk": "Kei Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
+  },
+  "%@ Transactions Selected": {
+    "de": "%@ Buchungen ausgewählt",
+    "frk": "%@ Buchunga ausgwählt"
+  },
+  "%@ transactions": {
+    "de": "%@ Buchungen",
+    "frk": "%@ Buchunga"
+  },
+  "Delete these %@ transactions?": {
+    "de": "Diese %@ Buchungen löschen?",
+    "frk": "De %@ Buchunga löschn?"
+  },
+  "Renames %@ transactions in closed fiscal year %@. The change is logged.": {
+    "de": "Benennt %@ Buchungen im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
+    "frk": "Benennt %@ Buchunga im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+  },
+  "Used by %@ transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.": {
+    "de": "Von %@ Buchungen verwendet. Sie behalten diesen Kategorienamen und erscheinen weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
+    "frk": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
   }
 }

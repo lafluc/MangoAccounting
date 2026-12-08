@@ -403,7 +403,7 @@ struct ReceivablesCard: View {
             } else {
                 AmountText(figures.open.total)
                     .font(.title2.weight(.semibold))
-                KeyValueRow("Number") { Text(verbatim: "\(figures.open.count)").monospacedDigit() }
+                KeyValueRow("Number of invoices") { Text(verbatim: SwissFormat.count(figures.open.count)).monospacedDigit() }
                 KeyValueRow("Overdue") {
                     if figures.open.overdueCount > 0 {
                         StatusBadge(verbatim: "\(figures.open.overdueCount)", tone: .negative, systemImage: "exclamationmark.circle")
@@ -733,7 +733,7 @@ struct ExpenseCategoriesCard: View {
 
     var body: some View {
         let shown = DashboardMetrics.topSlices(slices, max: AppTheme.chartSeries.count)
-        DashboardCard("Expense categories", systemImage: "chart.pie") {
+        DashboardCard("Expenses by category", systemImage: "chart.pie") {
             if shown.isEmpty {
                 EmptyNote("No expenses in this period.", systemImage: "chart.pie", minHeight: 240)
             } else {
@@ -769,7 +769,7 @@ struct ExpenseCategoriesCard: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Expense categories"))
+        .accessibilityLabel(Text("Expenses by category"))
     }
 
     private func legend(_ shown: [DashboardMetrics.CategorySlice]) -> some View {
@@ -795,7 +795,7 @@ struct RecentTransactionsSection: View {
     let transactions: [TransactionItem]
 
     var body: some View {
-        DashboardCard("Recent Transactions", systemImage: "list.bullet") {
+        DashboardCard("Recent transactions", systemImage: "list.bullet") {
             if transactions.isEmpty {
                 EmptyNote("No transactions in this period.", systemImage: "tray", minHeight: 60)
             } else {
