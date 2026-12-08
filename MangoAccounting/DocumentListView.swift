@@ -7,12 +7,6 @@ import AppKit
 #endif
 import UniformTypeIdentifiers
 
-extension Notification.Name {
-    /// Posted whenever the archive was re-read after a change, so screens that
-    /// show figures derived from it (the dashboard) can refresh.
-    static let archiveDidChange = Notification.Name("MangoAccounting.archiveDidChange")
-}
-
 @MainActor
 final class DocumentListViewModel: ObservableObject {
 
@@ -66,7 +60,6 @@ final class DocumentListViewModel: ObservableObject {
             return
         }
         editableIDs = store.idsWithDrafts()
-        NotificationCenter.default.post(name: .archiveDidChange, object: nil)
         ensureSelection()
         // The PDF is read again only when it may have changed, so a reload
         // after recording a payment does not blank the preview.
@@ -169,6 +162,11 @@ struct DocumentListView: View {
             detail
         }
         .onAppear { viewModel.reload() }
+        // Changes made elsewhere: an invoice saved in the editor, a payment
+        // recorded on the dashboard or in the report.
+        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange, object: viewModel.store)) { _ in
+            viewModel.reload()
+        }
         .onChange(of: viewModel.query) { viewModel.ensureSelection() }
         .sheet(item: $invoiceEditorTarget, onDismiss: { viewModel.reload() }) { target in
             NavigationStack {

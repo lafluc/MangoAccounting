@@ -201,6 +201,14 @@ enum DocumentStoreError: LocalizedError {
     }
 }
 
+extension Notification.Name {
+    /// Posted on the main thread after every change a `DocumentStore` wrote
+    /// (a document saved, replaced or deleted; a payment recorded or removed;
+    /// a status or a cancellation set). The object is the store.
+    /// Screens that show figures derived from the archive refresh on it.
+    static let archiveDidChange = Notification.Name("MangoAccounting.archiveDidChange")
+}
+
 /// Manages saving, loading and deleting archived PDFs plus their index.
 ///
 /// All mutations take a process-wide lock, because the index is maintained by a
@@ -574,6 +582,7 @@ final class DocumentStore {
             if let previousPDF, previousPDF != data { attachment = (previousPDF, previous.fileName) }
         }
         audit(.archiveDocument, stored, details: details, attachment: attachment)
+        postChange()
         return stored
     }
 
@@ -631,6 +640,7 @@ final class DocumentStore {
         }
         lock.unlock()
         auditHandler?(record)
+        postChange()
     }
 
     /// Groups of index rows that point at the same PDF file — possible in an
@@ -717,7 +727,13 @@ final class DocumentStore {
     @discardableResult
     func backfillMissingInvoiceMetadata() -> Int {
         lock.lock()
-        defer { lock.unlock() }
+        let changed = backfillMissingInvoiceMetadataLocked()
+        lock.unlock()
+        if changed > 0 { postChange() }
+        return changed
+    }
+
+    private func backfillMissingInvoiceMetadataLocked() -> Int {
         guard var index = try? loadIndexLocked() else { return 0 }
 
         var changed = 0
@@ -768,6 +784,7 @@ final class DocumentStore {
         lock.unlock()
 
         audit(action, updated, details: details)
+        postChange()
         return updated
     }
 
@@ -781,6 +798,18 @@ final class DocumentStore {
             summary: Self.summary(of: document), details: AuditTrail.json(details),
             attachmentData: attachment?.data, attachmentFilename: attachment?.name
         ))
+    }
+
+    /// Announces a written change (`Notification.Name.archiveDidChange`).
+    /// Called once the lock is released, so an observer can read the store
+    /// again; from another thread the notification follows on the main thread.
+    private func postChange() {
+        let post = { NotificationCenter.default.post(name: .archiveDidChange, object: self) }
+        if Thread.isMainThread {
+            post()
+        } else {
+            DispatchQueue.main.async(execute: post)
+        }
     }
 
     /// "RE-2026-001 · Acme AG · CHF 1’200.00" for an invoice, "2025 · file" for a report.
@@ -1182,6 +1211,7 @@ extension DocumentStore {
         lock.unlock()
 
         for record in records { auditHandler?(record) }
+        postChange()
         return document
     }
 
