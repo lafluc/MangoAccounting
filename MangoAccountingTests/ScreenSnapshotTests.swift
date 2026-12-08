@@ -215,6 +215,12 @@ final class ScreenSnapshotTests: XCTestCase {
                 RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store) {}
             })
         })
+        list.append(Screen(name: "invoice-amount", size: CGSize(width: 520, height: 520)) { _ in
+            let legacy = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0003" }!
+            return AnyView(NavigationStack {
+                InvoiceAmountSheet(document: legacy, purpose: .amountThenOpen, store: ArchiveSnapshotSupport.store) {}
+            })
+        })
         list += [
             Screen(name: "settings-full", size: CGSize(width: 1280, height: 2300)) { _ in
                 AnyView(NavigationStack { SettingsView() })

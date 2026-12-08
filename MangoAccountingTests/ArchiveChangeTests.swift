@@ -3,9 +3,10 @@
 //  MangoAccountingTests
 //
 //  What the archive tells the rest of the app about a change: the change
-//  notification after every write and the fiscal years in the change log's
-//  details. Years are counted from the current one, so the expectations hold
-//  in any year the tests run.
+//  notification after every write, the fiscal years in the change log's
+//  details, and the amount of an invoice archived by 1.x without its invoice
+//  data. Years are counted from the current one, so the expectations hold in
+//  any year the tests run.
 //
 
 import Combine
@@ -93,6 +94,7 @@ struct ArchiveChangeNotificationTests {
 
             #expect(try notifications(from: store) { invoice = try store.setPayment(for: invoice, paidDate: issued, amount: 1_000) } == 1)
             #expect(try notifications(from: store) { invoice = try store.clearPayment(for: invoice) } == 1)
+            #expect(try notifications(from: store) { try store.setInvoiceAmount(for: legacy, total: 640) } == 1)
             #expect(try notifications(from: store) { try store.setStatusTracked(legacy) } == 1)
             #expect(try notifications(from: store) { invoice = try store.cancel(invoice, on: issued) } == 1)
             #expect(try notifications(from: store) { try store.delete(document: invoice) } == 1)
@@ -102,7 +104,9 @@ struct ArchiveChangeNotificationTests {
     @Test("a refused or failed change announces nothing")
     func nothingWhenNothingChanged() throws {
         try withStore { store in
+            let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: day(currentYear, 1, 10))
             let gone = SavedDocument(number: "RE-404", fileName: "x.pdf", date: .now, type: .invoice)
+            #expect(notifications(from: store) { _ = try? store.setInvoiceAmount(for: legacy, total: 0) } == 0)
             #expect(notifications(from: store) { _ = try? store.setPayment(for: gone, paidDate: .now, amount: 1) } == 0)
             #expect(notifications(from: store) { store.backfillMissingInvoiceMetadata() } == 0)
         }
@@ -188,5 +192,111 @@ struct ArchiveAuditYearsTests {
         #expect(SavedDocument.receivableYearsChanged(from: open, to: nil) == [lastYear, currentYear])
         // The closed-year warnings use the same years.
         #expect(ReceivableImpact.closedYearsChanged(from: open, to: larger, isClosed: { $0 == lastYear }) == [lastYear])
+    }
+}
+
+// MARK: - Amount of a 1.x invoice
+
+@Suite("Amount of an invoice archived without its invoice data")
+struct LegacyInvoiceAmountTests {
+
+    @Test("the amount and due date go into the archive's list; the PDF stays as archived")
+    func setsAmount() throws {
+        try withStore { store in
+            var records: [DocumentAuditRecord] = []
+            store.auditHandler = { records.append($0) }
+            let issued = day(currentYear - 1, 6, 3)
+            let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: issued)
+            let pdfBefore = try #require(store.loadPDF(for: legacy))
+
+            let due = day(currentYear - 1, 7, 3)
+            let updated = try store.setInvoiceAmount(for: legacy, total: 1_234.567, dueDate: due, isYearClosed: { _ in false })
+            #expect(updated.total == 1_234.57)
+            #expect(updated.currency == "CHF")
+            #expect(updated.dueDate == due)
+            #expect(updated.paymentStatusTracked == nil, "the status is set separately")
+            #expect(store.listDocuments().first { $0.id == legacy.id } == updated)
+            #expect(store.loadPDF(for: updated) == pdfBefore)
+            #expect(updated.sha256 == legacy.sha256)
+            #expect(store.verifyIntegrity(of: updated) == .verified)
+
+            let record = try #require(records.last)
+            #expect(record.action == .invoiceAmountSet)
+            #expect(record.document.number == "RE-0003")
+            let details = try lastDetails(records)
+            let changes = try #require(details["changes"] as? [String: [String: Any]])
+            #expect(changes["total"]?["old"] is NSNull)
+            #expect(changes["total"]?["new"] as? Double == 1_234.57)
+            #expect(changes["dueDate"]?["new"] as? String == AuditTrail.timestampText(due))
+            #expect(details["fiscalYear"] as? Int == currentYear - 1)
+            // Not tracked, so no year-end figure changes yet.
+            #expect(details["affectedYears"] as? [Int] == [])
+
+            // A wrong amount is corrected the same way.
+            let corrected = try store.setInvoiceAmount(for: updated, total: 1_200, isYearClosed: { _ in false })
+            #expect(corrected.total == 1_200)
+            #expect(corrected.dueDate == due, "no due date given: the stored one stays")
+            let second = try #require(try lastDetails(records)["changes"] as? [String: [String: Any]])
+            #expect(second["total"]?["old"] as? Double == 1_234.57)
+            #expect(second["dueDate"] == nil)
+        }
+    }
+
+    @Test("with the status Open afterwards, the invoice counts as a receivable with its amount")
+    func amountThenOpen() throws {
+        try withStore { store in
+            let lastYear = currentYear - 1
+            let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: day(lastYear, 6, 3))
+            let withAmount = try store.setInvoiceAmount(for: legacy, total: 640, isYearClosed: { _ in false })
+            try store.setStatusTracked(withAmount)
+            #expect(store.openReceivables(atEndOfYear: lastYear).map(\.number) == ["RE-0003"])
+            #expect(store.openReceivables(atEndOfYear: lastYear).first?.total == 640)
+        }
+    }
+
+    @Test("refused for reports, invoices with invoice data and amounts not above 0")
+    func refusals() throws {
+        try withStore { store in
+            var records: [DocumentAuditRecord] = []
+            store.auditHandler = { records.append($0) }
+            let issued = day(currentYear, 2, 2)
+            let form = try saveFormInvoice(store, number: "RE-1", issued: issued)
+            let report = try store.save(
+                document: SavedDocument(number: String(currentYear - 1), fileName: "Report.pdf", date: issued, type: .report),
+                data: Data("%PDF report".utf8)
+            )
+            let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: issued)
+            let before = store.listDocuments()
+            let logged = records.count
+
+            #expect(throws: DocumentStoreError.self) { try store.setInvoiceAmount(for: form, total: 900) }
+            #expect(throws: DocumentStoreError.self) { try store.setInvoiceAmount(for: report, total: 900) }
+            #expect(throws: DocumentStoreError.self) { try store.setInvoiceAmount(for: legacy, total: 0) }
+            #expect(throws: DocumentStoreError.self) { try store.setInvoiceAmount(for: legacy, total: -5) }
+            #expect(store.listDocuments() == before)
+            #expect(records.count == logged)
+        }
+    }
+
+    @Test("refused when it changes the receivables of a closed year; allowed while it changes none")
+    func closedYears() throws {
+        try withStore { store in
+            let lastYear = currentYear - 1
+            let closed: (Int) -> Bool = { $0 == lastYear }
+            // Set to open by 1.x-era hand without an amount: open at last year's end.
+            let tracked = try saveLegacyInvoice(store, number: "RE-0003", issued: day(lastYear, 6, 3), tracked: true)
+            let before = store.listDocuments()
+            do {
+                try store.setInvoiceAmount(for: tracked, total: 500, isYearClosed: closed)
+                Issue.record("a closed year's receivables were changed")
+            } catch DocumentStoreError.closedYears(let years) {
+                #expect(years == [lastYear])
+            }
+            #expect(store.listDocuments() == before)
+
+            // Untracked, it is no receivable anywhere: the amount changes no figure.
+            let untracked = try saveLegacyInvoice(store, number: "RE-0004", issued: day(lastYear, 6, 3))
+            #expect(try store.setInvoiceAmount(for: untracked, total: 500, isYearClosed: closed).total == 500)
+        }
     }
 }

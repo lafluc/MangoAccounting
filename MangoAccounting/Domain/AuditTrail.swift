@@ -28,6 +28,7 @@ struct AuditAction: RawRepresentable, Hashable, Codable {
     static let invoiceUnpaid = AuditAction("invoiceUnpaid")
     static let invoiceCancelled = AuditAction("invoiceCancelled")
     static let invoiceStatusTracked = AuditAction("invoiceStatusTracked")
+    static let invoiceAmountSet = AuditAction("invoiceAmountSet")
     static let migration = AuditAction("migration")
     static let exportData = AuditAction("exportData")
 
@@ -45,6 +46,7 @@ struct AuditAction: RawRepresentable, Hashable, Codable {
         case .invoiceUnpaid: return "Marked as unpaid"
         case .invoiceCancelled: return "Invoice cancelled"
         case .invoiceStatusTracked: return "Payment status set"
+        case .invoiceAmountSet: return "Invoice amount entered"
         case .migration: return "Data updated"
         case .exportData: return "Data exported"
         default: return rawValue
@@ -65,6 +67,7 @@ struct AuditAction: RawRepresentable, Hashable, Codable {
         case .invoiceUnpaid: return "Als unbezahlt markiert"
         case .invoiceCancelled: return "Rechnung storniert"
         case .invoiceStatusTracked: return "Zahlungsstatus gesetzt"
+        case .invoiceAmountSet: return "Rechnungsbetrag erfasst"
         case .migration: return "Daten aktualisiert"
         case .exportData: return "Daten exportiert"
         default: return rawValue

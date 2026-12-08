@@ -147,6 +147,7 @@ struct DocumentListView: View {
     @State private var invoiceEditorTarget: InvoiceEditorTarget?
     @State private var paymentTarget: SavedDocument?
     @State private var cancelTarget: SavedDocument?
+    @State private var amountTarget: InvoiceAmountTarget?
 
     init(store: DocumentStore = .shared) {
         _viewModel = StateObject(wrappedValue: DocumentListViewModel(store: store))
@@ -181,6 +182,13 @@ struct DocumentListView: View {
         .sheet(item: $paymentTarget) { document in
             NavigationStack {
                 RecordPaymentSheet(document: document, store: viewModel.store) { viewModel.reload() }
+            }
+        }
+        .sheet(item: $amountTarget) { target in
+            NavigationStack {
+                InvoiceAmountSheet(document: target.document, purpose: target.purpose, store: viewModel.store) {
+                    viewModel.reload()
+                }
             }
         }
         .sheet(item: $cancelTarget) { document in
@@ -409,6 +417,14 @@ struct DocumentListView: View {
                     Button { openEditor(for: document) } label: { Label("Edit Invoice", systemImage: "pencil") }
                 }
             }
+            if !viewModel.isEditable(document) {
+                // A 1.x invoice without its invoice data: its amount is entered by hand.
+                let title: LocalizedStringKey = document.total == nil ? "Enter Amount…" : "Change Amount…"
+                Button { amountTarget = InvoiceAmountTarget(document: document, purpose: .amountOnly) } label: {
+                    Label(title, systemImage: "number")
+                }
+                .help("Enter the amount printed on the PDF; the PDF itself is not changed")
+            }
             Button { openDuplicate(of: document) } label: {
                 Label("Duplicate as New Invoice", systemImage: "plus.square.on.square")
             }
@@ -506,8 +522,13 @@ struct DocumentListView: View {
     }
 
     private func requestSetOpen(_ document: SavedDocument) {
-        let years = ReceivableImpact.closedYearsChanged(from: document, to: document.afterTracking)
         let hasAmount = (document.total ?? 0) > 0
+        if !hasAmount, !viewModel.isEditable(document) {
+            // Counted as open only with an amount: it is entered first.
+            amountTarget = InvoiceAmountTarget(document: document, purpose: .amountThenOpen)
+            return
+        }
+        let years = ReceivableImpact.closedYearsChanged(from: document, to: document.afterTracking)
         guard !hasAmount || !years.isEmpty else {
             viewModel.perform { try viewModel.store.setStatusTracked(document) }
             return

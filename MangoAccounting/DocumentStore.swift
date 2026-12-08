@@ -210,6 +210,14 @@ enum DocumentStoreError: LocalizedError {
     case writeFailed(underlying: Error)
     /// The document is no longer in the index.
     case documentNotFound
+    /// An invoice amount that is not above 0.
+    case invalidAmount
+    /// The amount of a report, or of an invoice saved with its form data
+    /// (whose amount comes from the form), cannot be set on its own.
+    case amountFromInvoiceData
+    /// The change would alter the open receivables at the end of these closed
+    /// fiscal years.
+    case closedYears([Int])
 
     var errorDescription: String? {
         switch self {
@@ -221,6 +229,15 @@ enum DocumentStoreError: LocalizedError {
             return "The file could not be saved: \(underlying.localizedDescription)"
         case .documentNotFound:
             return "The document is no longer in the archive."
+        case .invalidAmount:
+            return AppLanguage.localized("The amount must be greater than zero.")
+        case .amountFromInvoiceData:
+            return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.")
+        case .closedYears(let years):
+            return String(
+                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first."),
+                years.map(FiscalCalendar.yearText).joined(separator: ", ")
+            )
         }
     }
 }
@@ -228,7 +245,7 @@ enum DocumentStoreError: LocalizedError {
 extension Notification.Name {
     /// Posted on the main thread after every change a `DocumentStore` wrote
     /// (a document saved, replaced or deleted; a payment recorded or removed;
-    /// a status or a cancellation set). The object is the store.
+    /// a status, a cancellation or an amount set). The object is the store.
     /// Screens that show figures derived from the archive refresh on it.
     static let archiveDidChange = Notification.Name("MangoAccounting.archiveDidChange")
 }
@@ -725,6 +742,47 @@ final class DocumentStore {
         }
     }
 
+    /// Sets the amount payable, and the due date if one is given, of an
+    /// invoice archived without its form data (by 1.x): its PDF shows the
+    /// amount, but the index had none, so the invoice could not count as a
+    /// receivable. Only the index changes; the PDF and its checksum stay as
+    /// archived. A wrong amount can be set again the same way.
+    ///
+    /// - Throws: `.invalidAmount` unless `total` is above 0;
+    ///   `.amountFromInvoiceData` for a report or an invoice saved with its
+    ///   form data (edit the invoice instead); `.closedYears` when the change
+    ///   alters the open receivables at the end of a year `isYearClosed`
+    ///   reports as closed; nothing is written then.
+    @discardableResult
+    func setInvoiceAmount(
+        for document: SavedDocument, total: Double, dueDate: Date? = nil,
+        isYearClosed: (Int) -> Bool = AuditTrail.isYearClosed
+    ) throws -> SavedDocument {
+        let amount = Money.roundToCents(total)
+        guard amount > 0 else { throw DocumentStoreError.invalidAmount }
+        return try updateEntry(document, action: .invoiceAmountSet, details: [:]) { before, after in
+            guard before.type == .invoice, draft(for: before) == nil else {
+                throw DocumentStoreError.amountFromInvoiceData
+            }
+            let closed = SavedDocument.receivableYearsChanged(from: before, to: after).filter(isYearClosed)
+            guard closed.isEmpty else { throw DocumentStoreError.closedYears(closed) }
+            var changes: [String: Any] = [
+                "total": ["old": AuditTrail.orNull(before.total), "new": amount],
+            ]
+            if before.dueDate != after.dueDate {
+                changes["dueDate"] = [
+                    "old": AuditTrail.orNull(before.dueDate.map(AuditTrail.timestampText)),
+                    "new": AuditTrail.orNull(after.dueDate.map(AuditTrail.timestampText)),
+                ]
+            }
+            return ["changes": changes]
+        } mutate: { entry in
+            entry.total = amount
+            entry.currency = entry.currency ?? "CHF"
+            if let dueDate { entry.dueDate = dueDate }
+        }
+    }
+
     /// Invoices that were open customer receivables at `asOf`, oldest first.
     /// Pass the end of a day (see `openReceivables(atEndOfYear:)`).
     func openReceivables(asOf: Date) -> [SavedDocument] {
@@ -785,16 +843,20 @@ final class DocumentStore {
     /// Applies `mutate` to the stored entry of `document`, writes the index and
     /// logs `action` with `details`, the invoice's fiscal year and the fiscal
     /// years whose open receivables at 31 December the change alters
-    /// ("affectedYears").
+    /// ("affectedYears"). `review` sees the stored entry before and after the
+    /// change, under the lock: it can refuse the change by throwing (nothing
+    /// is written then) or return more details.
     private func updateEntry(
         _ document: SavedDocument,
         action: AuditAction,
         details: [String: Any],
+        review: (_ before: SavedDocument, _ after: SavedDocument) throws -> [String: Any] = { _, _ in [:] },
         mutate: (inout SavedDocument) -> Void
     ) throws -> SavedDocument {
         lock.lock()
         let before: SavedDocument
         let updated: SavedDocument
+        var details = details
         do {
             var index = try loadIndexLocked()
             guard let position = index.firstIndex(where: { $0.id == document.id }) else {
@@ -804,6 +866,7 @@ final class DocumentStore {
             mutate(&index[position])
             index[position] = Self.persisted(index[position])
             updated = index[position]
+            details.merge(try review(before, updated)) { _, reviewed in reviewed }
             try writeIndexLocked(index)
         } catch {
             lock.unlock()
@@ -811,7 +874,6 @@ final class DocumentStore {
         }
         lock.unlock()
 
-        var details = details
         details["fiscalYear"] = updated.fiscalYear
         details["affectedYears"] = SavedDocument.receivableYearsChanged(from: before, to: updated)
         audit(action, updated, details: details)

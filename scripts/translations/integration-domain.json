@@ -26,5 +26,73 @@
   "0.9 % of this amount per month, at least CHF 150": {
     "de": "0.9 % dieses Betrags pro Monat, mindestens CHF 150",
     "frk": "0.9 % vo dem Betroch pro Monat, mindestns CHF 150"
+  },
+  "This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.": {
+    "de": "Diese Rechnung wurde mit ihren Rechnungsdaten gespeichert, daher stammt ihr Betrag von dort. Bearbeite die Rechnung, um ihn zu ändern.",
+    "frk": "Die Rechnung is mit ihre Rechnungsdatn gspeichert worn, drum kummt der Betroch vo dort. Bearbeit die Rechnung, wennst'n ändern willst."
+  },
+  "This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Johresrechnung wieder auf."
+  },
+  "Invoice amount entered": {
+    "de": "Rechnungsbetrag erfasst",
+    "frk": "Rechnungsbetroch eitroong"
+  },
+  "Invoice %@ was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log.": {
+    "de": "Die Rechnung %@ wurde ohne ihre Rechnungsdaten archiviert, daher kennt das Archiv ihren Betrag nicht. Gib den zu zahlenden Betrag ein, wie er auf dem PDF steht. Nur die Liste des Archivs ändert sich: Das PDF bleibt, wie es archiviert wurde, und die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch net. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
+  },
+  "Amount payable": {
+    "de": "Zu zahlender Betrag",
+    "frk": "Betroch zum Zohln"
+  },
+  "The total of the invoice, as printed on its PDF": {
+    "de": "Der Gesamtbetrag der Rechnung, wie er auf ihrem PDF steht",
+    "frk": "Der Gsamtbetroch vo der Rechnung, wie er aufm PDF steht"
+  },
+  "Due date known": {
+    "de": "Fälligkeitsdatum bekannt",
+    "frk": "Fälligkeitsdatum bekannt"
+  },
+  "Without a due date the invoice is open, never overdue": {
+    "de": "Ohne Fälligkeitsdatum ist die Rechnung offen, nie überfällig",
+    "frk": "Ohne Fälligkeitsdatum is die Rechnung offn, nie überfällig"
+  },
+  "Enter Amount": {
+    "de": "Betrag erfassen",
+    "frk": "Betroch eitroong"
+  },
+  "Change Amount": {
+    "de": "Betrag ändern",
+    "frk": "Betroch ändern"
+  },
+  "Save and Set Open": {
+    "de": "Speichern und auf offen setzen",
+    "frk": "Speichern und uff offa setzn"
+  },
+  "Save Amount": {
+    "de": "Betrag speichern",
+    "frk": "Betroch speichern"
+  },
+  "Save the amount and count the invoice as open": {
+    "de": "Den Betrag speichern und die Rechnung als offen zählen",
+    "frk": "Den Betroch speichern und die Rechnung als offa zähln"
+  },
+  "Save the amount in the archive's list": {
+    "de": "Den Betrag in der Liste des Archivs speichern",
+    "frk": "Den Betroch in die Listn vom Archiv speichern"
+  },
+  "Enter Amount…": {
+    "de": "Betrag erfassen …",
+    "frk": "Betroch eitroong …"
+  },
+  "Change Amount…": {
+    "de": "Betrag ändern …",
+    "frk": "Betroch ändern …"
+  },
+  "Enter the amount printed on the PDF; the PDF itself is not changed": {
+    "de": "Den Betrag vom PDF erfassen; das PDF selbst bleibt unverändert",
+    "frk": "Den Betroch vom PDF eitroong; des PDF selber bleibt wie's is"
   }
 }
