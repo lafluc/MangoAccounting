@@ -12,11 +12,11 @@
     "frk": "Bloss wenn's im Handelsregister steht"
   },
   "Your full name": {
-    "de": "Ihr vollständiger Name",
+    "de": "Dein vollständiger Name",
     "frk": "Dei voller Name"
   },
   "The QR-bill needs your name or company name.": {
-    "de": "Die QR-Rechnung braucht Ihren Namen oder Firmennamen.",
+    "de": "Die QR-Rechnung braucht deinen Namen oder Firmennamen.",
     "frk": "Die QR-Rechnung braucht dein Name oder Firmanamen."
   },
   "UID": {
@@ -24,7 +24,7 @@
     "frk": "UID"
   },
   "This UID is not valid. Check the digits (the last one is a check digit).": {
-    "de": "Diese UID ist ungültig. Prüfen Sie die Ziffern (die letzte ist eine Prüfziffer).",
+    "de": "Diese UID ist ungültig. Prüfe die Ziffern (die letzte ist eine Prüfziffer).",
     "frk": "Die UID stimmt ned. Schau die Ziffern nach (die letzte is a Prüfziffer)."
   },
   "Valid UID:": {
@@ -84,7 +84,7 @@
     "frk": "Die IBAN steht auf de Rechnungen und in der QR-Rechnung. A Konto mit QR-IBAN nimmt immer a QR-Referenz aus der Rechnungsnummer."
   },
   "This IBAN is not valid. Check the digits.": {
-    "de": "Diese IBAN ist ungültig. Prüfen Sie die Ziffern.",
+    "de": "Diese IBAN ist ungültig. Prüfe die Ziffern.",
     "frk": "Die IBAN stimmt ned. Schau die Ziffern nach."
   },
   "A QR-bill needs a Swiss or Liechtenstein IBAN.": {
@@ -120,12 +120,12 @@
     "frk": "Gedruckt als:"
   },
   "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100 000 turnover.": {
-    "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100 000 Umsatz.",
+    "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100’000 Umsatz.",
     "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100 000 Umsatz o."
   },
   "Invoices": {
     "de": "Rechnungen",
-    "frk": "Rechnungen"
+    "frk": "Rechnunga"
   },
   "Invoice language": {
     "de": "Rechnungssprache",
@@ -164,7 +164,7 @@
     "frk": "Abschreibung im Anschaffungsjahr"
   },
   "Cantons differ: some allow a full year's depreciation in the year of purchase, others require it pro rata for the months owned. Ask your cantonal tax office. A change applies to assets you record from now on; existing assets keep the rule they were recorded under.": {
-    "de": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Fragen Sie Ihr kantonales Steueramt. Eine Änderung gilt für Anlagen, die Sie ab jetzt erfassen; bestehende Anlagen behalten ihre Regel.",
+    "de": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage dein kantonales Steueramt. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel.",
     "frk": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonales Steueramt. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
   },
   "Rate per kilometre": {
@@ -172,20 +172,16 @@
     "frk": "Ansatz pro Kilometer"
   },
   "Enter a rate between 0 and 5 CHF per kilometre.": {
-    "de": "Geben Sie einen Ansatz zwischen 0 und 5 CHF pro Kilometer ein.",
+    "de": "Gib einen Ansatz zwischen 0 und 5 CHF pro Kilometer ein.",
     "frk": "Gib an Ansatz zwischn 0 und 5 CHF pro Kilometer ein."
-  },
-  "Appearance & Language": {
-    "de": "Darstellung und Sprache",
-    "frk": "Ausschaua und Sprach"
   },
   "Data": {
     "de": "Daten",
     "frk": "Daten"
   },
   "Export All Data…": {
-    "de": "Alle Daten exportieren …",
-    "frk": "Alle Daten exportiern …"
+    "de": "Alle Daten exportieren…",
+    "frk": "Alle Daten exportiern…"
   },
   "Change Log": {
     "de": "Änderungsprotokoll",
@@ -196,16 +192,12 @@
     "frk": "Abgeschlossene Geschäftsjahr"
   },
   "Reopen…": {
-    "de": "Wieder öffnen …",
-    "frk": "Wieder aufmachn …"
-  },
-  "Reopen this fiscal year?": {
-    "de": "Dieses Geschäftsjahr wieder öffnen?",
-    "frk": "Des Geschäftsjahr wieder aufmachn?"
+    "de": "Wieder öffnen…",
+    "frk": "Wieder aufmachn…"
   },
   "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
-    "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Abschlüsse stimmen möglicherweise nicht mehr mit Ihren Aufzeichnungen überein.",
-    "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Abschlüsse stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+    "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Jahresrechnungen stimmen möglicherweise nicht mehr mit deinen Aufzeichnungen überein.",
+    "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Jahresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
   },
   "Reopen": {
     "de": "Wieder öffnen",
@@ -220,28 +212,20 @@
     "frk": "Archiv"
   },
   "Show in Finder": {
-    "de": "Im Finder zeigen",
-    "frk": "Im Finder zeing"
+    "de": "Im Finder anzeigen",
+    "frk": "Im Finder anzeign"
   },
   "Not available": {
     "de": "Nicht verfügbar",
     "frk": "Ned verfügbar"
   },
-  "The export is a folder with every booking, asset, receipt, archived document and the change log, readable without this app.": {
-    "de": "Der Export ist ein Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und dem Änderungsprotokoll, lesbar ohne diese App.",
-    "frk": "Der Export is a Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
-  },
   "Could Not Export": {
     "de": "Export nicht möglich",
-    "frk": "Export hat ned klappt"
+    "frk": "Export ned möglich"
   },
   "Export Complete": {
     "de": "Export abgeschlossen",
     "frk": "Export fertig"
-  },
-  "%lld bookings, %lld assets, %lld receipts and %lld archive files were exported.": {
-    "de": "%lld Buchungen, %lld Anlagen, %lld Belege und %lld Archivdateien wurden exportiert.",
-    "frk": "%lld Buchungen, %lld Anlagen, %lld Belege und %lld Archivdateien wurdn exportiert."
   },
   "About": {
     "de": "Info",
@@ -252,7 +236,7 @@
     "frk": "Version"
   },
   "MangoAccounting helps you prepare simplified bookkeeping under Swiss law; it does not replace advice from a tax adviser.": {
-    "de": "MangoAccounting hilft Ihnen bei der vereinfachten Buchführung nach Schweizer Recht; es ersetzt keine Beratung durch eine Steuerberaterin oder einen Steuerberater.",
+    "de": "MangoAccounting hilft dir bei der vereinfachten Buchführung nach Schweizer Recht; es ersetzt keine Beratung durch eine Steuerberaterin oder einen Steuerberater.",
     "frk": "MangoAccounting hilft dir bei der einfachen Buchführung nach Schweizer Recht; a Steuerberatung ersetzt's ned."
   },
   "Move Up": {
@@ -275,25 +259,21 @@
     "de": "Keine Änderungen protokolliert",
     "frk": "Kane Änderungen protokolliert"
   },
-  "Every booking, asset and archive change is recorded here.": {
-    "de": "Jede Änderung an Buchungen, Anlagen und Archiv wird hier festgehalten.",
-    "frk": "Jede Änderung an Buchungen, Anlagen und Archiv wird do festghaltn."
-  },
   "Show All Entries": {
-    "de": "Alle Einträge zeigen",
-    "frk": "Alle Einträge zeing"
+    "de": "Alle Buchungen anzeigen",
+    "frk": "Alle Buchunga anzeign"
   },
   "Search the change log": {
     "de": "Änderungsprotokoll durchsuchen",
     "frk": "Änderungsprotokoll durchsuchn"
   },
   "Export CSV…": {
-    "de": "CSV exportieren …",
-    "frk": "CSV exportiern …"
+    "de": "CSV exportieren…",
+    "frk": "CSV exportiern…"
   },
   "Export the entries shown as a CSV file": {
-    "de": "Die angezeigten Einträge als CSV-Datei exportieren",
-    "frk": "Die angezeigtn Einträge als CSV-Datei exportiern"
+    "de": "Die angezeigten Buchungen als CSV-Datei exportieren",
+    "frk": "Die angezeigtn Buchunga als CSV-Datei exportiern"
   },
   "The prefix must be digits only, at most 16, to leave room for the invoice number.": {
     "de": "Das Präfix darf nur Ziffern enthalten, höchstens 16, damit Platz für die Rechnungsnummer bleibt.",
@@ -304,15 +284,35 @@
     "frk": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Jahr ab Ende vom Geschäftsjahr aufghobn wern (Art. 958f OR). Die App löscht archivierte Dateien nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgschlossna Jahrn fest."
   },
   "Exporting…": {
-    "de": "Exportiere …",
-    "frk": "Exportier …"
+    "de": "Exportiere…",
+    "frk": "Exportier…"
   },
   "Export Incomplete": {
     "de": "Export unvollständig",
     "frk": "Export net vollständig"
   },
-  "%lld files could not be read and are missing from the export. They are listed in README.txt: %@": {
-    "de": "%lld Dateien konnten nicht gelesen werden und fehlen im Export. Sie sind in README.txt aufgeführt: %@",
-    "frk": "%lld Dateien hom ma net lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
+  "Appearance & language": {
+    "de": "Darstellung und Sprache",
+    "frk": "Ausschaua und Sprach"
+  },
+  "Every transaction, asset and archive change is recorded here.": {
+    "de": "Jede Änderung an Buchungen, Anlagen und Archiv wird hier festgehalten.",
+    "frk": "Jede Änderung an Buchungen, Anlagen und Archiv wird do festghaltn."
+  },
+  "Reopen This Fiscal Year?": {
+    "de": "Dieses Geschäftsjahr wieder öffnen?",
+    "frk": "Des Geschäftsjahr wieder aufmachn?"
+  },
+  "The export is a folder with every transaction, asset, receipt, archived document and the change log, readable without this app.": {
+    "de": "Der Export ist ein Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und dem Änderungsprotokoll, lesbar ohne diese App.",
+    "frk": "Der Export is a Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
+  },
+  "%@ bookings, %@ assets, %@ receipts and %@ archive files were exported.": {
+    "de": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurden exportiert.",
+    "frk": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
+  },
+  "%@ files could not be read and are missing from the export. They are listed in README.txt: %@": {
+    "de": "%@ Dateien konnten nicht gelesen werden und fehlen im Export. Sie sind in README.txt aufgeführt: %@",
+    "frk": "%@ Dateien hom ma net lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
   }
 }

@@ -9,7 +9,7 @@
   },
   "The exchange rate must be more than 0.": {
     "de": "Der Wechselkurs muss grösser als 0 sein.",
-    "frk": "Der Wechselkurs muss größer wie 0 sei."
+    "frk": "Der Wechselkurs muss grösser wie 0 sei."
   },
   "Enter the yearly depreciation rate (more than 0).": {
     "de": "Gib den jährlichen Abschreibungssatz ein (mehr als 0).",
@@ -28,8 +28,8 @@
     "frk": "Gib den Verkaufspreis oder Verkehrswert ei."
   },
   "Serial number, supplier, …": {
-    "de": "Seriennummer, Lieferant, …",
-    "frk": "Seriennummer, Lieferant, …"
+    "de": "Seriennummer, Lieferant,…",
+    "frk": "Seriennummer, Lieferant,…"
   },
   "Purchase": {
     "de": "Kauf",
@@ -110,14 +110,6 @@
   "Gain on disposal": {
     "de": "Gewinn beim Abgang",
     "frk": "Gewinn beim Abgang"
-  },
-  "A transfer into private use is booked at market value and counts as a private withdrawal.": {
-    "de": "Eine Überführung ins Privatvermögen wird zum Verkehrswert gebucht und gilt als Privatentnahme.",
-    "frk": "A Überführung ins Privatvermögn werd zum Verkehrswert bucht und gilt als Privatentnahm."
-  },
-  "Undo disposal": {
-    "de": "Abgang rückgängig machen",
-    "frk": "Abgang rückgängich machn"
   },
   "Return the asset to use; it is depreciated again": {
     "de": "Die Anlage wieder in Gebrauch nehmen; sie wird wieder abgeschrieben",
@@ -256,8 +248,8 @@
     "frk": "Vergangene Johr ändern?"
   },
   "This changes the figures of %@, which may already be filed. The change is recorded in the change log. Close filed years in the Annual Report to protect them.": {
-    "de": "Dies ändert die Zahlen von %@, die möglicherweise schon eingereicht sind. Die Änderung wird im Änderungsprotokoll festgehalten. Schliesse eingereichte Jahre im Jahresbericht ab, um sie zu schützen.",
-    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schließ eingereichte Johr im Jahresbericht ab, um sie zu schützn."
+    "de": "Dies ändert die Zahlen von %@, die möglicherweise schon eingereicht sind. Die Änderung wird im Änderungsprotokoll festgehalten. Schliesse eingereichte Jahre in der Jahresrechnung ab, um sie zu schützen.",
+    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Jahresrechnung ab, um sie zu schützn."
   },
   "Disposed in %@": {
     "de": "Abgegangen in %@",
@@ -299,18 +291,6 @@
     "de": "Anlage löschen",
     "frk": "Anlach löschn"
   },
-  "Asset Details": {
-    "de": "Angaben zur Anlage",
-    "frk": "Angabn zur Anlach"
-  },
-  "Asset Name (e.g., RED Komodo)": {
-    "de": "Name der Anlage (z.B. RED Komodo)",
-    "frk": "Nama vo da Anlach (z.B. RED Komodo)"
-  },
-  "Asset Class (ESTV)": {
-    "de": "Anlageklasse (ESTV)",
-    "frk": "Anlach-Klasse (ESTV)"
-  },
   "No Assets Yet": {
     "de": "Noch keine Anlagen",
     "frk": "Nu kane Anlachn"
@@ -319,8 +299,28 @@
     "de": "Geschäftsanlagen",
     "frk": "Gschäftsanlachn"
   },
-  "Yearly Rate (%)": {
+  "Asset class (ESTV)": {
+    "de": "Anlageklasse (ESTV)",
+    "frk": "Anlach-Klasse (ESTV)"
+  },
+  "Asset details": {
+    "de": "Angaben zur Anlage",
+    "frk": "Angabn zur Anlach"
+  },
+  "Asset name (e.g., RED Komodo)": {
+    "de": "Name der Anlage (z. B. RED Komodo)",
+    "frk": "Nama vo da Anlach (z. B. RED Komodo)"
+  },
+  "Undo Disposal": {
+    "de": "Abgang rückgängig machen",
+    "frk": "Abgang rückgängich machn"
+  },
+  "Yearly rate (%)": {
     "de": "Abschreibungssatz (%)",
     "frk": "Abschreibungssatz (%)"
+  },
+  "A transfer into private use is recorded at market value and counts as a private withdrawal.": {
+    "de": "Eine Überführung ins Privatvermögen wird zum Verkehrswert gebucht und gilt als Privatentnahme.",
+    "frk": "A Überführung ins Privatvermögn werd zum Verkehrswert bucht und gilt als Privatentnahm."
   }
 }

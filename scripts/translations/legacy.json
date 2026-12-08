@@ -1,0 +1,406 @@
+{
+  "Add": {
+    "de": "Hinzufügen",
+    "frk": "Neidou"
+  },
+  "Add Item": {
+    "de": "Position hinzufügen",
+    "frk": "Postn neidou"
+  },
+  "Address": {
+    "de": "Adresse",
+    "frk": "Adress"
+  },
+  "All Types": {
+    "de": "Alle Typen",
+    "frk": "Alle Typn"
+  },
+  "Amount": {
+    "de": "Betrag",
+    "frk": "Betrach"
+  },
+  "Appearance": {
+    "de": "Aussehen",
+    "frk": "Wie's ausschaut"
+  },
+  "Cancel": {
+    "de": "Abbrechen",
+    "frk": "Abbrechn"
+  },
+  "Category": {
+    "de": "Kategorie",
+    "frk": "Kategorie"
+  },
+  "Close": {
+    "de": "Schliessen",
+    "frk": "Zumachn"
+  },
+  "Code": {
+    "de": "Code",
+    "frk": "Kod"
+  },
+  "Customize Tab Order": {
+    "de": "Reihenfolge anpassen",
+    "frk": "Reihenfolge ändern"
+  },
+  "Dashboard": {
+    "de": "Übersicht",
+    "frk": "Übersicht"
+  },
+  "Date": {
+    "de": "Datum",
+    "frk": "Datum"
+  },
+  "Delete": {
+    "de": "Löschen",
+    "frk": "Löschn"
+  },
+  "Delete File": {
+    "de": "Datei löschen",
+    "frk": "Datei löschn"
+  },
+  "Description": {
+    "de": "Beschreibung",
+    "frk": "Beschreibung"
+  },
+  "Description (e.g., Lunch with client)": {
+    "de": "Beschreibung (z. B. Mittagessen mit Kunde)",
+    "frk": "Beschreibung (z. B. Mittachessn mitm Kundn)"
+  },
+  "Details": {
+    "de": "Details",
+    "frk": "Details"
+  },
+  "Done": {
+    "de": "Fertig",
+    "frk": "Fertich"
+  },
+  "Edit": {
+    "de": "Bearbeiten",
+    "frk": "Bearbeitn"
+  },
+  "English": {
+    "de": "Englisch",
+    "frk": "Englisch"
+  },
+  "Expense": {
+    "de": "Ausgabe",
+    "frk": "Ausgabe"
+  },
+  "Expenses": {
+    "de": "Aufwand",
+    "frk": "Aufwand"
+  },
+  "Filter by Category": {
+    "de": "Nach Kategorie filtern",
+    "frk": "Noch Kategorie filtern"
+  },
+  "Filter by Type": {
+    "de": "Nach Typ filtern",
+    "frk": "Noch Typ filtern"
+  },
+  "Generate & Preview PDF": {
+    "de": "PDF erstellen & Vorschau",
+    "frk": "PDF machn & Vorschau"
+  },
+  "German": {
+    "de": "Deutsch",
+    "frk": "Deutsch"
+  },
+  "Income": {
+    "de": "Einnahme",
+    "frk": "Einnahme"
+  },
+  "Invoice %@": {
+    "de": "Rechnung %@",
+    "frk": "Rechnung %@"
+  },
+  "Invoice Number Exists": {
+    "de": "Rechnungsnummer existiert",
+    "frk": "Rechnungsnummer gibts scho"
+  },
+  "Invoice Saved": {
+    "de": "Rechnung gespeichert",
+    "frk": "Rechnung gspeichert"
+  },
+  "Language": {
+    "de": "Sprache",
+    "frk": "Sprach"
+  },
+  "Manage Categories": {
+    "de": "Kategorien verwalten",
+    "frk": "Kategorien verwalddn"
+  },
+  "Name": {
+    "de": "Name",
+    "frk": "Name"
+  },
+  "New Expense Category": {
+    "de": "Neue Ausgabenkategorie",
+    "frk": "Neie Ausgabn-Kategorie"
+  },
+  "New Income Category": {
+    "de": "Neue Einnahmenkategorie",
+    "frk": "Neie Einnahm-Kategorie"
+  },
+  "New Invoice": {
+    "de": "Neue Rechnung",
+    "frk": "Neie Rechnung"
+  },
+  "New Transaction": {
+    "de": "Neue Buchung",
+    "frk": "Neie Buchung"
+  },
+  "No Saved Files": {
+    "de": "Noch keine Dateien im Archiv",
+    "frk": "Nu kane Datein im Archiv"
+  },
+  "No Transactions Yet": {
+    "de": "Noch keine Buchungen",
+    "frk": "Nu kane Buchunga"
+  },
+  "No transactions in this period.": {
+    "de": "Keine Buchungen in diesem Zeitraum.",
+    "frk": "Kane Buchunga in derra Zeit."
+  },
+  "Not subject to VAT according to Art. 10 Abs. 2 MWSTG": {
+    "de": "Nicht mehrwertsteuerpflichtig gemäss Art. 10 Abs. 2 MWSTG.",
+    "frk": "Ned steuerpflichtich noch Art. 10 Abs. 2 MWSTG."
+  },
+  "OK": {
+    "de": "OK",
+    "frk": "Bassd"
+  },
+  "Oberfränkisch": {
+    "de": "Oberfränkisch",
+    "frk": "Oberfränkisch"
+  },
+  "Overwrite": {
+    "de": "Überschreiben",
+    "frk": "Überschreibn"
+  },
+  "Preview: %@": {
+    "de": "Vorschau: %@",
+    "frk": "Vorschau: %@"
+  },
+  "Rate": {
+    "de": "Kurs",
+    "frk": "Kurs"
+  },
+  "Rate (1 %@ = ? CHF)": {
+    "de": "Kurs (1 %@ = ? CHF)",
+    "frk": "Kurs (1 %@ = ? CHF)"
+  },
+  "Rename Category": {
+    "de": "Kategorie umbenennen",
+    "frk": "Kategorie umbenenna"
+  },
+  "Revenue": {
+    "de": "Ertrag",
+    "frk": "Ertrach"
+  },
+  "Save": {
+    "de": "Speichern",
+    "frk": "Speichern"
+  },
+  "Save to Archive": {
+    "de": "Im Archiv speichern",
+    "frk": "Im Archiv speichan"
+  },
+  "Saved Files": {
+    "de": "Archiv",
+    "frk": "Archiv"
+  },
+  "Saved invoices and reports will appear here.": {
+    "de": "Gespeicherte Rechnungen und Jahresrechnungen erscheinen hier.",
+    "frk": "Gspeicherde Rechnunga und Jahresrechnunga senn dann do."
+  },
+  "Select Photo": {
+    "de": "Foto wählen",
+    "frk": "Bildla auswähln"
+  },
+  "Select a category": {
+    "de": "Kategorie auswählen",
+    "frk": "Kategorie auswähln"
+  },
+  "Select a file from the list to see a preview.": {
+    "de": "Wähle eine Datei aus der Liste für eine Vorschau.",
+    "frk": "Such a Datei aus der Listn für a Vorschau aus."
+  },
+  "Settings": {
+    "de": "Einstellungen",
+    "frk": "Eistellunga"
+  },
+  "Sort & Filter": {
+    "de": "Sortieren & Filtern",
+    "frk": "Sortiern & Filtern"
+  },
+  "This will also update all existing transactions that use this category.": {
+    "de": "Dies aktualisiert auch alle bestehenden Buchungen, die diese Kategorie verwenden.",
+    "frk": "Des ändert aa alle aldn Buchunga, die wo die Kategorie hom."
+  },
+  "Track your cameras, lenses, and IT equipment for automatic depreciation.": {
+    "de": "Verwalte deine Kameras, Objektive und IT-Ausrüstung für automatische Abschreibungen.",
+    "frk": "Behalt dei Kameras, Objektive und IT im Blick für automatische Abschreibunga."
+  },
+  "Transaction Details": {
+    "de": "Buchungsdetails",
+    "frk": "Details vo da Buchung"
+  },
+  "Transactions": {
+    "de": "Buchungen",
+    "frk": "Buchunga"
+  },
+  "Type": {
+    "de": "Typ",
+    "frk": "Typ"
+  },
+  "Year": {
+    "de": "Jahr",
+    "frk": "Johr"
+  },
+  "e.g. 40": {
+    "de": "z. B. 40",
+    "frk": "z. B. 40"
+  },
+  "Annual loss": {
+    "de": "Jahresverlust",
+    "frk": "Johresverlust"
+  },
+  "Annual profit": {
+    "de": "Jahresgewinn",
+    "frk": "Johresgwinn"
+  },
+  "Client information": {
+    "de": "Angaben zum Kunden",
+    "frk": "Infos vom Kundn"
+  },
+  "Depreciation settings": {
+    "de": "Abschreibungseinstellungen",
+    "frk": "Abschreibungseistellunga"
+  },
+  "Due date": {
+    "de": "Fälligkeitsdatum",
+    "frk": "Fällichkeitsdatum"
+  },
+  "Expenses by category": {
+    "de": "Ausgaben nach Kategorie",
+    "frk": "Ausgabn nach Kategorie"
+  },
+  "Fiscal year:": {
+    "de": "Geschäftsjahr:",
+    "frk": "Gschäftsjohr:"
+  },
+  "Income categories": {
+    "de": "Einnahmenkategorien",
+    "frk": "Einnahm-Kategorien"
+  },
+  "Invoice date": {
+    "de": "Rechnungsdatum",
+    "frk": "Rechnungsdatum"
+  },
+  "Invoice details": {
+    "de": "Rechnungsdetails",
+    "frk": "Rechnungsdetails"
+  },
+  "Invoice number": {
+    "de": "Rechnungsnummer",
+    "frk": "Rechnungsnummer"
+  },
+  "Kilometres": {
+    "de": "Kilometer",
+    "frk": "Kilomeda"
+  },
+  "Line items": {
+    "de": "Positionen",
+    "frk": "Postn"
+  },
+  "Linear depreciation": {
+    "de": "Lineare Abschreibung",
+    "frk": "Lineare Abschreibung"
+  },
+  "New category name": {
+    "de": "Neuer Kategoriename",
+    "frk": "Neier Kategorie-Nam"
+  },
+  "No Receipt": {
+    "de": "Kein Rechnungsfoto",
+    "frk": "Ka Rechnungsbildla"
+  },
+  "Other…": {
+    "de": "Andere…",
+    "frk": "Andere…"
+  },
+  "Purchase date": {
+    "de": "Kaufdatum",
+    "frk": "Kaufdatum"
+  },
+  "Recent transactions": {
+    "de": "Letzte Buchungen",
+    "frk": "Letzte Buchunga"
+  },
+  "Total expenses": {
+    "de": "Total Aufwand",
+    "frk": "Total Aufwand"
+  },
+  "Total revenue": {
+    "de": "Total Ertrag",
+    "frk": "Gsamt Ertrach"
+  },
+  "Your information": {
+    "de": "Deine Angaben",
+    "frk": "Deine Angaben"
+  },
+  "Assets": {
+    "de": "Anlagen",
+    "frk": "Anlagn"
+  },
+  "Expense categories": {
+    "de": "Ausgabenkategorien",
+    "frk": "Ausgabn-Kategorien"
+  },
+  "Car expenses": {
+    "de": "Fahrzeugaufwand",
+    "frk": "Fahrzeugaufwand"
+  },
+  "Your existing database is renamed, never deleted. You can send it to support or restore it later.": {
+    "de": "Deine bestehende Datenbank wird umbenannt, nie gelöscht. Du kannst sie später wiederherstellen oder einsenden.",
+    "frk": "Dei bestehende Datnbank wird umbenannt, nie glöscht. Du konnst se später widda hulln."
+  },
+  "The database file could not be read. This is often temporary — a full disk, a file still in use, or missing permissions. Nothing has been changed on disk.": {
+    "de": "Die Datenbankdatei konnte nicht gelesen werden. Das ist oft vorübergehend – volle Festplatte, Datei noch in Benutzung oder fehlende Rechte. Auf der Festplatte wurde nichts verändert.",
+    "frk": "D'Datnbankdatei hods ned lesn könna. Des is oft nur vorübergehend – volle Plattn, Datei nu in Benutzung oder fehlende Rechte. Auf der Plattn is nix verändert wordn."
+  },
+  "Edit Transaction": {
+    "de": "Buchung bearbeiten",
+    "frk": "Buchung bearbeitn"
+  },
+  "Transaction Deleted": {
+    "de": "Buchung gelöscht",
+    "frk": "Buchung glöscht"
+  },
+  "Pick another transaction from the list.": {
+    "de": "Wähle eine andere Buchung aus der Liste.",
+    "frk": "Nimm a andere Buchung aus der Listn."
+  },
+  "Could Not Delete": {
+    "de": "Löschen nicht möglich",
+    "frk": "Löschn ned möglich"
+  },
+  "Could Not Rename": {
+    "de": "Umbenennen nicht möglich",
+    "frk": "Umbenenna ned möglich"
+  },
+  "Could Not Save": {
+    "de": "Speichern nicht möglich",
+    "frk": "Speichern ned möglich"
+  },
+  "Show Backup in Finder": {
+    "de": "Sicherung im Finder anzeigen",
+    "frk": "Sicherung im Finder anzeign"
+  },
+  "This invoice was saved before editing was supported, so its details are not stored. Use \"Duplicate as New Invoice\" to re-enter them once.": {
+    "de": "Diese Rechnung wurde gespeichert, bevor Bearbeiten möglich war; ihre Details sind nicht hinterlegt. Nutze «Als neue Rechnung duplizieren», um sie einmal neu zu erfassen.",
+    "frk": "Die Rechnung is gspeichert wordn, bevors Bearbeitn ganga is – d'Details sinn ned hinterlegt. Nimm «Als neue Rechnung dupliziern» und gib's amol neu ei."
+  }
+}

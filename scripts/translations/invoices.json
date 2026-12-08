@@ -3,54 +3,98 @@
     "de": "Beim Speichern wird das archivierte PDF dieser Rechnung ersetzt. Die bisherige Fassung bleibt im Änderungsprotokoll erhalten.",
     "frk": "Beim Speichern wird des archivierte PDF vo dera Rechnung ersetzt. Die alte Fassung bleibt im Änderungsprotokoll."
   },
-
-  "Required": { "de": "Erforderlich", "frk": "Brauchts" },
-  "Optional": { "de": "Optional", "frk": "Optional" },
-  "Recommended": { "de": "Empfohlen", "frk": "Empfohln" },
-  "Enter the client's name.": { "de": "Gib den Namen des Empfängers ein.", "frk": "Gib an Nama vom Empfänger ei." },
+  "Required": {
+    "de": "Erforderlich",
+    "frk": "Brauchts"
+  },
+  "Optional": {
+    "de": "Optional",
+    "frk": "Optional"
+  },
+  "Recommended": {
+    "de": "Empfohlen",
+    "frk": "Empfohln"
+  },
+  "Enter the client's name.": {
+    "de": "Gib den Namen des Kunden ein.",
+    "frk": "Gib den Namen vom Kundn ei."
+  },
   "The QR-bill leaves “Payable by” blank for the client to fill in.": {
-    "de": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer und wird vom Empfänger von Hand ausgefüllt.",
-    "frk": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer, des füllt der Empfänger selber aus."
+    "de": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer und wird vom Kunden von Hand ausgefüllt.",
+    "frk": "Auf der QR-Rechnung bleibt «Zahlbar durch» leer, des füllt der Kunde selber aus."
   },
-  "Missing:": { "de": "Fehlend:", "frk": "Fehlt:" },
-  "Not usable on the QR-bill:": { "de": "Auf der QR-Rechnung nicht verwendbar:", "frk": "Auf der QR-Rechnung ned zum braucha:" },
+  "Missing:": {
+    "de": "Fehlend:",
+    "frk": "Fehlt:"
+  },
+  "Not usable on the QR-bill:": {
+    "de": "Auf der QR-Rechnung nicht verwendbar:",
+    "frk": "Auf der QR-Rechnung ned zum braucha:"
+  },
   "The client's name or address is too long for the envelope window and would be cut off on the PDF.": {
-    "de": "Name oder Adresse des Empfängers sind zu lang für das Fenster des Briefumschlags und würden im PDF abgeschnitten.",
-    "frk": "Nam oder Adress vom Empfänger sinn z'lang fürs Fenster vom Kuvert und würdn im PDF abgschnittn."
+    "de": "Name oder Adresse des Kunden sind zu lang für das Fenster des Briefumschlags und würden im PDF abgeschnitten.",
+    "frk": "Nam oder Adress vom Kundn sinn z'lang fürs Fenster vom Kuvert und würdn im PDF abgschnittn."
   },
-  "Not taken over from the old address:": { "de": "Aus der alten Adresse nicht übernommen:", "frk": "Vo der aldn Adress ned übernumma:" },
-  "Confirm Address": { "de": "Adresse bestätigen", "frk": "Adress bestätign" },
+  "Not taken over from the old address:": {
+    "de": "Aus der alten Adresse nicht übernommen:",
+    "frk": "Vo der aldn Adress ned übernumma:"
+  },
+  "Confirm Address": {
+    "de": "Adresse bestätigen",
+    "frk": "Adress bestätign"
+  },
   "Keep the address as it is shown above": {
     "de": "Die Adresse so übernehmen, wie sie oben steht",
     "frk": "Die Adress so nehma, wie se obn steht"
   },
-  "Previous Clients": { "de": "Frühere Empfänger", "frk": "Frühere Empfänger" },
-  "Fill in a client from an earlier invoice": {
-    "de": "Empfänger aus einer früheren Rechnung übernehmen",
-    "frk": "An Empfänger aus ana früheren Rechnung nehma"
+  "Previous Clients": {
+    "de": "Frühere Kunden",
+    "frk": "Frühere Kundn"
   },
-
-  "Suggest the next free number": { "de": "Nächste freie Nummer vorschlagen", "frk": "Die nächste freie Nummer vorschlagn" },
-  "Service Provided": { "de": "Leistung erbracht", "frk": "Leistung erbracht" },
-  "On the invoice date": { "de": "Am Rechnungsdatum", "frk": "Am Rechnungsdatum" },
-  "On a specific date": { "de": "An einem bestimmten Tag", "frk": "An an bestimmtn Dooch" },
-  "Over a period": { "de": "Über einen Zeitraum", "frk": "Über an Zeitraum" },
-  "Service Date": { "de": "Leistungsdatum", "frk": "Leistungsdatum" },
-  "Service Period": { "de": "Leistungszeitraum", "frk": "Leistungszeitraum" },
-  "Period start": { "de": "Beginn des Zeitraums", "frk": "Anfang vom Zeitraum" },
-  "Period end": { "de": "Ende des Zeitraums", "frk": "End vom Zeitraum" },
+  "Fill in a client from an earlier invoice": {
+    "de": "Kunden aus einer früheren Rechnung übernehmen",
+    "frk": "Kundn aus ra früheren Rechnung übernehmen"
+  },
+  "Suggest the next free number": {
+    "de": "Nächste freie Nummer vorschlagen",
+    "frk": "Die nächste freie Nummer vorschlagn"
+  },
+  "On the invoice date": {
+    "de": "Am Rechnungsdatum",
+    "frk": "Am Rechnungsdatum"
+  },
+  "On a specific date": {
+    "de": "An einem bestimmten Tag",
+    "frk": "An an bestimmtn Dooch"
+  },
+  "Over a period": {
+    "de": "Über einen Zeitraum",
+    "frk": "Über an Zeitraum"
+  },
+  "Period start": {
+    "de": "Beginn des Zeitraums",
+    "frk": "Anfang vom Zeitraum"
+  },
+  "Period end": {
+    "de": "Ende des Zeitraums",
+    "frk": "End vom Zeitraum"
+  },
   "The service period ends before it starts.": {
     "de": "Der Leistungszeitraum endet, bevor er beginnt.",
     "frk": "Der Leistungszeitraum hört auf, bevor er anfängt."
   },
-  "Payment Term": { "de": "Zahlungsfrist", "frk": "Zahlungsfrist" },
-  "days": { "de": "Tage", "frk": "Dooch" },
-  "Invoice Language": { "de": "Rechnungssprache", "frk": "Rechnungssprach" },
+  "days": {
+    "de": "Tage",
+    "frk": "Dooch"
+  },
   "The PDF and its QR-bill are written in this language, whatever language the app is set to.": {
     "de": "Das PDF und seine QR-Rechnung werden in dieser Sprache erstellt, unabhängig von der Sprache der App.",
     "frk": "Des PDF und sei QR-Rechnung kumma in dera Sprach raus, egal wie die App eigstellt is."
   },
-  "Enter an invoice number.": { "de": "Gib eine Rechnungsnummer ein.", "frk": "Gib a Rechnungsnummer ei." },
+  "Enter an invoice number.": {
+    "de": "Gib eine Rechnungsnummer ein.",
+    "frk": "Gib a Rechnungsnummer ei."
+  },
   "An invoice with this number is already in the archive. Saving asks before replacing it.": {
     "de": "Eine Rechnung mit dieser Nummer ist bereits im Archiv. Beim Speichern wirst du gefragt, bevor sie ersetzt wird.",
     "frk": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt wird."
@@ -67,11 +111,22 @@
     "de": "Die Rechnungsnummer ist zu lang für den Titel des PDFs und würde abgeschnitten.",
     "frk": "Die Rechnungsnummer is z'lang für'n Titel vom PDF und würd abgschnittn."
   },
-
-  "Subtotal": { "de": "Zwischentotal", "frk": "Zwischntotal" },
-  "VAT %@ on %@": { "de": "MWST %@ auf %@", "frk": "MWST %@ auf %@" },
-  "Add at least one line item.": { "de": "Füge mindestens eine Position hinzu.", "frk": "Tu mindestens a Postn nei." },
-  "Line %lld has no description.": { "de": "Position %lld hat keine Beschreibung.", "frk": "Postn %lld hat ka Beschreibung." },
+  "Subtotal": {
+    "de": "Zwischentotal",
+    "frk": "Zwischntotal"
+  },
+  "VAT %@ on %@": {
+    "de": "MWST %@ auf %@",
+    "frk": "MWST %@ auf %@"
+  },
+  "Add at least one line item.": {
+    "de": "Füge mindestens eine Position hinzu.",
+    "frk": "Tu mindestens a Postn nei."
+  },
+  "Line %lld has no description.": {
+    "de": "Position %lld hat keine Beschreibung.",
+    "frk": "Postn %lld hat ka Beschreibung."
+  },
   "Line %lld: the unit is too long for its column and would be cut off on the PDF.": {
     "de": "Position %lld: Die Einheit ist zu lang für ihre Spalte und würde im PDF abgeschnitten.",
     "frk": "Postn %lld: Die Einheit is z'lang für ihr Spaltn und würd im PDF abgschnittn."
@@ -88,26 +143,46 @@
     "de": "Das Total darf CHF 999’999’999.99 nicht übersteigen.",
     "frk": "Des Gsamt derf ned über CHF 999’999’999.99 geh."
   },
-  "Quantity": { "de": "Menge", "frk": "Menge" },
-  "Unit": { "de": "Einheit", "frk": "Einheit" },
+  "Quantity": {
+    "de": "Menge",
+    "frk": "Menge"
+  },
+  "Unit": {
+    "de": "Einheit",
+    "frk": "Einheit"
+  },
   "Unit, for example h, Stk. or Pauschal": {
     "de": "Einheit, zum Beispiel h, Stk. oder Pauschal",
     "frk": "Einheit, zum Beispiel h, Stk. oder Pauschal"
   },
-  "Unit Price": { "de": "Preis pro Einheit", "frk": "Preis pro Einheit" },
-  "Price per unit in CHF": { "de": "Preis pro Einheit in CHF", "frk": "Preis pro Einheit in CHF" },
-  "VAT Rate": { "de": "MWST-Satz", "frk": "MWST-Satz" },
-  "Move Up": { "de": "Nach oben", "frk": "Nauf" },
-  "Move Down": { "de": "Nach unten", "frk": "Nunter" },
-  "Duplicate Line": { "de": "Position duplizieren", "frk": "Postn dupliziern" },
+  "Price per unit in CHF": {
+    "de": "Preis pro Einheit in CHF",
+    "frk": "Preis pro Einheit in CHF"
+  },
+  "Move Up": {
+    "de": "Nach oben",
+    "frk": "Nauf"
+  },
+  "Move Down": {
+    "de": "Nach unten",
+    "frk": "Nunter"
+  },
+  "Duplicate Line": {
+    "de": "Position duplizieren",
+    "frk": "Postn dupliziern"
+  },
   "Move or duplicate this line": {
     "de": "Diese Position verschieben oder duplizieren",
     "frk": "Die Postn verschiebn oder dupliziern"
   },
-
-  "Texts": { "de": "Texte", "frk": "Texte" },
-  "Introduction": { "de": "Einleitung", "frk": "Eileitung" },
-  "Closing Message": { "de": "Schlusstext", "frk": "Schlusstext" },
+  "Texts": {
+    "de": "Texte",
+    "frk": "Texte"
+  },
+  "Introduction": {
+    "de": "Einleitung",
+    "frk": "Eileitung"
+  },
   "The introduction is longer than %lld lines and would be cut off on the PDF.": {
     "de": "Die Einleitung ist länger als %lld Zeilen und würde im PDF abgeschnitten.",
     "frk": "Die Eileitung is länger wie %lld Zeiln und würd im PDF abgschnittn."
@@ -116,15 +191,22 @@
     "de": "Der Schlusstext ist länger als %lld Zeilen und würde im PDF abgeschnitten.",
     "frk": "Der Schlusstext is länger wie %lld Zeiln und würd im PDF abgschnittn."
   },
-  "Use Default Texts": { "de": "Standardtexte verwenden", "frk": "Standardtexte nehma" },
+  "Use Default Texts": {
+    "de": "Standardtexte verwenden",
+    "frk": "Standardtexte nehma"
+  },
   "Replace both texts with the standard wording in the invoice language": {
     "de": "Beide Texte durch den Standardwortlaut in der Rechnungssprache ersetzen",
     "frk": "Beide Texte durch'n Standardwortlaut in der Rechnungssprach ersetzn"
   },
-
-  "IBAN": { "de": "IBAN", "frk": "IBAN" },
-  "Payment Reference": { "de": "Zahlungsreferenz", "frk": "Zahlungsreferenz" },
-  "VAT": { "de": "MWST", "frk": "MWST" },
+  "IBAN": {
+    "de": "IBAN",
+    "frk": "IBAN"
+  },
+  "VAT": {
+    "de": "MWST",
+    "frk": "MWST"
+  },
   "On the QR-bill, “Payable to” shows this name. It must match the holder of the account, as your bank has it.": {
     "de": "Auf der QR-Rechnung steht dieser Name unter «Zahlbar an». Er muss mit dem Kontoinhaber übereinstimmen, wie ihn deine Bank führt.",
     "frk": "Auf der QR-Rechnung steht der Nam unter «Zahlbar an». Der muss gnau wie der Kontoinhaber bei deiner Bank lautn."
@@ -141,12 +223,18 @@
     "de": "Diese Rechnung behält die Geschäftsangaben, mit denen sie gespeichert wurde. «Aktuelle Einstellungen übernehmen» ersetzt sie durch die Angaben aus den Einstellungen.",
     "frk": "Die Rechnung behält die Gschäftsangabn, mit dene se gspeichert wordn is. «Aktuelle Eistellunga nehma» ersetzt se durch die aus die Eistellunga."
   },
-  "Use Current Settings": { "de": "Aktuelle Einstellungen übernehmen", "frk": "Aktuelle Eistellunga nehma" },
+  "Use Current Settings": {
+    "de": "Aktuelle Einstellungen übernehmen",
+    "frk": "Aktuelle Eistellunga nehma"
+  },
   "Replace the business details this invoice was issued with by those in Settings": {
     "de": "Die Geschäftsangaben dieser Rechnung durch die aktuellen aus den Einstellungen ersetzen",
     "frk": "Die Gschäftsangabn vo dera Rechnung durch die aktuelln aus die Eistellunga ersetzn"
   },
-  "Edit in Settings…": { "de": "In den Einstellungen bearbeiten…", "frk": "In die Eistellunga bearbeitn…" },
+  "Edit in Settings…": {
+    "de": "In den Einstellungen bearbeiten…",
+    "frk": "In die Eistellunga bearbeitn…"
+  },
   "Business details, IBAN and VAT are set in Settings": {
     "de": "Geschäftsangaben, IBAN und MWST werden in den Einstellungen festgelegt",
     "frk": "Gschäftsangabn, IBAN und MWST stellst in die Eistellunga ei"
@@ -155,30 +243,50 @@
     "de": "Keine (Rechnungsnummer in der Mitteilung)",
     "frk": "Ka (Rechnungsnummer in der Mitteilung)"
   },
-  "Not registered": { "de": "Nicht registriert", "frk": "Ned registriert" },
-  "Registered": { "de": "Registriert", "frk": "Registriert" },
-
-  "Ready for the PDF": { "de": "Bereit für das PDF", "frk": "Bereit fürs PDF" },
+  "Not registered": {
+    "de": "Nicht registriert",
+    "frk": "Ned registriert"
+  },
+  "Registered": {
+    "de": "Registriert",
+    "frk": "Registriert"
+  },
+  "Ready for the PDF": {
+    "de": "Bereit für das PDF",
+    "frk": "Bereit fürs PDF"
+  },
   "Complete the points marked above to create the PDF.": {
     "de": "Ergänze die oben markierten Punkte, um das PDF zu erstellen.",
     "frk": "Mach die obn markierten Punkte fertich, dann gibts des PDF."
   },
-  "Start Over": { "de": "Neu beginnen", "frk": "Vo vorn anfanga" },
+  "Start Over": {
+    "de": "Neu beginnen",
+    "frk": "Vo vorn anfanga"
+  },
   "Discard this invoice and start a new one": {
     "de": "Diese Rechnung verwerfen und eine neue beginnen",
     "frk": "Die Rechnung wegschmeissn und a neue anfanga"
   },
-  "Create the PDF with its QR-bill (⌘↩)": { "de": "Das PDF mit QR-Rechnung erstellen (⌘↩)", "frk": "Des PDF mit QR-Rechnung machn (⌘↩)" },
+  "Create the PDF with its QR-bill (⌘↩)": {
+    "de": "Das PDF mit QR-Rechnung erstellen (⌘↩)",
+    "frk": "Des PDF mit QR-Rechnung machn (⌘↩)"
+  },
   "Complete the points marked above first": {
     "de": "Ergänze zuerst die oben markierten Punkte",
     "frk": "Mach erst die obn markierten Punkte fertich"
   },
-  "Start a New Invoice?": { "de": "Neue Rechnung beginnen?", "frk": "A neue Rechnung anfanga?" },
+  "Start a New Invoice?": {
+    "de": "Neue Rechnung beginnen?",
+    "frk": "A neue Rechnung anfanga?"
+  },
   "The invoice in progress will be discarded.": {
     "de": "Die angefangene Rechnung wird verworfen.",
     "frk": "Die angfangene Rechnung wird weggschmissn."
   },
-  "Discard": { "de": "Verwerfen", "frk": "Wegschmeissn" },
+  "Discard": {
+    "de": "Verwerfen",
+    "frk": "Wegschmeissn"
+  },
   "An invoice with the number “%@” is already in the archive. Overwriting replaces its PDF; the previous version is kept in the change log. Issued invoices must be kept for 10 years (Art. 958f OR).": {
     "de": "Eine Rechnung mit der Nummer «%@» ist bereits im Archiv. Beim Überschreiben wird ihr PDF ersetzt; die bisherige Fassung bleibt im Änderungsprotokoll erhalten. Ausgestellte Rechnungen müssen 10 Jahre aufbewahrt werden (Art. 958f OR).",
     "frk": "A Rechnung mit der Nummer «%@» is scho im Archiv. Beim Überschreibn wird ihr PDF ersetzt; die alte Fassung bleibt im Änderungsprotokoll. Ausgstellte Rechnunga muss mer 10 Johr aufhebn (Art. 958f OR)."
@@ -187,8 +295,10 @@
     "de": "Rechnung im Archiv speichern (⌘S)",
     "frk": "Rechnung im Archiv speichern (⌘S)"
   },
-
-  "Add your IBAN in Settings.": { "de": "Erfasse deine IBAN in den Einstellungen.", "frk": "Trach dei IBAN in die Eistellunga ei." },
+  "Add your IBAN in Settings.": {
+    "de": "Erfasse deine IBAN in den Einstellungen.",
+    "frk": "Trach dei IBAN in die Eistellunga ei."
+  },
   "The business details saved with this invoice have no IBAN.": {
     "de": "In den mit dieser Rechnung gespeicherten Geschäftsangaben fehlt die IBAN.",
     "frk": "In die Gschäftsangabn vo dera Rechnung fehlt die IBAN."
@@ -237,8 +347,14 @@
     "de": "Die Prüfziffer der Zahlungsreferenz stimmt nicht.",
     "frk": "Die Prüfziffer vo der Zahlungsreferenz stimmt ned."
   },
-  "A QR-IBAN needs a QR reference.": { "de": "Eine QR-IBAN braucht eine QR-Referenz.", "frk": "A QR-IBAN braucht a QR-Referenz." },
-  "A QR reference needs a QR-IBAN.": { "de": "Eine QR-Referenz braucht eine QR-IBAN.", "frk": "A QR-Referenz braucht a QR-IBAN." },
+  "A QR-IBAN needs a QR reference.": {
+    "de": "Eine QR-IBAN braucht eine QR-Referenz.",
+    "frk": "A QR-IBAN braucht a QR-Referenz."
+  },
+  "A QR reference needs a QR-IBAN.": {
+    "de": "Eine QR-Referenz braucht eine QR-IBAN.",
+    "frk": "A QR-Referenz braucht a QR-IBAN."
+  },
   "The total must be between CHF 0.01 and CHF 999’999’999.99.": {
     "de": "Das Total muss zwischen CHF 0.01 und CHF 999’999’999.99 liegen.",
     "frk": "Des Gsamt muss zwischn CHF 0.01 und CHF 999’999’999.99 liegn."
@@ -250,5 +366,41 @@
   "The QR-bill data is too long (%lld of 997 characters). Shorten the addresses.": {
     "de": "Die Daten der QR-Rechnung sind zu lang (%lld von 997 Zeichen). Kürze die Adressen.",
     "frk": "Die Datn vo der QR-Rechnung sinn z'lang (%lld vo 997 Zeichn). Mach die Adressn kürzer."
+  },
+  "Closing message": {
+    "de": "Schlusstext",
+    "frk": "Schlusstext"
+  },
+  "Invoice language": {
+    "de": "Rechnungssprache",
+    "frk": "Rechnungssprach"
+  },
+  "Payment reference": {
+    "de": "Zahlungsreferenz",
+    "frk": "Zahlungsreferenz"
+  },
+  "Payment term": {
+    "de": "Zahlungsfrist",
+    "frk": "Zahlungsfrist"
+  },
+  "Service date": {
+    "de": "Leistungsdatum",
+    "frk": "Leistungsdatum"
+  },
+  "Service period": {
+    "de": "Leistungszeitraum",
+    "frk": "Leistungszeitraum"
+  },
+  "Service provided": {
+    "de": "Leistung erbracht",
+    "frk": "Leistung erbracht"
+  },
+  "Unit price": {
+    "de": "Preis pro Einheit",
+    "frk": "Preis pro Einheit"
+  },
+  "VAT rate": {
+    "de": "MWST-Satz",
+    "frk": "MWST-Satz"
   }
 }
