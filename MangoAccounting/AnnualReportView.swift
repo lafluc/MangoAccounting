@@ -44,6 +44,8 @@ struct AnnualReportView: View {
     @State private var scrollTarget: ScrollTarget?
     /// Archive changes that arrived while this tab was hidden.
     @State private var refresh = TabRefresh()
+    /// The report last built while this tab was shown (see `body`).
+    @State private var reportCache = ShownValueCache<Int, AnnualReport>()
 
     private let balanceStore: BalanceSheetStore
     private let documentStore: DocumentStore
@@ -84,7 +86,10 @@ struct AnnualReportView: View {
     var body: some View {
         // Read so that every stored figure re-renders the screen.
         _ = balanceSheetData
-        let report = makeReport()
+        // While the tab is hidden the last report is reused: this body still
+        // runs when the fetched data changes, and building the report is the
+        // heavy part. Showing the tab runs the body again with a fresh one.
+        let report = reportCache.value(for: selectedYear, isActive: isActiveTab, compute: makeReport)
         let editor = balanceEditor(for: report)
         return ScrollViewReader { proxy in
             ScrollView {

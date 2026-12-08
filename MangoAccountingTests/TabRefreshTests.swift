@@ -65,3 +65,38 @@ struct TabRefreshTests {
         #expect(reloads(["hide", "change", "show", "change", "hide", "change", "show"]) == 3)
     }
 }
+
+@Suite("Value shown by a hidden tab")
+struct ShownValueCacheTests {
+
+    @Test("a shown tab computes every time")
+    func shownComputesEveryTime() {
+        let cache = ShownValueCache<Int, Int>()
+        var calls = 0
+        let compute = { calls += 1; return calls }
+        #expect(cache.value(for: 2026, isActive: true, compute: compute) == 1)
+        #expect(cache.value(for: 2026, isActive: true, compute: compute) == 2)
+    }
+
+    @Test("a hidden tab reuses the last value and does not compute")
+    func hiddenReuses() {
+        let cache = ShownValueCache<Int, Int>()
+        var calls = 0
+        let compute = { calls += 1; return calls }
+        _ = cache.value(for: 2026, isActive: true, compute: compute)
+        #expect(cache.value(for: 2026, isActive: false, compute: compute) == 1)
+        #expect(cache.value(for: 2026, isActive: false, compute: compute) == 1)
+        #expect(calls == 1)
+        // Shown again: a fresh value.
+        #expect(cache.value(for: 2026, isActive: true, compute: compute) == 2)
+    }
+
+    @Test("a hidden tab with nothing cached, or another key, still computes")
+    func hiddenWithoutMatch() {
+        let cache = ShownValueCache<Int, Int>()
+        var calls = 0
+        let compute = { calls += 1; return calls }
+        #expect(cache.value(for: 2026, isActive: false, compute: compute) == 1)
+        #expect(cache.value(for: 2025, isActive: false, compute: compute) == 2)
+    }
+}
