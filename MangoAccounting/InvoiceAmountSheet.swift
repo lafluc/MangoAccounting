@@ -93,11 +93,8 @@ struct InvoiceAmountSheet: View {
     var body: some View {
         Form {
             Section {
-                Text(verbatim: String(
-                    format: AppLanguage.localized("Invoice %@ was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log."),
-                    document.number
-                ))
-                .fixedSize(horizontal: false, vertical: true)
+                Text("Invoice \(document.number) was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 LabeledContent("Amount payable") {
