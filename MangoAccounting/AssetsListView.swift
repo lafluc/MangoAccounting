@@ -70,9 +70,9 @@ struct AssetsListView: View {
             .navigationTitle("Business Assets")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { activeSheet = .add } label: { Label("Add", systemImage: "plus.circle.fill") }
+                    Button { activeSheet = .add } label: { Label("Add", systemImage: "plus") }
                         .tint(AppTheme.accent)
-                        .help("Add an asset")
+                        .help("New Asset (⇧⌘N)")
                 }
             }
             .sheet(item: $activeSheet) { sheet in
@@ -103,13 +103,13 @@ struct AssetsListView: View {
         return VStack(spacing: 0) {
             header(model)
             List {
-                columnHeadings
-                    .listRowSeparator(.hidden)
                 if !model.inUse.entries.isEmpty {
-                    section("In use", model.inUse, showsTotals: true)
+                    section(Text("In use"), model.inUse)
                 }
                 if !model.disposed.entries.isEmpty {
-                    section("Disposed", model.disposed, showsTotals: false)
+                    // Only assets that left the books in the selected year: an
+                    // asset disposed of earlier is no longer part of this year.
+                    section(Text("Disposed in \(FiscalCalendar.yearText(selectedYear))"), model.disposed)
                 }
                 if model.isEmpty {
                     Text("No assets in \(FiscalCalendar.yearText(selectedYear)).")
@@ -147,8 +147,11 @@ struct AssetsListView: View {
         .padding(.vertical, 12)
     }
 
-    private var columnHeadings: some View {
+    /// The section title with the three column headings, which stay visible
+    /// while the rows scroll.
+    private func sectionHeader(_ title: Text) -> some View {
         HStack(spacing: 12) {
+            title.font(.headline).foregroundStyle(.primary)
             Spacer(minLength: 0)
             Text("Cost").frame(width: Self.amountWidth, alignment: .trailing)
             Text("Book value \(FiscalCalendar.yearText(selectedYear))")
@@ -161,14 +164,14 @@ struct AssetsListView: View {
         .minimumScaleFactor(0.8)
     }
 
-    private func section(_ title: LocalizedStringKey, _ section: AssetListSection, showsTotals: Bool) -> some View {
+    private func section(_ title: Text, _ section: AssetListSection) -> some View {
         Section {
             ForEach(section.entries) { entry in
                 if let asset = assetsByID[entry.id] {
                     Button {
                         activeSheet = .edit(ManagedObjectBox(asset), startsWithDisposal: false)
                     } label: {
-                        AssetRow(entry: entry)
+                        AssetRow(entry: entry, year: selectedYear)
                             // The row is mostly Spacer, which is not hit-testable.
                             .contentShape(Rectangle())
                     }
@@ -178,7 +181,7 @@ struct AssetsListView: View {
             }
             totalsRow(section)
         } header: {
-            Text(title).font(.headline)
+            sectionHeader(title)
         }
     }
 
@@ -191,7 +194,10 @@ struct AssetsListView: View {
             AmountText(section.depreciation, showsCurrency: false).frame(width: Self.amountWidth, alignment: .trailing)
         }
         .font(.callout.weight(.semibold))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Self.amountsSummary(
+            label: AppLanguage.localized("Total"), cost: section.cost, bookValue: section.bookValue,
+            depreciation: section.depreciation, year: selectedYear)))
     }
 
     @ViewBuilder
@@ -218,6 +224,19 @@ struct AssetsListView: View {
 
     static let amountWidth: CGFloat = 112
 
+    /// "Total, Cost CHF 1’000.00, Book value 2026 CHF 600.00, Depreciation CHF 400.00",
+    /// so a screen reader names the columns.
+    static func amountsSummary(label: String, cost: Double, bookValue: Double, depreciation: Double, year: Int) -> String {
+        let language = AppLanguage.current
+        let book = String(format: AppLanguage.localized("Book value %@", language: language), FiscalCalendar.yearText(year))
+        return [
+            label,
+            "\(AppLanguage.localized("Cost", language: language)) \(SwissFormat.chf(cost))",
+            "\(book) \(SwissFormat.chf(bookValue))",
+            "\(AppLanguage.localized("Depreciation", language: language)) \(SwissFormat.chf(depreciation))",
+        ].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private func requestDelete(_ asset: AssetItem) {
         alert = .deleteAsset(asset, isClosed: yearLock.isClosed) {
             viewContext.delete(asset)
@@ -231,6 +250,7 @@ struct AssetsListView: View {
 /// One asset: name, class and method, status, and the three amounts.
 struct AssetRow: View {
     let entry: AssetListEntry
+    let year: Int
     @Environment(\.locale) private var locale
 
     private var language: String { locale.language.languageCode?.identifier ?? "en" }
@@ -241,7 +261,7 @@ struct AssetRow: View {
                 HStack(spacing: 8) {
                     Text(verbatim: entry.name)
                         .font(.headline)
-                        .lineLimit(1)
+                        .lineLimit(2)
                     statusBadge
                 }
                 Text(verbatim: detailLine)
@@ -249,14 +269,15 @@ struct AssetRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if entry.classIsInferred {
-                    Text("Class inferred from rate — please confirm")
+                    Label("Class inferred from rate — please confirm", systemImage: "exclamationmark.triangle")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
                 }
                 if let result = entry.gainOrLoss {
                     HStack(spacing: 4) {
                         Text(result < 0 ? "Loss on disposal" : "Gain on disposal")
-                        AmountText(result, style: .signed)
+                        // The label says gain or loss, so show the size without a sign.
+                        AmountText(abs(result), style: result < 0 ? .expense : .secondary)
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -271,6 +292,10 @@ struct AssetRow: View {
                 .frame(width: AssetsListView.amountWidth, alignment: .trailing)
         }
         .padding(.vertical, 6)
+        .help(entry.name)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(entry.name), \(detailLine). " + AssetsListView.amountsSummary(
+            label: "", cost: entry.cost, bookValue: entry.bookValue, depreciation: entry.depreciation, year: year)))
     }
 
     @ViewBuilder
@@ -290,7 +315,7 @@ struct AssetRow: View {
     /// "Office Furniture · Declining 25 % · bought 10.02.2025".
     private var detailLine: String {
         let name = AppLanguage.localized(entry.assetClass.rawValue, language: language)
-        let method = AppLanguage.localized(entry.isLinear ? "Linear" : "Degressive", language: language)
+        let method = AppLanguage.localized(entry.isLinear ? "Linear" : "Declining", language: language)
         var parts = [name, "\(method) \(SwissFormat.percent(entry.ratePercent))"]
         if let date = entry.purchaseDate {
             parts.append("\(AppLanguage.localized("bought", language: language)) \(SwissFormat.date(date))")

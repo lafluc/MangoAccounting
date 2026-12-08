@@ -15,16 +15,21 @@ struct AddAssetView: View {
     @ObservedObject private var yearLock = FiscalYearLock.shared
 
     var assetToEdit: AssetItem?
+    private let startsWithDisposal: Bool
+    private static let disposalAnchor = "disposal"
 
     @State private var draft: AssetDraft
     @State private var isCustomCurrency = false
     @State private var customCurrencyCode = ""
+    /// The currency to return to when "Other..." is cancelled.
+    @State private var previousCurrency = "CHF"
     @State private var alert: AlertRequest?
 
     /// `startsWithDisposal` opens a saved asset with the disposal section
     /// already set to "Sold", for the list's "Mark as Disposed".
     init(assetToEdit: AssetItem? = nil, startsWithDisposal: Bool = false) {
         self.assetToEdit = assetToEdit
+        self.startsWithDisposal = startsWithDisposal
         var initial = assetToEdit.map(AssetDraft.init(asset:)) ?? AssetDraft()
         if startsWithDisposal, initial.disposalKind == nil { initial.setDisposal(.sale) }
         _draft = State(initialValue: initial)
@@ -45,6 +50,15 @@ struct AddAssetView: View {
             .filter(yearLock.isClosed)
     }
 
+    /// Years before this one that an edit changes but that are not closed: a
+    /// return for them may already be filed.
+    private var openPastYears: [Int] {
+        AssetChangeImpact.openPastYears(
+            old: original, new: current, currentYear: currentYear, isClosed: yearLock.isClosed)
+    }
+
+    private var openPastYearsText: String { openPastYears.map(FiscalCalendar.yearText).joined(separator: ", ") }
+
     private var ruleChangeBlocked: Bool { draft.ruleChanged && !closedYearsAffected.isEmpty }
     private var canSave: Bool { draft.canSave && !ruleChangeBlocked }
 
@@ -55,16 +69,23 @@ struct AddAssetView: View {
     // MARK: Body
 
     var body: some View {
-        Form {
-            detailsSection
-            purchaseSection
-            depreciationSection
-            previewSection
-            if assetToEdit != nil { disposalSection }
-            messagesSection
-            if assetToEdit != nil { deleteSection }
+        ScrollViewReader { proxy in
+            Form {
+                historySection
+                detailsSection
+                purchaseSection
+                depreciationSection
+                previewSection
+                if assetToEdit != nil { disposalSection.id(Self.disposalAnchor) }
+                if assetToEdit != nil { deleteSection }
+            }
+            .formStyle(.grouped)
+            .onAppear {
+                // "Mark as Disposed" opens the editor at the disposal fields.
+                guard startsWithDisposal else { return }
+                DispatchQueue.main.async { proxy.scrollTo(Self.disposalAnchor, anchor: .top) }
+            }
         }
-        .formStyle(.grouped)
         .environment(\.timeZone, FiscalCalendar.timeZone)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.background)
@@ -88,6 +109,7 @@ struct AddAssetView: View {
     private var detailsSection: some View {
         Section("Asset Details") {
             TextField("Name", text: $draft.name, prompt: Text("Asset Name (e.g., RED Komodo)"))
+            fieldIssues(.nameMissing)
             TextField("Notes", text: $draft.notes, prompt: Text("Serial number, supplier, …"), axis: .vertical)
                 .lineLimit(1...4)
         }
@@ -95,7 +117,12 @@ struct AddAssetView: View {
 
     private var purchaseSection: some View {
         Section {
-            DatePicker("Purchase Date", selection: $draft.purchaseDate, displayedComponents: .date)
+            // The locale is set on the picker only, so the label keeps the app language.
+            LabeledContent("Purchase Date") {
+                DatePicker("Purchase Date", selection: $draft.purchaseDate, displayedComponents: .date)
+                    .labelsHidden()
+                    .environment(\.locale, SwissFormat.uiLocale)
+            }
             currencyRow
             LabeledContent("Purchase Price") {
                 HStack(spacing: 6) {
@@ -104,22 +131,28 @@ struct AddAssetView: View {
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
-                    Text(verbatim: draft.currency).foregroundStyle(.secondary)
+                    Text(verbatim: draft.currencyIsUnset ? "" : draft.currency).foregroundStyle(.secondary)
                 }
             }
-            if draft.isForeignCurrency {
+            fieldIssues(.priceMissing)
+            if draft.isForeignCurrency && !draft.currencyIsUnset {
                 LabeledContent("Rate (1 \(draft.currency) = ? CHF)") {
-                    TextField("Rate", value: $draft.exchangeRate, format: .number)
+                    TextField("Rate", value: $draft.exchangeRate, format: .number, prompt: Text("e.g. 0.93"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
                 }
+                fieldIssues(.exchangeRateMissing, .exchangeRateInvalid)
                 if let chf = draft.priceCHF {
                     KeyValueRow("Total in CHF") { AmountText(chf) }
                 }
             }
             if draft.isVehicle && draft.privateUseFlatRate {
-                FieldMessage("For the private share the ESTV base is the purchase price excluding VAT. Enter the price excluding VAT.", kind: .info)
+                if userSettings.vatRegistered {
+                    FieldMessage("You recover the VAT, so the price excluding VAT is the cost. Enter the price excluding VAT: it is also the base of the private share.", kind: .info)
+                } else {
+                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.", kind: .info)
+                }
             }
             FieldMessage("Don't also book the purchase as an expense — it is deducted through depreciation.", kind: .info)
         } header: {
@@ -132,33 +165,56 @@ struct AddAssetView: View {
         if isCustomCurrency {
             LabeledContent("Currency") {
                 HStack {
-                    TextField("Code", text: $customCurrencyCode)
+                    TextField("Code", text: $customCurrencyCode, prompt: Text(verbatim: "GBP"))
                         .labelsHidden()
                         .frame(width: 70)
-                    Button("OK") {
-                        let code = customCurrencyCode
-                            .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                        guard !code.isEmpty else { return }
-                        userSettings.addCurrency(code)
-                        draft.currency = code
+                        .onSubmit { confirmCustomCurrency() }
+                    Button("OK") { confirmCustomCurrency() }
+                        .disabled(Self.normalizedCurrencyCode(customCurrencyCode) == nil)
+                    Button("Cancel") {
+                        draft.setCurrency(previousCurrency)
                         isCustomCurrency = false
                     }
                 }
             }
+            fieldIssues(.currencyMissing)
         } else {
-            Picker("Currency", selection: $draft.currency) {
-                ForEach(userSettings.usedCurrencies, id: \.self) { code in
+            Picker("Currency", selection: currencyBinding) {
+                ForEach(currencyOptions, id: \.self) { code in
                     Text(verbatim: code).tag(code)
                 }
                 Text("Other...").tag("OTHER")
             }
-            .onChange(of: draft.currency) {
-                if draft.currency == "OTHER" {
+            .onChange(of: draft.currency) { old, new in
+                if new == "OTHER" {
+                    previousCurrency = old
                     isCustomCurrency = true
                     customCurrencyCode = ""
                 }
             }
         }
+    }
+
+    /// The used currencies, plus the asset's own when it is not among them
+    /// (for example after restoring a backup on another Mac).
+    private var currencyOptions: [String] {
+        var options = userSettings.usedCurrencies
+        if !draft.currencyIsUnset, !options.contains(draft.currency) { options.append(draft.currency) }
+        return options
+    }
+
+    /// A three-letter currency code in capitals, or nil.
+    static func normalizedCurrencyCode(_ text: String) -> String? {
+        let code = text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard code.count == 3, code.allSatisfy({ $0.isASCII && $0.isLetter }), code != "OTHER" else { return nil }
+        return code
+    }
+
+    private func confirmCustomCurrency() {
+        guard let code = Self.normalizedCurrencyCode(customCurrencyCode) else { return }
+        userSettings.addCurrency(code)
+        draft.setCurrency(code)
+        isCustomCurrency = false
     }
 
     private var depreciationSection: some View {
@@ -174,7 +230,7 @@ struct AddAssetView: View {
             }
             if draft.classNeedsConfirmation {
                 HStack(alignment: .firstTextBaseline) {
-                    FieldMessage("Class inferred from the rate — please confirm. It is stored when you save.", kind: .warning)
+                    FieldMessage("Class inferred from the rate — please confirm. It is stored once you confirm it.", kind: .warning)
                     Spacer()
                     Button("Confirm Class") { draft.classNeedsConfirmation = false }
                         .controlSize(.small)
@@ -192,6 +248,7 @@ struct AddAssetView: View {
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 100)
             }
+            fieldIssues(.rateMissing, .rateTooHigh)
             if draft.exceedsNormalRate {
                 FieldMessage("This rate is above the ESTV standard rate for the class. The tax office may add the excess back.", kind: .warning)
             }
@@ -240,7 +297,8 @@ struct AddAssetView: View {
 
     private var previewRows: [AssetScheduleRow] {
         guard let year = current.purchaseYear else { return [] }
-        return current.schedule(years: AssetPreview.years(purchaseYear: year, currentYear: currentYear))
+        return current.schedule(years: AssetPreview.years(
+            purchaseYear: year, currentYear: currentYear, disposalYear: current.disposalYear))
     }
 
     private var disposalSection: some View {
@@ -252,7 +310,12 @@ struct AddAssetView: View {
                 }
             }
             if let kind = draft.disposalKind {
-                DatePicker("Disposal date", selection: $draft.disposalDate, displayedComponents: .date)
+                LabeledContent("Disposal date") {
+                    DatePicker("Disposal date", selection: $draft.disposalDate, displayedComponents: .date)
+                        .labelsHidden()
+                        .environment(\.locale, SwissFormat.uiLocale)
+                }
+                fieldIssues(.disposalBeforePurchase)
                 LabeledContent(proceedsLabel(kind)) {
                     HStack(spacing: 6) {
                         TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .number,
@@ -263,11 +326,13 @@ struct AddAssetView: View {
                         Text(verbatim: "CHF").foregroundStyle(.secondary)
                     }
                 }
+                fieldIssues(.proceedsMissing)
                 if let bookValue = current.bookValueAtDisposal() {
                     KeyValueRow("Book value at disposal") { AmountText(bookValue) }
                     let result = Money.roundToCents((draft.disposalProceeds ?? 0) - bookValue)
+                    // The label says gain or loss, so the amount is its size, not a sign.
                     KeyValueRow(result < 0 ? "Loss on disposal" : "Gain on disposal") {
-                        AmountText(result, style: .signed)
+                        AmountText(abs(result), style: result < 0 ? .expense : .plain)
                     }
                 }
                 if kind == .privateWithdrawal {
@@ -287,19 +352,29 @@ struct AddAssetView: View {
         }
     }
 
+    /// Warnings about what saving does to years that are already over.
     @ViewBuilder
-    private var messagesSection: some View {
-        let issues = draft.issues
+    private var historySection: some View {
         let closed = closedYearsAffected
-        if !issues.isEmpty || (!closed.isEmpty && !draft.ruleChanged) {
+        let past = openPastYears
+        if !draft.ruleChanged && (!closed.isEmpty || !past.isEmpty) {
             Section {
-                ForEach(issues, id: \.self) { issue in
-                    FieldMessage(issue.message, kind: issue.isMissingInput ? .info : .error)
-                }
-                if !closed.isEmpty && !draft.ruleChanged {
+                if !closed.isEmpty {
                     FieldMessage("Saving changes the figures of the closed fiscal year(s) \(closedYearsText). You will be asked to confirm.", kind: .warning)
                 }
+                if !past.isEmpty {
+                    FieldMessage("Saving changes the figures of \(openPastYearsText), which may already be filed. You will be asked to confirm.", kind: .warning)
+                }
             }
+        }
+    }
+
+    /// The blocking problems of the draft that belong to one field, shown
+    /// directly under it.
+    @ViewBuilder
+    private func fieldIssues(_ kinds: AssetFormIssue...) -> some View {
+        ForEach(draft.issues.filter(kinds.contains), id: \.self) { issue in
+            FieldMessage(issue.message, kind: issue.isMissingInput ? .info : .error)
         }
     }
 
@@ -316,6 +391,10 @@ struct AddAssetView: View {
 
     private var classBinding: Binding<AssetClass> {
         Binding(get: { draft.assetClass }, set: { draft.selectClass($0) })
+    }
+
+    private var currencyBinding: Binding<String> {
+        Binding(get: { draft.currency }, set: { draft.setCurrency($0) })
     }
 
     private var linearBinding: Binding<Bool> {
@@ -341,27 +420,38 @@ struct AddAssetView: View {
             : "Declining balance: \(rate) of the remaining book value every year."
     }
 
-    /// "Office Furniture · 25 % / linear 12.5 %", in the app language.
+    /// "Office Furniture — Mobiliar · 25 % / linear 12.5 %": the class in the app
+    /// language, its ESTV German category (once, if the two are the same) and
+    /// the Normalsätze.
     static func menuTitle(for assetClass: AssetClass, language: String) -> String {
         let name = AppLanguage.localized(assetClass.rawValue, language: language)
         guard assetClass != .custom else { return name }
         let linear = AppLanguage.localized("linear", language: language)
-        return "\(name) · \(SwissFormat.percent(assetClass.normalDegressiveRate)) / \(linear) \(SwissFormat.percent(assetClass.normalLinearRate))"
+        let category = assetClass.estvCategoryGerman
+        let label = category == name ? name : "\(name) — \(category)"
+        return "\(label) · \(SwissFormat.percent(assetClass.normalDegressiveRate)) / \(linear) \(SwissFormat.percent(assetClass.normalLinearRate))"
     }
 
     // MARK: Actions
 
     private func requestSave() {
         guard canSave else { return }
-        if closedYearsAffected.isEmpty {
-            save()
-        } else {
+        if !closedYearsAffected.isEmpty {
             alert = .confirm(
                 title: "Change a Closed Year?",
                 message: Text("This changes the figures of the closed fiscal year(s) \(closedYearsText). The change is recorded in the change log."),
                 label: "Save Anyway",
                 role: nil
             ) { save() }
+        } else if !openPastYears.isEmpty {
+            alert = .confirm(
+                title: "Change Past Years?",
+                message: Text("This changes the figures of \(openPastYearsText), which may already be filed. The change is recorded in the change log. Close filed years in the Annual Report to protect them."),
+                label: "Save Anyway",
+                role: nil
+            ) { save() }
+        } else {
+            save()
         }
     }
 
