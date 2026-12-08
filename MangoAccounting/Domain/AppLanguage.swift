@@ -13,9 +13,14 @@ enum AppLanguage {
     /// UserDefaults key written by the Settings screen.
     static let storageKey = "language"
 
+    /// The defaults that hold the language setting. Only tests replace it, so
+    /// that a screen can be rendered in another language without writing the
+    /// user's setting (the snapshot harness gives it a throw-away suite).
+    nonisolated(unsafe) static var store: UserDefaults = .standard
+
     /// The language chosen in Settings; English when none was chosen.
     static var current: String {
-        UserDefaults.standard.string(forKey: storageKey) ?? "en"
+        store.string(forKey: storageKey) ?? "en"
     }
 
     /// Looks a catalog key up in `language`, falling back to the key itself

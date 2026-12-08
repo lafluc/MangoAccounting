@@ -324,8 +324,8 @@ struct AddTransactionView: View {
     // MARK: - Car expenses
 
     private var carSection: some View {
-        Section("Car Expenses") {
-            TextField("Kilometers", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1))
+        Section("Car expenses") {
+            TextField("Kilometres", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.kilometresNegative) {
@@ -400,7 +400,7 @@ struct AddTransactionView: View {
             } isTargeted: { isDropTargeted = $0 }
 
             if !form.hasReceipt && form.expectsReceipt {
-                FieldMessage("No receipt attached. You can still save, but every booking should be backed by a receipt.", kind: .warning)
+                FieldMessage("No receipt attached. You can still save, but every transaction should be backed by a receipt.", kind: .warning)
             }
         }
     }
@@ -458,7 +458,7 @@ struct AddTransactionView: View {
             case .descriptionMissing: return Text("Description")
             case .amountMissing, .amountNotPositive: return Text("Amount")
             case .rateMissing, .rateNotPositive: return Text("Exchange rate")
-            case .kilometresNegative: return Text("Kilometers")
+            case .kilometresNegative: return Text("Kilometres")
             case .categoryMissing: return Text("Category")
             }
         }
@@ -505,7 +505,7 @@ struct AddTransactionView: View {
         guard isDirty else { dismiss(); return }
         alert = .confirm(
             title: "Discard Changes?",
-            message: Text("Your changes to this entry have not been saved."),
+            message: Text("Your changes to this transaction have not been saved."),
             label: "Discard"
         ) { dismiss() }
     }

@@ -52,15 +52,15 @@ enum DashboardPanel: String, CaseIterable, Identifiable, Hashable {
     /// own heading.
     var title: LocalizedStringKey {
         switch self {
-        case .totalIncome: return "Total Income"
-        case .totalExpense: return "Total Expense"
+        case .totalIncome: return "Total income"
+        case .totalExpense: return "Total expenses"
         case .result: return "Result before depreciation"
         case .openInvoices: return "Open invoices"
         case .revenueThresholds: return "Revenue thresholds"
         case .resultTrend: return "Result trend"
         case .monthlyChart: return "Income and expenses by month"
-        case .expenseCategories: return "Expense categories"
-        case .recentTransactions: return "Recent Transactions"
+        case .expenseCategories: return "Expenses by category"
+        case .recentTransactions: return "Recent transactions"
         }
     }
 

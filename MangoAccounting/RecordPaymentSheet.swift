@@ -318,7 +318,7 @@ struct RecordPaymentSheet: View {
             Section {
                 Toggle("Also record it as income", isOn: $createsBooking)
                 if isLegacy {
-                    FieldMessage("Payments received before version 2.0 were booked by hand. Switch the booking on only if this payment is not in your journal yet.", kind: .info)
+                    FieldMessage("Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.", kind: .info)
                 }
                 if createsBooking {
                     Picker("Income category", selection: $category) {
@@ -327,21 +327,21 @@ struct RecordPaymentSheet: View {
                             CategoryDisplay.text(name).tag(name)
                         }
                     }
-                    KeyValueRow("Booking text", value: PaymentRecording.bookingText(number: document.number, client: document.clientName))
+                    KeyValueRow("Description", value: PaymentRecording.bookingText(number: document.number, client: document.clientName))
                     if existingBooking {
-                        FieldMessage("An income booking for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
+                        FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
                     }
                     if unlinkedBookings > 0 {
-                        FieldMessage("An income booking of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the booking off.", kind: .warning)
+                        FieldMessage("An income transaction of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the transaction off.", kind: .warning)
                     }
                     if FiscalYearLock.shared.isClosed(date: paidDate) {
-                        FieldMessage("This fiscal year is closed. The booking is added to a closed year and shows up in the change log.", kind: .warning)
+                        FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
                     }
                 } else {
-                    FieldMessage("Without a booking the payment is not in the journal or the annual report.", kind: .info)
+                    FieldMessage("Without a transaction the payment is not in the journal or the annual report.", kind: .info)
                 }
             } header: {
-                Text("Booking")
+                Text("Transaction")
             }
 
             if let errorMessage {

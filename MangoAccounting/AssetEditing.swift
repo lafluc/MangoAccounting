@@ -151,7 +151,7 @@ struct AssetDraft: Equatable {
         return Money.roundToCents(original * exchangeRate)
     }
 
-    /// True while the currency is the picker's "Other..." placeholder or empty.
+    /// True while the currency is the picker's "Other…" placeholder or empty.
     var currencyIsUnset: Bool { currency.isEmpty || currency == "OTHER" }
 
     var isForeignCurrency: Bool { currency != "CHF" }

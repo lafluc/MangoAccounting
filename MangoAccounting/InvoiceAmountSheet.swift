@@ -116,8 +116,8 @@ struct InvoiceAmountSheet: View {
                         .help("Without a due date the invoice is open, never overdue")
                 }
                 if hasDueDate {
-                    LabeledContent("Due Date") {
-                        DatePicker("Due Date", selection: $dueDate, in: invoiceDate..., displayedComponents: .date)
+                    LabeledContent("Due date") {
+                        DatePicker("Due date", selection: $dueDate, in: invoiceDate..., displayedComponents: .date)
                             .labelsHidden()
                             .swissDateFormatting()
                     }

@@ -5,8 +5,8 @@
 // Category names are user data and are displayed verbatim — never as
 // localisation keys, which would let a name such as "Save" or "**x**" be
 // translated or rendered as Markdown. The one exception is the reserved key
-// "Car Expenses": the app seeds it, the Fahrtenbuch is keyed on it, and it must
-// read as a proper term in every language.
+// "Car Expenses": the app seeds it, the Fahrtenbuch is keyed on it, and it is
+// displayed through the catalog key "Car expenses" (see `displayKey`).
 
 import SwiftUI
 
@@ -15,6 +15,18 @@ enum CategoryDisplay {
     /// Reserved category the Fahrtenbuch (logbook) is keyed on. Equal to
     /// `ReportGenerator.carExpensesCategory`.
     static let carExpensesKey = "Car Expenses"
+
+    /// Catalog key of the reserved category's display name. It differs from the
+    /// stored name only in case: the English names of the other Swiss standard
+    /// categories are in sentence case ("Rent and premises"), and the stored
+    /// name must stay "Car Expenses" because users' data holds it.
+    static let carExpensesDisplayKey = "Car expenses"
+
+    /// The catalog key under which `raw` is displayed (display mapping only;
+    /// the stored name is never changed).
+    static func displayKey(_ raw: String) -> String {
+        raw == carExpensesKey ? carExpensesDisplayKey : raw
+    }
 
     /// Category names that are catalog keys rather than user text.
     static let reservedKeys: Set<String> = [carExpensesKey]
@@ -31,7 +43,7 @@ enum CategoryDisplay {
     static func text(_ raw: String?) -> Text {
         let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if name.isEmpty { return Text(LocalizedStringKey(uncategorizedKey)) }
-        if isReserved(name) { return Text(LocalizedStringKey(name)) }
+        if isReserved(name) { return Text(LocalizedStringKey(displayKey(name))) }
         return Text(verbatim: name)
     }
 
@@ -40,7 +52,7 @@ enum CategoryDisplay {
     static func uiName(_ raw: String?, language: String = AppLanguage.current) -> String {
         let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if name.isEmpty { return AppLanguage.localized(uncategorizedKey, language: language) }
-        if isReserved(name) { return AppLanguage.localized(name, language: language) }
+        if isReserved(name) { return AppLanguage.localized(displayKey(name), language: language) }
         return name
     }
 

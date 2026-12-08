@@ -166,7 +166,7 @@ struct InvoiceGeneratorView: View {
             }
         } header: {
             HStack {
-                Text("Client Information")
+                Text("Client information")
                 Spacer()
                 previousClientsMenu
             }
@@ -272,10 +272,10 @@ struct InvoiceGeneratorView: View {
     }
 
     private func detailsSection(_ check: InvoiceFormCheck) -> some View {
-        Section("Invoice Details") {
-            LabeledContent("Invoice Number") {
+        Section("Invoice details") {
+            LabeledContent("Invoice number") {
                 HStack(spacing: 8) {
-                    TextField("Invoice Number", text: $draft.number, prompt: Text(verbatim: InvoiceNumbering.dayStem(for: .now)))
+                    TextField("Invoice number", text: $draft.number, prompt: Text(verbatim: InvoiceNumbering.dayStem(for: .now)))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                     Button {
@@ -294,9 +294,9 @@ struct InvoiceGeneratorView: View {
             .reportsHorizontalSpan(to: $rowSpan)
             numberMessages(check)
 
-            LabeledContent("Invoice Date") { swissDatePicker("Invoice Date", selection: invoiceDate) }
+            LabeledContent("Invoice date") { swissDatePicker("Invoice date", selection: invoiceDate) }
 
-            Picker("Service Provided", selection: serviceDateKind) {
+            Picker("Service provided", selection: serviceDateKind) {
                 Text("On the invoice date").tag(ServiceDateKind.invoiceDate)
                 Text("On a specific date").tag(ServiceDateKind.otherDate)
                 Text("Over a period").tag(ServiceDateKind.period)
@@ -305,11 +305,11 @@ struct InvoiceGeneratorView: View {
             case .invoiceDate:
                 EmptyView()
             case .otherDate:
-                LabeledContent("Service Date") {
-                    swissDatePicker("Service Date", selection: dateBinding(\.servicePeriodStart))
+                LabeledContent("Service date") {
+                    swissDatePicker("Service date", selection: dateBinding(\.servicePeriodStart))
                 }
             case .period:
-                LabeledContent("Service Period") {
+                LabeledContent("Service period") {
                     HStack(spacing: 6) {
                         swissDatePicker("Period start", selection: dateBinding(\.servicePeriodStart))
                         Text(verbatim: "–").foregroundStyle(.secondary)
@@ -321,19 +321,19 @@ struct InvoiceGeneratorView: View {
                 }
             }
 
-            LabeledContent("Payment Term") {
+            LabeledContent("Payment term") {
                 HStack(spacing: 6) {
-                    TextField("Payment Term", value: paymentTermDays,
+                    TextField("Payment term", value: paymentTermDays,
                               format: .number.grouping(.never).locale(SwissFormat.uiLocale))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 56)
                     Text("days").foregroundStyle(.secondary)
-                    Stepper("Payment Term", value: paymentTermDays, in: 0...365)
+                    Stepper("Payment term", value: paymentTermDays, in: 0...365)
                         .labelsHidden()
                 }
             }
-            LabeledContent("Due Date") {
+            LabeledContent("Due date") {
                 Text(verbatim: SwissFormat.date(draft.dueDate)).monospacedDigit()
             }
 
@@ -343,9 +343,9 @@ struct InvoiceGeneratorView: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text("Invoice Language")
+                    Text("Invoice language")
                     InfoHint(
-                        title: "Invoice Language",
+                        title: "Invoice language",
                         message: "The PDF and its QR-bill are written in this language, whatever language the app is set to."
                     )
                 }
@@ -402,7 +402,7 @@ struct InvoiceGeneratorView: View {
 
     private func lineItemsSection(_ check: InvoiceFormCheck) -> some View {
         let invoice = draft.finalized
-        return Section("Line Items") {
+        return Section("Line items") {
             ForEach($draft.lineItems) { $item in
                 let index = draft.lineItems.firstIndex { $0.id == item.id } ?? 0
                 InvoiceLineItemRow(
@@ -514,7 +514,7 @@ struct InvoiceGeneratorView: View {
                 FieldMessage(Text("The introduction is longer than \(limit) lines and would be cut off on the PDF."),
                              kind: .warning)
             }
-            multilineField("Closing Message", text: $draft.customMessage)
+            multilineField("Closing message", text: $draft.customMessage)
             if check.warnings.contains(.textCut(.closing)) {
                 FieldMessage(Text("The closing message is longer than \(limit) lines and would be cut off on the PDF."),
                              kind: .warning)
@@ -550,7 +550,7 @@ struct InvoiceGeneratorView: View {
     private func issuerSection(_ check: InvoiceFormCheck) -> some View {
         let issuer = draft.issuer
         let iban = IBANTools.normalize(issuer.iban)
-        return Section("Your Information") {
+        return Section("Your information") {
             KeyValueRow("Name") {
                 Text(verbatim: issuer.displayName.isEmpty ? "—" : issuer.displayName)
             }
@@ -561,7 +561,7 @@ struct InvoiceGeneratorView: View {
             KeyValueRow("IBAN") {
                 Text(verbatim: iban.isEmpty ? "—" : IBANTools.formatted(iban)).monospacedDigit()
             }
-            KeyValueRow("Payment Reference") { referenceText }
+            KeyValueRow("Payment reference") { referenceText }
             KeyValueRow("VAT") { vatText }
 
             FieldMessage("On the QR-bill, \u{201C}Payable to\u{201D} shows this name. It must match the holder of the account, as your bank has it.",
@@ -946,21 +946,21 @@ struct InvoiceLineItemRow: View {
                     .frame(width: 72)
                     .help(Text("Unit, for example h, Stk. or Pauschal"))
                 Text(verbatim: "×").foregroundStyle(.secondary)
-                TextField("Unit Price", value: $item.unitPrice,
+                TextField("Unit price", value: $item.unitPrice,
                           format: .swissNumber(fractionDigits: 2...4),
-                          prompt: Text("Unit Price"))
+                          prompt: Text("Unit price"))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
                     .help(Text("Price per unit in CHF"))
                 if showsVAT {
                     Text("VAT").foregroundStyle(.secondary).padding(.leading, 6)
-                    Picker("VAT Rate", selection: $item.vatRate) {
+                    Picker("VAT rate", selection: $item.vatRate) {
                         ForEach(rateOptions, id: \.self) { rate in
                             Text(verbatim: SwissFormat.percent(rate)).tag(Optional(rate))
                         }
                     }
                     .fixedSize()
-                    .help(Text("VAT Rate"))
+                    .help(Text("VAT rate"))
                 }
                 Spacer(minLength: 12)
                 Text(verbatim: "=").foregroundStyle(.secondary)

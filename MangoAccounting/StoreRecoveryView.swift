@@ -103,7 +103,7 @@ struct StoreRecoveryView: View {
                     .buttonStyle(.borderless)
                     .tint(AppTheme.accent)
                     .confirmationDialog(
-                        "Start with an empty database?",
+                        "Start With an Empty Database?",
                         isPresented: $confirmsStartFresh,
                         titleVisibility: .visible
                     ) {

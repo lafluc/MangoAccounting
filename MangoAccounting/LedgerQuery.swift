@@ -221,12 +221,12 @@ enum LedgerDeletion {
         let closed = ClosedYearGuard.closedYears(touchedBy: dates, lock: lock)
 
         var message = items.count == 1
-            ? Text("Delete this entry?")
-            : Text("Delete these \(items.count) entries?")
+            ? Text("Delete this transaction?")
+            : Text("Delete these \(SwissFormat.count(items.count)) transactions?")
         switch retention(of: items) {
         case .until(let date):
             message = message + Text(verbatim: " ")
-                + Text("Records must be kept until \(SwissFormat.date(date)) (Art. 958f OR). Delete only entries recorded in error. The deletion is logged and the receipt is kept in the change log.")
+                + Text("Records must be kept until \(SwissFormat.date(date)) (Art. 958f OR). Delete only transactions recorded in error. The deletion is logged and the receipt is kept in the change log.")
         case .ended(let date):
             message = message + Text(verbatim: " ")
                 + Text("The 10-year retention period for these records ended on \(SwissFormat.date(date)). The deletion is logged and the receipt is kept in the change log.")
@@ -238,6 +238,6 @@ enum LedgerDeletion {
             message = message + Text(verbatim: " ")
                 + Text("The fiscal year \(years) is closed.")
         }
-        return .confirm(title: "Delete Entry?", message: message, label: "Delete", action: onConfirm)
+        return .confirm(title: "Delete Transaction?", message: message, label: "Delete", action: onConfirm)
     }
 }

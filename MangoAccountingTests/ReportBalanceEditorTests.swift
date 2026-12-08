@@ -176,7 +176,7 @@ struct ReportBalanceEditorTests {
         let keys = Set(ReportBalanceField.allCases.map(\.linesKey))
         #expect(keys.count == 8)
         #expect(keys.isSubset(of: AuditField.knownKeys), "\(keys.subtracting(AuditField.knownKeys))")
-        #expect(AuditField.germanLabel(for: "payablesLines") == "Aufstellung Kreditoren")
+        #expect(AuditField.germanLabel(for: "payablesLines") == "Aufstellung unbezahlte Lieferantenrechnungen")
     }
 
     @Test("in the app, a saved list becomes an update of the fiscal year in the change log")

@@ -315,7 +315,7 @@ extension BalanceSheetList {
         case (.otherReceivables, false):
             return "Money owed to the business on 31 December that no open invoice of this app shows: invoices written elsewhere (customer receivables), work done but not invoiced yet (work in progress), and deposits, loans you granted or refunds due (other receivables). Customer receivables and work in progress count towards the revenue; other receivables do not."
         case (.payables, false):
-            return "One line for each bill you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense."
+            return "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense."
         case (.liabilities, false):
             return "Loans, credit-card balances and other debts of the business on 31 December, one line each."
         case (.liquidAssets, true):
@@ -323,7 +323,7 @@ extension BalanceSheetList {
         case (.otherReceivables, true):
             return "Money owed to the business on 1 January that no invoice of this app shows: customer receivables, work in progress and other receivables."
         case (.payables, true):
-            return "Bills received but not yet paid on 1 January."
+            return "Supplier invoices received but not yet paid on 1 January."
         case (.liabilities, true):
             return "Debts of the business on 1 January."
         }
@@ -373,7 +373,7 @@ struct ReportBalanceInputsCard: View {
             derivedRow(
                 "Open invoices from the archive",
                 value: report.receivables.invoiceTotal,
-                detail: Text("Invoices: \(report.receivables.invoices.count)")
+                detail: Text("Invoices: \(SwissFormat.count(report.receivables.invoices.count))")
             )
             derivedRow(
                 "Fixed assets (asset register)",
@@ -429,7 +429,7 @@ struct ReportBalanceInputsCard: View {
             .foregroundStyle(AppTheme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text("List what the bookings cannot show, item by item; each figure is the total of its list. Lists are saved for \(yearText) only, and each change is logged.")
+            Text("List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for \(yearText) only, and each change is logged.")
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

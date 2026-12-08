@@ -236,7 +236,7 @@ struct BalanceListEditorSheet: View {
                     .disabled(!draft.isValid)
             }
         }
-        .confirmationDialog("Delete this list?", isPresented: $confirmsDelete) {
+        .confirmationDialog("Delete This List?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 if delete() { dismiss() } else { refused = true }
             }

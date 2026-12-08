@@ -29,7 +29,7 @@ struct TransactionDetailView: View {
             ContentUnavailableView(
                 "Transaction Deleted",
                 systemImage: "trash",
-                description: Text("Pick another entry from the list.")
+                description: Text("Pick another transaction from the list.")
             )
         } else {
             content
@@ -131,7 +131,7 @@ struct TransactionDetailView: View {
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "doc.questionmark").font(.system(size: 36, weight: .light))
-                    Text("No Bill Photo").font(.headline)
+                    Text("No Receipt").font(.headline)
                     if kind.isOperating && !transaction.hasVoucher {
                         FieldMessage("No receipt attached. Use Edit to add one.", kind: .warning)
                     }
@@ -218,7 +218,7 @@ struct TransactionDetailView: View {
     private var carRows: some View {
         if transaction.carKilometers > 0 {
             Divider()
-            KeyValueRow("Kilometers", value: "\(SwissFormat.decimal(transaction.carKilometers, maxFractionDigits: 1)) km")
+            KeyValueRow("Kilometres", value: "\(SwissFormat.decimal(transaction.carKilometers, maxFractionDigits: 1)) km")
         }
         if let trip = transaction.tripDetails, !trip.isEmpty {
             Divider()
@@ -229,9 +229,9 @@ struct TransactionDetailView: View {
     // MARK: - History
 
     private var historyCard: some View {
-        SectionCard("Change History", systemImage: "clock.arrow.circlepath") {
+        SectionCard("Change log", systemImage: "clock.arrow.circlepath") {
             if history.isEmpty {
-                Text("No changes recorded for this entry.")
+                Text("No changes recorded for this transaction.")
                     .font(.callout)
                     .foregroundStyle(AppTheme.textSecondary)
             } else {
@@ -259,10 +259,10 @@ struct TransactionDetailView: View {
         if isActiveTab {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { showEditSheet = true } label: { Label("Edit", systemImage: "pencil") }
-                    .help("Edit this entry")
+                    .help("Edit this transaction")
 
                 Button(role: .destructive) { requestDelete() } label: { Label("Delete", systemImage: "trash") }
-                    .help("Delete this entry")
+                    .help("Delete this transaction")
             }
         }
     }

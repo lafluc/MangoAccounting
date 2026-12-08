@@ -128,7 +128,7 @@ final class InvoiceUITests: UITestCase {
     }
 
     func testInvoiceFormHasEverySection() throws {
-        for section in ["Client Information", "Invoice Details", "Line Items", "Texts", "Your Information"] {
+        for section in ["Client information", "Invoice details", "Line items", "Texts", "Your information"] {
             XCTAssertTrue(
                 app.staticTexts[section].firstMatch.waitForExistence(timeout: 10),
                 "the '\(section)' section is missing from the invoice form"
@@ -202,7 +202,7 @@ final class InvoiceUITests: UITestCase {
 
     /// A changed number alone is work in progress too, not a form to reset.
     func testChangedNumberSurvivesLeavingTheTab() throws {
-        let number = formField("Invoice Number")
+        let number = formField("Invoice number")
         XCTAssertTrue(number.waitForExistence(timeout: 10))
         number.click()
         number.typeKey("a", modifierFlags: .command)
@@ -212,7 +212,7 @@ final class InvoiceUITests: UITestCase {
         openTab("Dashboard")
         openTab("New Invoice")
 
-        let restored = formField("Invoice Number")
+        let restored = formField("Invoice number")
         XCTAssertTrue(restored.waitForExistence(timeout: 5))
         XCTAssertEqual(restored.value as? String, "2026-042", "the changed invoice number was replaced")
     }
@@ -261,12 +261,12 @@ extension UITestCase {
         XCTAssertTrue(formField("Name").waitForExistence(timeout: 10),
                       "the invoice form did not appear")
         type("Acme AG", into: formField("Name"))
-        type("8001", into: formField("Postal Code"))
+        type("8001", into: formField("Postal code"))
         type("Zürich", into: formField("Town"))
         type("Consulting", into: formField("Description"))
 
         // The unit price starts at 0.00, so replace rather than append.
-        let price = formField("Unit Price")
+        let price = formField("Unit price")
         price.click()
         price.typeKey("a", modifierFlags: .command)
         price.typeText("1000")
@@ -336,7 +336,7 @@ final class SavedFilesUITests: UITestCase {
         let record = app.buttons["Record Payment…"].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 10), "Record Payment… is missing from the detail header")
         record.click()
-        XCTAssertTrue(app.staticTexts["Booking"].firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(app.staticTexts["Transaction"].firstMatch.waitForExistence(timeout: 5),
                       "the payment sheet shows no booking section")
         attachScreenshot("saved-record-payment")
         app.buttons["Record Payment"].firstMatch.click()

@@ -189,7 +189,7 @@ struct TransactionsListView: View {
 
     private var fiscalYearHeader: some View {
         HStack(spacing: 8) {
-            Text(isSearching ? "All Fiscal Years" : "Fiscal Year:")
+            Text(isSearching ? "All Fiscal Years" : "Fiscal year:")
                 .font(.headline)
                 .foregroundStyle(AppTheme.textSecondary)
 
@@ -205,7 +205,7 @@ struct TransactionsListView: View {
     private var entryCount: some View {
         let count = visibleTransactions.count
         Group {
-            if count == 1 { Text("1 entry") } else { Text("\(count) entries") }
+            if count == 1 { Text("1 transaction") } else { Text("\(SwissFormat.count(count)) transactions") }
         }
         .font(.callout.monospacedDigit())
         .foregroundStyle(AppTheme.textSecondary)
@@ -229,7 +229,7 @@ struct TransactionsListView: View {
                 Text(FiscalCalendar.yearText(selectedYear)).monospacedDigit()
             }
             .fixedSize()
-            .accessibilityLabel("Fiscal Year")
+            .accessibilityLabel("Fiscal year")
 
             if fiscalYearLock.isClosed(selectedYear) {
                 StatusBadge("Closed", tone: .warning, systemImage: "lock.fill")
@@ -277,7 +277,7 @@ struct TransactionsListView: View {
                 ContentUnavailableView {
                     Label("No Transactions Yet", systemImage: "tray.fill")
                 } description: {
-                    Text("Add your first income or expense entry for this year.")
+                    Text("Add your first income or expense transaction for this year.")
                 } actions: {
                     Button("New Transaction") { activeSheet = .add }
                 }
@@ -373,7 +373,7 @@ struct TransactionsListView: View {
                 .id(transaction.objectID)
         } else if selected.count > 1 {
             ContentUnavailableView {
-                Label("\(selected.count) Entries Selected", systemImage: "checklist")
+                Label("\(SwissFormat.count(selected.count)) Transactions Selected", systemImage: "checklist")
             } description: {
                 let totals = LedgerTotals(selected)
                 Text("Balance \(SwissFormat.chf(totals.balance))")
@@ -384,7 +384,7 @@ struct TransactionsListView: View {
             ContentUnavailableView(
                 "No Transaction Selected",
                 systemImage: "list.bullet.rectangle",
-                description: Text("Choose an entry to see its details and attachment.")
+                description: Text("Choose a transaction to see its details and attachment.")
             )
         }
     }

@@ -211,8 +211,9 @@ final class PersistenceController: ObservableObject {
             } catch {
                 // Nothing has been migrated yet; a retry (after freeing disk
                 // space, say) tries again.
-                return .unreadable(message: "Before the database is updated for this version, a copy of it is "
-                    + "made. The copy could not be written, so nothing was changed: \(error.localizedDescription)")
+                return .unreadable(message: String(
+                    format: AppLanguage.localized("Before the database is updated for this version, a copy of it is made. The copy could not be written, so nothing was changed: %@"),
+                    error.localizedDescription))
             }
         }
         return Self.attachStores(to: container)
@@ -255,7 +256,7 @@ final class PersistenceController: ObservableObject {
     func backUpAndStartFresh() {
         guard let failure = loadFailure, failure.allowsStartingFresh else { return }
         guard let storeURL = container.persistentStoreDescriptions.first?.url else {
-            loadFailure = .unreadable(message: "The location of the database could not be determined.")
+            loadFailure = .unreadable(message: AppLanguage.localized("The location of the database could not be determined."))
             return
         }
 
@@ -264,7 +265,9 @@ final class PersistenceController: ObservableObject {
         do {
             lastBackupURL = try Self.moveStoreAside(at: storeURL)
         } catch {
-            loadFailure = .unreadable(message: "The database could not be moved aside: \(error.localizedDescription)")
+            loadFailure = .unreadable(message: String(
+                format: AppLanguage.localized("The database could not be moved aside: %@"),
+                error.localizedDescription))
             return
         }
 

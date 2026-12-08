@@ -82,7 +82,7 @@ struct AuditLogView: View {
                 ContentUnavailableView(
                     "No Changes Logged",
                     systemImage: "clock.arrow.circlepath",
-                    description: Text("Every booking, asset and archive change is recorded here.")
+                    description: Text("Every transaction, asset and archive change is recorded here.")
                 )
             } else if visibleEvents.isEmpty {
                 ContentUnavailableView.search(text: searchText)

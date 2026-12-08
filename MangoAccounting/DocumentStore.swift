@@ -219,23 +219,32 @@ enum DocumentStoreError: LocalizedError {
     /// fiscal years.
     case closedYears([Int])
 
-    var errorDescription: String? {
+    var errorDescription: String? { message(language: AppLanguage.current) }
+
+    /// The description in `language` ("en", "de" or "frk").
+    func message(language: String) -> String {
         switch self {
         case .directoryUnavailable(let underlying):
-            return "The folder for saved files could not be opened: \(underlying.localizedDescription)"
+            return String(
+                format: AppLanguage.localized("The folder for saved files could not be opened: %@", language: language),
+                underlying.localizedDescription)
         case .indexUnreadable(let underlying):
-            return "The list of saved files could not be read, so nothing was changed: \(underlying.localizedDescription)"
+            return String(
+                format: AppLanguage.localized("The list of saved files could not be read, so nothing was changed: %@", language: language),
+                underlying.localizedDescription)
         case .writeFailed(let underlying):
-            return "The file could not be saved: \(underlying.localizedDescription)"
+            return String(
+                format: AppLanguage.localized("The file could not be saved: %@", language: language),
+                underlying.localizedDescription)
         case .documentNotFound:
-            return "The document is no longer in the archive."
+            return AppLanguage.localized("The document is no longer in the archive.", language: language)
         case .invalidAmount:
-            return AppLanguage.localized("The amount must be greater than zero.")
+            return AppLanguage.localized("The amount must be greater than zero.", language: language)
         case .amountFromInvoiceData:
-            return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.")
+            return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.", language: language)
         case .closedYears(let years):
             return String(
-                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first."),
+                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
                 years.map(FiscalCalendar.yearText).joined(separator: ", ")
             )
         }

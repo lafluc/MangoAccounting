@@ -64,7 +64,11 @@ struct CategoryDisplayTests {
     func verbatimUserData() {
         #expect(CategoryDisplay.uiName("Save", language: "de") == "Save")
         #expect(CategoryDisplay.uiName("**bold**", language: "frk") == "**bold**")
-        #expect(CategoryDisplay.uiName("Car Expenses", language: "en") == "Car Expenses")
+        #expect(CategoryDisplay.uiName("Car Expenses", language: "en") == "Car expenses")
+        // The display key differs from the stored name only in case; stored names are never rewritten.
+        #expect(CategoryDisplay.displayKey("Car Expenses") == "Car expenses")
+        #expect(CategoryDisplay.displayKey("Rent and premises") == "Rent and premises")
+        #expect(CategoryDisplay.carExpensesKey == "Car Expenses")
     }
 }
 
