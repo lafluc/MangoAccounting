@@ -249,6 +249,8 @@ struct InvoiceFormCheck: Hashable {
         case description(position: Int)
         case introduction
         case closing
+        /// The issuer's name or a contact line in the letterhead.
+        case letterhead
     }
 
     var blockers: [Blocker] = []
@@ -360,6 +362,8 @@ struct InvoiceFormCheck: Hashable {
                                 lineLimit: InvoiceTextFit.titleLineLimit, bold: true) {
             cut.append(.title)
         }
+
+        if !InvoiceTextFit.letterheadFits(content) { cut.append(.letterhead) }
 
         let columns = content.columns
         for (offset, item) in draft.lineItems.enumerated() where InvoiceContent.isPrinted(item) {

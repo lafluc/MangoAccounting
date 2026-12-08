@@ -1,0 +1,18 @@
+{
+  "Record the customer's payment of this invoice (⇧⌘R)": {
+    "de": "Die Zahlung des Kunden für diese Rechnung erfassen (⇧⌘R)",
+    "frk": "Die Zahlung vom Kunden für die Rechnung erfassn (⇧⌘R)"
+  },
+  "Create the German annual report as a PDF to check, print, export or archive (⌘↩)": {
+    "de": "Die deutsche Jahresrechnung als PDF erstellen – zum Prüfen, Drucken, Exportieren oder Archivieren (⌘↩)",
+    "frk": "Die deutsche Johresrechnung als PDF machn – zum Prüfn, Druckn, Exportiern oder Archiviern (⌘↩)"
+  },
+  "Your name or a contact line is too long for the letterhead and would be cut off on the PDF. Shorten it in Settings.": {
+    "de": "Dein Name oder eine Kontaktzeile ist für den Briefkopf zu lang und würde auf dem PDF abgeschnitten. Kürze sie in den Einstellungen.",
+    "frk": "Dein Name oder a Kontaktzeiln is für n Briefkopf zu lang und wärd auf m PDF abgschnittn. Kürz sie in dn Einstellungen."
+  },
+  "The name or a contact line of this invoice is too long for the letterhead and would be cut off on the PDF.": {
+    "de": "Der Name oder eine Kontaktzeile dieser Rechnung ist für den Briefkopf zu lang und würde auf dem PDF abgeschnitten.",
+    "frk": "Der Name oder a Kontaktzeiln von derer Rechnung is für n Briefkopf zu lang und wärd auf m PDF abgschnittn."
+  }
+}
