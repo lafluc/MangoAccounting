@@ -30,6 +30,13 @@ struct BalanceSheetInputs: Codable, Hashable {
     /// contribution ("Saldo, rechnerisch ermittelt") so the statements tie.
     var treatDifferenceAsPrivate: Bool
 
+    /// The year-end lists behind the figures, keyed like the figures
+    /// ("liquidAssets", "openingPayables", …; see `BalanceSheetList`). A
+    /// figure with lines equals their sum; a figure without lines is a total
+    /// typed in before the lists existed. Change lines with
+    /// `setLines(_:for:opening:)`, which keeps the total equal to their sum.
+    var lines: [String: [BalanceSheetLine]]
+
     init(
         liquidAssets: Double? = nil,
         liabilities: Double? = nil,
@@ -39,7 +46,8 @@ struct BalanceSheetInputs: Codable, Hashable {
         openingLiabilities: Double? = nil,
         openingPayables: Double? = nil,
         openingOtherReceivables: Double? = nil,
-        treatDifferenceAsPrivate: Bool = false
+        treatDifferenceAsPrivate: Bool = false,
+        lines: [String: [BalanceSheetLine]] = [:]
     ) {
         self.liquidAssets = liquidAssets
         self.liabilities = liabilities
@@ -50,12 +58,21 @@ struct BalanceSheetInputs: Codable, Hashable {
         self.openingPayables = openingPayables
         self.openingOtherReceivables = openingOtherReceivables
         self.treatDifferenceAsPrivate = treatDifferenceAsPrivate
+        self.lines = [:]
+        for list in BalanceSheetList.allCases {
+            for opening in [false, true] {
+                if let listLines = lines[list.key(opening: opening)] {
+                    setLines(listLines, for: list, opening: opening)
+                }
+            }
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
         case liquidAssets, liabilities, payables, otherReceivables
         case openingLiquidAssets, openingLiabilities, openingPayables, openingOtherReceivables
         case treatDifferenceAsPrivate
+        case lines
     }
 
     /// Reads the two-field shape written before 2.0 as well: every key is
@@ -71,10 +88,33 @@ struct BalanceSheetInputs: Codable, Hashable {
         openingPayables = try container.decodeIfPresent(Double.self, forKey: .openingPayables)
         openingOtherReceivables = try container.decodeIfPresent(Double.self, forKey: .openingOtherReceivables)
         treatDifferenceAsPrivate = try container.decodeIfPresent(Bool.self, forKey: .treatDifferenceAsPrivate) ?? false
+        // Lists of an unknown figure are dropped; each known list sets its
+        // figure, so the totals always equal the sums of the lines. A list
+        // that cannot be read is dropped on its own: its figure keeps the
+        // stored total (shown as not itemised), and the other lists stay.
+        let storedLines = (try? container.decodeIfPresent([String: StoredList].self, forKey: .lines)) ?? [:]
+        lines = [:]
+        for list in BalanceSheetList.allCases {
+            for opening in [false, true] {
+                if let listLines = storedLines[list.key(opening: opening)]?.lines {
+                    setLines(listLines, for: list, opening: opening)
+                }
+            }
+        }
+    }
+
+    /// One stored list; nil lines when it cannot be read.
+    private struct StoredList: Decodable {
+        let lines: [BalanceSheetLine]?
+
+        init(from decoder: Decoder) throws {
+            lines = try? [BalanceSheetLine](from: decoder)
+        }
     }
 
     /// Nil values are left out, so a 2.0 entry with only the original two
-    /// figures has exactly the shape an older build wrote and reads.
+    /// figures has exactly the shape an older build wrote and reads. An older
+    /// build ignores the lines and reads the totals, which equal their sums.
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(liquidAssets, forKey: .liquidAssets)
@@ -87,6 +127,9 @@ struct BalanceSheetInputs: Codable, Hashable {
         try container.encodeIfPresent(openingOtherReceivables, forKey: .openingOtherReceivables)
         if treatDifferenceAsPrivate {
             try container.encode(true, forKey: .treatDifferenceAsPrivate)
+        }
+        if !lines.isEmpty {
+            try container.encode(lines, forKey: .lines)
         }
     }
 

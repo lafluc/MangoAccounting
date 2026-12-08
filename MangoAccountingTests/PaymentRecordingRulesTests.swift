@@ -95,7 +95,8 @@ struct DashboardFigureTests {
             invoice("LEGACY", total: 70, issued: day(2025, 2, 1), tracked: nil),
             invoice("NO-AMOUNT", total: nil, issued: day(2025, 2, 1)),
         ]
-        let figures = ReceivableFigures(documents: documents, year: 2026, now: now)
+        let balance = IsolatedBalanceStore()
+        let figures = ReceivableFigures(documents: documents, year: 2026, balanceStore: balance.store, now: now)
         #expect(figures.open.count == 1)
         #expect(figures.open.total == 1_000)
         #expect(figures.atYearEnd[2025] == 250)

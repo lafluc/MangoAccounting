@@ -10,7 +10,11 @@
 //  The balance-sheet figures follow from the fixture's cash movements (bank
 //  30’000 at the start of last year, the vehicle partly financed by a loan
 //  of 10’000, 2’000 of it repaid this year), so the equity reconciliation of
-//  both years ties.
+//  both years ties. This year's figures are itemised lists; they add a
+//  customer receivable and work in progress not invoiced in the app, which
+//  count in the result as well as in the balance sheet, so the
+//  reconciliation still ties. Last year's figures are single totals, as
+//  entered before the lists existed (not itemised).
 //
 
 import SwiftUI
@@ -43,8 +47,19 @@ enum ReportSnapshots {
             liquidAssets: 6_610, liabilities: 10_000, payables: 0, otherReceivables: 0,
             openingLiquidAssets: 30_000, openingLiabilities: 0, openingPayables: 0, openingOtherReceivables: 0
         ), for: year - 1)
-        balance.set(BalanceSheetInputs(liquidAssets: 4_755.75, liabilities: 8_000, payables: 180, otherReceivables: 0),
-                    for: year)
+        var current = BalanceSheetInputs()
+        current.setLines([
+            BalanceSheetLine(name: "PostFinance Geschäftskonto", note: "Kontoauszug vom 31.12.", amount: 4_655.75),
+            BalanceSheetLine(name: "Kasse", amount: 100),
+        ], for: .liquidAssets)
+        current.setLines(receivableLines, for: .otherReceivables)
+        current.setLines([
+            BalanceSheetLine(name: "Swisscom (Schweiz) AG", note: "Rechnung Dezember", amount: 180),
+        ], for: .payables)
+        current.setLines([
+            BalanceSheetLine(name: "Garage Muster AG", note: "Fahrzeugdarlehen, Restschuld", amount: 8_000),
+        ], for: .liabilities)
+        balance.set(current, for: year)
 
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MangoReportSnapshots")
         try? FileManager.default.removeItem(at: root)
@@ -72,6 +87,14 @@ enum ReportSnapshots {
         yearLock.close(year - 1, context: nil, now: fixture.date(0, 3, 15))
         return Stores(balance: balance, documents: documents, yearLock: yearLock)
     }
+
+    /// This year's receivables not invoiced in the app: one customer
+    /// receivable and one piece of work in progress.
+    static let receivableLines = [
+        BalanceSheetLine(name: "Velo Huber GmbH", note: "Rechnung aus Excel vom 15.12.", amount: 650, kind: .customer),
+        BalanceSheetLine(name: "Bäckerei Muster AG", note: "Website, 2. Etappe, noch nicht verrechnet",
+                         amount: 1_200, kind: .workInProgress),
+    ]
 
     static func report(for fixture: SnapshotFixture) -> AnnualReport {
         let stores = stores(for: fixture)
@@ -113,7 +136,7 @@ enum ReportSnapshots {
     static func blockedEquityCard(for fixture: SnapshotFixture) -> AnyView {
         let stores = stores(for: fixture)
         var inputs = stores.balance.inputs(for: fixture.year) ?? BalanceSheetInputs()
-        inputs.liquidAssets = nil
+        inputs.clearFigure(.liquidAssets)
         inputs.treatDifferenceAsPrivate = true
         stores.balance.set(inputs, for: fixture.year)
         let report = AnnualReportBuilder(
@@ -133,6 +156,30 @@ enum ReportSnapshots {
         )
     }
 
+    /// The sheet that edits the receivables list, with a line of each kind.
+    static func listEditorSheet(for fixture: SnapshotFixture) -> AnyView {
+        let lines = receivableLines + [
+            BalanceSheetLine(name: "Immobilien Zürich AG", note: "Mietkaution Atelier", amount: 3_000, kind: .other),
+        ]
+        return AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .otherReceivables, opening: false, year: fixture.year, figure: .itemised(lines),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+
+    /// The sheet for a figure entered as one total before the lists existed:
+    /// the total waits as a line without a name.
+    static func notItemisedListSheet(for fixture: SnapshotFixture) -> AnyView {
+        AnyView(NavigationStack {
+            BalanceListEditorSheet(
+                list: .liquidAssets, opening: false, year: fixture.year, figure: .notItemised(4_755.75),
+                save: { _ in true }, delete: { true }
+            )
+        })
+    }
+
     /// The PDF preview sheet.
     static func previewSheet(for fixture: SnapshotFixture) -> AnyView {
         let layout = ReportDocumentLayout(report: report(for: fixture), includesJournal: true)
@@ -144,6 +191,36 @@ enum ReportSnapshots {
             preview: preview, archivedVersions: [], save: { throw CocoaError(.featureUnsupported) },
             onSaved: { _ in }, onClose: {}
         ))
+    }
+
+    /// The previous year's printed report, whose figures were typed in as
+    /// totals before the lists existed: the page with its year-end lists as
+    /// the screen's image, and the Debitorenliste's page, when another one,
+    /// attached as "NN-<screen>-<page>-light".
+    static func legacyListPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
+        let stores = stores(for: fixture)
+        let report = AnnualReportBuilder(
+            year: fixture.year - 1,
+            transactions: Array(fixture.transactions.values),
+            assets: Array(fixture.assets.values),
+            invoices: stores.documents.listDocuments(),
+            balanceStore: stores.balance,
+            identity: identity,
+            generatedAt: fixture.date(0, 11, 22)
+        ).build()
+        let layout = ReportDocumentLayout(report: report, includesJournal: false)
+        let listsPage = layout.sectionPages[.yearEndLists] ?? 1
+        let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
+        if let receivablesPage = layout.sectionPages[.receivables], receivablesPage != listsPage,
+           let png = ScreenSnapshotTests.renderPage(AnnualReportPDFView(layout: layout, pageNumber: receivablesPage)) {
+            XCTContext.runActivity(named: "Debitorenliste of the previous year") { activity in
+                let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+                attachment.name = String(format: "%02d-%@-%d-light", index, screenName, receivablesPage)
+                attachment.lifetime = .keepAlways
+                activity.add(attachment)
+            }
+        }
+        return AnyView(AnnualReportPDFView(layout: layout, pageNumber: listsPage))
     }
 
     /// Page 1 of the printed report as the screen's image. Every further page

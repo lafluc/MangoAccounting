@@ -27,6 +27,7 @@ struct ReportBlockBuilder {
             case .privateStatement: blocks += privateStatementBlocks(entry)
             case .assetSchedule: blocks += assetScheduleBlocks(entry)
             case .receivables: blocks += receivablesBlocks(entry)
+            case .yearEndLists: blocks += yearEndListsBlocks(entry)
             case .logbook: blocks += logbookBlocks(entry)
             case .confirmation: blocks += confirmationBlocks(entry)
             case .journal: blocks += journalBlocks(entry)
@@ -49,6 +50,7 @@ struct ReportBlockBuilder {
             (.privateStatement, "Privatentnahmen und Privateinlagen, Eigenkapitalnachweis"),
             (.assetSchedule, "Anlageverzeichnis und Abschreibungstabelle"),
             (.receivables, "Debitorenliste"),
+            (.yearEndLists, Self.yearEndListsTitle),
         ]
         if report.logbook.totalKilometres > 0 {
             titles.append((.logbook, "Fahrtenbuch"))
@@ -61,6 +63,11 @@ struct ReportBlockBuilder {
             entries.append(ReportContentsEntry(section: .journal, number: "Anhang", title: "Journal \(yearText)"))
         }
         return entries
+    }
+
+    /// The number a section has in the contents ("5"), for references in notes.
+    private func sectionNumber(_ section: ReportSectionID) -> String {
+        plannedSections().first { $0.section == section }?.number ?? ""
     }
 
     // MARK: - First page
@@ -125,10 +132,10 @@ struct ReportBlockBuilder {
         rows.append(amountRow(resultLabel(current.result, previous?.result), [current.result, previous?.result], style: .result))
 
         var notes = [
-            "Einnahmen und Ausgaben sind bei Zahlung erfasst. Die Veränderung der offenen Forderungen und der "
-                + "unbezahlten Lieferantenrechnungen zwischen Jahresanfang und Jahresende grenzt das Ergebnis ab "
-                + "(vgl. ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen und Privateinlagen sind nicht "
-                + "enthalten (Abschnitt 3).",
+            "Einnahmen und Ausgaben sind bei Zahlung erfasst. Die Veränderung der Kundenguthaben, der "
+                + "angefangenen Arbeiten und der unbezahlten Lieferantenrechnungen zwischen Jahresanfang und "
+                + "Jahresende grenzt das Ergebnis ab (vgl. ESTV-Formular 15a, Ziffern 1 und 2). Privatentnahmen "
+                + "und Privateinlagen sind nicht enthalten (Abschnitt 3).",
         ]
         if let previousRevenue = report.previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
             notes.append(
@@ -139,7 +146,8 @@ struct ReportBlockBuilder {
         }
         if !report.reachedThresholds.isEmpty {
             notes.append(
-                "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der offenen Forderungen): "
+                "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
+                    + "der angefangenen Arbeiten): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
             notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
@@ -172,11 +180,26 @@ struct ReportBlockBuilder {
             )
         }
 
-        let rows = [
+        // Work in progress and other receivables only where there are any.
+        let lists = report.yearEndLists
+        let showsWorkInProgress = balance.workInProgress != 0 || !lists.workInProgress.lines.isEmpty
+            || (showsPrevious && opening.workInProgress != 0)
+        let showsOtherReceivables = balance.otherReceivables != 0 || !lists.otherReceivables.lines.isEmpty
+            || (showsPrevious && opening.otherReceivables != 0)
+
+        var rows = [
             groupRow("Aktiven", table),
             groupRow("Umlaufvermögen", table, indent: 10),
             values({ $0.liquidAssets }, label: "Flüssige Mittel", indent: 20),
             values({ $0.receivables }, label: "Forderungen aus Lieferungen und Leistungen", indent: 20),
+        ]
+        if showsWorkInProgress {
+            rows.append(values({ $0.workInProgress }, label: "Angefangene Arbeiten", indent: 20))
+        }
+        if showsOtherReceivables {
+            rows.append(values({ $0.otherReceivables }, label: "Übrige Forderungen", indent: 20))
+        }
+        rows += [
             values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
             groupRow("Anlagevermögen", table, indent: 10),
             values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20),
@@ -196,9 +219,12 @@ struct ReportBlockBuilder {
             notes.append("«nicht erfasst»: Wert nicht eingegeben, mit 0 gerechnet.")
         }
         notes.append(
-            "Forderungen: offene Rechnungen gemäss Debitorenliste (Abschnitt 5) und übrige Forderungen. "
-                + "Sachanlagen: Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich "
-                + "aus den Aktiven abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
+            "Forderungen aus Lieferungen und Leistungen: gemäss Debitorenliste (Abschnitt "
+                + "\(sectionNumber(.receivables))). Flüssige Mittel, \(showsWorkInProgress ? "angefangene Arbeiten, " : "")"
+                + "\(showsOtherReceivables ? "übrige Forderungen, " : "")Verbindlichkeiten und Darlehen: gemäss "
+                + "Aufstellungen per \(yearEndText) (Abschnitt \(sectionNumber(.yearEndLists))). Sachanlagen: "
+                + "Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich aus den Aktiven "
+                + "abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
         )
         if showsPrevious, opening.source == .openingInputs {
             notes.append("Vorjahresspalte: Eröffnungswerte per 01.01.\(yearText).")
@@ -420,16 +446,42 @@ struct ReportBlockBuilder {
                 ReportCell(text: SwissFormat.amount(invoice.amount)),
             ], style: .line)
         }
-        if let other = list.otherReceivables {
+        // Customer receivables not invoiced through the app follow the
+        // invoices under a grey label (a group heading would start a new
+        // sum), their lines indented below it.
+        switch list.customerReceivables {
+        case .notEntered:
+            break
+        case .notItemised(let total):
             rows.append(ReportRow(cells: [
-                ReportCell(text: "Übrige Forderungen (nicht über die App fakturiert)", span: 4),
-                ReportCell(text: SwissFormat.amount(other)),
+                ReportCell(text: "Kundenguthaben ohne Rechnung aus der App, \(Self.notItemisedLabel)", span: 4),
+                ReportCell(text: SwissFormat.amount(total)),
             ], style: .line))
+        case .itemised(let lines):
+            if !lines.isEmpty {
+                rows.append(ReportRow(
+                    cells: [ReportCell(text: "Kundenguthaben ohne Rechnung aus der App", span: table.columns.count)],
+                    style: .muted
+                ))
+                rows += lines.map { line in
+                    ReportRow(cells: [
+                        Self.lineCell(line, span: 4),
+                        ReportCell(text: SwissFormat.amount(line.amount)),
+                    ], style: .line, indent: 10)
+                }
+            }
         }
         if rows.isEmpty { rows.append(mutedRow("Keine offenen Forderungen per \(yearEndText)", table)) }
         rows.append(spanningTotal("Total Forderungen aus Lieferungen und Leistungen", SwissFormat.amount(list.total), table))
 
-        var notes = ["Rechnungen, die am \(yearEndText) ausgestellt, nicht storniert und noch nicht bezahlt waren."]
+        var notes = [
+            "Rechnungen, die am \(yearEndText) ausgestellt, nicht storniert und noch nicht bezahlt waren, und "
+                + "Kundenguthaben ohne Rechnung aus der App gemäss Aufstellung. Das Total entspricht den "
+                + "Forderungen aus Lieferungen und Leistungen der Bilanz.",
+        ]
+        if list.customerReceivables.isNotItemised {
+            notes.append(Self.notItemisedNote)
+        }
         if list.untrackedInvoiceCount > 0 {
             notes.append(
                 "Nicht enthalten: \(list.untrackedInvoiceCount) vor Version 2.0 archivierte Rechnung(en) ohne "
@@ -443,7 +495,73 @@ struct ReportBlockBuilder {
             + paragraphBlocks(notes)
     }
 
-    // MARK: - 6 Logbook
+    // MARK: - 6 Year-end lists
+
+    static let yearEndListsTitle = "Guthaben und Schulden"
+    static let notItemisedLabel = "nicht aufgeschlüsselt"
+    static let notItemisedNote = "«nicht aufgeschlüsselt»: als ein Betrag erfasst, bevor die App Aufstellungen "
+        + "führte; die einzelnen Positionen sind nicht erfasst."
+
+    /// A line of a year-end list: its name, with the note in grey below.
+    private static func lineCell(_ line: BalanceSheetLine, span: Int = 1) -> ReportCell {
+        ReportCell(text: line.name.isEmpty ? "–" : line.name, details: line.note.isEmpty ? [] : [line.note], span: span)
+    }
+
+    /// Bank and cash, work in progress, other receivables, payables and loans
+    /// on 31 December, each list with its total, which is the balance-sheet
+    /// line of the same name.
+    private func yearEndListsBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
+        let lists = report.yearEndLists
+        let table = ReportTable(fontSize: 8, [(nil, .leading), (84, .trailing)])
+        let header = ReportRow(cells: ["Position", "Betrag"].map { ReportCell(text: $0) }, style: .columnHeader)
+
+        var rows: [ReportRow] = []
+        var hasMissing = false
+        func append(_ title: String, _ figure: BalanceSheetFigure) {
+            rows.append(groupRow(title, table))
+            switch figure {
+            case .notEntered:
+                hasMissing = true
+                rows.append(mutedRow("Nicht erfasst", table))
+                rows.append(spanningTotal("Total \(title)", "nicht erfasst", table))
+            case .notItemised(let total):
+                rows.append(ReportRow(cells: [
+                    ReportCell(text: "\(title), \(Self.notItemisedLabel)"),
+                    ReportCell(text: SwissFormat.amount(total)),
+                ], style: .line, indent: 10))
+                rows.append(spanningTotal("Total \(title)", SwissFormat.amount(total), table))
+            case .itemised(let lines):
+                if lines.isEmpty { rows.append(mutedRow("Keine", table)) }
+                rows += lines.map { line in
+                    ReportRow(cells: [Self.lineCell(line), ReportCell(text: SwissFormat.amount(line.amount))], style: .line, indent: 10)
+                }
+                rows.append(spanningTotal("Total \(title)", SwissFormat.amount(figure.total ?? 0), table))
+            }
+        }
+
+        append("Flüssige Mittel", lists.liquidAssets)
+        if !lists.workInProgress.lines.isEmpty { append("Angefangene Arbeiten", lists.workInProgress) }
+        if !lists.otherReceivables.lines.isEmpty { append("Übrige Forderungen", lists.otherReceivables) }
+        append("Verbindlichkeiten aus Lieferungen und Leistungen", lists.payables)
+        append("Darlehen und übrige Verbindlichkeiten", lists.liabilities)
+
+        var notes = [
+            "Jedes Total entspricht der Position gleichen Namens in der Bilanz (Abschnitt "
+                + "\(sectionNumber(.balanceSheet))). Kundenguthaben: Debitorenliste (Abschnitt "
+                + "\(sectionNumber(.receivables))); Sachanlagen: Anlageverzeichnis (Abschnitt "
+                + "\(sectionNumber(.assetSchedule))).",
+        ]
+        if !lists.notItemised.isEmpty { notes.append(Self.notItemisedNote) }
+        if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
+
+        return [sectionTitleBlock(entry, title: Self.yearEndListsTitle,
+                                  subtitle: "Aufstellungen per \(yearEndText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.yearEndListsTitle) (Fortsetzung)",
+                          keepsGroupsTogether: true)
+            + paragraphBlocks(notes)
+    }
+
+    // MARK: - 7 Logbook
 
     private func logbookBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
         let logbook = report.logbook
@@ -476,7 +594,7 @@ struct ReportBlockBuilder {
             + tableBlocks(rows, table, header: header, continuationTitle: "Fahrtenbuch (Fortsetzung)")
     }
 
-    // MARK: - 7 Confirmation
+    // MARK: - 8 Confirmation
 
     private func confirmationBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
         let title = sectionTitleBlock(entry, title: "Bestätigung", subtitle: "")
@@ -670,9 +788,12 @@ struct ReportBlockBuilder {
     }
 
     /// The column header, then the rows; a page break inside the table
-    /// repeats the table's title and header on the new page.
+    /// repeats the table's title and header on the new page. With
+    /// `keepsGroupsTogether`, a short group (its title, lines and total)
+    /// moves to the next page whole instead of being split.
     private func tableBlocks(
-        _ rows: [ReportRow], _ table: ReportTable, header: ReportRow?, continuationTitle: String
+        _ rows: [ReportRow], _ table: ReportTable, header: ReportRow?, continuationTitle: String,
+        keepsGroupsTogether: Bool = false
     ) -> [ReportBlock] {
         var continuation = [subheadingBlock(continuationTitle, keepWithNext: true)]
         var blocks: [ReportBlock] = []
@@ -682,6 +803,7 @@ struct ReportBlockBuilder {
             blocks.append(headerBlock)
             continuation.append(headerBlock)
         }
+        let firstRowBlock = blocks.count
         for (index, row) in rows.enumerated() {
             let next = index + 1 < rows.count ? rows[index + 1].style : nil
             var row = row
@@ -690,14 +812,41 @@ struct ReportBlockBuilder {
             row.ruleBelow = table.fontSize < 9 && (row.style == .line || row.style == .detail)
                 && next != .detail && next != .subtotal && next != .total && next != .result
             var placed = rowBlock(row, table)
-            // A group title stays with its first line, a line with its notes,
-            // and the last line with its total.
-            placed.keepWithNext = row.style == .group
+            // A group title and a grey caption stay with their first line, a
+            // line with its notes, and the last line with its total.
+            placed.keepWithNext = row.style == .group || (row.style == .muted && next == .line)
                 || next == .detail || next == .subtotal || next == .total || next == .result
             placed.continuation = continuation
             blocks.append(placed)
         }
+        if keepsGroupsTogether {
+            for group in Self.groupRanges(rows) {
+                let range = (group.lowerBound + firstRowBlock)...(group.upperBound + firstRowBlock)
+                guard blocks[range].reduce(0, { $0 + $1.height }) <= Self.maxKeptGroupHeight else { continue }
+                for index in range.dropLast() { blocks[index].keepWithNext = true }
+            }
+        }
         return blocks
+    }
+
+    /// The tallest group that `tableBlocks` keeps on one page: a third of a
+    /// page. A longer group is split like any table, so that it does not
+    /// leave most of a page empty.
+    static let maxKeptGroupHeight: CGFloat = ReportPageMetrics.bodyHeight(onFirstPage: false) / 3
+
+    /// The rows of each group: from a group title to the next total.
+    static func groupRanges(_ rows: [ReportRow]) -> [ClosedRange<Int>] {
+        var ranges: [ClosedRange<Int>] = []
+        var start: Int?
+        for (index, row) in rows.enumerated() {
+            if row.style == .group {
+                start = index
+            } else if row.style == .total, let first = start {
+                ranges.append(first...index)
+                start = nil
+            }
+        }
+        return ranges
     }
 
     /// Measures the row and records the lines each text may use.

@@ -234,7 +234,8 @@ struct ReportRow: Hashable {
 // MARK: - Blocks
 
 enum ReportSectionID: String, CaseIterable, Hashable {
-    case incomeStatement, balanceSheet, privateStatement, assetSchedule, receivables, logbook, confirmation, journal
+    case incomeStatement, balanceSheet, privateStatement, assetSchedule, receivables, yearEndLists, logbook, confirmation
+    case journal
 }
 
 /// A line of the contents list on the first page.
