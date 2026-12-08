@@ -18,9 +18,14 @@ enum AppLanguage {
     /// user's setting (the snapshot harness gives it a throw-away suite).
     nonisolated(unsafe) static var store: UserDefaults = .standard
 
+    /// A language that only the current task (or thread, for synchronous code)
+    /// sees. Tests use it to read texts in another language without affecting
+    /// tests that run at the same time; the app itself never sets it.
+    @TaskLocal static var override: String?
+
     /// The language chosen in Settings; English when none was chosen.
     static var current: String {
-        store.string(forKey: storageKey) ?? "en"
+        override ?? store.string(forKey: storageKey) ?? "en"
     }
 
     /// Looks a catalog key up in `language`, falling back to the key itself

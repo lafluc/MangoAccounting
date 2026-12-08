@@ -148,7 +148,7 @@ struct JournalCSVTests {
             summary: "B-1", details: raw, in: context
         ))
         let row = AuditLogCSV.row(for: event)
-        #expect(row[5] == "Betrag: 12.5 → 20\n\(AuditField.germanLabel(for: "details")): – → Hotel")
+        #expect(row[5] == "Betrag: 12.50 → 20.00\n\(AuditField.germanLabel(for: "details")): – → Hotel")
         #expect(row[6] == raw)
     }
 
@@ -167,8 +167,40 @@ struct JournalCSVTests {
         let text = event.readableDetails
         #expect(text.contains("\(AuditField.germanLabel(for: "fiscalYear")): 2025"))
         #expect(text.contains("\(AuditField.germanLabel(for: "snapshot")): "))
-        #expect(text.contains("Kaufpreis = 2890"))
+        #expect(text.contains("Kaufpreis = 2890.00"))
         #expect(!text.contains("nested"))
+    }
+
+    @Test("the readable column shows amounts, dates, booleans and stored raw values as German text")
+    func auditReadableValueFormats() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let raw = #"""
+        {"changes":{"amount":{"old":88,"new":95.40000000000001},
+        "date":{"old":"2026-03-01T10:00:00+01:00","new":"2026-03-05T10:00:00+01:00"},
+        "privateUseFlatRate":{"old":0,"new":1},"tracked":{"old":false,"new":true},
+        "category":{"old":"Car Expenses","new":"Rent and premises"},"type":{"old":"Expense","new":"Income"},
+        "firstYearRule":{"old":"fullYear","new":"proRataMonths"}},
+        "receipt":{"change":"replaced","previousFilename":"Photo.jpeg","newFilename":"Photo.jpeg"},
+        "snapshot":{"id":"X","createdAt":"2026-03-01T10:00:00+01:00","modifiedAt":"2026-03-01T10:00:00+01:00","amount":12}}
+        """#
+        let event = try #require(AuditTrail.record(
+            action: .update, entityKind: .transaction, entityID: "t2", reference: "B-2",
+            summary: "B-2", details: raw, in: context
+        ))
+        let text = event.readableDetails
+        #expect(text.contains("Betrag: 88.00 → 95.40"))
+        #expect(text.contains("Datum: 01.03.2026 → 05.03.2026"))
+        #expect(text.contains("Privatanteil pauschal: nein → ja"))
+        #expect(text.contains("Status erfasst: nein → ja"))
+        #expect(text.contains("Kategorie: Fahrzeugaufwand → Rent and premises"))
+        #expect(text.contains("Art: Ausgabe → Einnahme"))
+        #expect(text.contains("Beleg: ersetzt (Photo.jpeg → Photo.jpeg)"))
+        #expect(text.contains("Gespeicherte Werte: Betrag = 12.00"))
+        #expect(!text.contains("Erfasst"))
+        #expect(!text.contains("ID ="))
     }
 
     @Test("an event without details has an empty readable column")

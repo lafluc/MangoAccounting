@@ -172,18 +172,26 @@ extension AuditEvent {
     /// values of a deleted record. One line per item; an empty value is "–".
     /// Nested values other than the two above are left to the raw JSON column.
     var readableDetails: String {
-        var lines = fieldChanges.map { change in
-            "\(AuditField.germanLabel(for: change.key)): \(change.oldValue ?? "–") → \(change.newValue ?? "–")"
+        var lines: [String] = []
+        if let changes = detailsObject["changes"] as? [String: Any] {
+            for key in changes.keys.sorted() {
+                guard let change = changes[key] as? [String: Any] else { continue }
+                let old = Self.readableValue(change["old"], key: key) ?? "–"
+                let new = Self.readableValue(change["new"], key: key) ?? "–"
+                lines.append("\(AuditField.germanLabel(for: key)): \(old) → \(new)")
+            }
         }
         let details = detailsObject
         for key in details.keys.sorted() where key != "changes" && key != "snapshot" {
-            if let text = Self.plainText(of: details[key]) {
+            if key == "receipt", let receipt = details[key] as? [String: Any] {
+                lines.append(Self.readableReceipt(receipt))
+            } else if let text = Self.plainText(of: details[key], key: key) {
                 lines.append("\(AuditField.germanLabel(for: key)): \(text)")
             }
         }
         if let snapshot = details["snapshot"] as? [String: Any] {
-            let values = snapshot.keys.sorted().compactMap { key in
-                Self.plainText(of: snapshot[key]).map { "\(AuditField.germanLabel(for: key)) = \($0)" }
+            let values = snapshot.keys.sorted().filter { !Self.snapshotSkippedKeys.contains($0) }.compactMap { key in
+                Self.plainText(of: snapshot[key], key: key).map { "\(AuditField.germanLabel(for: key)) = \($0)" }
             }
             if !values.isEmpty {
                 lines.append("\(AuditField.germanLabel(for: "snapshot")): " + values.joined(separator: "; "))
@@ -192,14 +200,83 @@ extension AuditEvent {
         return lines.joined(separator: "\n")
     }
 
+    /// Keys that identify or time-stamp a record; they say nothing about what it was.
+    private static let snapshotSkippedKeys: Set<String> = ["id", "createdAt", "modifiedAt"]
+
+    private static let moneyKeys: Set<String> = [
+        "amount", "originalAmount", "purchasePrice", "originalPrice", "disposalProceeds", "total",
+        "previousAmount", "liquidAssets", "otherReceivables", "payables", "liabilities",
+        "openingLiquidAssets", "openingOtherReceivables", "openingPayables", "openingLiabilities",
+    ]
+    private static let dateKeys: Set<String> = [
+        "date", "purchaseDate", "disposalDate", "dueDate", "paidDate", "previousPaidDate",
+        "cancelledDate", "closedAt",
+    ]
+    private static let booleanKeys: Set<String> = [
+        "isLinear", "purchasePriceIncludesVAT", "privateUseFlatRate", "tracked", "sharedFileKept",
+        "treatDifferenceAsPrivate", "replaced",
+    ]
+
+    private static let isoParser: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    /// One value as German text for the field `key`: amounts to the rappen,
+    /// dates as dd.MM.yyyy, booleans as ja/nein and stored raw values (kind,
+    /// category, class, rule, disposal) by their German name. nil for an empty value.
+    static func readableValue(_ value: Any?, key: String) -> String? {
+        guard let raw = text(of: value) else { return nil }
+        if booleanKeys.contains(key), let number = value as? NSNumber { return number.boolValue ? "ja" : "nein" }
+        if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
+            return number.boolValue ? "ja" : "nein"
+        }
+        if moneyKeys.contains(key), let number = value as? NSNumber { return SwissFormat.plain(number.doubleValue) }
+        if dateKeys.contains(key), let date = isoParser.date(from: raw) { return CSVFormat.date(date) }
+        switch key {
+        case "type": return TransactionKind(rawValue: raw)?.germanLabel ?? raw
+        case "disposalKind": return AssetDisposalKind(rawValue: raw)?.germanLabel ?? raw
+        case "assetClass": return AssetClass(rawValue: raw)?.germanLabel ?? raw
+        case "firstYearRule":
+            switch FirstYearDepreciationRule(rawValue: raw) {
+            case .fullYear?: return "Volles Jahr"
+            case .proRataMonths?: return "Anteilig nach Monaten"
+            case nil: return raw
+            }
+        case "category": return CategoryDisplay.germanName(raw)
+        case "change": return receiptChangeText(raw)
+        default: return raw
+        }
+    }
+
+    private static func receiptChangeText(_ change: String) -> String {
+        switch change {
+        case "added": return "hinzugefügt"
+        case "removed": return "entfernt"
+        case "replaced": return "ersetzt"
+        default: return change
+        }
+    }
+
+    /// "Beleg: ersetzt (alt.pdf → neu.pdf)"; the file names are left out when there are none.
+    private static func readableReceipt(_ receipt: [String: Any]) -> String {
+        let change = (receipt["change"] as? String).map(receiptChangeText) ?? "–"
+        var text = "\(AuditField.germanLabel(for: "receipt")): \(change)"
+        let old = receipt["previousFilename"] as? String
+        let new = receipt["newFilename"] as? String
+        if old != nil || new != nil { text += " (\(old ?? "–") → \(new ?? "–"))" }
+        return text
+    }
+
     /// A string, number, boolean or flat list of those as text; nil for anything nested.
-    private static func plainText(of value: Any?) -> String? {
+    private static func plainText(of value: Any?, key: String) -> String? {
         switch value {
         case is [String: Any]: return nil
         case let list as [Any]:
             let items = list.compactMap { $0 is [String: Any] || $0 is [Any] ? nil : text(of: $0) }
             return items.count == list.count ? items.joined(separator: ", ") : nil
-        default: return text(of: value) ?? "–"
+        default: return readableValue(value, key: key) ?? "–"
         }
     }
 
