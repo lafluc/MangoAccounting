@@ -201,7 +201,7 @@ private struct AuditLogRow: View {
         switch event.auditAction {
         case .create: return .positive
         case .delete, .deleteDocument, .invoiceCancelled: return .negative
-        case .update, .reopenYear, .invoiceUnpaid: return .warning
+        case .update, .reopenYear, .invoiceUnpaid, .invoiceAmountSet: return .warning
         case .closeYear, .archiveDocument, .invoicePaid, .exportData: return .info
         default: return .neutral
         }

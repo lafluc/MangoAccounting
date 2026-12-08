@@ -36,6 +36,12 @@ extension AssetItem {
     /// setting cannot rewrite years already filed. Nil for assets recorded
     /// before 2.0, which were all depreciated with the full-year rule.
     @NSManaged public var firstYearRule: String?
+    /// Vehicles with the flat private share: whether `purchasePrice` includes
+    /// VAT. The ESTV takes the share from the price excluding VAT, so the VAT
+    /// is then taken out of the price for the share only; depreciation keeps
+    /// using the price as entered. NO for every asset stored before the flag
+    /// existed, so their figures stay as they were.
+    @NSManaged public var purchasePriceIncludesVAT: Bool
 }
 
 extension AssetItem: Identifiable {}

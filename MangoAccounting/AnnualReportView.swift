@@ -132,6 +132,9 @@ struct AnnualReportView: View {
         }
         #endif
         .onChange(of: selectedYear) { _, year in Self.lastSelectedYear = year }
+        .onReceive(NotificationCenter.default.publisher(for: .archiveDidChange, object: documentStore)) { _ in
+            reloadDocuments()
+        }
         .sheet(item: $preview) { item in
             ReportPreviewSheet(
                 preview: item,

@@ -143,19 +143,13 @@ enum PaymentRecording {
 /// year (they feed the Debitorenliste and the Form 15a revenue of that year).
 enum ReceivableImpact {
 
-    /// The closed years in which `old` and `new` differ as an open receivable at
-    /// 31.12. `new` is nil for a deletion. `isClosed` says whether a year is closed.
+    /// The closed years at whose 31.12. `old` and `new` add different amounts
+    /// to the open receivables (see `SavedDocument.receivableYearsChanged`).
+    /// `new` is nil for a deletion. `isClosed` says whether a year is closed.
     static func closedYearsChanged(
         from old: SavedDocument, to new: SavedDocument?, isClosed: (Int) -> Bool, now: Date = .now
     ) -> [Int] {
-        let first = FiscalCalendar.year(of: old.invoiceDate ?? old.date)
-        let last = FiscalCalendar.year(of: now)
-        guard first <= last else { return [] }
-        return (first...last).filter { year in
-            guard isClosed(year) else { return false }
-            let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
-            return old.isOpenReceivable(asOf: end) != (new?.isOpenReceivable(asOf: end) ?? false)
-        }
+        SavedDocument.receivableYearsChanged(from: old, to: new, now: now).filter(isClosed)
     }
 
     static func closedYearsChanged(from old: SavedDocument, to new: SavedDocument?) -> [Int] {

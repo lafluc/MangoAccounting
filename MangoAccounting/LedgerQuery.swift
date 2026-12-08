@@ -78,6 +78,29 @@ enum LedgerQuery {
         return NSCompoundPredicate(andPredicateWithSubpredicates: parts)
     }
 
+    /// Every attribute of a transaction except the receipt itself
+    /// (`billImage`, binary data stored in the row). The list fetches only
+    /// these, so a search across every year does not read every receipt from
+    /// disk; a row's receipt is read only when something asks for it, such as
+    /// the paperclip of a row on screen or the detail view.
+    static let listedProperties = [
+        "amount", "billFilename", "billType", "carKilometers", "category", "counterparty",
+        "createdAt", "currencyCode", "date", "details", "id", "linkedInvoiceNumber",
+        "modifiedAt", "originalAmount", "tripDetails", "type", "voucherNumber", "voucherYear",
+    ]
+
+    /// The list's fetch: the entries `predicate(year:kind:category:)` selects,
+    /// in `sort` order, without their receipt data (see `listedProperties`).
+    static func fetchRequest(
+        year: Int?, kind: LedgerKindFilter, category: String?, sort: LedgerSortOption
+    ) -> NSFetchRequest<TransactionItem> {
+        let request = NSFetchRequest<TransactionItem>(entityName: "TransactionItem")
+        request.predicate = predicate(year: year, kind: kind, category: category)
+        request.sortDescriptors = sort.sortDescriptors
+        request.propertiesToFetch = listedProperties
+        return request
+    }
+
     /// Category names to offer in the filter: the ones the user manages plus any
     /// a transaction in the shown year still carries, so a category that was
     /// deleted or renamed elsewhere stays reachable.

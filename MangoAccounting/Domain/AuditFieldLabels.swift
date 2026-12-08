@@ -11,6 +11,36 @@ enum AuditField {
 
     /// key → (English localisation key, German export label)
     private static let labels: [String: (en: String, de: String)] = [
+        // The keys events record besides the attributes and archive keys
+        // below: the frame of the details, the receipt of an update, invoice
+        // amounts and years, the balance-sheet figures of a year (as on the
+        // balance-sheet card) and the counts of an export.
+        // AuditFieldCoverageTests records one event of each kind and fails
+        // on any key without a label.
+        "id": ("ID", "ID"),
+        "snapshot": ("Saved values", "Gespeicherte Werte"),
+        "changes": ("Changes", "Änderungen"),
+        "change": ("Receipt change", "Belegänderung"),
+        "previousFilename": ("Previous receipt file", "Frühere Beleg-Datei"),
+        "newFilename": ("New receipt file", "Neue Beleg-Datei"),
+        "total": ("Invoice amount", "Rechnungsbetrag"),
+        "dueDate": ("Due Date", "Fälligkeitsdatum"),
+        "fiscalYear": ("Fiscal year", "Geschäftsjahr"),
+        "affectedYears": ("Affected fiscal years", "Betroffene Geschäftsjahre"),
+        "liquidAssets": ("Liquid assets (bank and cash)", "Flüssige Mittel (Bank und Kasse)"),
+        "otherReceivables": ("Other receivables", "Übrige Forderungen"),
+        "payables": ("Unpaid supplier invoices", "Unbezahlte Lieferantenrechnungen"),
+        "liabilities": ("Loans and other liabilities", "Darlehen und übrige Verbindlichkeiten"),
+        "openingLiquidAssets": ("Liquid assets on 1 January", "Flüssige Mittel per 1. Januar"),
+        "openingOtherReceivables": ("Other receivables on 1 January", "Übrige Forderungen per 1. Januar"),
+        "openingPayables": ("Unpaid supplier invoices on 1 January", "Unbezahlte Lieferantenrechnungen per 1. Januar"),
+        "openingLiabilities": ("Loans and other liabilities on 1 January", "Darlehen und übrige Verbindlichkeiten per 1. Januar"),
+        "treatDifferenceAsPrivate": ("Show the difference as private", "Differenz als privat ausweisen"),
+        "bookings": ("Exported bookings", "Exportierte Buchungen"),
+        "assets": ("Exported assets", "Exportierte Anlagen"),
+        "receipts": ("Exported receipts", "Exportierte Belege"),
+        "archiveFiles": ("Exported archive files", "Exportierte Archivdateien"),
+        "skipped": ("Skipped files", "Übersprungene Dateien"),
         // Transactions
         "amount": ("Amount", "Betrag"),
         "billFilename": ("Receipt file", "Beleg-Datei"),
@@ -43,6 +73,7 @@ enum AuditField {
         "disposalKind": ("Disposal", "Abgang"),
         "disposalProceeds": ("Disposal proceeds", "Erlös aus Abgang"),
         "privateUseFlatRate": ("Private use flat rate", "Privatanteil pauschal"),
+        "purchasePriceIncludesVAT": ("Price includes VAT", "Kaufpreis inkl. MWST"),
         "notes": ("Notes", "Notizen"),
         // Archive, payments, fiscal years
         "fileName": ("File", "Datei"),
@@ -74,10 +105,11 @@ enum AuditField {
         labels[key]?.en
     }
 
-    /// `key`'s label in the UI language; the raw key when it has none.
-    static func localizedLabel(for key: String) -> String {
+    /// `key`'s label in the language chosen in Settings; the raw key when it
+    /// has none.
+    static func localizedLabel(for key: String, language: String = AppLanguage.current) -> String {
         guard let english = labelKey(for: key) else { return key }
-        return String(localized: String.LocalizationValue(english))
+        return AppLanguage.localized(english, language: language)
     }
 
     /// `key`'s German label for exports; the raw key when it has none.

@@ -151,7 +151,7 @@ struct AddAssetView: View {
                 if userSettings.vatRegistered {
                     FieldMessage("You recover the VAT, so the price excluding VAT is the cost. Enter the price excluding VAT: it is also the base of the private share.", kind: .info)
                 } else {
-                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.", kind: .info)
+                    FieldMessage("Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.", kind: .info)
                 }
             }
             FieldMessage("Don't also book the purchase as an expense — it is deducted through depreciation.", kind: .info)
@@ -273,12 +273,32 @@ struct AddAssetView: View {
 
     @ViewBuilder
     private var vehicleRows: some View {
-        Toggle("Private use: flat rate 0.9 %/month (min. CHF 150)", isOn: $draft.privateUseFlatRate)
+        Toggle("Private use: flat rate 0.9 %/month (min. CHF 150)", isOn: privateUseBinding)
         Text("For a business vehicle also used privately, the tax office accepts 0.9 % of the purchase price (excluding VAT) per month, at least CHF 150, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.")
             .font(.caption).foregroundStyle(.secondary)
-        if draft.privateUseFlatRate, let monthly = draft.monthlyVehiclePrivateShare {
-            KeyValueRow("Private share per month") { AmountText(monthly) }
+        if draft.privateUseFlatRate {
+            Toggle("Price includes VAT", isOn: priceIncludesVATBinding)
+                .help("Take the VAT out of the purchase price for the private share only; depreciation keeps the price as entered")
+            Text(priceIncludesVATExplanation)
+                .font(.caption).foregroundStyle(.secondary)
+            if let base = draft.vehiclePrivateShareBase {
+                KeyValueRow("Base of the private share (excl. VAT)") { AmountText(base) }
+                    .help("0.9 % of this amount per month, at least CHF 150")
+            }
+            if let monthly = draft.monthlyVehiclePrivateShare {
+                KeyValueRow("Private share per month") { AmountText(monthly) }
+            }
         }
+    }
+
+    /// What to set "Price includes VAT" to, for the price the purchase
+    /// section asks for: without VAT when VAT-registered, the price paid when
+    /// not.
+    private var priceIncludesVATExplanation: LocalizedStringKey {
+        let rate = SwissFormat.percent(draft.vatRateOnPurchaseDate)
+        return userSettings.vatRegistered
+            ? "Leave this off: you recover the input tax, so the price above excludes VAT. Switch it on only for a price that includes VAT you did not recover; the share is then taken from the price less \(rate) VAT."
+            : "Switch this on when the price above includes VAT, as a garage's price does: the share is then taken from the price less \(rate) VAT, the normal rate on the purchase date. A vehicle bought from a private seller carries no VAT, so leave it off."
     }
 
     private var previewSection: some View {
@@ -395,6 +415,15 @@ struct AddAssetView: View {
 
     private var currencyBinding: Binding<String> {
         Binding(get: { draft.currency }, set: { draft.setCurrency($0) })
+    }
+
+    private var privateUseBinding: Binding<Bool> {
+        Binding(get: { draft.privateUseFlatRate },
+                set: { draft.setPrivateUse($0, vatRegistered: userSettings.vatRegistered) })
+    }
+
+    private var priceIncludesVATBinding: Binding<Bool> {
+        Binding(get: { draft.purchasePriceIncludesVAT }, set: { draft.setPriceIncludesVAT($0) })
     }
 
     private var linearBinding: Binding<Bool> {

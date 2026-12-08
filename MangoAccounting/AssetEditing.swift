@@ -78,6 +78,13 @@ struct AssetDraft: Equatable {
     var rate: Double?
     var rule: FirstYearDepreciationRule
     var privateUseFlatRate = false
+    /// Whether the entered price includes VAT; the private share is then taken
+    /// from the price less the VAT. Set through `setPriceIncludesVAT(_:)`.
+    private(set) var purchasePriceIncludesVAT = false
+    /// True once "Price includes VAT" is the user's own choice (set in this
+    /// form, or stored with the private share), so that switching the private
+    /// share on does not change it.
+    private(set) var vatChoiceMade = false
     var disposalKind: AssetDisposalKind?
     var disposalDate: Date
     /// CHF; sale price or market value.
@@ -122,6 +129,8 @@ struct AssetDraft: Equatable {
         rule = asset.depreciationRule
         originalRule = asset.depreciationRule
         privateUseFlatRate = asset.privateUseFlatRate
+        purchasePriceIncludesVAT = asset.purchasePriceIncludesVAT
+        vatChoiceMade = asset.privateUseFlatRate
         disposalKind = asset.disposal ?? (asset.disposalDate != nil ? .scrapped : nil)
         disposalDate = asset.disposalDate ?? max(.now, purchase)
         disposalProceeds = asset.disposalDate != nil || asset.disposal != nil ? asset.disposalProceeds : nil
@@ -155,11 +164,21 @@ struct AssetDraft: Equatable {
 
     var isVehicle: Bool { assetClass == .vehicle }
 
+    /// The normal VAT rate on the purchase date: the rate taken out of a
+    /// price that includes VAT.
+    var vatRateOnPurchaseDate: Double { VATRates.rate(.normal, on: purchaseDate) }
+
+    /// The base of the flat private share: the CHF price, less the VAT when
+    /// the price includes it.
+    var vehiclePrivateShareBase: Double? {
+        guard let price = priceCHF else { return nil }
+        return DepreciableAsset.vehiclePrivateShareBase(
+            price: price, includesVAT: purchasePriceIncludesVAT, purchaseDate: purchaseDate)
+    }
+
     /// The monthly flat private share for a vehicle at the entered price.
     var monthlyVehiclePrivateShare: Double? {
-        guard let price = priceCHF else { return nil }
-        return max(price * DepreciableAsset.vehiclePrivateShareMonthlyRate,
-                   DepreciableAsset.vehiclePrivateShareMonthlyMinimum)
+        vehiclePrivateShareBase.map(DepreciableAsset.monthlyVehiclePrivateShare(base:))
     }
 
     var ruleChanged: Bool {
@@ -181,6 +200,7 @@ struct AssetDraft: Equatable {
             disposalKind: disposalKind,
             disposalProceeds: disposalProceeds ?? 0,
             privateUseFlatRate: privateUseFlatRate && isVehicle,
+            purchasePriceIncludesVAT: purchasePriceIncludesVAT,
             rule: rule
         )
     }
@@ -246,6 +266,20 @@ struct AssetDraft: Equatable {
         if newClass != .vehicle { privateUseFlatRate = false }
     }
 
+    /// Switching the flat private share on or off. Switched on before
+    /// "Price includes VAT" was chosen, the flag starts from the price the
+    /// form asks for: without VAT when VAT-registered (the input tax is
+    /// recovered), the price paid including VAT when not.
+    mutating func setPrivateUse(_ on: Bool, vatRegistered: Bool) {
+        privateUseFlatRate = on && isVehicle
+        if privateUseFlatRate, !vatChoiceMade { purchasePriceIncludesVAT = !vatRegistered }
+    }
+
+    mutating func setPriceIncludesVAT(_ includes: Bool) {
+        purchasePriceIncludesVAT = includes
+        vatChoiceMade = true
+    }
+
     /// Switching the method moves the rate between the declining-balance rate
     /// and its linear half. A rate that is not the class's Normalsatz is
     /// halved or doubled; a custom class keeps its rate.
@@ -294,6 +328,8 @@ struct AssetDraft: Equatable {
         asset.isLinear = isLinear
         if !classNeedsConfirmation { asset.assetClass = assetClass.rawValue }
         asset.privateUseFlatRate = privateUseFlatRate && isVehicle
+        // Stored only with the private share, the one figure that uses it.
+        asset.purchasePriceIncludesVAT = purchasePriceIncludesVAT && privateUseFlatRate && isVehicle
         asset.depreciationRule = rule
 
         if let disposalKind {

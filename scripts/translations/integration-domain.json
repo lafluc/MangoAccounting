@@ -1,0 +1,150 @@
+{
+  "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter what you paid, including VAT. The private share is taken from the price excluding VAT: see “Price includes VAT” under Depreciation Settings.": {
+    "de": "Ohne Vorsteuerabzug ist der Preis inklusive MWST der Anschaffungswert, der abgeschrieben wird: Gib also ein, was du bezahlt hast, inklusive MWST. Der Privatanteil wird vom Preis ohne MWST berechnet: siehe «Preis inkl. MWST» unter Abschreibungseinstellungen.",
+    "frk": "Ohne Vorsteuerabzuch is der Preis mit MWST des, wos abgschriem werd: Gib halt ei, wosd zahlt hast, mit MWST. Der Privatanteil werd vom Preis ohne MWST grechnet: schau bei «Preis mit MWST» unter Abschreibungseistellunga."
+  },
+  "Price includes VAT": {
+    "de": "Preis inkl. MWST",
+    "frk": "Preis mit MWST"
+  },
+  "Take the VAT out of the purchase price for the private share only; depreciation keeps the price as entered": {
+    "de": "Die MWST nur für den Privatanteil aus dem Kaufpreis herausrechnen; die Abschreibung behält den eingegebenen Preis",
+    "frk": "Die MWST nur fürn Privatanteil aus'm Kaufpreis rausrechna; die Abschreibung behält den eigebna Preis"
+  },
+  "Leave this off: you recover the input tax, so the price above excludes VAT. Switch it on only for a price that includes VAT you did not recover; the share is then taken from the price less %@ VAT.": {
+    "de": "Lass das aus: Du holst die Vorsteuer zurück, daher ist der Preis oben ohne MWST. Schalte es nur ein, wenn der Preis MWST enthält, die du nicht zurückgeholt hast; der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet.",
+    "frk": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd net zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
+  },
+  "Switch this on when the price above includes VAT, as a garage's price does: the share is then taken from the price less %@ VAT, the normal rate on the purchase date. A vehicle bought from a private seller carries no VAT, so leave it off.": {
+    "de": "Schalte das ein, wenn der Preis oben MWST enthält, wie beim Kauf in einer Garage: Der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet, dem Normalsatz am Kaufdatum. Ein Fahrzeug von privat enthält keine MWST, dann lass es aus.",
+    "frk": "Schalt des ei, wenn im Preis obn MWST drin is, wie beim Autohaus: Dann werd der Privatanteil vom Preis ohne %@ MWST grechnet, mit dem Normalsatz am Kaufdooch. A Auto vo privat hod ka MWST, dann lass es aus."
+  },
+  "Base of the private share (excl. VAT)": {
+    "de": "Basis des Privatanteils (ohne MWST)",
+    "frk": "Basis vom Privatanteil (ohne MWST)"
+  },
+  "0.9 % of this amount per month, at least CHF 150": {
+    "de": "0.9 % dieses Betrags pro Monat, mindestens CHF 150",
+    "frk": "0.9 % vo dem Betroch pro Monat, mindestns CHF 150"
+  },
+  "This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.": {
+    "de": "Diese Rechnung wurde mit ihren Rechnungsdaten gespeichert, daher stammt ihr Betrag von dort. Bearbeite die Rechnung, um ihn zu ändern.",
+    "frk": "Die Rechnung is mit ihre Rechnungsdatn gspeichert worn, drum kummt der Betroch vo dort. Bearbeit die Rechnung, wennst'n ändern willst."
+  },
+  "This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Johresrechnung wieder auf."
+  },
+  "Invoice amount entered": {
+    "de": "Rechnungsbetrag erfasst",
+    "frk": "Rechnungsbetroch eitroong"
+  },
+  "Invoice %@ was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log.": {
+    "de": "Die Rechnung %@ wurde ohne ihre Rechnungsdaten archiviert, daher kennt das Archiv ihren Betrag nicht. Gib den zu zahlenden Betrag ein, wie er auf dem PDF steht. Nur die Liste des Archivs ändert sich: Das PDF bleibt, wie es archiviert wurde, und die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch net. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
+  },
+  "Amount payable": {
+    "de": "Zu zahlender Betrag",
+    "frk": "Betroch zum Zohln"
+  },
+  "The total of the invoice, as printed on its PDF": {
+    "de": "Der Gesamtbetrag der Rechnung, wie er auf ihrem PDF steht",
+    "frk": "Der Gsamtbetroch vo der Rechnung, wie er aufm PDF steht"
+  },
+  "Due date known": {
+    "de": "Fälligkeitsdatum bekannt",
+    "frk": "Fälligkeitsdatum bekannt"
+  },
+  "Without a due date the invoice is open, never overdue": {
+    "de": "Ohne Fälligkeitsdatum ist die Rechnung offen, nie überfällig",
+    "frk": "Ohne Fälligkeitsdatum is die Rechnung offn, nie überfällig"
+  },
+  "Enter Amount": {
+    "de": "Betrag erfassen",
+    "frk": "Betroch eitroong"
+  },
+  "Change Amount": {
+    "de": "Betrag ändern",
+    "frk": "Betroch ändern"
+  },
+  "Save and Set Open": {
+    "de": "Speichern und auf offen setzen",
+    "frk": "Speichern und uff offa setzn"
+  },
+  "Save Amount": {
+    "de": "Betrag speichern",
+    "frk": "Betroch speichern"
+  },
+  "Save the amount and count the invoice as open": {
+    "de": "Den Betrag speichern und die Rechnung als offen zählen",
+    "frk": "Den Betroch speichern und die Rechnung als offa zähln"
+  },
+  "Save the amount in the archive's list": {
+    "de": "Den Betrag in der Liste des Archivs speichern",
+    "frk": "Den Betroch in die Listn vom Archiv speichern"
+  },
+  "Enter Amount…": {
+    "de": "Betrag erfassen …",
+    "frk": "Betroch eitroong …"
+  },
+  "Change Amount…": {
+    "de": "Betrag ändern …",
+    "frk": "Betroch ändern …"
+  },
+  "Enter the amount printed on the PDF; the PDF itself is not changed": {
+    "de": "Den Betrag vom PDF erfassen; das PDF selbst bleibt unverändert",
+    "frk": "Den Betroch vom PDF eitroong; des PDF selber bleibt wie's is"
+  },
+  "ID": {
+    "de": "ID",
+    "frk": "ID"
+  },
+  "Saved values": {
+    "de": "Gespeicherte Werte",
+    "frk": "Gspeicherte Werte"
+  },
+  "Changes": {
+    "de": "Änderungen",
+    "frk": "Ändrunga"
+  },
+  "Receipt change": {
+    "de": "Belegänderung",
+    "frk": "Belegändrung"
+  },
+  "Previous receipt file": {
+    "de": "Frühere Beleg-Datei",
+    "frk": "Alte Beleg-Datei"
+  },
+  "New receipt file": {
+    "de": "Neue Beleg-Datei",
+    "frk": "Neie Beleg-Datei"
+  },
+  "Invoice amount": {
+    "de": "Rechnungsbetrag",
+    "frk": "Rechnungsbetroch"
+  },
+  "Affected fiscal years": {
+    "de": "Betroffene Geschäftsjahre",
+    "frk": "Betroffne Gschäftsjohr"
+  },
+  "Exported bookings": {
+    "de": "Exportierte Buchungen",
+    "frk": "Exportierte Buchunga"
+  },
+  "Exported assets": {
+    "de": "Exportierte Anlagen",
+    "frk": "Exportierte Anlogn"
+  },
+  "Exported receipts": {
+    "de": "Exportierte Belege",
+    "frk": "Exportierte Beleech"
+  },
+  "Exported archive files": {
+    "de": "Exportierte Archivdateien",
+    "frk": "Exportierte Archivdateia"
+  },
+  "Skipped files": {
+    "de": "Übersprungene Dateien",
+    "frk": "Übersprunga Dateia"
+  }
+}

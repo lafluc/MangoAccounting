@@ -130,6 +130,30 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         return true
     }
 
+    /// What the invoice adds to the open receivables at `asOf`: its total
+    /// while it is an open receivable then, otherwise 0.
+    func openReceivableAmount(asOf: Date) -> Double {
+        isOpenReceivable(asOf: asOf) ? Money.roundToCents(total ?? 0) : 0
+    }
+
+    /// The fiscal years at whose 31 December `old` and `new` add different
+    /// amounts to the open receivables: a change of status or of the amount.
+    /// Checked from the earlier invoice year through the current year (`now`)
+    /// or the last year a payment or cancellation date falls in. `new` is nil
+    /// for a deletion.
+    static func receivableYearsChanged(from old: SavedDocument, to new: SavedDocument?, now: Date = .now) -> [Int] {
+        let versions = [old] + (new.map { [$0] } ?? [])
+        let invoiceYears = versions.map { FiscalCalendar.year(of: $0.invoiceDate ?? $0.date) }
+        let eventYears = versions.flatMap { [$0.paidDate, $0.cancelledDate].compactMap { $0 } }.map(FiscalCalendar.year(of:))
+        let first = invoiceYears.min() ?? FiscalCalendar.year(of: now)
+        let last = max(FiscalCalendar.year(of: now), eventYears.max() ?? first, invoiceYears.max() ?? first)
+        guard first <= last else { return [] }
+        return (first...last).filter { year in
+            let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
+            return old.openReceivableAmount(asOf: end) != (new?.openReceivableAmount(asOf: end) ?? 0)
+        }
+    }
+
     /// The fiscal year the document belongs to: for an invoice the year of its
     /// invoice date; for a report the year in its number ("2026", "2026-2"),
     /// not the day it was archived, which is usually in the following year.
@@ -186,6 +210,14 @@ enum DocumentStoreError: LocalizedError {
     case writeFailed(underlying: Error)
     /// The document is no longer in the index.
     case documentNotFound
+    /// An invoice amount that is not above 0.
+    case invalidAmount
+    /// The amount of a report, or of an invoice saved with its form data
+    /// (whose amount comes from the form), cannot be set on its own.
+    case amountFromInvoiceData
+    /// The change would alter the open receivables at the end of these closed
+    /// fiscal years.
+    case closedYears([Int])
 
     var errorDescription: String? {
         switch self {
@@ -197,8 +229,25 @@ enum DocumentStoreError: LocalizedError {
             return "The file could not be saved: \(underlying.localizedDescription)"
         case .documentNotFound:
             return "The document is no longer in the archive."
+        case .invalidAmount:
+            return AppLanguage.localized("The amount must be greater than zero.")
+        case .amountFromInvoiceData:
+            return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.")
+        case .closedYears(let years):
+            return String(
+                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first."),
+                years.map(FiscalCalendar.yearText).joined(separator: ", ")
+            )
         }
     }
+}
+
+extension Notification.Name {
+    /// Posted on the main thread after every change a `DocumentStore` wrote
+    /// (a document saved, replaced or deleted; a payment recorded or removed;
+    /// a status, a cancellation or an amount set). The object is the store.
+    /// Screens that show figures derived from the archive refresh on it.
+    static let archiveDidChange = Notification.Name("MangoAccounting.archiveDidChange")
 }
 
 /// Manages saving, loading and deleting archived PDFs plus their index.
@@ -574,6 +623,7 @@ final class DocumentStore {
             if let previousPDF, previousPDF != data { attachment = (previousPDF, previous.fileName) }
         }
         audit(.archiveDocument, stored, details: details, attachment: attachment)
+        postChange()
         return stored
     }
 
@@ -631,6 +681,7 @@ final class DocumentStore {
         }
         lock.unlock()
         auditHandler?(record)
+        postChange()
     }
 
     /// Groups of index rows that point at the same PDF file — possible in an
@@ -691,6 +742,47 @@ final class DocumentStore {
         }
     }
 
+    /// Sets the amount payable, and the due date if one is given, of an
+    /// invoice archived without its form data (by 1.x): its PDF shows the
+    /// amount, but the index had none, so the invoice could not count as a
+    /// receivable. Only the index changes; the PDF and its checksum stay as
+    /// archived. A wrong amount can be set again the same way.
+    ///
+    /// - Throws: `.invalidAmount` unless `total` is above 0;
+    ///   `.amountFromInvoiceData` for a report or an invoice saved with its
+    ///   form data (edit the invoice instead); `.closedYears` when the change
+    ///   alters the open receivables at the end of a year `isYearClosed`
+    ///   reports as closed; nothing is written then.
+    @discardableResult
+    func setInvoiceAmount(
+        for document: SavedDocument, total: Double, dueDate: Date? = nil,
+        isYearClosed: (Int) -> Bool = AuditTrail.isYearClosed
+    ) throws -> SavedDocument {
+        let amount = Money.roundToCents(total)
+        guard amount > 0 else { throw DocumentStoreError.invalidAmount }
+        return try updateEntry(document, action: .invoiceAmountSet, details: [:]) { before, after in
+            guard before.type == .invoice, draft(for: before) == nil else {
+                throw DocumentStoreError.amountFromInvoiceData
+            }
+            let closed = SavedDocument.receivableYearsChanged(from: before, to: after).filter(isYearClosed)
+            guard closed.isEmpty else { throw DocumentStoreError.closedYears(closed) }
+            var changes: [String: Any] = [
+                "total": ["old": AuditTrail.orNull(before.total), "new": amount],
+            ]
+            if before.dueDate != after.dueDate {
+                changes["dueDate"] = [
+                    "old": AuditTrail.orNull(before.dueDate.map(AuditTrail.timestampText)),
+                    "new": AuditTrail.orNull(after.dueDate.map(AuditTrail.timestampText)),
+                ]
+            }
+            return ["changes": changes]
+        } mutate: { entry in
+            entry.total = amount
+            entry.currency = entry.currency ?? "CHF"
+            if let dueDate { entry.dueDate = dueDate }
+        }
+    }
+
     /// Invoices that were open customer receivables at `asOf`, oldest first.
     /// Pass the end of a day (see `openReceivables(atEndOfYear:)`).
     func openReceivables(asOf: Date) -> [SavedDocument] {
@@ -717,7 +809,13 @@ final class DocumentStore {
     @discardableResult
     func backfillMissingInvoiceMetadata() -> Int {
         lock.lock()
-        defer { lock.unlock() }
+        let changed = backfillMissingInvoiceMetadataLocked()
+        lock.unlock()
+        if changed > 0 { postChange() }
+        return changed
+    }
+
+    private func backfillMissingInvoiceMetadataLocked() -> Int {
         guard var index = try? loadIndexLocked() else { return 0 }
 
         var changed = 0
@@ -743,23 +841,32 @@ final class DocumentStore {
     }
 
     /// Applies `mutate` to the stored entry of `document`, writes the index and
-    /// logs `action`.
+    /// logs `action` with `details`, the invoice's fiscal year and the fiscal
+    /// years whose open receivables at 31 December the change alters
+    /// ("affectedYears"). `review` sees the stored entry before and after the
+    /// change, under the lock: it can refuse the change by throwing (nothing
+    /// is written then) or return more details.
     private func updateEntry(
         _ document: SavedDocument,
         action: AuditAction,
         details: [String: Any],
+        review: (_ before: SavedDocument, _ after: SavedDocument) throws -> [String: Any] = { _, _ in [:] },
         mutate: (inout SavedDocument) -> Void
     ) throws -> SavedDocument {
         lock.lock()
+        let before: SavedDocument
         let updated: SavedDocument
+        var details = details
         do {
             var index = try loadIndexLocked()
             guard let position = index.firstIndex(where: { $0.id == document.id }) else {
                 throw DocumentStoreError.documentNotFound
             }
+            before = index[position]
             mutate(&index[position])
             index[position] = Self.persisted(index[position])
             updated = index[position]
+            details.merge(try review(before, updated)) { _, reviewed in reviewed }
             try writeIndexLocked(index)
         } catch {
             lock.unlock()
@@ -767,7 +874,10 @@ final class DocumentStore {
         }
         lock.unlock()
 
+        details["fiscalYear"] = updated.fiscalYear
+        details["affectedYears"] = SavedDocument.receivableYearsChanged(from: before, to: updated)
         audit(action, updated, details: details)
+        postChange()
         return updated
     }
 
@@ -781,6 +891,18 @@ final class DocumentStore {
             summary: Self.summary(of: document), details: AuditTrail.json(details),
             attachmentData: attachment?.data, attachmentFilename: attachment?.name
         ))
+    }
+
+    /// Announces a written change (`Notification.Name.archiveDidChange`).
+    /// Called once the lock is released, so an observer can read the store
+    /// again; from another thread the notification follows on the main thread.
+    private func postChange() {
+        let post = { NotificationCenter.default.post(name: .archiveDidChange, object: self) }
+        if Thread.isMainThread {
+            post()
+        } else {
+            DispatchQueue.main.async(execute: post)
+        }
     }
 
     /// "RE-2026-001 · Acme AG · CHF 1’200.00" for an invoice, "2025 · file" for a report.
@@ -1182,6 +1304,7 @@ extension DocumentStore {
         lock.unlock()
 
         for record in records { auditHandler?(record) }
+        postChange()
         return document
     }
 
