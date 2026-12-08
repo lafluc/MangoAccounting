@@ -115,7 +115,9 @@ struct ReportBlockBuilder {
             amountRow("Total Ertrag", texts: [SwissFormat.amount(current.totalRevenue)], style: .line),
             amountRow("Total Aufwand", texts: [SwissFormat.amount(current.totalExpenses)], style: .line),
             amountRow(resultLabel(current.result, nil), texts: [SwissFormat.amount(current.result)], style: .subtotal),
-            amountRow("Eigenkapital per \(yearEndText)", texts: [SwissFormat.amount(report.balance.equity)], style: .line),
+            amountRow("Eigenkapital per \(yearEndText)", texts: [
+                report.balance.isUnreadable ? Self.unreadableText : SwissFormat.amount(report.balance.equity),
+            ], style: .line),
         ].map { rowBlock($0, table) }
 
         blocks.append(spacer(14))
@@ -323,22 +325,39 @@ struct ReportBlockBuilder {
 
         let equity = report.equity
         let equityTable = statementTable(amountColumns: 1)
-        let equityRows = [
-            amountRow("Eigenkapital per 01.01.\(yearText)", [equity.openingEquity], style: .line),
+        // An equity whose figures cannot be read is printed as such, and so
+        // is everything calculated from it; without both ends there is no
+        // difference to show.
+        func equityText(_ amount: Double, unreadable: Bool) -> String {
+            unreadable ? Self.unreadableText : SwissFormat.amount(amount)
+        }
+        var equityRows = [
+            amountRow("Eigenkapital per 01.01.\(yearText)",
+                      texts: [equityText(equity.openingEquity, unreadable: equity.openingIsUnreadable)], style: .line),
             amountRow(resultLabel(equity.result, nil), [equity.result], style: .line),
             amountRow("Privateinlagen", [equity.contributions], style: .line),
             amountRow("Privatentnahmen", [-equity.withdrawals], style: .line),
-            amountRow("Eigenkapital per \(yearEndText) (rechnerisch)", [equity.closingCalculated], style: .total),
-            amountRow("Eigenkapital per \(yearEndText) gemäss Bilanz", [equity.closingPerBalanceSheet], style: .line),
-            amountRow("Differenz", [equity.difference], style: .result),
+            amountRow("Eigenkapital per \(yearEndText) (rechnerisch)",
+                      texts: [equityText(equity.closingCalculated, unreadable: equity.openingIsUnreadable)], style: .total),
+            amountRow("Eigenkapital per \(yearEndText) gemäss Bilanz",
+                      texts: [equityText(equity.closingPerBalanceSheet, unreadable: equity.closingIsUnreadable)], style: .line),
         ]
+        if !equity.isUnknown {
+            equityRows.append(amountRow("Differenz", [equity.difference], style: .result))
+        }
 
         var notes = [
             report.openingBalance.source == .openingInputs
                 ? "Eigenkapital per 01.01.\(yearText): aus den Eröffnungswerten per 01.01.\(yearText)."
                 : "Eigenkapital per 01.01.\(yearText): gemäss Bilanz per 31.12.\(previousYearText).",
         ]
-        if equity.isDifferenceTreatedAsPrivate, equity.unexplainedDifference != 0 {
+        if equity.isUnknown {
+            notes.append(
+                "Der Eigenkapitalnachweis ist nicht möglich: Die Bilanzwerte \(Self.unreadableYearsText(report)) sind "
+                    + "nicht lesbar. Eine Differenz lässt sich darum weder berechnen noch als Privatentnahme oder "
+                    + "Privateinlage ausweisen."
+            )
+        } else if equity.isDifferenceTreatedAsPrivate, equity.unexplainedDifference != 0 {
             notes.append(
                 "Die Differenz von \(SwissFormat.chf(abs(equity.unexplainedDifference))) ist als "
                     + (equity.unexplainedDifference < 0 ? "Privatentnahme" : "Privateinlage")

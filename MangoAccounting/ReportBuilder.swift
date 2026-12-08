@@ -119,7 +119,9 @@ struct AnnualReportBuilder {
             closingPerBalanceSheet: balance.equity,
             unexplainedDifference: unexplained,
             isDifferenceTreatedAsPrivate: treatsDifferenceAsPrivate,
-            privateBalancingBlocker: blocker
+            privateBalancingBlocker: blocker,
+            openingIsUnreadable: opening.isUnreadable,
+            closingIsUnreadable: balance.isUnreadable
         )
 
         let schedule = assets
@@ -422,9 +424,12 @@ struct AnnualReportBuilder {
         opening.source == .openingInputs && !opening.hasEnteredValues && existedBefore(opening: opening)
     }
 
-    /// What keeps the equity difference from being shown as private: a
-    /// missing bank balance, debts or opening balance, in that order.
+    /// What keeps the equity difference from being shown as private: figures
+    /// that cannot be read, then a missing bank balance, debts or opening
+    /// balance, in that order. Against figures that cannot be read, the
+    /// difference is unknown, not private money.
     private func privateBalancingBlocker(balance: BalanceSheet, opening: BalanceSheet) -> PrivateBalancingBlocker? {
+        if balance.isUnreadable || opening.isUnreadable { return .balanceUnreadable }
         if balance.liquidAssets == nil { return .liquidAssetsMissing }
         if balance.payables == nil || balance.liabilities == nil { return .debtsMissing }
         if isOpeningBalanceMissing(opening) { return .openingBalanceMissing }
@@ -484,8 +489,10 @@ struct AnnualReportBuilder {
         }
 
         // Without the bank balance the difference says nothing new: the
-        // missing figure is flagged on its own.
-        if equity.unexplainedDifference != 0, balance.liquidAssets != nil {
+        // missing figure is flagged on its own. Against figures that cannot
+        // be read there is no difference to speak of; the error below says
+        // why.
+        if !equity.isUnknown, equity.unexplainedDifference != 0, balance.liquidAssets != nil {
             checks.append(equity.isDifferenceTreatedAsPrivate
                 ? ReportCheck(.equityDifferenceShownAsPrivate(equity.unexplainedDifference), .info)
                 : ReportCheck(.equityDifference(equity.unexplainedDifference), .warning, action: .reviewEquity))
@@ -576,7 +583,7 @@ struct AnnualReportBuilder {
             }
         }
 
-        if equity.unexplainedDifference == 0 {
+        if !equity.isUnknown, equity.unexplainedDifference == 0 {
             checks.append(ReportCheck(.equityReconciled, .ok))
         }
 

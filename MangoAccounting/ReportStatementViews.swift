@@ -242,13 +242,23 @@ struct ReportKeyFigures: View {
             Text("Equity on 31 December")
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
-            AmountText(report.balance.equity, style: .signed)
-                .font(.title3.weight(.semibold))
-            if report.balance.liquidAssets == nil {
+            if report.balance.isUnreadable {
+                // The figures behind it cannot be read, so it is unknown.
+                Text("unreadable")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Label("Balance sheet unreadable", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else if report.balance.liquidAssets == nil {
+                AmountText(report.balance.equity, style: .signed)
+                    .font(.title3.weight(.semibold))
                 Label("Liquid assets not entered", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else {
+                AmountText(report.balance.equity, style: .signed)
+                    .font(.title3.weight(.semibold))
                 Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
@@ -471,31 +481,23 @@ struct ReportEquityCard: View {
                     message: "Equity at the start of the year, plus the profit (or minus the loss), plus private contributions, minus private withdrawals, must equal the equity of the balance sheet. A difference means a private movement or a balance-sheet figure is missing."
                 )
                 Spacer()
-                if equity.isReconciled {
+                if equity.isUnknown {
+                    StatusBadge("Unreadable", tone: .warning, systemImage: "exclamationmark.triangle")
+                } else if equity.isReconciled {
                     StatusBadge("Reconciled", tone: .positive, systemImage: "checkmark")
                 } else {
                     StatusBadge("Difference", tone: .warning, systemImage: "exclamationmark.triangle")
                 }
             }
 
-            ReportStatementTable(columns: [], rows: [
-                ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
-                                   values: [.amount(equity.openingEquity)]),
-                ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
-                                   values: [.amount(equity.result)]),
-                ReportStatementRow(id: "contributions", label: Text("Private contributions"),
-                                   values: [.amount(equity.contributions)]),
-                ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"),
-                                   values: [.amount(-equity.withdrawals)]),
-                ReportStatementRow(id: "calculated", label: Text("Equity on 31 December, calculated"),
-                                   values: [.amount(equity.closingCalculated)], style: .total),
-                ReportStatementRow(id: "balance", label: Text("Equity per balance sheet"),
-                                   values: [.amount(equity.closingPerBalanceSheet)]),
-                ReportStatementRow(id: "difference", label: Text("Difference"),
-                                   values: [.amount(equity.difference)], style: .subtotal),
-            ])
+            ReportStatementTable(columns: [], rows: rows)
 
-            if equity.unexplainedDifference != 0 || treatsDifferenceAsPrivate {
+            if equity.isUnknown {
+                Text("The stored year-end figures cannot be read, so the equity cannot be reconciled.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if equity.unexplainedDifference != 0 || treatsDifferenceAsPrivate {
                 Divider()
                 Toggle(isOn: $treatsDifferenceAsPrivate) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -512,10 +514,41 @@ struct ReportEquityCard: View {
         }
     }
 
+    /// The reconciliation's rows. An equity whose figures cannot be read is
+    /// shown as unreadable, and so is the closing equity calculated from it;
+    /// without both ends there is no difference to show.
+    private var rows: [ReportStatementRow] {
+        func value(_ amount: Double, unreadable: Bool) -> [ReportStatementRow.Value] {
+            [unreadable ? .unreadable : .amount(amount)]
+        }
+        var rows = [
+            ReportStatementRow(id: "opening", label: Text("Equity on 1 January \(yearText)"),
+                               values: value(equity.openingEquity, unreadable: equity.openingIsUnreadable)),
+            ReportStatementRow(id: "result", label: equity.result >= 0 ? Text("Annual Profit") : Text("Annual Loss"),
+                               values: [.amount(equity.result)]),
+            ReportStatementRow(id: "contributions", label: Text("Private contributions"),
+                               values: [.amount(equity.contributions)]),
+            ReportStatementRow(id: "withdrawals", label: Text("Private withdrawals"),
+                               values: [.amount(-equity.withdrawals)]),
+            ReportStatementRow(id: "calculated", label: Text("Equity on 31 December, calculated"),
+                               values: value(equity.closingCalculated, unreadable: equity.openingIsUnreadable),
+                               style: .total),
+            ReportStatementRow(id: "balance", label: Text("Equity per balance sheet"),
+                               values: value(equity.closingPerBalanceSheet, unreadable: equity.closingIsUnreadable)),
+        ]
+        if !equity.isUnknown {
+            rows.append(ReportStatementRow(id: "difference", label: Text("Difference"),
+                                           values: [.amount(equity.difference)], style: .subtotal))
+        }
+        return rows
+    }
+
     /// Why the choice is unavailable, or what it prints.
     private var caption: LocalizedStringKey {
         if isLocked { return "\(yearText) is closed. Reopen the year to change this." }
         switch equity.privateBalancingBlocker {
+        case .balanceUnreadable:
+            return "The stored year-end figures cannot be read, so the equity cannot be reconciled."
         case .liquidAssetsMissing:
             return "Enter the liquid assets on 31 December first: without them, the difference is the missing bank balance."
         case .debtsMissing:
@@ -568,7 +601,9 @@ struct ReportStatementSections: View {
 
             ReportDisclosureCard(
                 title: "Balance sheet", systemImage: "building.columns",
-                summary: Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))"),
+                summary: report.balance.isUnreadable
+                    ? Text("Balance sheet unreadable")
+                    : Text("Total assets \(SwissFormat.chf(report.balance.totalAssets))"),
                 isExpanded: isExpanded(.balanceSheet)
             ) { balanceSheet }
 

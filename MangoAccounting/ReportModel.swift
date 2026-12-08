@@ -432,6 +432,9 @@ struct PrivateStatement: Hashable {
 /// balance-sheet figure is missing, the difference is that gap, not money the
 /// owner took out or put in.
 enum PrivateBalancingBlocker: Hashable {
+    /// The stored figures of 31 December or of the opening balance cannot be
+    /// read, so the equity on that date is unknown.
+    case balanceUnreadable
     /// The bank and cash balance on 31 December is not entered.
     case liquidAssetsMissing
     /// Unpaid supplier invoices or loans on 31 December are not entered
@@ -460,10 +463,20 @@ struct EquityReconciliation: Hashable {
     /// Set while the difference cannot be shown as private; the user's choice
     /// is then ignored.
     var privateBalancingBlocker: PrivateBalancingBlocker? = nil
+    /// The stored figures of the opening balance cannot be read: the equity
+    /// on 1 January, and so the calculated closing equity, are unknown.
+    var openingIsUnreadable = false
+    /// The stored figures of 31 December cannot be read: the equity of the
+    /// balance sheet is unknown.
+    var closingIsUnreadable = false
 
     var closingCalculated: Double {
         Money.roundToCents(openingEquity + result + contributions - withdrawals)
     }
+
+    /// Whether the reconciliation cannot be made because the figures of
+    /// either date cannot be read. `difference` then means nothing.
+    var isUnknown: Bool { openingIsUnreadable || closingIsUnreadable }
 
     /// What is still unexplained after the private movements: 0 when the
     /// statements tie.
@@ -471,7 +484,8 @@ struct EquityReconciliation: Hashable {
         Money.roundToCents(closingPerBalanceSheet - closingCalculated)
     }
 
-    var isReconciled: Bool { difference == 0 }
+    /// Whether the statements tie; never while either date is unreadable.
+    var isReconciled: Bool { !isUnknown && difference == 0 }
 }
 
 // MARK: - Lists

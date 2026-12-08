@@ -175,14 +175,66 @@ struct UnreadableYearReportTests {
 
     /// The two-year scenario with 2026 stored in a shape this version cannot read.
     private func scenarioWithUnreadable2026() throws -> TwoYearScenario {
+        try Self.scenario(storing: #"{"liquidAssets":[42225]}"#, as: "2026")
+    }
+
+    /// The two-year scenario with `year` stored as `json`.
+    static func scenario(storing json: String, as year: String,
+                         change: (TwoYearScenario) -> Void = { _ in }) throws -> TwoYearScenario {
         let scenario = TwoYearScenario()
+        change(scenario)
         let defaults = scenario.balance.defaults
         let stored = try #require(defaults.data(forKey: BalanceSheetStore.storageKey))
         var members = Dictionary(uniqueKeysWithValues: try #require(JSONObjectSlices.members(of: stored)).map { ($0.key, $0.value) })
-        members["2026"] = Data(#"{"liquidAssets":[42225]}"#.utf8)
+        members[year] = Data(json.utf8)
         let joined: Data = try #require(JSONObjectSlices.object(members))
         defaults.set(joined, forKey: BalanceSheetStore.storageKey)
         return scenario
+    }
+
+    @Test("an unreadable opening balance: no private balancing, no difference, the equity on 1 January unreadable")
+    func unreadableOpeningEquity() throws {
+        // 2026 asks for the difference to be shown as private; 2025 cannot be read.
+        let scenario = try Self.scenario(storing: #"{"liquidAssets":"zwölftausend"}"#, as: "2025") {
+            $0.updateInputs(of: 2026) { $0.treatDifferenceAsPrivate = true }
+        }
+        let report = scenario.report(2026)
+        #expect(report.openingBalance.isUnreadable && !report.balance.isUnreadable)
+        #expect(report.equity.privateBalancingBlocker == .balanceUnreadable)
+        #expect(!report.equity.isDifferenceTreatedAsPrivate)
+        #expect(report.equity.isUnknown && !report.equity.isReconciled)
+        let balancing = (report.privateStatement.withdrawals + report.privateStatement.contributions).filter {
+            if case .balancingDifference = $0.source { return true } else { return false }
+        }
+        #expect(balancing.isEmpty)
+        #expect(!report.checks.contains { ["equityReconciled", "equityDifference", "equityDifferenceShownAsPrivate"].contains($0.id) })
+
+        let rows = pdfRows(report)
+        #expect(rows.first { $0.first == "Eigenkapital per 01.01.2026" }?.last == "nicht lesbar")
+        #expect(rows.first { $0.first == "Eigenkapital per 31.12.2026 (rechnerisch)" }?.last == "nicht lesbar")
+        #expect(rows.first { $0.first == "Eigenkapital per 31.12.2026 gemäss Bilanz" }?.last
+                == SwissFormat.amount(report.balance.equity))
+        #expect(!rows.contains { $0.first == "Differenz" })
+        #expect(!rows.contains { $0.contains { $0.contains("Saldo, rechnerisch ermittelt") } })
+        #expect(pdfParagraphs(report).contains { $0.hasPrefix("Der Eigenkapitalnachweis ist nicht möglich: Die Bilanzwerte 2025") })
+    }
+
+    @Test("an unreadable closing balance: the equity is unreadable in the overview, the balance sheet and the proof")
+    func unreadableClosingEquity() throws {
+        let report = try scenarioWithUnreadable2026().report(2026)
+        #expect(report.equity.privateBalancingBlocker == .balanceUnreadable)
+        #expect(report.equity.closingIsUnreadable && !report.equity.openingIsUnreadable)
+        let rows = pdfRows(report)
+        #expect(rows.first { $0.first == "Eigenkapital per 31.12.2026" }?.last == "nicht lesbar", "the overview")
+        #expect(rows.first { $0.first == "Eigenkapital" }?[1] == "nicht lesbar", "the balance sheet")
+        #expect(rows.first { $0.first == "Eigenkapital per 31.12.2026 gemäss Bilanz" }?.last == "nicht lesbar")
+        // The opening equity is known, and so is what the year explains.
+        #expect(rows.first { $0.first == "Eigenkapital per 01.01.2026" }?.last
+                == SwissFormat.amount(report.equity.openingEquity))
+        #expect(rows.first { $0.first == "Eigenkapital per 31.12.2026 (rechnerisch)" }?.last
+                == SwissFormat.amount(report.equity.closingCalculated))
+        #expect(!rows.contains { $0.first == "Differenz" })
+        #expect(!report.checks.contains { ["equityReconciled", "equityDifference"].contains($0.id) })
     }
 
     @Test("the balance sheet shows the year as unreadable, an error says why, and no figure counts as not entered")
