@@ -138,7 +138,7 @@ struct AssetsListView: View {
             .labelsHidden()
             .fixedSize()
             if yearLock.isClosed(selectedYear) {
-                StatusBadge("Closed", tone: .neutral, systemImage: "lock.fill")
+                StatusBadge("Closed", tone: .warning, systemImage: "lock.fill")
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
