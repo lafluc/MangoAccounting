@@ -33,7 +33,8 @@ import Foundation
 ///
 /// Anything else is refused: letters, a currency code, two decimal marks,
 /// misplaced groups ("1.2.3", "12,3,4"), grouping marks at the start or end.
-/// A field then keeps its last valid value, which the user sees.
+/// A number field then keeps its last valid value and shows it again
+/// (`SwissNumberFormatStyle`, `SwissOptionalNumberFormatStyle`).
 enum SwissNumberParser {
 
     enum Failure: Error, Equatable {

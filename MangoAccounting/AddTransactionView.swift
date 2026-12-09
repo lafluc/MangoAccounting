@@ -257,7 +257,7 @@ struct AddTransactionView: View {
 
             if isEnteringCurrency { customCurrencyRow }
 
-            TextField("Amount", value: $form.amount, format: .swissAmount(exactFractionDigits: 2), prompt: Text("Amount"))
+            TextField("Amount", value: $form.amount, format: .swissOptionalAmount(exactFractionDigits: 2), prompt: Text("Amount"))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.amountNotPositive) {
@@ -268,7 +268,7 @@ struct AddTransactionView: View {
                 TextField(
                     "Rate (1 \(form.currency) = ? CHF)",
                     value: $form.rate,
-                    format: .swissNumber(fractionDigits: 0...6),
+                    format: .swissOptionalNumber(fractionDigits: 0...6),
                     prompt: Text("Rate")
                 )
                 .multilineTextAlignment(.trailing)
@@ -326,7 +326,7 @@ struct AddTransactionView: View {
 
     private var carSection: some View {
         Section("Car expenses") {
-            TextField("Kilometres", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1))
+            TextField("Kilometres", value: $form.kilometres, format: .swissOptionalNumber(fractionDigits: 0...1))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.kilometresNegative) {

@@ -31,8 +31,9 @@ enum PendingEdits {
     @MainActor private static var isCommitting = false
 
     /// Ends editing in the key window: the field editor resigns, and the field
-    /// commits what was typed (or, for text its format refuses, shows its last
-    /// valid value again).
+    /// commits what was typed or, for text its format refuses, shows its last
+    /// valid value again (a number field bound to an optional value does so
+    /// through `SwissOptionalNumberFormatStyle`).
     @MainActor
     static func endEditing() {
         #if os(macOS)

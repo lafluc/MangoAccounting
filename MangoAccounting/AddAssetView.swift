@@ -127,7 +127,7 @@ struct AddAssetView: View {
             currencyRow
             LabeledContent("Purchase price") {
                 HStack(spacing: 6) {
-                    TextField("Purchase price", value: $draft.originalPrice, format: .swissAmount(fractionDigits: 0...2),
+                    TextField("Purchase price", value: $draft.originalPrice, format: .swissOptionalAmount(fractionDigits: 0...2),
                               prompt: Text(verbatim: "0.00"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
@@ -138,7 +138,7 @@ struct AddAssetView: View {
             fieldIssues(.priceMissing)
             if draft.isForeignCurrency && !draft.currencyIsUnset {
                 LabeledContent("Rate (1 \(draft.currency) = ? CHF)") {
-                    TextField("Rate", value: $draft.exchangeRate, format: .swissNumber(fractionDigits: 0...6), prompt: Text("e.g. 0.93"))
+                    TextField("Rate", value: $draft.exchangeRate, format: .swissOptionalNumber(fractionDigits: 0...6), prompt: Text("e.g. 0.93"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
@@ -244,7 +244,7 @@ struct AddAssetView: View {
 
             LabeledContent("Yearly rate (%)") {
                 TextField("Yearly rate (%)", value: $draft.rate,
-                          format: .swissNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"))
+                          format: .swissOptionalNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 100)
@@ -356,7 +356,7 @@ struct AddAssetView: View {
                 fieldIssues(.disposalBeforePurchase)
                 LabeledContent(proceedsLabel(kind)) {
                     HStack(spacing: 6) {
-                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissAmount(fractionDigits: 0...2),
+                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissOptionalAmount(fractionDigits: 0...2),
                                   prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
