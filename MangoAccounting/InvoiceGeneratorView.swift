@@ -1000,10 +1000,6 @@ private extension View {
 
 // MARK: - Line item rows
 
-/// One line item on two lines: the description, then quantity, unit, unit
-/// price, VAT rate (when registered) and the resulting amount, read as
-/// "2 h × 120.00 = 240.00". Two lines, because the form's sections are too
-/// narrow for a description column beside five numeric ones.
 /// Text that the quantity or the unit price field of a line refused.
 struct InvoiceLineRefusals: Equatable {
     var quantity: NumberFieldRefusal?
@@ -1012,6 +1008,10 @@ struct InvoiceLineRefusals: Equatable {
     var isEmpty: Bool { quantity == nil && unitPrice == nil }
 }
 
+/// One line item on two lines: the description, then quantity, unit, unit
+/// price, VAT rate (when registered) and the resulting amount, read as
+/// "2 h × 120.00 = 240.00". Two lines, because the form's sections are too
+/// narrow for a description column beside five numeric ones.
 struct InvoiceLineItemRow: View {
     enum Action { case moveUp, moveDown, duplicate, remove }
 

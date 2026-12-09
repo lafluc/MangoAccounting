@@ -272,12 +272,6 @@ struct ReportBlockBuilder {
         + "ein Betrag erfasst, darum sind die Warenschulden darin nicht bekannt; sie sind hier mit 0 gerechnet. "
         + "Die Erfolgsrechnung zählt die Veränderung aller unbezahlten Lieferantenrechnungen."
 
-    /// Ziffer 2 (Waren- und Materialaufwand) and Ziffer 3 (Bruttogewinn) of
-    /// ESTV Form 15a, worked out as the form does (`Form15aCostOfGoods`),
-    /// for a year with goods. They break down figures of the income
-    /// statement and change none. As in every table of the report, a total
-    /// row is the sum of the lines above it ("Zusammen"); the figures the
-    /// form subtracts to (2 e, 3) are result rows.
     /// The revenue of item 3. The app records no VAT on bookings, so for a
     /// VAT-registered business it is the revenue before item 1 e deducts
     /// the VAT, not item 1 f itself.
@@ -291,6 +285,12 @@ struct ReportBlockBuilder {
         + "unter d abzuziehen ist. Das Formular verlangt beide ohne MWST; der Waren- und Materialaufwand (e) und "
         + "der Bruttogewinn (Ziffer 3) hier enthalten sie."
 
+    /// Ziffer 2 (Waren- und Materialaufwand) and Ziffer 3 (Bruttogewinn) of
+    /// ESTV Form 15a, worked out as the form does (`Form15aCostOfGoods`),
+    /// for a year with goods. They break down figures of the income
+    /// statement and change none. As in every table of the report, a total
+    /// row is the sum of the lines above it ("Zusammen"); the figures the
+    /// form subtracts to (2 e, 3) are result rows.
     private func costOfGoodsBlocks() -> [ReportBlock] {
         let figures = report.costOfGoods
         let table = statementTable(amountColumns: 1)
