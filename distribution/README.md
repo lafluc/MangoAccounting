@@ -81,9 +81,20 @@ in the same commit. `publish-release.sh` uses that section as the release notes.
 xcodebuild test -project MangoAccounting.xcodeproj -scheme MangoAccounting -destination 'platform=macOS,arch=arm64'
 ```
 
-The suite includes a test that writes a database with the *shipped* data model and
-reopens it with the current one, which is the guarantee that an update does not
-cost anyone their records. Take that failing as a blocker.
+This command runs the unit tests and the UI tests (`MangoAccountingUITests`).
+The UI tests launch the app, move the mouse and type, so leave the Mac unlocked
+and don't touch it until they finish. They run against a fresh, throwaway store,
+never against the data of the installed app. To run only the unit tests, add
+`-only-testing:MangoAccountingTests`:
+
+```
+xcodebuild test -project MangoAccounting.xcodeproj -scheme MangoAccounting -destination 'platform=macOS,arch=arm64' -only-testing:MangoAccountingTests
+```
+
+Run the full suite, UI tests included, before a release. It includes a test that
+writes a database with the *shipped* data model and reopens it with the current
+one, which is the guarantee that an update does not cost anyone their records.
+Take that failing as a blocker.
 
 ## Publishing a release
 

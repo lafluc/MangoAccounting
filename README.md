@@ -260,7 +260,8 @@ Everything below is for developing the app. You don't need it to use it.
 | `MangoAccounting/MangoAccounting.xcdatamodeld/` | the Core Data model |
 | `Localizable.xcstrings` | all UI strings, in English, German and Oberfränkisch |
 | `MangoAccountingTests/` | unit tests |
-| `scripts/` | maintenance scripts for the string catalog and the theme colours |
+| `MangoAccountingUITests/` | UI tests; each launch of the app gets a fresh, seeded store that is thrown away, never the data of the installed app |
+| `scripts/` | maintenance scripts for the string catalog and the theme colours; `scripts/translations/` holds the German and Oberfränkisch texts and the glossary |
 | `distribution/` | release build, notarisation and publishing instructions |
 | `CHANGELOG.md` | what each version changed; the release notes come from it |
 
@@ -272,6 +273,15 @@ Open `MangoAccounting.xcodeproj`. Run the tests before shipping anything:
 xcodebuild test -project MangoAccounting.xcodeproj -scheme MangoAccounting -destination 'platform=macOS,arch=arm64'
 ```
 
+This command runs the unit tests and the UI tests (`MangoAccountingUITests`).
+The UI tests launch the app, move the mouse and type, so leave the Mac unlocked
+and don't touch it until they finish. To run only the unit tests, add
+`-only-testing:MangoAccountingTests`:
+
+```
+xcodebuild test -project MangoAccounting.xcodeproj -scheme MangoAccounting -destination 'platform=macOS,arch=arm64' -only-testing:MangoAccountingTests
+```
+
 Two generated files are maintained by script rather than by hand, so their values
 stay reviewable in one place:
 
@@ -280,7 +290,9 @@ python3 scripts/update_localizations.py     # Localizable.xcstrings
 python3 scripts/generate_theme_colors.py    # theme colour sets, with contrast checks
 ```
 
-The colour script fails rather than writing a palette that misses WCAG AA.
+The colour script stops with an error rather than write a palette that misses
+WCAG AA, the contrast level of the Web Content Accessibility Guidelines that the
+script checks: at least 4.5:1 for text and 3:1 for chart marks.
 
 ### Things worth knowing before changing them
 
