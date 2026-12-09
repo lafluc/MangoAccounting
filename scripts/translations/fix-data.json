@@ -90,5 +90,13 @@
   "To start %@ over without figures, reopen %@ first.": {
     "de": "Um %@ ohne Werte neu zu beginnen, öffne zuerst %@ wieder.",
     "frk": "Wennst %@ ohne Werte vo vorn anfanga willst, mach erst %@ wieder auf."
+  },
+  "These parts of your address from version 1.2 were not taken over into the fields above: %@. Check that the address is complete.": {
+    "de": "Diese Teile deiner Adresse aus Version 1.2 wurden nicht in die Felder oben übernommen: %@. Prüfe, ob die Adresse vollständig ist.",
+    "frk": "Die Teil vo deiner Adress aus Version 1.2 sin ned in die Felder obn übernomma worn: %@. Schau, ob die Adress vollständich is."
+  },
+  "Hide Notice": {
+    "de": "Hinweis ausblenden",
+    "frk": "Hinweis ausblendn"
   }
 }

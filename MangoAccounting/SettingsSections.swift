@@ -21,16 +21,22 @@ struct BusinessSettingsSection: View {
     @AppStorage("email") private var email = ""
     @AppStorage("phone") private var phone = ""
     @AppStorage("website") private var website = ""
+    @AppStorage(UserSettings.addressPartsLeftOutKey) private var addressPartsLeftOut = ""
+
+    private var storedAddress: SwissAddress {
+        SwissAddress(
+            name: "", street: street, buildingNumber: buildingNumber,
+            postalCode: postalCode, town: town, countryCode: countryCode
+        )
+    }
 
     private var address: Binding<SwissAddress> {
         Binding(
-            get: {
-                SwissAddress(
-                    name: "", street: street, buildingNumber: buildingNumber,
-                    postalCode: postalCode, town: town, countryCode: countryCode
-                )
-            },
+            get: { storedAddress },
             set: {
+                addressPartsLeftOut = UserSettings.addressPartsLeftOut(
+                    stored: addressPartsLeftOut, afterEditing: storedAddress, to: $0
+                )
                 street = $0.street
                 buildingNumber = $0.buildingNumber
                 postalCode = $0.postalCode
@@ -53,6 +59,7 @@ struct BusinessSettingsSection: View {
                 FieldMessage("The QR-bill needs your name or company name.", kind: .warning)
             }
             SwissAddressFields(address: address, includesName: false, includesCountry: true, showsQRValidation: true)
+            legacyAddressNotice
 
             TextField("UID", text: $uid, prompt: Text(verbatim: "CHE-123.456.789"))
             uidMessage
@@ -63,6 +70,24 @@ struct BusinessSettingsSection: View {
             Text("Business")
         } footer: {
             Text("These details appear on invoices, the QR-bill and the annual report.")
+        }
+    }
+
+    /// Parts of the address from version 1.2 that the conversion to the
+    /// fields above left out, until the address is edited or this is hidden.
+    @ViewBuilder private var legacyAddressNotice: some View {
+        let parts = UserSettings.addressNoticeParts(stored: addressPartsLeftOut)
+        if !parts.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                FieldMessage(
+                    Text("These parts of your address from version 1.2 were not taken over into the fields above: \(parts.joined(separator: "; ")). Check that the address is complete."),
+                    kind: .warning
+                )
+                Button("Hide Notice") { addressPartsLeftOut = "" }
+                    .buttonStyle(.link)
+                    .font(.callout)
+                    .accessibilityIdentifier("settings-hide-address-notice")
+            }
         }
     }
 

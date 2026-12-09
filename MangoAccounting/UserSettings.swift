@@ -48,6 +48,12 @@ class UserSettings: ObservableObject {
     /// Set once the legacy free-text address has been split into the fields
     /// above, so a later deliberate clearing of them is respected.
     @AppStorage("structuredAddressMigrated") var structuredAddressMigrated: Bool = false
+    /// The parts of the legacy address text that the split left out, one per
+    /// line (`addressPartsLeftOut(legacy:converted:)`). Settings names them
+    /// until the address is edited or the notice is hidden.
+    @AppStorage(UserSettings.addressPartsLeftOutKey) var addressPartsLeftOut: String = ""
+
+    static let addressPartsLeftOutKey = "legacyAddressPartsLeftOut"
 
     // MARK: VAT and invoicing (2.0)
 
@@ -153,7 +159,29 @@ class UserSettings: ObservableObject {
         postalCode = parsed.postalCode
         town = parsed.town
         countryCode = parsed.countryCode
+        addressPartsLeftOut = Self.addressPartsLeftOut(legacy: address, converted: parsed).joined(separator: "\n")
         structuredAddressMigrated = true
+    }
+
+    /// The lines of the legacy address text that `converted` does not hold,
+    /// such as a contact line, a post box or a UID; empty when every part
+    /// was taken over.
+    static func addressPartsLeftOut(legacy: String, converted: SwissAddress) -> [String] {
+        converted.partsNotRepresented(inLegacy: legacy)
+    }
+
+    /// The parts the notice in Settings names, from the stored text; no
+    /// notice when empty.
+    static func addressNoticeParts(stored: String) -> [String] {
+        stored.components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The stored parts after the address changed from `old` to `new`: an
+    /// edit of the address ends the notice.
+    static func addressPartsLeftOut(stored: String, afterEditing old: SwissAddress, to new: SwissAddress) -> String {
+        old == new ? stored : ""
     }
 
     /// The structured address to fill in from the legacy text, or nil when
