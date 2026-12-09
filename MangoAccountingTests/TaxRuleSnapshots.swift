@@ -9,7 +9,9 @@
 //  that reached CHF 100'000; a first year converted to a full year (MWSTV
 //  Art. 9 Abs. 3), in the checklist, printed and on the dashboard; the
 //  thresholds of a VAT-registered business; the business start in Settings;
-//  and the invoice form's warning beside the "not subject to VAT" note.
+//  the invoice form's warning beside the "not subject to VAT" note, for a
+//  year as booked and for a first year converted to a full year; and the
+//  receivables list with lines marked "Not VAT turnover".
 //
 //  Every screen keeps its figures in stores of its own, so rendering never
 //  touches the app's data or settings.
@@ -83,6 +85,13 @@ enum TaxRuleSnapshots {
         .init(name: "invoice-form-vat-warning", size: CGSize(width: 1000, height: 2000)) { fixture in
             invoiceFormWithWarning(for: fixture)
         },
+        .init(name: "invoice-vat-warning-texts", size: CGSize(width: 640, height: 320)) { fixture in
+            invoiceWarningTexts(for: fixture)
+        },
+        // The width the sheet opens at.
+        .init(name: "balance-list-vat-mark", size: CGSize(width: 680, height: 620)) { fixture in
+            receivablesWithVATMark(for: fixture)
+        },
     ]
 
     /// The names of `screens`, in order, for `ScreenSnapshotTests.workstreamScreens`.
@@ -90,7 +99,7 @@ enum TaxRuleSnapshots {
         "categories-marked", "annual-report-goods", "annual-report-pdf-goods-1", "annual-report-stock-expected",
         "annual-report-vat-liable", "annual-report-first-year", "annual-report-pdf-first-year",
         "dashboard-thresholds-first-year", "dashboard-thresholds-registered", "settings-business-start",
-        "invoice-form-vat-warning",
+        "invoice-form-vat-warning", "invoice-vat-warning-texts", "balance-list-vat-mark",
     ]
 
     // MARK: - Category marks
@@ -303,5 +312,43 @@ enum TaxRuleSnapshots {
             }
             .environment(\.managedObjectContext, context)
         )
+    }
+
+    /// The invoice form's warning for a year as booked, and for the first
+    /// year of `firstYearReport`, converted to a full year (MWSTV Art. 9
+    /// Abs. 3), as the form shows them beside the "not subject to VAT" note.
+    private static func invoiceWarningTexts(for fixture: SnapshotFixture) -> AnyView {
+        let firstYear = ThresholdYearStanding(
+            year: fixture.year - 1, revenue: firstYearRevenue, vatRevenue: firstYearVATRevenue,
+            activeMonths: BusinessStart.activeMonths(in: fixture.year - 1, start: fixture.date(-1, 4, 16))
+        )
+        return AnyView(VStack(alignment: .leading, spacing: 16) {
+            FieldMessage(InvoiceGeneratorView.vatThresholdText(year: fixture.year - 1, vatRevenue: 104_000,
+                                                               converted: nil), kind: .warning)
+            FieldMessage(InvoiceGeneratorView.vatThresholdText(year: firstYear.year, vatRevenue: firstYear.vatRevenue,
+                                                               converted: firstYear.convertedVATRevenue), kind: .warning)
+            Spacer(minLength: 0)
+        }
+        .padding(24))
+    }
+
+    // MARK: - Receivables marked "Not VAT turnover"
+
+    /// The receivables list of a therapy practice that also sells courses:
+    /// patient invoices and an unfinished course marked "Not VAT turnover",
+    /// a customer invoice and a deposit not marked.
+    private static func receivablesWithVATMark(for fixture: SnapshotFixture) -> AnyView {
+        let lines = [
+            BalanceSheetLine(name: "Patientenrechnungen Dezember", note: "Praxissoftware", amount: 6_850,
+                             kind: .customer, isNotVATTurnover: true),
+            BalanceSheetLine(name: "Kurs Achtsamkeit, 3 von 8 Abenden", amount: 1_200, kind: .workInProgress,
+                             isNotVATTurnover: true),
+            BalanceSheetLine(name: "Hotel Alpenblick", note: "Workshop Team", amount: 2_400, kind: .customer),
+            BalanceSheetLine(name: "Mietkaution Praxis", amount: 3_000, kind: .other),
+        ].map(BalanceSheetList.otherReceivables.normalised)
+        return AnyView(BalanceListEditorSheet(
+            list: .otherReceivables, opening: false, year: fixture.year, figure: .itemised(lines),
+            offersVATMark: true, save: { _ in true }, delete: { true }
+        ))
     }
 }
