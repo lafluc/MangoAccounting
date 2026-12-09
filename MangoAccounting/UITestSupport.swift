@@ -54,7 +54,7 @@ enum UITestSupport {
         // Business details
         "name", "address", "iban", "uid",
         "firmName", "street", "buildingNumber", "postalCode", "town", "countryCode",
-        "email", "phone", "website", "structuredAddressMigrated",
+        "email", "phone", "website", "structuredAddressMigrated", "businessStartDate",
         // VAT and invoicing
         "vatRegistered", "vatNumber", "qrReferenceMode", "qrrPrefix",
         "defaultInvoiceLanguage", "paymentTermDays", "showNotVATRegisteredNote",

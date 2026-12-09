@@ -232,6 +232,8 @@ struct ReportBlockBuilder {
                     + "Ergebnis nicht enthalten."
             )
         }
+        // Only the thresholds that apply (`RevenueThreshold.applicable`):
+        // none for VAT once the business is registered.
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
@@ -239,13 +241,41 @@ struct ReportBlockBuilder {
                     + "\(report.identity.isVATRegistered ? ", inklusive MWST" : "")): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
-            notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
+            let vatNote = report.reachedThresholds.contains(.vatLiability) ? Self.vatTurnoverNote(report) : nil
+            if let vatNote { notes.append(vatNote) }
+            notes += report.reachedThresholds.map { threshold in
+                // Reached by the VAT turnover of the note above, which is not
+                // the revenue.
+                threshold == .vatLiability && vatNote != nil
+                    ? "– \(RevenueThreshold.germanVATTurnoverDescription)"
+                    : "– \(threshold.germanDescription)"
+            }
         }
 
         return [sectionTitleBlock(entry, title: "Erfolgsrechnung",
                                   subtitle: "Aufstellung der Einnahmen und Ausgaben, \(report.periodText) · Beträge in CHF")]
             + tableBlocks(rows, table, header: header, continuationTitle: "Erfolgsrechnung (Fortsetzung)")
             + paragraphBlocks(notes)
+    }
+
+    /// The VAT turnover the VAT threshold counts, where it is not the
+    /// revenue above: without the income of the categories marked "Not VAT
+    /// turnover", and converted to a full year in the year the business
+    /// started (MWSTV Art. 9 Abs. 3). Nil when it is the revenue.
+    static func vatTurnoverNote(_ report: AnnualReport) -> String? {
+        let standing = report.standing
+        let leavesOut = standing.vatRevenue != standing.revenue
+        guard leavesOut || standing.convertedVATRevenue != nil else { return nil }
+        var text = "MWST-Umsatz \(FiscalCalendar.yearText(report.year))"
+        if leavesOut {
+            text += " (ohne die Einnahmen der Kategorien «\(CategoryMark.notVATTurnover.germanName)»)"
+        }
+        text += ": \(SwissFormat.chf(standing.vatRevenue))"
+        if let converted = standing.convertedVATRevenue {
+            let start = report.identity.businessStart.map { ", Geschäftsbeginn \(SwissFormat.date($0))" } ?? ""
+            text += "; auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV\(start)): \(SwissFormat.chf(converted))"
+        }
+        return text + "."
     }
 
     // MARK: - 2 Balance sheet

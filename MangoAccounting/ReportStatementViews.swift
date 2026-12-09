@@ -375,6 +375,9 @@ struct ReportCheckText {
     let title: Text
     let detail: Text
 
+    /// What the VAT threshold counts, and how a first year counts.
+    static let vatTurnoverRule = Text("Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
+
     init(check: ReportCheck, report: AnnualReport) {
         let yearText = FiscalCalendar.yearText(report.year)
         switch check.kind {
@@ -432,13 +435,32 @@ struct ReportCheckText {
         case .possibleDoubleBookings(let count):
             title = Text("Possible duplicate transactions: \(SwissFormat.count(count))")
             detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
-        case .revenueThreshold(let threshold, let revenue):
+        case .revenueThreshold(let threshold, let revenue, let converted):
             switch threshold {
-            case .vatLiability: title = Text("Check VAT registration")
-            case .commercialRegister: title = Text("Check the commercial register entry")
-            case .fullBookkeeping: title = Text("Full bookkeeping from next year")
+            case .vatLiability:
+                title = Text("Check VAT registration")
+                var text = Text("VAT turnover \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+                if let converted {
+                    text = text + Text(verbatim: " ")
+                        + Text("Converted to a full year: \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV).")
+                }
+                detail = text + Text(verbatim: " ") + Self.vatTurnoverRule
+            case .commercialRegister:
+                title = Text("Check the commercial register entry")
+                detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+            case .fullBookkeeping:
+                title = Text("Full bookkeeping from next year")
+                detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
             }
-            detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+        case .vatLiableFromStartOfYear(let previousYear, let vatRevenue, let converted):
+            title = Text("VAT liability from 1 January \(yearText)")
+            var text = Text("VAT turnover \(FiscalCalendar.yearText(previousYear)): \(SwissFormat.chf(vatRevenue)).")
+            if let converted {
+                text = text + Text(verbatim: " ")
+                    + Text("Converted to a full year: \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV).")
+            }
+            detail = text + Text(verbatim: " ")
+                + Text("From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January \(yearText) (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.")
         case .yearInProgress:
             title = Text("Year in progress")
             detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")

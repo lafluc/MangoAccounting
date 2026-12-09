@@ -40,6 +40,9 @@ struct AnnualReportBuilder {
     /// from the archive (`InvoicedVAT.of`); the report states it for a
     /// VAT-registered business.
     var invoicedVAT: InvoicedVAT? = nil
+    /// The marks of the categories (Manage Categories): the goods payments
+    /// of Form 15a, Ziffer 2 b, and the income that is not VAT turnover.
+    var categoryMarks = CategoryMarks()
 
     /// `isClosed` defaults to whether there is a closing date.
     init(
@@ -168,12 +171,14 @@ struct AnnualReportBuilder {
         // opening values: the revenue then ends on those opening values, as
         // the following year's report does, while this year's statements show
         // its 31 December as not entered.
-        let revenue = ThresholdRevenue.revenue(
-            of: year, incomeBookings: current.incomeBookings, documents: invoices, balanceStore: balanceStore
+        let standing = ThresholdRevenue.standing(
+            of: year, incomeByCategory: current.incomeByCategory, documents: invoices, balanceStore: balanceStore,
+            marks: categoryMarks, businessStart: identity.businessStart
         )
-        let previousRevenue = previous.map { figures in
-            ThresholdRevenue.revenue(
-                of: year - 1, incomeBookings: figures.incomeBookings, documents: invoices, balanceStore: balanceStore
+        let previousStanding = previous.map { figures in
+            ThresholdRevenue.standing(
+                of: year - 1, incomeByCategory: figures.incomeByCategory, documents: invoices,
+                balanceStore: balanceStore, marks: categoryMarks, businessStart: identity.businessStart
             )
         }
 
@@ -181,8 +186,8 @@ struct AnnualReportBuilder {
 
         let checks = makeChecks(
             balance: balance, opening: opening, equity: equity, schedule: schedule,
-            receivables: receivables, yearEndLists: yearEndLists, revenue: revenue, previousRevenue: previousRevenue,
-            archivedVersions: archivedVersions
+            receivables: receivables, yearEndLists: yearEndLists, standing: standing,
+            previousStanding: previousStanding, archivedVersions: archivedVersions
         )
 
         return AnnualReport(
@@ -202,8 +207,8 @@ struct AnnualReportBuilder {
             yearEndLists: yearEndLists,
             logbook: logbook,
             journal: yearBookings.filter { $0.kind != nil },
-            revenue: revenue,
-            previousRevenue: previousRevenue,
+            standing: standing,
+            previousStanding: previousStanding,
             checks: ReportCheck.sorted(checks),
             closedOn: isClosed ? closedOn : nil,
             isClosed: isClosed,
@@ -513,15 +518,28 @@ struct AnnualReportBuilder {
         schedule: [AssetScheduleRow],
         receivables: ReceivablesList,
         yearEndLists: YearEndLists,
-        revenue: Double,
-        previousRevenue: Double?,
+        standing: ThresholdYearStanding,
+        previousStanding: ThresholdYearStanding?,
         archivedVersions: [SavedDocument]
     ) -> [ReportCheck] {
         var checks: [ReportCheck] = []
         let yearBookings = bookings(in: year)
 
-        if let previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
-            checks.append(ReportCheck(.fullBookkeepingRequired(previousYear: year - 1, revenue: previousRevenue), .error))
+        if let previousStanding, previousStanding.isReached(.fullBookkeeping) {
+            checks.append(ReportCheck(
+                .fullBookkeepingRequired(previousYear: year - 1, revenue: previousStanding.revenue), .error
+            ))
+        }
+
+        // The exemption ends after the fiscal year in which the VAT turnover
+        // reached the threshold (MWSTG Art. 14 Abs. 3, MWSTV Art. 9 Abs. 3):
+        // liable from 1 January, to register within 30 days (Art. 66 Abs. 1).
+        if !identity.isVATRegistered, let previousStanding, previousStanding.isReached(.vatLiability) {
+            checks.append(ReportCheck(
+                .vatLiableFromStartOfYear(previousYear: year - 1, vatRevenue: previousStanding.vatRevenue,
+                                          convertedRevenue: previousStanding.convertedVATRevenue),
+                .warning
+            ))
         }
 
         // Without the bank balance the difference says nothing new: the
@@ -608,16 +626,17 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.assetsWithoutClass(inferred), .info, action: .showAssets))
         }
 
-        for threshold in RevenueThreshold.reached(by: revenue).reversed() {
+        // Only the thresholds that apply: none for VAT once registered.
+        for threshold in standing.reachedThresholds(isVATRegistered: identity.isVATRegistered).reversed() {
+            let kind = ReportCheck.Kind.revenueThreshold(
+                threshold, revenue: threshold == .vatLiability ? standing.vatRevenue : standing.revenue,
+                convertedRevenue: threshold == .vatLiability ? standing.convertedVATRevenue : nil
+            )
             switch threshold {
-            case .fullBookkeeping:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
-            case .vatLiability where !identity.isVATRegistered:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
+            case .fullBookkeeping, .vatLiability:
+                checks.append(ReportCheck(kind, .warning))
             case .commercialRegister:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .info))
-            case .vatLiability:
-                break
+                checks.append(ReportCheck(kind, .info))
             }
         }
 

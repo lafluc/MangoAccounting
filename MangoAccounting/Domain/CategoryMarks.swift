@@ -57,6 +57,15 @@ enum CategoryMark: String, CaseIterable, Identifiable, Codable {
         case .notVATTurnover: return "Kein MWST-Umsatz (Art. 18 Abs. 2 und Art. 21 Abs. 2 MWSTG)"
         }
     }
+
+    /// The mark's short German name, for the annual report ("Waren und
+    /// Material"); the German of `label`.
+    var germanName: String {
+        switch self {
+        case .goodsAndMaterials: return "Waren und Material"
+        case .notVATTurnover: return "Kein MWST-Umsatz"
+        }
+    }
 }
 
 /// The marked categories, as names per mark.

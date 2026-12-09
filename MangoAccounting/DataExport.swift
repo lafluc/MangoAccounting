@@ -300,6 +300,7 @@ enum DataExport {
         "email", "phone", "website", "uid", "vatRegistered", "vatNumber", "iban",
         "qrReferenceMode", "qrrPrefix", "defaultInvoiceLanguage", "paymentTermDays",
         "showNotVATRegisteredNote", FirstYearDepreciationRule.storageKey, "kilometreRate",
+        BusinessStart.storageKey,
     ]
 
     static func businessJSON(defaults: UserDefaults) -> Data {

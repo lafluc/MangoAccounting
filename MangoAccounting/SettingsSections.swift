@@ -21,6 +21,17 @@ struct BusinessSettingsSection: View {
     @AppStorage("email") private var email = ""
     @AppStorage("phone") private var phone = ""
     @AppStorage("website") private var website = ""
+    /// "2026-03-16", empty when not set (`BusinessStart`).
+    @AppStorage(BusinessStart.storageKey) private var businessStartText = ""
+
+    /// The start in the picker's calendar, so the stored day is the day the
+    /// picker shows in any time zone.
+    private var businessStart: Binding<Date> {
+        Binding(
+            get: { BusinessStart.date(from: businessStartText, in: .current) ?? .now },
+            set: { businessStartText = BusinessStart.text(of: $0, in: .current) }
+        )
+    }
 
     private var address: Binding<SwissAddress> {
         Binding(
@@ -59,10 +70,28 @@ struct BusinessSettingsSection: View {
             TextField("Email", text: $email)
             TextField("Phone", text: $phone)
             TextField("Website", text: $website)
+            businessStartRow
         } header: {
             Text("Business")
         } footer: {
             Text("These details appear on invoices, the QR-bill and the annual report.")
+        }
+    }
+
+    /// Optional; only the first year needs it, for the VAT threshold.
+    @ViewBuilder private var businessStartRow: some View {
+        if BusinessStart.date(from: businessStartText, in: .current) != nil {
+            HStack {
+                DatePicker("Business started on", selection: businessStart, displayedComponents: .date)
+                Button("Remove Date") { businessStartText = "" }
+                    .accessibilityIdentifier("settings-business-start-remove")
+            }
+            FieldMessage("In the year the business started, the VAT threshold counts the turnover converted to a full year (Art. 9 Abs. 3 MWSTV).", kind: .info)
+        } else {
+            LabeledContent("Business started on") {
+                Button("Add Date") { businessStartText = BusinessStart.text(of: .now, in: .current) }
+                    .accessibilityIdentifier("settings-business-start-add")
+            }
         }
     }
 
@@ -154,7 +183,7 @@ struct VATSettingsSection: View {
         } header: {
             Text("VAT")
         } footer: {
-            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.")
+            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. A business must register once its turnover from taxable supplies reaches CHF 100’000 a year. Exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count; mark their income categories as “Not VAT turnover” in Manage Categories. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this.")
         }
     }
 }

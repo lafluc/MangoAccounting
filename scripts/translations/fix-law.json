@@ -1,11 +1,35 @@
 {
+  "Add Date": {
+    "de": "Datum hinzufügen",
+    "frk": "Datum neidou"
+  },
+  "Business started on": {
+    "de": "Geschäftsbeginn am",
+    "frk": "Gschäftsbeginn am"
+  },
   "Category mark": {
     "de": "Kennzeichnung der Kategorie",
     "frk": "Kennzeichnung vo der Kategorie"
   },
+  "Converted to a full year: %@": {
+    "de": "Auf ein volles Jahr umgerechnet: %@",
+    "frk": "Auf a volls Johr umgrechnet: %@"
+  },
+  "Converted to a full year: %@ (Art. 9 Abs. 3 MWSTV).": {
+    "de": "Auf ein volles Jahr umgerechnet: %@ (Art. 9 Abs. 3 MWSTV).",
+    "frk": "Auf a volls Johr umgrechnet: %@ (Art. 9 Abs. 3 MWSTV)."
+  },
+  "From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.": {
+    "de": "Ab CHF 100’000 endet die Befreiung mit dem Geschäftsjahr, das Geschäft ist also ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Melde dich innert 30 Tagen schriftlich bei der ESTV an (Art. 66 Abs. 1 MWSTG) und erfasse die Registrierung dann in den Einstellungen.",
+    "frk": "Ab CHF 100’000 hört die Befreiung mit'm Gschäftsjohr auf, des Gschäft is also ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Meld di innerhalb vo 30 Tag schriftlich bei der ESTV o (Art. 66 Abs. 1 MWSTG) und trach die Registrierung dann in die Eistellunga ei."
+  },
   "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, item 2 b, and works out the cost of goods and the gross profit.": {
     "de": "Waren und Material: Mit den Zahlungen in dieser Kategorie kauft das Geschäft Waren oder Material, die es verkauft oder für seine Produkte braucht. Die Jahresrechnung zählt sie für Formular 15a, Ziffer 2 b, zusammen und ermittelt daraus den Waren- und Materialaufwand und den Bruttogewinn.",
     "frk": "Waar und Material: Mit die Zahlunga in derer Kategorie kaaft des Gschäft Waar oder Material, des wo's verkaaft oder für seine Produkte braucht. Die Jahresrechnung zählt's für Formular 15a, Ziffer 2 b, zamm und rechnet draus den Warn- und Materialaufwand und den Bruttogwinn aus."
+  },
+  "In the year the business started, the VAT threshold counts the turnover converted to a full year (Art. 9 Abs. 3 MWSTV).": {
+    "de": "Im Jahr des Geschäftsbeginns zählt für die MWST-Schwelle der auf ein volles Jahr umgerechnete Umsatz (Art. 9 Abs. 3 MWSTV).",
+    "frk": "Im Johr, wo des Gschäft ogfangt hot, zählt für die MWST-Schwelln der Umsatz auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV)."
   },
   "Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, item 2 b.": {
     "de": "Ihre Kennzeichnung «Waren und Material» wird entfernt; ihre Zahlungen zählen dann nicht mehr für Formular 15a, Ziffer 2 b.",
@@ -30,5 +54,37 @@
   "Not VAT turnover: income in this category does not count towards the VAT threshold, such as supplies exempt under Art. 21 Abs. 2 MWSTG (medical treatment, teaching, renting property) or money that is not payment for a supply under Art. 18 Abs. 2 MWSTG (subsidies, donations). It still counts for the commercial register and full bookkeeping.": {
     "de": "Kein MWST-Umsatz: Einnahmen in dieser Kategorie zählen nicht für die MWST-Schwelle, etwa nach Art. 21 Abs. 2 MWSTG ausgenommene Leistungen (Heilbehandlungen, Unterricht, Vermietung von Liegenschaften) oder Mittel, die nach Art. 18 Abs. 2 MWSTG kein Entgelt für eine Leistung sind (Subventionen, Spenden). Für das Handelsregister und die doppelte Buchführung zählen sie weiterhin.",
     "frk": "Ka MWST-Umsatz: Einnahma in derer Kategorie zähln ned für die MWST-Schwelln, etwa nach Art. 21 Abs. 2 MWSTG ausgnommene Leistunga (Heilbehandlunga, Unterricht, Vermietung vo Liegnschaftn) oder Geld, des wo nach Art. 18 Abs. 2 MWSTG ka Entgelt für a Leistung is (Subventiona, Spendn). Fürs Handelsregister und die doppelte Buchführung zähln's weiterhin."
+  },
+  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. A business must register once its turnover from taxable supplies reaches CHF 100’000 a year. Exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count; mark their income categories as “Not VAT turnover” in Manage Categories. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this.": {
+    "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Registrieren muss sich ein Unternehmen, sobald sein Umsatz aus steuerbaren Leistungen CHF 100’000 im Jahr erreicht. Von der Steuer ausgenommene Leistungen, etwa Heilbehandlungen oder Unterricht, und Subventionen oder Spenden zählen nicht; kennzeichne ihre Einnahmen-Kategorien unter «Kategorien verwalten» als «Kein MWST-Umsatz». Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV). Wer im Jahr für mehr als CHF 10’000 Leistungen von ausländischen Unternehmen bezieht, die nicht im Schweizer MWST-Register eingetragen sind, wird ebenfalls steuerpflichtig, für die Bezugsteuer (Art. 45 MWSTG); das prüft die App nicht.",
+    "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Registriern muss si a Betrieb, sobald sei Umsatz aus steuerbare Leistunga CHF 100’000 im Johr erreicht. Ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned; kennzeichn ihre Einnahma-Kategorien unter «Kategorien verwalddn» als «Ka MWST-Umsatz». Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Johr für mehr als CHF 10’000 Leistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned."
+  },
+  "Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.": {
+    "de": "Es zählt nur der Umsatz aus steuerbaren Leistungen: Einnahmen in Kategorien, die als «Kein MWST-Umsatz» gekennzeichnet sind, zählen nicht. Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet.",
+    "frk": "Es zählt bloss der Umsatz aus steuerbare Leistunga: Einnahma in Kategorien, die wo als «Ka MWST-Umsatz» kennzeichnet san, zähln ned. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet."
+  },
+  "Remove Date": {
+    "de": "Datum entfernen",
+    "frk": "Datum wegmachn"
+  },
+  "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. The VAT threshold also counts only the turnover from taxable supplies: exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count, so the income of categories marked “Not VAT turnover” is left out of the VAT turnover. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Die MWST-Schwelle zählt zudem nur den Umsatz aus steuerbaren Leistungen: Von der Steuer ausgenommene Leistungen, etwa Heilbehandlungen oder Unterricht, und Subventionen oder Spenden zählen nicht, darum zählen die Einnahmen der als «Kein MWST-Umsatz» gekennzeichneten Kategorien nicht zum MWST-Umsatz. Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV). Wer im Jahr für mehr als CHF 10’000 Leistungen von ausländischen Unternehmen bezieht, die nicht im Schweizer MWST-Register eingetragen sind, wird ebenfalls steuerpflichtig, für die Bezugsteuer (Art. 45 MWSTG); das prüft die App nicht. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
+    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Die MWST-Schwelln zählt aa bloss den Umsatz aus steuerbare Leistunga: Ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned, drum zähln die Einnahma vo de als «Ka MWST-Umsatz» kennzeichnetn Kategorien ned zum MWST-Umsatz. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Johr für mehr als CHF 10’000 Leistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+  },
+  "VAT liability from 1 January %@": {
+    "de": "MWST-Pflicht ab 1. Januar %@",
+    "frk": "MWST-Pflicht ab'm 1. Januar %@"
+  },
+  "VAT turnover %@": {
+    "de": "MWST-Umsatz %@",
+    "frk": "MWST-Umsatz %@"
+  },
+  "VAT turnover %@: %@.": {
+    "de": "MWST-Umsatz %@: %@.",
+    "frk": "MWST-Umsatz %@: %@."
+  },
+  "VAT turnover %@: %@; threshold %@ (%@).": {
+    "de": "MWST-Umsatz %@: %@; Schwelle %@ (%@).",
+    "frk": "MWST-Umsatz %@: %@; Schwelln %@ (%@)."
   }
 }

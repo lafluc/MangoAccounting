@@ -29,6 +29,10 @@ struct ReportIdentity: Hashable {
     /// Registered for VAT, as set in Settings — also when no number is
     /// entered.
     var isVATRegistered: Bool
+    /// The day the business started, as set in Settings; not printed. In
+    /// that year the VAT turnover is converted to a full year
+    /// (`BusinessStart`).
+    var businessStart: Date?
 
     /// `isVATRegistered` nil: registered when there is a VAT number.
     init(
@@ -37,7 +41,8 @@ struct ReportIdentity: Hashable {
         addressLines: [String] = [],
         uid: String = "",
         vatNumber: String = "",
-        isVATRegistered: Bool? = nil
+        isVATRegistered: Bool? = nil,
+        businessStart: Date? = nil
     ) {
         self.ownerName = ownerName
         self.firmName = firmName
@@ -45,6 +50,7 @@ struct ReportIdentity: Hashable {
         self.uid = uid
         self.vatNumber = vatNumber
         self.isVATRegistered = isVATRegistered ?? !vatNumber.isEmpty
+        self.businessStart = businessStart
     }
 
     /// The business details from Settings.
@@ -56,7 +62,8 @@ struct ReportIdentity: Hashable {
             legacyAddress: settings.address,
             uid: settings.uid,
             vatNumber: settings.vatNumber,
-            vatRegistered: settings.vatRegistered
+            vatRegistered: settings.vatRegistered,
+            businessStart: BusinessStart.date(from: settings.businessStartDate)
         )
     }
 
@@ -72,7 +79,8 @@ struct ReportIdentity: Hashable {
         legacyAddress: String,
         uid: String,
         vatNumber: String,
-        vatRegistered: Bool
+        vatRegistered: Bool,
+        businessStart: Date? = nil
     ) -> ReportIdentity {
         let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         var lines = address.addressLines
@@ -91,7 +99,8 @@ struct ReportIdentity: Hashable {
             addressLines: lines,
             uid: UIDTools.formatted(uidText) ?? uidText,
             vatNumber: vatRegistered ? (UIDTools.vatFormatted(vatSource, language: "de") ?? vatSource) : "",
-            isVATRegistered: vatRegistered
+            isVATRegistered: vatRegistered,
+            businessStart: businessStart
         )
     }
 
@@ -640,13 +649,15 @@ struct AnnualReport {
     /// Every booking of the year with a known kind, in journal order.
     let journal: [ReportTransaction]
 
-    /// Revenue for the thresholds: payments received plus the change in
-    /// customer receivables and work in progress, the same computation as the
-    /// dashboard's (`ThresholdRevenue`). Unlike ESTV Form 15a, without the
-    /// goods taken for private use, which `current.totalRevenue` includes,
-    /// and without deducting VAT.
-    let revenue: Double
-    let previousRevenue: Double?
+    /// The year's revenue against the thresholds, the same computation as
+    /// the dashboard's (`ThresholdRevenue.standing`): payments received plus
+    /// the change in customer receivables and work in progress, and the VAT
+    /// turnover without the income that is not VAT turnover. Unlike ESTV
+    /// Form 15a, without the goods taken for private use, which
+    /// `current.totalRevenue` includes, and without deducting VAT.
+    let standing: ThresholdYearStanding
+    /// The previous year's; nil when it has nothing to compare with.
+    let previousStanding: ThresholdYearStanding?
 
     let checks: [ReportCheck]
     /// When the year was closed; nil while it is open, and for a closed
@@ -659,6 +670,10 @@ struct AnnualReport {
     /// The VAT shown on the year's invoices from the app; nil when the
     /// report was built without reading the invoice data.
     var invoicedVAT: InvoicedVAT? = nil
+
+    /// Revenue for the commercial-register and full-bookkeeping thresholds.
+    var revenue: Double { standing.revenue }
+    var previousRevenue: Double? { previousStanding?.revenue }
 
     var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
 
@@ -706,8 +721,9 @@ struct AnnualReport {
         )
     }
 
-    /// The thresholds this year's revenue reaches.
+    /// The thresholds this year reaches that apply to the business: none
+    /// for VAT once it is registered (`RevenueThreshold.applicable`).
     var reachedThresholds: [RevenueThreshold] {
-        RevenueThreshold.reached(by: revenue)
+        standing.reachedThresholds(isVATRegistered: identity.isVATRegistered)
     }
 }

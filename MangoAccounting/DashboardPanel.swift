@@ -170,24 +170,31 @@ enum ThresholdSafetyNet {
         var id: String { threshold.id }
     }
 
-    /// The fiscal years among `standings` whose revenue reaches `threshold`.
-    /// The Revenue thresholds panel marks a threshold with exactly these
-    /// years, so the panel and the warning cannot disagree.
-    static func reachedYears(of threshold: RevenueThreshold, in standings: [ThresholdYearStanding]) -> [Int] {
-        standings.filter { threshold.isReached(by: $0.revenue) }.map(\.year).sorted()
+    /// The fiscal years among `standings` whose revenue reaches `threshold`,
+    /// none when the threshold does not apply to the business
+    /// (`RevenueThreshold.applicable`). The Revenue thresholds panel marks a
+    /// threshold with exactly these years, so the panel and the warning
+    /// cannot disagree.
+    static func reachedYears(
+        of threshold: RevenueThreshold, in standings: [ThresholdYearStanding], isVATRegistered: Bool = false
+    ) -> [Int] {
+        guard RevenueThreshold.applicable(isVATRegistered: isVATRegistered).contains(threshold) else { return [] }
+        return standings.filter { $0.isReached(threshold) }.map(\.year).sorted()
     }
 
     /// The thresholds reached in a year that the panel would display, lowest
     /// first. A threshold that is only approached gives no warning.
-    static func warnings(for standings: [ThresholdYearStanding]) -> [Warning] {
+    static func warnings(for standings: [ThresholdYearStanding], isVATRegistered: Bool = false) -> [Warning] {
         RevenueThreshold.allCases.compactMap { threshold in
-            let years = reachedYears(of: threshold, in: standings)
+            let years = reachedYears(of: threshold, in: standings, isVATRegistered: isVATRegistered)
             return years.isEmpty ? nil : Warning(threshold: threshold, years: years)
         }
     }
 
     /// The warnings to show: none while the panel itself is visible.
-    static func warnings(for standings: [ThresholdYearStanding], visibility: DashboardPanelVisibility) -> [Warning] {
-        visibility.isVisible(.revenueThresholds) ? [] : warnings(for: standings)
+    static func warnings(
+        for standings: [ThresholdYearStanding], visibility: DashboardPanelVisibility, isVATRegistered: Bool = false
+    ) -> [Warning] {
+        visibility.isVisible(.revenueThresholds) ? [] : warnings(for: standings, isVATRegistered: isVATRegistered)
     }
 }

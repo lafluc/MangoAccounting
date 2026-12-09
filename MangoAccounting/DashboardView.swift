@@ -27,6 +27,14 @@ struct DashboardView: View {
     @AppStorage private var balanceSheetData: Data
     /// The hidden panels (`DashboardPanelVisibility`).
     @AppStorage private var hiddenPanels: String
+    /// A registered business has no VAT threshold to watch
+    /// (`RevenueThreshold.applicable`).
+    @AppStorage("vatRegistered") private var vatRegistered = false
+    /// The first year's VAT turnover is converted to a full year
+    /// (`BusinessStart`).
+    @AppStorage(BusinessStart.storageKey) private var businessStartText = ""
+    /// The marks leave the "Not VAT turnover" income out of the VAT turnover.
+    @ObservedObject private var categories: CategoryManager
 
     private let store: DocumentStore
     private let balanceStore: BalanceSheetStore
@@ -35,11 +43,12 @@ struct DashboardView: View {
     /// The defaults are the app's stores; tests and snapshots pass their own.
     init(
         store: DocumentStore = .shared, balanceStore: BalanceSheetStore = BalanceSheetStore(),
-        panelDefaults: UserDefaults = .standard
+        panelDefaults: UserDefaults = .standard, categories: CategoryManager = .shared
     ) {
         self.store = store
         self.balanceStore = balanceStore
         self.panelDefaults = panelDefaults
+        _categories = ObservedObject(wrappedValue: categories)
         _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
         _hiddenPanels = AppStorage(wrappedValue: "", DashboardPanelVisibility.storageKey, store: panelDefaults)
         _transactions = FetchRequest(fetchRequest: LedgerQuery.everyEntryRequest(), animation: .default)
@@ -74,7 +83,9 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 // Only while the Revenue thresholds panel is hidden.
-                let warnings = ThresholdSafetyNet.warnings(for: hiddenPanelStandings(visibility), visibility: visibility)
+                let warnings = ThresholdSafetyNet.warnings(
+                    for: hiddenPanelStandings(visibility), visibility: visibility, isVATRegistered: vatRegistered
+                )
                 if !warnings.isEmpty {
                     ThresholdSafetyNetRow(warnings: warnings) { setVisible(true, .revenueThresholds) }
                 }
@@ -139,7 +150,9 @@ struct DashboardView: View {
             years: [currentYear, currentYear - 1],
             transactions: Array(transactions),
             receivablesAtYearEnd: receivables.atYearEnd,
-            unreadableYearEnds: receivables.unreadableYearEnds
+            unreadableYearEnds: receivables.unreadableYearEnds,
+            marks: categories.marks,
+            businessStart: BusinessStart.date(from: businessStartText)
         )
     }
 
@@ -173,7 +186,8 @@ struct DashboardView: View {
             case .openInvoices:
                 ReceivablesCard(figures: receivables)
             case .revenueThresholds:
-                ThresholdsCard(standings: standings, year: currentYear, figures: receivables)
+                ThresholdsCard(standings: standings, year: currentYear, figures: receivables,
+                               isVATRegistered: vatRegistered)
             case .resultTrend:
                 ResultTrendCard(points: DashboardMetrics.cumulativeResult(periodEntries))
             case .monthlyChart:
@@ -255,36 +269,6 @@ struct ReceivableFigures: Equatable {
         withoutAmountCount = documents.filter {
             $0.type == .invoice && $0.isTracked && $0.cancelledDate == nil && $0.paidDate == nil && ($0.total ?? 0) <= 0
         }.count
-    }
-}
-
-/// A year's revenue as the legal thresholds define it.
-struct ThresholdYearStanding: Identifiable, Equatable {
-    var year: Int
-    var revenue: Double
-    /// The year-end lists at the start or the end of the year cannot be
-    /// read, so their receivables are missing from `revenue`.
-    var isIncomplete = false
-    var id: Int { year }
-
-    /// Payments received in the year plus receivables at its end minus those
-    /// at its start (ESTV Form 15a), per year; `receivablesAtYearEnd` from
-    /// `ReceivableFigures`, so the figure is the annual report's.
-    static func make(
-        years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double],
-        unreadableYearEnds: Set<Int> = []
-    ) -> [ThresholdYearStanding] {
-        years.map { year in
-            ThresholdYearStanding(
-                year: year,
-                revenue: ThresholdRevenue.revenue(
-                    incomeBookings: ThresholdRevenue.incomeBookings(in: year, transactions: transactions),
-                    receivablesAtEnd: receivablesAtYearEnd[year] ?? 0,
-                    receivablesAtStart: receivablesAtYearEnd[year - 1] ?? 0
-                ),
-                isIncomplete: unreadableYearEnds.contains(year) || unreadableYearEnds.contains(year - 1)
-            )
-        }
     }
 }
 
@@ -448,6 +432,7 @@ struct ThresholdsCard: View {
     let standings: [ThresholdYearStanding]
     let year: Int
     let figures: ReceivableFigures
+    var isVATRegistered = false
 
     var body: some View {
         DashboardCard("Revenue thresholds", systemImage: "gauge.with.dots.needle.33percent") {
@@ -458,6 +443,7 @@ struct ThresholdsCard: View {
                             .font(.callout)
                             .foregroundStyle(AppTheme.textSecondary)
                         AmountText(standing.revenue).font(.headline)
+                        vatTurnover(of: standing)
                         if standing.isIncomplete {
                             Label("Incomplete", systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption)
@@ -469,7 +455,7 @@ struct ThresholdsCard: View {
                 }
                 InfoHint(
                     title: "Revenue thresholds",
-                    message: "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
+                    message: "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. The VAT threshold also counts only the turnover from taxable supplies: exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count, so the income of categories marked “Not VAT turnover” is left out of the VAT turnover. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
                 )
             }
             ForEach(RevenueThreshold.allCases) { threshold in
@@ -479,14 +465,35 @@ struct ThresholdsCard: View {
         }
     }
 
+    /// The VAT turnover under the revenue, where it differs: without the
+    /// income that is not VAT turnover, and converted to a full year in the
+    /// year the business started.
+    @ViewBuilder
+    private func vatTurnover(of standing: ThresholdYearStanding) -> some View {
+        if !isVATRegistered, standing.vatRevenue != standing.revenue || standing.convertedVATRevenue != nil {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("VAT turnover \(SwissFormat.chf(standing.vatRevenue))")
+                if let converted = standing.convertedVATRevenue {
+                    Text("Converted to a full year: \(SwissFormat.chf(converted))")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+        }
+    }
+
     private func thresholdRow(_ threshold: RevenueThreshold) -> some View {
-        let current = ThresholdStanding(threshold: threshold, revenue: standings.first { $0.year == year }?.revenue ?? 0)
-        let reachedYears = ThresholdSafetyNet.reachedYears(of: threshold, in: standings)
+        let applies = RevenueThreshold.applicable(isVATRegistered: isVATRegistered).contains(threshold)
+        let current = standings.first { $0.year == year }
+        let standing = ThresholdStanding(threshold: threshold, revenue: current?.figure(for: threshold) ?? 0)
+        let reachedYears = ThresholdSafetyNet.reachedYears(of: threshold, in: standings, isVATRegistered: isVATRegistered)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(threshold.label).font(.callout)
                 Spacer(minLength: 8)
-                if !reachedYears.isEmpty {
+                if !applies {
+                    StatusBadge("Registered", tone: .positive, systemImage: "checkmark")
+                } else if !reachedYears.isEmpty {
                     StatusBadge(
                         verbatim: reachedYears.sorted().map(FiscalCalendar.yearText).joined(separator: ", "),
                         tone: .warning, systemImage: "exclamationmark.triangle"
@@ -496,8 +503,10 @@ struct ThresholdsCard: View {
                     .font(.callout).monospacedDigit()
                     .foregroundStyle(AppTheme.textSecondary)
             }
-            ProgressView(value: current.fraction)
-                .tint(current.isReached ? .orange : AppTheme.accent)
+            if applies {
+                ProgressView(value: standing.fraction)
+                    .tint(standing.isReached ? .orange : AppTheme.accent)
+            }
             Text(verbatim: threshold.legalReference)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)

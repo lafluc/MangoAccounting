@@ -19,6 +19,9 @@ struct AnnualReportView: View {
     @Environment(\.isActiveTab) private var isActiveTab
     @StateObject private var userSettings = UserSettings()
     @ObservedObject private var yearLock: FiscalYearLock
+    /// The category marks: the goods payments of Form 15a and the income
+    /// that is not VAT turnover.
+    @ObservedObject private var categories: CategoryManager
 
     /// Every entry, oldest first, without its receipt data
     /// (`LedgerQuery.everyEntryRequest`). The check for expenses without a
@@ -73,10 +76,12 @@ struct AnnualReportView: View {
         documentStore: DocumentStore = .shared,
         yearLock: FiscalYearLock = .shared,
         expandedSections: Set<ReportSectionID> = [.incomeStatement, .balanceSheet],
-        selectedYear: Int? = nil
+        selectedYear: Int? = nil,
+        categories: CategoryManager = .shared
     ) {
         self.balanceStore = balanceStore
         self.documentStore = documentStore
+        _categories = ObservedObject(wrappedValue: categories)
         _transactions = FetchRequest(fetchRequest: LedgerQuery.everyEntryRequest())
         _yearLock = ObservedObject(wrappedValue: yearLock)
         _balanceSheetData = AppStorage(wrappedValue: Data(), BalanceSheetStore.storageKey, store: balanceStore.defaults)
@@ -287,6 +292,7 @@ struct AnnualReportView: View {
         if identity.isVATRegistered {
             builder.invoicedVAT = InvoicedVAT.of(year: selectedYear, documents: documents) { invoiceDrafts[$0.id] }
         }
+        builder.categoryMarks = categories.marks
         return builder.build()
     }
 

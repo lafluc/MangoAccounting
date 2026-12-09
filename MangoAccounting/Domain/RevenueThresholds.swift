@@ -16,7 +16,19 @@
 // counts the turnover without VAT; the app does not record VAT on bookings,
 // so for a VAT-registered business this revenue includes the VAT that its
 // payments contained.
+//
+// The VAT threshold counts only the turnover from taxable supplies. Supplies
+// exempt under MWSTG Art. 21 Abs. 2 (medical treatment, teaching, renting
+// property) and money that is no consideration under Art. 18 Abs. 2
+// (subsidies, donations) do not count: the income of categories marked "Not
+// VAT turnover" (`CategoryMarks`) is left out of the VAT turnover only. The
+// commercial register (OR Art. 931) and full bookkeeping (OR Art. 957) count
+// the "Umsatzerlös", so their revenue keeps that income. Buying more than CHF
+// 10'000 a year of services from foreign companies that are not in the Swiss
+// VAT register makes a business liable for the acquisition tax (MWSTG Art. 45
+// Abs. 2 lit. b) whatever its turnover; the app does not check that.
 
+import CoreData
 import SwiftUI
 
 enum RevenueThreshold: String, CaseIterable, Identifiable {
@@ -70,6 +82,13 @@ enum RevenueThreshold: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The VAT line of the German annual report when the VAT turnover is not
+    /// the revenue: without income that is not VAT turnover, or converted to
+    /// a full year.
+    static var germanVATTurnoverDescription: String {
+        "MWST-Umsatz ab CHF 100’000: MWST-Pflicht prüfen (\(RevenueThreshold.vatLiability.legalReference))"
+    }
+
     func isReached(by revenue: Double) -> Bool {
         Money.roundToCents(revenue) >= amount
     }
@@ -77,6 +96,163 @@ enum RevenueThreshold: String, CaseIterable, Identifiable {
     /// The thresholds `revenue` reaches, lowest first.
     static func reached(by revenue: Double) -> [RevenueThreshold] {
         allCases.filter { $0.isReached(by: revenue) }
+    }
+
+    /// The thresholds that apply to a business, lowest first. A business
+    /// registered for VAT is liable already, so the VAT-liability threshold
+    /// tells it nothing. The report's checks and threshold note, the
+    /// dashboard's panel and its warning row all drop it through this rule.
+    static func applicable(isVATRegistered: Bool) -> [RevenueThreshold] {
+        allCases.filter { $0 != .vatLiability || !isVATRegistered }
+    }
+}
+
+/// The day the business started, as set in Settings ("Business started on"):
+/// "2026-03-16" under its own key, absent or empty when not set.
+enum BusinessStart {
+    static let storageKey = "businessStartDate"
+
+    /// The day in `text` ("2026-03-16"), at noon in `calendar` (Swiss time
+    /// by default); nil for an empty or unreadable text.
+    static func date(from text: String, in calendar: Calendar = FiscalCalendar.calendar) -> Date? {
+        let parts = text.trimmingCharacters(in: .whitespaces).split(separator: "-").map { Int($0) }
+        guard parts.count == 3, let year = parts[0], let month = parts[1], let day = parts[2],
+              (1...12).contains(month), (1...31).contains(day)
+        else { return nil }
+        let components = DateComponents(year: year, month: month, day: day, hour: 12)
+        guard let date = calendar.date(from: components), calendar.component(.day, from: date) == day
+        else { return nil }
+        return date
+    }
+
+    /// "2026-03-16" for the day of `date` in `calendar` (Swiss time by
+    /// default; a date picker's own calendar for the day it shows).
+    static func text(of date: Date, in calendar: Calendar = FiscalCalendar.calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// The start stored in `defaults`, if one is set.
+    static func load(from defaults: UserDefaults = .standard) -> Date? {
+        date(from: defaults.string(forKey: storageKey) ?? "")
+    }
+
+    /// The months of `year` in which the business was active, when it
+    /// started in `year` after 1 January; nil for every other year.
+    ///
+    /// MWSTV Art. 9 Abs. 3: "Wurde die für die Steuerpflicht massgebende
+    /// Tätigkeit nicht während eines ganzen Jahres ausgeübt, so ist der Umsatz
+    /// auf ein volles Jahr umzurechnen." The text names no unit for the
+    /// conversion. The app counts the active time in months: each calendar
+    /// month after the month of the start counts in full, and the month of
+    /// the start counts by its days, from the day of the start to the end of
+    /// the month. A start on 1 July gives 6 months; a start on 16 March 2026
+    /// gives 9 + 16/31 months. The turnover is converted by 12 / months.
+    static func activeMonths(in year: Int, start: Date?) -> Double? {
+        guard let start, FiscalCalendar.year(of: start) == year else { return nil }
+        let calendar = FiscalCalendar.calendar
+        let month = calendar.component(.month, from: start)
+        let day = calendar.component(.day, from: start)
+        guard month > 1 || day > 1 else { return nil }
+        let daysInMonth = calendar.range(of: .day, in: .month, for: start)?.count ?? 30
+        return Double(12 - month) + Double(daysInMonth - day + 1) / Double(daysInMonth)
+    }
+}
+
+/// A fiscal year's revenue against the thresholds. The annual report, the
+/// dashboard and the invoice form all get it from
+/// `ThresholdRevenue.standing`, so they cannot disagree.
+struct ThresholdYearStanding: Identifiable, Equatable {
+    var year: Int
+    /// The revenue (Umsatzerlös) that the commercial-register and the
+    /// full-bookkeeping thresholds count.
+    var revenue: Double
+    /// The turnover that the VAT threshold counts: `revenue` without the
+    /// income of the categories marked "Not VAT turnover".
+    var vatRevenue: Double
+    /// The months the business was active in the year, when it started
+    /// during the year (`BusinessStart.activeMonths`); nil for a full year.
+    var activeMonths: Double?
+    /// The year-end lists at the start or the end of the year cannot be
+    /// read, so their receivables are missing from the revenue.
+    var isIncomplete = false
+    var id: Int { year }
+
+    /// `vatRevenue` nil: the same as `revenue`.
+    init(year: Int, revenue: Double, vatRevenue: Double? = nil, activeMonths: Double? = nil,
+         isIncomplete: Bool = false) {
+        self.year = year
+        self.revenue = revenue
+        self.vatRevenue = vatRevenue ?? revenue
+        self.activeMonths = activeMonths
+        self.isIncomplete = isIncomplete
+    }
+
+    /// The VAT turnover converted to a full year (MWSTV Art. 9 Abs. 3), in
+    /// the year the business started; nil for a full year.
+    var convertedVATRevenue: Double? {
+        guard let activeMonths, activeMonths > 0 else { return nil }
+        return Money.roundToCents(vatRevenue * 12 / activeMonths)
+    }
+
+    /// The figure `threshold` is compared with. Only the VAT threshold uses
+    /// the VAT turnover, and only it is converted to a full year.
+    func figure(for threshold: RevenueThreshold) -> Double {
+        switch threshold {
+        case .vatLiability: return convertedVATRevenue ?? vatRevenue
+        case .commercialRegister, .fullBookkeeping: return revenue
+        }
+    }
+
+    func isReached(_ threshold: RevenueThreshold) -> Bool {
+        threshold.isReached(by: figure(for: threshold))
+    }
+
+    /// The thresholds the year reaches that apply to the business
+    /// (`RevenueThreshold.applicable`), lowest first.
+    func reachedThresholds(isVATRegistered: Bool) -> [RevenueThreshold] {
+        RevenueThreshold.applicable(isVATRegistered: isVATRegistered).filter(isReached)
+    }
+
+    /// The dashboard's standings, per year: the income bookings from
+    /// `transactions`, the receivables at each year end from
+    /// `ReceivableFigures`, as the annual report reads them.
+    static func make(
+        years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double],
+        unreadableYearEnds: Set<Int> = [], marks: CategoryMarks = CategoryMarks(), businessStart: Date? = nil
+    ) -> [ThresholdYearStanding] {
+        years.map { year in
+            ThresholdRevenue.standing(
+                of: year,
+                incomeByCategory: ThresholdRevenue.incomeByCategory(in: year, transactions: transactions),
+                receivablesAtEnd: receivablesAtYearEnd[year] ?? 0,
+                receivablesAtStart: receivablesAtYearEnd[year - 1] ?? 0,
+                marks: marks,
+                businessStart: businessStart,
+                isIncomplete: unreadableYearEnds.contains(year) || unreadableYearEnds.contains(year - 1)
+            )
+        }
+    }
+
+    /// The standing of `year` read from the stores, for a screen that does
+    /// not hold the ledger (the invoice form): the year's income bookings
+    /// from `context` and the receivables from the archive and the year-end
+    /// lists, as the dashboard and the report read them.
+    static func load(
+        year: Int, context: NSManagedObjectContext, documents: [SavedDocument], balanceStore: BalanceSheetStore,
+        marks: CategoryMarks, businessStart: Date?
+    ) -> ThresholdYearStanding {
+        let request = LedgerQuery.fetchRequest(year: year, kind: .income, category: nil, sort: .dateAscending)
+        let income = (try? context.fetch(request)) ?? []
+        return ThresholdRevenue.standing(
+            of: year,
+            incomeByCategory: ThresholdRevenue.incomeByCategory(in: year, transactions: income),
+            receivablesAtEnd: ThresholdRevenue.receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
+            receivablesAtStart: ThresholdRevenue.receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore),
+            marks: marks,
+            businessStart: businessStart,
+            isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
+        )
     }
 }
 
@@ -94,8 +270,6 @@ enum ThresholdRevenue {
     }
 
     /// Revenue of `year` (see `revenue(incomeBookings:receivablesAtEnd:receivablesAtStart:)`).
-    /// The dashboard and the annual report both use this computation, so
-    /// they show the same figure for the same year.
     static func revenue(
         of year: Int, incomeBookings: Double, documents: [SavedDocument], balanceStore: BalanceSheetStore
     ) -> Double {
@@ -103,6 +277,45 @@ enum ThresholdRevenue {
             incomeBookings: incomeBookings,
             receivablesAtEnd: receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
             receivablesAtStart: receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore)
+        )
+    }
+
+    /// The standing of a year against the thresholds: the one computation
+    /// behind the annual report, the dashboard and the invoice form.
+    ///
+    /// `incomeByCategory` holds the year's income bookings per trimmed
+    /// category, each sum rounded. The revenue counts all of them; the VAT
+    /// turnover leaves out the categories marked "Not VAT turnover". The
+    /// receivables carry no category, so their change counts towards both.
+    static func standing(
+        of year: Int, incomeByCategory: [String: Double], receivablesAtEnd: Double, receivablesAtStart: Double,
+        marks: CategoryMarks, businessStart: Date?, isIncomplete: Bool = false
+    ) -> ThresholdYearStanding {
+        let revenue = revenue(
+            incomeBookings: Money.sumOfRounded(incomeByCategory.values),
+            receivablesAtEnd: receivablesAtEnd, receivablesAtStart: receivablesAtStart
+        )
+        let notVATTurnover = Money.sumOfRounded(
+            incomeByCategory.filter { marks.contains(.notVATTurnover, $0.key) }.map(\.value)
+        )
+        return ThresholdYearStanding(
+            year: year, revenue: revenue, vatRevenue: Money.roundToCents(revenue - notVATTurnover),
+            activeMonths: BusinessStart.activeMonths(in: year, start: businessStart), isIncomplete: isIncomplete
+        )
+    }
+
+    /// The standing of `year` with the receivables read from the archive and
+    /// the year-end lists (see `standing(of:incomeByCategory:receivablesAtEnd:receivablesAtStart:marks:businessStart:isIncomplete:)`).
+    static func standing(
+        of year: Int, incomeByCategory: [String: Double], documents: [SavedDocument], balanceStore: BalanceSheetStore,
+        marks: CategoryMarks, businessStart: Date?
+    ) -> ThresholdYearStanding {
+        standing(
+            of: year, incomeByCategory: incomeByCategory,
+            receivablesAtEnd: receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
+            receivablesAtStart: receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore),
+            marks: marks, businessStart: businessStart,
+            isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
         )
     }
 
@@ -135,10 +348,18 @@ enum ThresholdRevenue {
     /// The income bookings of `year` in CHF, summed as displayed. Private
     /// contributions and every other kind are not revenue.
     static func incomeBookings(in year: Int, transactions: [TransactionItem]) -> Double {
-        Money.sumOfRounded(
-            transactions
-                .filter { $0.kind == .income && $0.date.map(FiscalCalendar.year(of:)) == year }
-                .map(\.amount)
-        )
+        Money.sumOfRounded(incomeByCategory(in: year, transactions: transactions).values)
+    }
+
+    /// The income bookings of `year` per category, trimmed, each rounded to
+    /// the rappen and summed as the annual report groups them
+    /// (`AnnualReportBuilder.incomeFigures`).
+    static func incomeByCategory(in year: Int, transactions: [TransactionItem]) -> [String: Double] {
+        var amounts: [String: [Double]] = [:]
+        for item in transactions where item.kind == .income && item.date.map(FiscalCalendar.year(of:)) == year {
+            let category = (item.category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            amounts[category, default: []].append(Money.roundToCents(item.amount))
+        }
+        return amounts.mapValues { Money.sumOfRounded($0) }
     }
 }
