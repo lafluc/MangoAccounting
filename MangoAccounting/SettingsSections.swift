@@ -25,12 +25,20 @@ struct BusinessSettingsSection: View {
     /// "2026-03-16", empty when not set (`BusinessStart`).
     @AppStorage(BusinessStart.storageKey) private var businessStartText = ""
 
-    /// The start in the picker's calendar, so the stored day is the day the
-    /// picker shows in any time zone.
     private var businessStart: Binding<Date> {
+        Self.startDate($businessStartText)
+    }
+
+    /// The date that the picker shows for the stored text ("2026-03-16"),
+    /// and the text that it stores for the day picked. The picker shows
+    /// Swiss time (`swissDateFormatting`), so both directions convert in
+    /// Swiss time (`FiscalCalendar.calendar`). Converting in the Mac's own
+    /// time zone instead would store the day before or after the day shown
+    /// when a date is picked near midnight.
+    static func startDate(_ text: Binding<String>) -> Binding<Date> {
         Binding(
-            get: { BusinessStart.date(from: businessStartText, in: .current) ?? .now },
-            set: { businessStartText = BusinessStart.text(of: $0, in: .current) }
+            get: { BusinessStart.date(from: text.wrappedValue) ?? .now },
+            set: { text.wrappedValue = BusinessStart.text(of: $0) }
         )
     }
 
@@ -103,18 +111,25 @@ struct BusinessSettingsSection: View {
         }
     }
 
-    /// Optional; only the first year needs it, for the VAT threshold.
+    /// Optional; only the first year needs it, for the VAT threshold. The
+    /// label is the row's, in the app's language: a label inside the picker
+    /// would be looked up in the picker's Swiss locale, German for frk.
     @ViewBuilder private var businessStartRow: some View {
-        if BusinessStart.date(from: businessStartText, in: .current) != nil {
-            HStack {
-                DatePicker("Business started on", selection: businessStart, displayedComponents: .date)
-                Button("Remove Date") { businessStartText = "" }
-                    .accessibilityIdentifier("settings-business-start-remove")
+        if BusinessStart.date(from: businessStartText) != nil {
+            LabeledContent("Business started on") {
+                HStack {
+                    DatePicker("Business started on", selection: businessStart, displayedComponents: .date)
+                        .labelsHidden()
+                        .swissDateFormatting()
+                        .accessibilityIdentifier("settings-business-start-date")
+                    Button("Remove Date") { businessStartText = "" }
+                        .accessibilityIdentifier("settings-business-start-remove")
+                }
             }
             FieldMessage("In the year the business started, the VAT threshold counts the turnover converted to a full year (Art. 9 Abs. 3 MWSTV).", kind: .info)
         } else {
             LabeledContent("Business started on") {
-                Button("Add Date") { businessStartText = BusinessStart.text(of: .now, in: .current) }
+                Button("Add Date") { businessStartText = BusinessStart.text(of: .now) }
                     .accessibilityIdentifier("settings-business-start-add")
             }
         }

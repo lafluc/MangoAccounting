@@ -139,7 +139,7 @@ enum BusinessStart {
     }
 
     /// "2026-03-16" for the day of `date` in `calendar` (Swiss time by
-    /// default; a date picker's own calendar for the day it shows).
+    /// default, the time a picker with `swissDateFormatting` shows).
     static func text(of date: Date, in calendar: Calendar = FiscalCalendar.calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)

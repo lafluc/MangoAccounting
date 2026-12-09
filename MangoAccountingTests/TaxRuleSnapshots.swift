@@ -273,7 +273,7 @@ enum TaxRuleSnapshots {
         let defaults = emptyDefaults("MangoTaxRuleSnapshotSettings")
         defaults.set("Luc Muster", forKey: "name")
         defaults.set("CHE-123.456.788", forKey: "uid")
-        defaults.set(BusinessStart.text(of: start, in: .current), forKey: BusinessStart.storageKey)
+        defaults.set(BusinessStart.text(of: start), forKey: BusinessStart.storageKey)
         return defaults
     }
 
