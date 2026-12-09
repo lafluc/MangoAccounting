@@ -186,8 +186,9 @@ struct AnnualReportBuilder {
         // statement used.
         let costOfGoods = Form15aCostOfGoods(figures: current, opening: opening, closing: balance, marks: categoryMarks)
         // A business without goods never enters a stock, so a stock that is
-        // not entered matters only where one is expected.
-        let stockIsExpected = (opening.stock ?? 0) != 0 || costOfGoods.payments != 0
+        // not entered matters only where one is expected: after a stock on
+        // 1 January or earlier, or with payments for goods this year.
+        let stockIsExpected = (opening.stock ?? 0) != 0 || costOfGoods.payments != 0 || stockEnteredBefore()
         let openingStockIsExpected = (balance.stock ?? 0) != 0 && existedBefore(opening: opening)
 
         let archivedVersions = ReportArchive.versions(of: year, in: invoices)
@@ -463,6 +464,22 @@ struct AnnualReportBuilder {
                     amount: Money.roundToCents($0.disposalProceeds)
                 )
             }
+    }
+
+    /// Whether the latest stock entered before this year was not zero: the
+    /// stock on 31 December, then on 1 January, of each earlier year, latest
+    /// first. A business that had a stock is expected to have one still,
+    /// also when a year in between has a stock entered on 1 January only;
+    /// after a stock entered as none (zero) it is not.
+    private func stockEnteredBefore() -> Bool {
+        let earlier = balanceStore.storedYears().filter { $0 < year }.sorted(by: >)
+        for earlierYear in earlier {
+            guard let inputs = balanceStore.inputs(for: earlierYear) else { continue }
+            for opening in [false, true] {
+                if let total = inputs.figure(.stock, opening: opening).total { return total != 0 }
+            }
+        }
+        return false
     }
 
     /// Whether the latest earlier year that has goods taken for private use

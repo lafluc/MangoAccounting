@@ -51,6 +51,25 @@ struct StockExpectationTests {
         #expect(!scenario.report(2025).openingStockIsExpected)
     }
 
+    @Test("a stock in an earlier year makes this year's expected, even when the year between has none entered at its end")
+    func earlierStock() throws {
+        let scenario = TwoYearScenario()
+        // 2025 starts with a stock, and its stock on 31 December is not entered.
+        scenario.updateInputs(of: 2025) {
+            $0.setLines([BalanceSheetLine(name: "Papierlager", amount: 5_000)], for: .stock, opening: true)
+        }
+        #expect(scenario.report(2025).stockIsExpected)
+        let report = scenario.report(2026)
+        #expect(report.openingBalance.stock == nil)
+        #expect(report.stockIsExpected)
+        let check = try #require(report.checks.first { $0.id == "stockNotEntered" })
+        #expect(check.severity == .warning)
+        // The latest figure decides: none on 31 December 2025 says the goods are gone.
+        scenario.updateInputs(of: 2025) { $0.setLines([], for: .stock) }
+        #expect(!scenario.report(2026).stockIsExpected)
+        #expect(!scenario.report(2026).checks.contains { $0.id == "stockNotEntered" })
+    }
+
     @Test("goods taken for private use are expected only after a year that had them")
     func ownGoods() {
         let scenario = TwoYearScenario()
