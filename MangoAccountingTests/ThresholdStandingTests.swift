@@ -161,6 +161,81 @@ struct ThresholdStandingTests {
         #expect(unmarked.report(2026).standing.vatRevenue == 120_000)
     }
 
+    @Test("a payment booked by hand and then linked by Record Payment counts the exempt invoice in neither year")
+    func handBookingLinkedLater() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("MangoThresholdLink-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = DocumentStore(rootDirectory: root)
+        let context = PersistenceController(inMemory: true).container.viewContext
+        let balance = IsolatedBalanceStore()
+        let marks = marks(notVATTurnover: "Unterricht")
+
+        func income(_ amount: Double, _ category: String, _ date: Date, client: String = "") -> TransactionItem {
+            var form = TransactionFormValues()
+            form.kind = .income
+            form.details = "Zahlung \(category)"
+            form.counterparty = client
+            form.date = date
+            form.category = category
+            form.amount = amount
+            let item = TransactionItem(context: context)
+            item.id = UUID()
+            form.apply(to: item)
+            return item
+        }
+        _ = income(80_000, "Beratung", day(2025, 6, 1))
+        _ = income(120_000, "Beratung", day(2026, 6, 1))
+        let invoice = try store.save(
+            invoice: InvoiceDraft(
+                number: "RE-2025-9", invoiceDate: day(2025, 12, 1), client: SwissAddress(name: "Schule AG"),
+                lineItems: [InvoiceLineItem(description: "Unterricht", amount: 50_000)]
+            ),
+            pdf: ArchiveSnapshotSupport.samplePDF(title: "RE-2025-9", lines: []), replacing: nil
+        )
+        // The payment, booked by hand from the bank statement.
+        let hand = income(50_000, "Unterricht", day(2026, 1, 20), client: "Schule AG")
+        try context.save()
+
+        func standings() -> [Int: ThresholdYearStanding] {
+            let documents = store.listDocuments()
+            let transactions = (try? context.fetch(TransactionItem.fetchRequest())) ?? []
+            var result: [Int: ThresholdYearStanding] = [:]
+            for year in [2025, 2026] {
+                var builder = AnnualReportBuilder(
+                    year: year, transactions: transactions, assets: [], invoices: documents,
+                    balanceStore: balance.store, identity: ReportIdentity(ownerName: "Test"),
+                    generatedAt: day(2027, 2, 1)
+                )
+                builder.categoryMarks = marks
+                let report = builder.build()
+                let form = ThresholdYearStanding.load(year: year, context: context, documents: documents,
+                                                      balanceStore: balance.store, marks: marks, businessStart: nil)
+                #expect(form == report.standing, "the invoice form and the report agree for \(year)")
+                result[year] = report.standing
+            }
+            return result
+        }
+        // Not linked yet: the invoice open on 31 December 2025 counts as VAT
+        // turnover in 2025 (`unlinkedInvoiceCounts` shows the year after).
+        #expect(standings()[2025]?.vatRevenue == 130_000)
+
+        // Record Payment offers the booking and links it.
+        let candidates = PaymentRecording.unlinkedIncome(amount: 50_000, client: invoice.clientName, in: context)
+        #expect(candidates.map(\.objectID) == [hand.objectID])
+        let result = PaymentRecording.record(
+            document: invoice, paidDate: day(2026, 1, 20), amount: 50_000, createsBooking: false, category: nil,
+            linking: hand, store: store, context: context
+        )
+        guard case .success = result else { Issue.record("expected success"); return }
+        let linked = standings()
+        #expect(linked[2025]?.revenue == 130_000)
+        #expect(linked[2025]?.vatRevenue == 80_000)
+        #expect(linked[2026]?.revenue == 120_000)
+        #expect(linked[2026]?.vatRevenue == 120_000)
+    }
+
     @Test("an invoice paid into several categories counts in the share of the marked ones")
     func invoiceShare() {
         let payments = InvoicePayments([

@@ -6,5 +6,25 @@
   "Unpaid supplier invoices or loans not entered": {
     "de": "Unbezahlte Lieferantenrechnungen oder Darlehen nicht erfasst",
     "frk": "Unbezahlte Lieferantenrechnunga oder Darlehn ned erfasst"
+  },
+  "Existing transaction": {
+    "de": "Bestehende Buchung",
+    "frk": "Vorhandne Buchung"
+  },
+  "Do not link": {
+    "de": "Nicht verknüpfen",
+    "frk": "Ned verknüpfn"
+  },
+  "The payment is linked to this transaction. No new transaction is recorded.": {
+    "de": "Die Zahlung wird mit dieser Buchung verknüpft. Es wird keine neue Buchung erfasst.",
+    "frk": "Die Zahlung wird mit derer Buchung verknüpft. A neue Buchung wird ned erfasst."
+  },
+  "This transaction is in a closed fiscal year. The link shows up in the change log.": {
+    "de": "Diese Buchung liegt in einem abgeschlossenen Geschäftsjahr. Die Verknüpfung erscheint im Änderungsprotokoll.",
+    "frk": "Die Buchung is in am abgschlossna Gschäftsjohr. Die Verknüpfung erscheind im Änderungsprotokoll."
+  },
+  "An income transaction of this amount is not linked to any invoice. If it records this payment, choose it under “Existing transaction”. The payment is then linked to it and not recorded twice, and the VAT threshold counts the invoice as its payment is booked.": {
+    "de": "Eine Einnahmenbuchung über diesen Betrag ist mit keiner Rechnung verknüpft. Falls sie diese Zahlung erfasst, wähle sie unter «Bestehende Buchung». Die Zahlung wird dann mit ihr verknüpft und nicht doppelt erfasst, und die MWST-Schwelle zählt die Rechnung so, wie ihre Zahlung gebucht ist.",
+    "frk": "A Einnahmenbuchung über den Betrag is mit kaaner Rechnung verknüpft. Wenn des die Zahlung is, nimm's unter «Vorhandne Buchung». Dann is die Zahlung mit ihr verknüpft und ned doppelt erfasst, und die MWST-Schwelln zählt die Rechnung so, wie ihr Zahlung buchd is."
   }
 }

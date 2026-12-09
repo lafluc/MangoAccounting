@@ -222,6 +222,28 @@ final class ScreenSnapshotTests: XCTestCase {
                 RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store) {}
             })
         })
+        // A payment booked by hand before it was recorded: the sheet offers
+        // to link that booking. It is inserted into a child context, so the
+        // fixture's ledger stays as it is for the other screens.
+        list.append(Screen(name: "record-payment-link", size: CGSize(width: 520, height: 680)) { fixture in
+            let invoice = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0017" }!
+            let scratch = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+            scratch.parent = fixture.context
+            let hand = TransactionItem(context: scratch)
+            hand.id = UUID()
+            hand.kind = .income
+            hand.amount = invoice.total ?? 0
+            hand.originalAmount = hand.amount
+            hand.currencyCode = "CHF"
+            hand.category = "Sales"
+            hand.details = "Payment \(invoice.clientName ?? "")"
+            hand.counterparty = invoice.clientName
+            hand.date = Calendar.current.date(byAdding: .day, value: 3, to: invoice.invoiceDate ?? invoice.date)
+            return AnyView(NavigationStack {
+                RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store) {}
+            }
+            .environment(\.managedObjectContext, scratch))
+        })
         list.append(Screen(name: "invoice-amount", size: CGSize(width: 520, height: 520)) { _ in
             let legacy = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0003" }!
             return AnyView(NavigationStack {
@@ -370,7 +392,7 @@ final class ScreenSnapshotTests: XCTestCase {
     /// without TEST_RUNNER_MANGO_SNAPSHOTS.
     static let workstreamScreens = [
         "shell", "dashboard", "transactions", "assets", "annual-report", "new-invoice", "saved", "settings",
-        "record-payment", "invoice-amount", "settings-full", "change-log", "tab-order",
+        "record-payment", "record-payment-link", "invoice-amount", "settings-full", "change-log", "tab-order",
         "add-transaction", "edit-transaction", "edit-transaction-foreign", "transaction-detail",
         "transaction-detail-foreign",
         "add-asset", "edit-asset", "edit-asset-disposed", "edit-asset-legacy", "edit-asset-vehicle-vat",

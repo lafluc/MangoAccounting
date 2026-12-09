@@ -1,9 +1,10 @@
 // RecordPaymentSheet.swift
 //
 // Records that a customer paid an invoice: the payment date and amount go to the
-// archive, and optionally the matching income booking goes to the ledger. A
-// business with simplified bookkeeping books revenue when the money arrives, so
-// this is the step that turns an invoice into income.
+// archive, and optionally the matching income booking goes to the ledger, or a
+// booking already in the ledger is linked to the invoice. A business with
+// simplified bookkeeping books revenue when the money arrives, so this is the
+// step that turns an invoice into income.
 
 import CoreData
 import SwiftUI
@@ -81,20 +82,25 @@ enum PaymentRecording {
         return paidDate >= FiscalCalendar.yearBounds(year).end ? year : nil
     }
 
-    /// How many income bookings of exactly `total` from `client` are not linked
-    /// to any invoice: candidates for a payment that was booked by hand.
-    static func unlinkedIncomeCount(total: Double, client: String?, in context: NSManagedObjectContext) -> Int {
-        guard total > 0 else { return 0 }
+    /// The income bookings of exactly `amount` (to the rappen) that are not
+    /// linked to any invoice and name `client` or no one, newest first:
+    /// candidates for a payment that was booked by hand. Bookings made
+    /// before 2.0 name no client or supplier.
+    static func unlinkedIncome(amount: Double, client: String?, in context: NSManagedObjectContext) -> [TransactionItem] {
+        let amount = Money.roundToCents(amount)
+        guard amount > 0 else { return [] }
         let request = TransactionItem.fetchRequest()
         request.predicate = NSPredicate(
-            format: "type == %@ AND linkedInvoiceNumber == nil AND amount == %lf",
-            TransactionKind.income.rawValue, total
+            format: "type == %@ AND (linkedInvoiceNumber == nil OR linkedInvoiceNumber == '') AND amount > %lf AND amount < %lf",
+            TransactionKind.income.rawValue, amount - 0.005, amount + 0.005
         )
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         let name = client?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         let items = (try? context.fetch(request)) ?? []
         return items.filter { item in
-            name.isEmpty || (item.counterparty?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "") == name
-        }.count
+            let counterparty = item.counterparty?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            return name.isEmpty || counterparty.isEmpty || counterparty == name
+        }
     }
 
     /// What a failed record attempt reports.
@@ -106,13 +112,25 @@ enum PaymentRecording {
     /// discards the booking; a failure to save the booking takes the payment
     /// back out of the archive, including the payment-tracking flag that
     /// recording had switched on. Returns the updated archive entry.
+    ///
+    /// `existing` is a booking already in the ledger, from `unlinkedIncome`:
+    /// instead of a new booking, it is linked to the invoice, in the same
+    /// way and in the same save. The link tells the VAT turnover how the
+    /// invoice counted while it was open (`InvoicePayments`); without it, an
+    /// invoice open at a year end counts as VAT turnover in its year, and a
+    /// payment booked in a category marked "Not VAT turnover" is left out of
+    /// the next.
     @MainActor
     static func record(
         document: SavedDocument, paidDate: Date, amount: Double, createsBooking: Bool, category: String?,
+        linking existing: TransactionItem? = nil,
         store: DocumentStore, context: NSManagedObjectContext,
         save: (NSManagedObjectContext) -> String? = { $0.saveOrRollback() }
     ) -> Result<SavedDocument, Failure> {
-        if createsBooking {
+        let changesLedger = createsBooking || existing != nil
+        if let existing {
+            existing.linkedInvoiceNumber = document.number
+        } else if createsBooking {
             insertIncome(for: document, paidDate: paidDate, amount: amount, category: category, in: context)
         }
         let updated: SavedDocument
@@ -122,7 +140,7 @@ enum PaymentRecording {
             context.rollback()
             return .failure(Failure(message: error.localizedDescription))
         }
-        if createsBooking, let message = save(context) {
+        if changesLedger, let message = save(context) {
             context.rollback()
             if let cleared = try? store.clearPayment(for: updated), !document.isTracked {
                 _ = try? store.setStatusTracked(cleared, tracked: false)
@@ -210,7 +228,11 @@ struct RecordPaymentSheet: View {
     @State private var acceptsShortfall = false
     @State private var category = ""
     @State private var existingBooking = false
-    @State private var unlinkedBookings = 0
+    /// Income bookings of the amount received that are linked to no invoice:
+    /// the payment may have been booked by hand (`PaymentRecording.unlinkedIncome`).
+    @State private var candidates: [TransactionItem] = []
+    /// The candidate to link to the invoice instead of recording a new booking.
+    @State private var linkedBookingID: NSManagedObjectID?
     @State private var errorMessage: String?
 
     init(document: SavedDocument, store: DocumentStore, onRecorded: @escaping () -> Void) {
@@ -247,6 +269,31 @@ struct RecordPaymentSheet: View {
         amountProblem == nil && dateChosen && (shortfall == nil || acceptsShortfall)
     }
 
+    private var linkedBooking: TransactionItem? {
+        linkedBookingID.flatMap { id in candidates.first { $0.objectID == id } }
+    }
+
+    /// "20.01.2026 · 2026-004 · Zahlung Schule AG · Unterricht"
+    private static func candidateLabel(_ item: TransactionItem) -> String {
+        [
+            item.date.map(SwissFormat.date),
+            item.voucherLabel,
+            item.details.flatMap { $0.isEmpty ? nil : $0 },
+            CategoryDisplay.uiName(item.category),
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The candidates for the amount typed, or for the invoice total while
+    /// the amount cannot be read. None when a booking is linked already.
+    private func refreshCandidates() {
+        if !existingBooking, let amount = parsedAmount ?? knownTotal {
+            candidates = PaymentRecording.unlinkedIncome(amount: amount, client: document.clientName, in: viewContext)
+        } else {
+            candidates = []
+        }
+        if linkedBooking == nil { linkedBookingID = nil }
+    }
+
     private func text(_ key: String, _ arguments: CVarArg...) -> Text {
         Text(verbatim: String(format: AppLanguage.localized(key), arguments: arguments))
     }
@@ -278,7 +325,10 @@ struct RecordPaymentSheet: View {
                 TextField("Amount received (CHF)", text: $amountText)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .onChange(of: amountText) { amountEdited = true }
+                    .onChange(of: amountText) {
+                        amountEdited = true
+                        refreshCandidates()
+                    }
                 if let amountProblem, amountEdited {
                     FieldMessage(amountProblem)
                 } else if let amount = parsedAmount, let total = knownTotal, amount > total {
@@ -313,29 +363,48 @@ struct RecordPaymentSheet: View {
             }
 
             Section {
-                Toggle("Also record it as income", isOn: $createsBooking)
-                if isLegacy {
-                    FieldMessage("Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.", kind: .info)
-                }
-                if createsBooking {
-                    Picker("Income category", selection: $category) {
-                        Text("Uncategorized").tag("")
-                        ForEach(categories.incomeCategories, id: \.self) { name in
-                            CategoryDisplay.text(name).tag(name)
+                if !candidates.isEmpty {
+                    Picker("Existing transaction", selection: $linkedBookingID) {
+                        Text("Do not link").tag(NSManagedObjectID?.none)
+                        ForEach(candidates, id: \.objectID) { item in
+                            Text(verbatim: Self.candidateLabel(item)).tag(NSManagedObjectID?.some(item.objectID))
                         }
                     }
-                    KeyValueRow("Description", value: PaymentRecording.bookingText(number: document.number, client: document.clientName))
-                    if existingBooking {
-                        FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
+                    .onChange(of: linkedBookingID) {
+                        // The archive's payment date is the date of the booking.
+                        if let date = linkedBooking?.date { paidDate = date }
                     }
-                    if unlinkedBookings > 0 {
-                        FieldMessage("An income transaction of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the transaction off.", kind: .warning)
+                    if let linked = linkedBooking {
+                        FieldMessage("The payment is linked to this transaction. No new transaction is recorded.", kind: .info)
+                        if FiscalYearLock.shared.isClosed(date: linked.date ?? paidDate) {
+                            FieldMessage("This transaction is in a closed fiscal year. The link shows up in the change log.", kind: .warning)
+                        }
+                    } else {
+                        FieldMessage("An income transaction of this amount is not linked to any invoice. If it records this payment, choose it under “Existing transaction”. The payment is then linked to it and not recorded twice, and the VAT threshold counts the invoice as its payment is booked.", kind: .warning)
                     }
-                    if FiscalYearLock.shared.isClosed(date: paidDate) {
-                        FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
+                }
+                if linkedBooking == nil {
+                    Toggle("Also record it as income", isOn: $createsBooking)
+                    if isLegacy {
+                        FieldMessage("Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.", kind: .info)
                     }
-                } else {
-                    FieldMessage("Without a transaction the payment is not in the journal or the annual report.", kind: .info)
+                    if createsBooking {
+                        Picker("Income category", selection: $category) {
+                            Text("Uncategorized").tag("")
+                            ForEach(categories.incomeCategories, id: \.self) { name in
+                                CategoryDisplay.text(name).tag(name)
+                            }
+                        }
+                        KeyValueRow("Description", value: PaymentRecording.bookingText(number: document.number, client: document.clientName))
+                        if existingBooking {
+                            FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
+                        }
+                        if FiscalYearLock.shared.isClosed(date: paidDate) {
+                            FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
+                        }
+                    } else {
+                        FieldMessage("Without a transaction the payment is not in the journal or the annual report.", kind: .info)
+                    }
                 }
             } header: {
                 Text("Transaction")
@@ -360,9 +429,7 @@ struct RecordPaymentSheet: View {
         }
         .onAppear {
             existingBooking = PaymentRecording.hasBooking(for: document.number, in: viewContext)
-            unlinkedBookings = PaymentRecording.unlinkedIncomeCount(
-                total: document.total ?? 0, client: document.clientName, in: viewContext
-            )
+            refreshCandidates()
             createsBooking = PaymentRecording.defaultCreatesBooking(isLegacy: isLegacy, hasBooking: existingBooking)
         }
     }
@@ -370,9 +437,10 @@ struct RecordPaymentSheet: View {
     private func record() {
         guard canRecord, let amount = parsedAmount else { return }
         errorMessage = nil
+        let linked = linkedBooking
         switch PaymentRecording.record(
-            document: document, paidDate: paidDate, amount: amount, createsBooking: createsBooking,
-            category: category.isEmpty ? nil : category, store: store, context: viewContext
+            document: document, paidDate: paidDate, amount: amount, createsBooking: createsBooking && linked == nil,
+            category: category.isEmpty ? nil : category, linking: linked, store: store, context: viewContext
         ) {
         case .success:
             onRecorded()

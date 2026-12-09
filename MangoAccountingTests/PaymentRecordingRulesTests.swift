@@ -224,3 +224,104 @@ struct RecordPaymentFlowTests {
         }
     }
 }
+
+@MainActor
+@Suite("Recording a payment: linking a booking made by hand", .serialized)
+struct RecordPaymentLinkTests {
+
+    private func withStore(_ body: (DocumentStore) throws -> Void) throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("MangoRecordPaymentLink-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try body(DocumentStore(rootDirectory: root))
+    }
+
+    private func saveInvoice(_ store: DocumentStore, _ number: String, client: String = "Acme AG") throws -> SavedDocument {
+        try store.save(
+            invoice: InvoiceDraft(
+                number: number, invoiceDate: day(2026, 1, 1), client: SwissAddress(name: client),
+                lineItems: [InvoiceLineItem(description: "Work", amount: 100)]
+            ),
+            pdf: ArchiveSnapshotSupport.samplePDF(title: number, lines: []), replacing: nil
+        )
+    }
+
+    @discardableResult
+    private func income(
+        _ amount: Double, on date: Date, counterparty: String? = nil, invoice: String? = nil,
+        in context: NSManagedObjectContext
+    ) -> TransactionItem {
+        let item = TransactionItem(context: context)
+        item.id = UUID()
+        item.kind = .income
+        item.amount = amount
+        item.originalAmount = amount
+        item.currencyCode = "CHF"
+        item.category = "Beratung"
+        item.details = "Zahlung"
+        item.date = date
+        item.counterparty = counterparty
+        item.linkedInvoiceNumber = invoice
+        return item
+    }
+
+    @Test("the candidates are unlinked income of the amount that names the client or no one, newest first")
+    func candidates() throws {
+        let context = PersistenceController(inMemory: true).container.viewContext
+        let named = income(100, on: day(2026, 2, 1), counterparty: " acme ag ", in: context)
+        let unnamed = income(100, on: day(2026, 3, 1), in: context)
+        income(100, on: day(2026, 2, 2), counterparty: "Other AG", in: context)
+        income(100, on: day(2026, 2, 3), counterparty: "Acme AG", invoice: "RE-0", in: context)
+        income(100.05, on: day(2026, 2, 4), counterparty: "Acme AG", in: context)
+        let expense = income(100, on: day(2026, 2, 5), in: context)
+        expense.kind = .expense
+        try context.save()
+
+        let found = PaymentRecording.unlinkedIncome(amount: 100, client: "Acme AG", in: context)
+        #expect(found.map(\.objectID) == [unnamed.objectID, named.objectID])
+        #expect(PaymentRecording.unlinkedIncome(amount: 100, client: nil, in: context).count == 3)
+        #expect(PaymentRecording.unlinkedIncome(amount: 0, client: "Acme AG", in: context).isEmpty)
+    }
+
+    @Test("linking: the booking gets the invoice number in the same save, and no booking is added")
+    func linking() throws {
+        try withStore { store in
+            let context = PersistenceController(inMemory: true).container.viewContext
+            let hand = income(100, on: day(2026, 2, 1), counterparty: "Acme AG", in: context)
+            try context.save()
+            let document = try saveInvoice(store, "RE-1")
+
+            let result = PaymentRecording.record(
+                document: document, paidDate: day(2026, 2, 1), amount: 100, createsBooking: true, category: nil,
+                linking: hand, store: store, context: context
+            )
+            guard case .success = result else { Issue.record("expected success"); return }
+            #expect(hand.linkedInvoiceNumber == "RE-1")
+            #expect(!context.hasChanges)
+            #expect((try? context.count(for: TransactionItem.fetchRequest())) == 1, "no second booking")
+            #expect(store.listDocuments().first?.paidAmount == 100)
+            #expect(PaymentRecording.hasBooking(for: "RE-1", in: context))
+            #expect(PaymentRecording.unlinkedIncome(amount: 100, client: "Acme AG", in: context).isEmpty)
+        }
+    }
+
+    @Test("linking fails to save: the link and the payment are taken back")
+    func linkingFailure() throws {
+        try withStore { store in
+            let context = PersistenceController(inMemory: true).container.viewContext
+            let hand = income(100, on: day(2026, 2, 1), in: context)
+            try context.save()
+            let document = try saveInvoice(store, "RE-1")
+
+            let result = PaymentRecording.record(
+                document: document, paidDate: day(2026, 2, 1), amount: 100, createsBooking: false, category: nil,
+                linking: hand, store: store, context: context, save: { _ in "disk full" }
+            )
+            guard case .failure(let failure) = result else { Issue.record("expected failure"); return }
+            #expect(failure.message == "disk full")
+            #expect(hand.linkedInvoiceNumber == nil)
+            #expect(store.listDocuments().first?.paidDate == nil)
+        }
+    }
+}

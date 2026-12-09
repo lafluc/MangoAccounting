@@ -471,10 +471,6 @@
     "de": "Für diese Rechnung gibt es bereits eine Einnahmenbuchung. Eine weitere zählt die Zahlung doppelt.",
     "frk": "Für die Rechnung gibd's scho a Einnahmenbuchung. A weitere zähld die Zahlung doppelt."
   },
-  "An income transaction of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the transaction off.": {
-    "de": "Es gibt eine Einnahmenbuchung über den Rechnungsbetrag von diesem Kunden ohne Verknüpfung zu einer Rechnung. Falls es diese Zahlung ist, schalte die Buchung aus.",
-    "frk": "Es gibd a Einnahmenbuchung über den Rechnungsbetrag vo dem Kunden ohne Verknüpfung zu ra Rechnung. Wenn des die Zahlung is, schalt die Buchung aus."
-  },
   "Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.": {
     "de": "Zahlungen vor Version 2.0 wurden von Hand erfasst. Schalte die Buchung nur ein, wenn diese Zahlung noch nicht im Journal steht.",
     "frk": "Zahlunga vor Version 2.0 sin vo Hand erfasst worn. Schalt die Buchung bloss ei, wenn die Zahlung no ned im Journal stehd."
