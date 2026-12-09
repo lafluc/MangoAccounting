@@ -42,9 +42,11 @@ struct AlertPresentationTests {
         view.layoutSubtreeIfNeeded()
     }
 
-    /// Waits until `condition` holds, for at most `seconds`: a suite that
-    /// keeps the main thread busy can delay an alert well past a fixed wait.
-    private func wait(_ view: NSView, seconds: Double = 5, until condition: () -> Bool) async throws {
+    /// Waits until `condition` holds, for at most `seconds`. In the full
+    /// suite, other suites hold the main actor for seconds at a time, so an
+    /// alert can appear long after it was asked for. The wait ends as soon
+    /// as the condition holds, so a passing step is not slower.
+    private func wait(_ view: NSView, seconds: Double = 30, until condition: () -> Bool) async throws {
         let end = Date().addingTimeInterval(seconds)
         while !condition(), Date() < end {
             try await settle(view, milliseconds: 50)
@@ -55,13 +57,12 @@ struct AlertPresentationTests {
         [view] + view.subviews.flatMap(views(in:))
     }
 
-    /// The buttons of the window, of its sheet and of every other window.
-    private func button(_ title: String, near window: NSWindow) -> NSButton? {
-        ([window.attachedSheet].compactMap { $0 } + NSApp.windows)
-            .compactMap(\.contentView)
-            .flatMap(views(in:))
-            .compactMap { $0 as? NSButton }
-            .first { $0.title == title }
+    /// The button titled `title` on the alert shown on `window`; nil without
+    /// an alert. Only the alert's own buttons: a window of another suite can
+    /// show an "OK" button too.
+    private func alertButton(_ title: String, on window: NSWindow) -> NSButton? {
+        guard let content = window.attachedSheet?.contentView else { return nil }
+        return views(in: content).compactMap { $0 as? NSButton }.first { $0.title == title }
     }
 
     /// The texts of the alert shown on `window`; empty without one.
@@ -97,18 +98,18 @@ struct AlertPresentationTests {
             // As a failed save does: the error is set inside the action.
             model.request = .error("Could Not Save", "The disk is full.")
         }
-        try await wait(hosting) { alertTexts(window).contains("Saving changes the closed books.") }
+        try await wait(hosting) { alertButton("Save Anyway", on: window) != nil }
         #expect(alertTexts(window).contains("Saving changes the closed books."))
-        let confirm = try #require(button("Save Anyway", near: window))
+        let confirm = try #require(alertButton("Save Anyway", on: window))
 
         confirm.performClick(nil)
-        try await wait(hosting) { alertTexts(window).contains("The disk is full.") }
+        try await wait(hosting) { alertTexts(window).contains("The disk is full.") && alertButton("OK", on: window) != nil }
         #expect(confirmed == 1)
         #expect(model.request != nil, "the error was cleared by the dismissal of the confirmation")
         #expect(model.request?.confirm == nil)
         #expect(alertTexts(window).contains("The disk is full."), "\(alertTexts(window))")
 
-        let ok = try #require(button("OK", near: window))
+        let ok = try #require(alertButton("OK", on: window))
         ok.performClick(nil)
         try await wait(hosting) { model.request == nil && window.attachedSheet == nil }
         #expect(model.request == nil)
@@ -138,15 +139,17 @@ struct AlertPresentationTests {
             deleted += 1
         }
         model.request = request
-        try await wait(hosting) { alertTexts(window).contains("Gone for good.") }
-        try #require(button("Cancel", near: window)).performClick(nil)
+        try await wait(hosting) { alertButton("Cancel", on: window) != nil }
+        #expect(alertTexts(window).contains("Gone for good."))
+        try #require(alertButton("Cancel", on: window)).performClick(nil)
         try await wait(hosting) { model.request == nil && window.attachedSheet == nil }
         #expect(deleted == 0)
         #expect(model.request == nil)
 
         model.request = request
-        try await wait(hosting) { alertTexts(window).contains("Gone for good.") }
-        try #require(button("Delete", near: window)).performClick(nil)
+        try await wait(hosting) { alertButton("Delete", on: window) != nil }
+        #expect(alertTexts(window).contains("Gone for good."))
+        try #require(alertButton("Delete", on: window)).performClick(nil)
         try await wait(hosting) { deleted == 1 && window.attachedSheet == nil }
         #expect(deleted == 1)
         #expect(model.request == nil)
