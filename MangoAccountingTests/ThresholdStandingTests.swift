@@ -480,8 +480,8 @@ struct ThresholdStandingTests {
             "auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV, Geschäftsbeginn ",
             "\(SwissFormat.date(books.start))): \(SwissFormat.chf(110_000)). «Kein MWST-Umsatz»: die ",
             "Einnahmen der so gekennzeichneten Kategorien, die am 31. Dezember offenen Rechnungen, deren Zahlung ",
-            "in einer dieser Kategorien gebucht ist, und die so gekennzeichneten Kundenguthaben und angefangenen ",
-            "Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz.",
+            "in einer dieser Kategorien gebucht und mit der Rechnung verknüpft ist, und die so gekennzeichneten ",
+            "Kundenguthaben und angefangenen Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz.",
         ].joined()
         #expect(paragraphs.contains(vatNote), "\(paragraphs.filter { $0.hasPrefix("MWST-Umsatz") })")
         // The VAT turnover, not the revenue of 75'000, reached the threshold.

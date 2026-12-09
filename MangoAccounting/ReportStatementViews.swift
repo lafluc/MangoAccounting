@@ -465,7 +465,7 @@ struct ReportCheckText {
     let detail: Text
 
     /// What the VAT threshold counts, and how a first year counts.
-    static let vatTurnoverRule = Text("Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out, and so are invoices open at a year end whose payment is booked in such a category, and lines of “Receivables not invoiced in the app” marked “Not VAT turnover”. All other open invoices and receivables count. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
+    static let vatTurnoverRule = Text("The turnover from supplies in Switzerland and abroad counts, except supplies exempt under Art. 21 Abs. 2 MWSTG: income in categories marked “Not VAT turnover” is left out, and so are lines of “Receivables not invoiced in the app” marked “Not VAT turnover” and invoices open at a year end whose payment is booked in such a category and linked to the invoice. All other open invoices and receivables count. If you booked the payment of an exempt invoice by hand, link it to the invoice in Record Payment: until then, the invoice counts in the year at whose end it was open, and the next year’s VAT turnover is too low by its amount. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
 
     init(check: ReportCheck, report: AnnualReport) {
         let yearText = FiscalCalendar.yearText(report.year)

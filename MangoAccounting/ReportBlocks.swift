@@ -252,11 +252,12 @@ struct ReportBlockBuilder {
         }
         text += "."
         if leavesOut {
-            // A receivable has no category: an invoice counts as its payment
-            // is booked, a line of the year-end list by its own mark.
+            // A receivable has no category: an invoice counts as its linked
+            // payment is booked, a line of the year-end list by its own mark.
             text += " \(mark): die Einnahmen der so gekennzeichneten Kategorien, die am 31. Dezember offenen "
-                + "Rechnungen, deren Zahlung in einer dieser Kategorien gebucht ist, und die so gekennzeichneten "
-                + "Kundenguthaben und angefangenen Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz."
+                + "Rechnungen, deren Zahlung in einer dieser Kategorien gebucht und mit der Rechnung verknüpft ist, "
+                + "und die so gekennzeichneten Kundenguthaben und angefangenen Arbeiten. Alle übrigen Forderungen "
+                + "zählen zum MWST-Umsatz."
         }
         return text
     }

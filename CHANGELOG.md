@@ -137,12 +137,16 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   app compares each year's figures with three thresholds and warns once one is
   reached:
   - CHF 100’000 of VAT turnover: from here, a business must register for VAT
-    (Art. 10 MWSTG). The VAT turnover is the revenue from taxable supplies. It
-    leaves out exempt supplies, such as medical treatment, teaching or renting
-    property (Art. 21 Abs. 2 MWSTG), and money that is not payment for a supply,
-    such as subsidies or donations (Art. 18 Abs. 2 MWSTG). Mark the income
-    categories of such income as "Not VAT turnover" in Manage Categories;
-    receivables in the year-end lists can carry the same mark.
+    (Art. 10 MWSTG). The VAT turnover is the revenue from supplies in
+    Switzerland and abroad, so exports and services to foreign clients count.
+    It leaves out supplies exempt under Art. 21 Abs. 2 MWSTG, such as medical
+    treatment, teaching or renting property, and money that is not payment for
+    a supply, such as subsidies or donations (Art. 18 Abs. 2 MWSTG). Mark the
+    income categories of such income as "Not VAT turnover" in Manage
+    Categories; receivables in the year-end lists can carry the same mark. An
+    invoice open at a year end is left out once its payment, booked in such a
+    category, is linked to it: Record Payment books the payment linked, or
+    links a payment that was booked by hand.
   - CHF 100’000 of revenue: from here, a sole proprietorship must be entered in
     the commercial register (Art. 931 Abs. 1 OR). Liberal professions and
     farmers are exempt unless they run their business in a commercial way.
@@ -379,10 +383,10 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
 
 - The app does not split VAT off the amounts, and it does not prepare the VAT
   return.
-- The app does not check the acquisition tax: buying more than CHF 10’000 a year
-  of services from foreign companies that are not in the Swiss VAT register
-  makes a business liable for VAT on these services, even when it is not
-  registered (Art. 45 MWSTG).
+- The app does not check the acquisition tax: buying more than CHF 10’000 of
+  services in a calendar year from foreign companies that are not in the Swiss
+  VAT register makes a business liable for VAT on these services, even when it
+  is not registered (Art. 45 MWSTG).
 - The app has no cash book. The ESTV guide to Form 15a asks that income and
   expenses be recorded every day without gaps, and that the balance be worked
   out as a check at least once a month, and every week for a cash book. If your

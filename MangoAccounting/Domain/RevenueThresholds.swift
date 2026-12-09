@@ -17,16 +17,18 @@
 // so for a VAT-registered business this revenue includes the VAT that its
 // payments contained.
 //
-// The VAT threshold counts only the turnover from taxable supplies. Supplies
-// exempt under MWSTG Art. 21 Abs. 2 (medical treatment, teaching, renting
-// property) and money that is no consideration under Art. 18 Abs. 2
-// (subsidies, donations) do not count: the income of categories marked "Not
-// VAT turnover" (`CategoryMarks`) is left out of the VAT turnover only. The
-// commercial register (OR Art. 931) and full bookkeeping (OR Art. 957) count
-// the "Umsatzerlös", so their revenue keeps that income. Buying more than CHF
-// 10'000 a year of services from foreign companies that are not in the Swiss
-// VAT register makes a business liable for the acquisition tax (MWSTG Art. 45
-// Abs. 2 lit. b) whatever its turnover; the app does not check that.
+// The VAT threshold counts the turnover from supplies in Switzerland and
+// abroad (MWSTG Art. 10 Abs. 2 lit. a), so exports and services to foreign
+// clients count. Supplies exempt under Art. 21 Abs. 2 (medical treatment,
+// teaching, renting property) and money that is no consideration under Art.
+// 18 Abs. 2 (subsidies, donations) do not count: the income of categories
+// marked "Not VAT turnover" (`CategoryMarks`) is left out of the VAT turnover
+// only. The commercial register (OR Art. 931) and full bookkeeping (OR Art.
+// 957) count the "Umsatzerlös", so their revenue keeps that income. Buying
+// more than CHF 10'000 of services in a calendar year from foreign companies
+// that are not in the Swiss VAT register makes a business liable for the
+// acquisition tax (MWSTG Art. 45 Abs. 2 lit. b) whatever its turnover; the
+// app does not check that.
 //
 // The revenue counts a supply when it is invoiced, not when it is paid: the
 // payments plus the change in receivables (MWSTG Art. 10 Abs. 2bis counts the
