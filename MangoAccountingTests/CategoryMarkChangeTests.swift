@@ -292,7 +292,10 @@ struct CategoryMarkImpactTests {
         #expect(CategoryMarkImpact.closedYears(
             changing: .goodsAndMaterials, on: "Material", to: true, marks: CategoryMarks(), in: context,
             documents: documents, balanceStore: balance.store, lock: lock
-        ) == [2023, 2024], "2023 has a stock and no category was marked; 2024 has a booking; 2026 is open")
+        ) == [2023, 2024, 2025], """
+            No category was marked: 2023 ends and 2024 starts with the stock, and 2025 shows 2024's stock \
+            change in its previous-year column; 2024 also has a booking; 2026 is open
+            """)
         #expect(documentReads == 0, "the goods mark needs no archive")
         #expect(CategoryMarkImpact.closedYears(
             changing: .goodsAndMaterials, on: "Material", to: true, marks: marks(.goodsAndMaterials, "Waren"),
@@ -304,5 +307,79 @@ struct CategoryMarkImpactTests {
             documents: documents, balanceStore: balance.store, lock: lock
         ) == [2025])
         #expect(documentReads == 1)
+    }
+
+    @Test("a stock that only the previous year's column shows counts too, also while the previous year is open")
+    @MainActor
+    func stockOfThePreviousYear() throws {
+        // 2025 starts with a stock of 2'000 and ends with none. 2026 has no
+        // stock of its own, but its report shows 2025's stock change.
+        let scenario = TwoYearScenario()
+        scenario.updateInputs(of: 2025) { $0.openingStock = 2_000; $0.stock = 0 }
+        #expect(CategoryMarkImpact.hasGoods(in: 2026, balanceStore: scenario.store))
+        #expect(!CategoryMarkImpact.hasGoods(in: 2027, balanceStore: scenario.store))
+        let before = PrintedReport.rows(scenario.report(2026))
+        scenario.marks.set(.goodsAndMaterials, "Materialaufwand", true)
+        #expect(PrintedReport.rows(scenario.report(2026)) != before, "Ziffer 2 e and Ziffer 3 get amounts")
+
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        let suite = "MangoCategoryMarkImpact.\(UUID().uuidString)"
+        let lockDefaults = try #require(UserDefaults(suiteName: suite))
+        defer { lockDefaults.removePersistentDomain(forName: suite) }
+        let lock = FiscalYearLock(defaults: lockDefaults)
+        func asked() -> [Int] {
+            CategoryMarkImpact.closedYears(
+                changing: .goodsAndMaterials, on: "Materialaufwand", to: true, marks: CategoryMarks(), in: context,
+                documents: { [] }, balanceStore: scenario.store, lock: lock
+            )
+        }
+        lock.close(2026, context: nil)
+        #expect(asked() == [2026])
+        lock.close(2025, context: nil)
+        #expect(asked() == [2025, 2026])
+    }
+
+    @Test("the years with goods are those whose report shows a stock or goods debts, with or without bookings")
+    @MainActor
+    func hasGoodsFollowsTheReport() {
+        let goodsDebt = BalanceSheetLine(name: "Papeterie AG", amount: 300, payableKind: .goodsAndMaterials)
+        // A stock counts for each year whose balance sheet shows it and for
+        // the year after the last of them, through the stock change in that
+        // year's previous-year column. An opening value is on the balance
+        // sheet of its own year only.
+        let setups: [(name: String, expected: [Int], apply: (TwoYearScenario) -> Void)] = [
+            ("no stock and no goods debts", [], { _ in }),
+            ("a stock at the start of 2025 only", [2025, 2026], { scenario in
+                scenario.updateInputs(of: 2025) { $0.openingStock = 2_000; $0.stock = 0 }
+            }),
+            ("a stock list at the end of 2025", [2025, 2026, 2027], { scenario in
+                scenario.updateInputs(of: 2025) { $0.setLines([TwoYearScenario.stockAtEnd2025], for: .stock) }
+            }),
+            ("an empty stock list at the end of 2025", [], { scenario in
+                scenario.updateInputs(of: 2025) { $0.setLines([], for: .stock) }
+            }),
+            ("goods debts at the end of 2025", [2025, 2026], { scenario in
+                scenario.updateInputs(of: 2025) { $0.setLines([goodsDebt], for: .payables) }
+            }),
+            ("a stock at the start of 2026 after a year-end without one", [2026, 2027], { scenario in
+                scenario.updateInputs(of: 2026) { $0.openingStock = 500 }
+            }),
+            ("a stock at the end of 2024 only", [2024, 2025, 2026], { scenario in
+                scenario.store.set(BalanceSheetInputs(stock: 800), for: 2024)
+            }),
+        ]
+        for setup in setups {
+            let scenario = TwoYearScenario()
+            setup.apply(scenario)
+            let found = (2024...2028).filter { CategoryMarkImpact.hasGoods(in: $0, balanceStore: scenario.store) }
+            let shown = (2024...2028).filter { year in
+                let report = scenario.report(year)
+                return report.showsStock || report.showsGoodsDebts
+            }
+            #expect(shown == setup.expected, "report: \(setup.name)")
+            #expect(found == setup.expected, "hasGoods: \(setup.name)")
+        }
     }
 }

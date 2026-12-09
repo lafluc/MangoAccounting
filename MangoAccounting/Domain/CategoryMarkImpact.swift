@@ -66,17 +66,25 @@ enum CategoryMarkImpact {
         return years.filter(changed.contains).sorted()
     }
 
-    /// Whether the annual report of `year` shows Form 15a, Ziffer 2 whatever
-    /// the payments: a stock, or debts for goods and materials, on 31
-    /// December of the year or of the year before (`AnnualReport.showsStock`
-    /// and `showsGoodsDebts`).
+    /// Whether the annual report of `year` shows Form 15a, Ziffern 2 and 3
+    /// whatever the payments for goods: whether it shows a stock or goods
+    /// debts (`AnnualReport.showsStock` and `showsGoodsDebts`). A stock thus
+    /// counts for each year whose balance sheet shows it and for the year
+    /// after the last of them, whose report shows the year before's stock
+    /// change in its previous-year column.
+    ///
+    /// The report decides, built from the year-end figures alone, read once
+    /// (`BalanceSheetStore.snapshot()`). The bookings, assets and invoices it
+    /// leaves out decide only whether it has the previous-year column
+    /// (`IncomeFigures.hasActivity`). Without them, that column still
+    /// appears whenever its stock change could show the stock: unless another
+    /// figure shows the stock anyway, the year before's own stock change is
+    /// then not zero, and a stock change counts as activity.
     static func hasGoods(in year: Int, balanceStore: BalanceSheetStore) -> Bool {
-        [year, year - 1].contains { date in
-            let figures = balanceStore.figuresOnDecember31(of: date)
-            let stock = figures.inputs.figure(.stock, opening: figures.opening)
-            let payables = figures.inputs.figure(.payables, opening: figures.opening)
-            return (stock.total ?? 0) != 0 || !stock.lines.isEmpty || (payables.goodsDebts ?? 0) != 0
-        }
+        AnnualReportBuilder(
+            year: year, bookings: [], assets: [], invoices: [], balanceStore: balanceStore.snapshot(),
+            identity: ReportIdentity()
+        ).build().showsCostOfGoods
     }
 
     /// The closed years that `years(_:changing:on:to:marks:bookings:documents:yearsWithGoods:)`
@@ -105,8 +113,18 @@ enum CategoryMarkImpact {
         let paysInvoices = mark == .notVATTurnover && bookings.contains {
             CategoryMarks.key($0.category) == key && !($0.linkedInvoiceNumber ?? "").isEmpty
         }
-        let withGoods = mark == .goodsAndMaterials
-            ? Set(closed.filter { hasGoods(in: $0, balanceStore: balanceStore) }) : []
+        // The years with goods matter only when the change marks the first
+        // goods category or clears the last one, so only then is a report
+        // built for each closed year (`hasGoods`).
+        var after = marks
+        after.set(mark, name, isOn)
+        let togglesGoods = mark == .goodsAndMaterials
+            && marks.categories(.goodsAndMaterials).isEmpty != after.categories(.goodsAndMaterials).isEmpty
+        var withGoods: Set<Int> = []
+        if togglesGoods {
+            let figures = balanceStore.snapshot()
+            withGoods = Set(closed.filter { hasGoods(in: $0, balanceStore: figures) })
+        }
         return years(
             closed, changing: mark, on: name, to: isOn, marks: marks, bookings: bookings,
             documents: paysInvoices ? documents() : [], yearsWithGoods: withGoods
