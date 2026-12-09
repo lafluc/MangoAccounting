@@ -78,6 +78,9 @@ struct ReportCheck: Identifiable, Hashable {
     enum Action: Hashable {
         /// Go to the balance-sheet figures.
         case enterBalanceSheet
+        /// Start the years whose stored figures cannot be read over without
+        /// figures, keeping a copy of what was stored.
+        case startOver(years: [Int])
         /// Go to the equity reconciliation, where the difference can be shown
         /// as private.
         case reviewEquity

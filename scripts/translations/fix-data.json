@@ -62,5 +62,33 @@
   "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
     "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
     "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Jahresrechnung wieder auf."
+  },
+  "Start Over…": {
+    "de": "Neu beginnen…",
+    "frk": "Vo vorn anfanga…"
+  },
+  "Start Over Without Figures?": {
+    "de": "Ohne Werte neu beginnen?",
+    "frk": "Ohne Werte vo vorn anfanga?"
+  },
+  "This version of the app cannot read the stored year-end figures of %@. They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. %@ then starts without year-end figures, and the change is logged.": {
+    "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben als Kopie gespeichert, die «Alle Daten exportieren…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ beginnt danach ohne Jahresendwerte, und die Änderung wird protokolliert.",
+    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn als Kopie gspeichert, die «Alle Daten exportiern…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ fängt dann ohne Johresendwerte o, und die Ändrung werd protokolliert."
+  },
+  "Could Not Start Over": {
+    "de": "Neubeginn nicht möglich",
+    "frk": "Vo vorn anfanga is ned ganga"
+  },
+  "The change log could not record the start-over, so the stored figures of %@ stay as they were. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte den Neubeginn nicht erfassen, deshalb bleiben die gespeicherten Werte von %@ unverändert. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Vo-vorn-Anfanga ned erfassn könna, drum bleibn die gspeicherten Werte vo %@, wie's sin. Probier's bittschön nochamol."
+  },
+  "To start %@ over without figures, reopen it first.": {
+    "de": "Um %@ ohne Werte neu zu beginnen, öffne das Jahr zuerst wieder.",
+    "frk": "Wennst %@ ohne Werte vo vorn anfanga willst, mach des Johr erst wieder auf."
+  },
+  "To start %@ over without figures, reopen %@ first.": {
+    "de": "Um %@ ohne Werte neu zu beginnen, öffne zuerst %@ wieder.",
+    "frk": "Wennst %@ ohne Werte vo vorn anfanga willst, mach erst %@ wieder auf."
   }
 }

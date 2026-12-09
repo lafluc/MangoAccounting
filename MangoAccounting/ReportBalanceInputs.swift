@@ -301,6 +301,45 @@ extension ReportBalanceEditor {
     }
 }
 
+extension BalanceSheetStore {
+    /// What became of starting a year over.
+    enum StartOverOutcome: Equatable {
+        case startedOver
+        /// The year's figures can be read, or the stored value is damaged as
+        /// a whole: nothing changed.
+        case notPossible
+        /// The change log could not record it, so the year was put back.
+        case notLogged
+    }
+
+    /// Starts the unreadable `year` over (`startOver(_:)`) and hands its
+    /// stored JSON to `log`; when `log` returns false, the year is put back
+    /// as it was.
+    func startOver(_ year: Int, recordingTo log: (_ year: Int, _ storedEntry: Data) -> Bool) -> StartOverOutcome {
+        guard let raw = startOver(year) else { return .notPossible }
+        guard log(year, raw) else {
+            putBack(year, raw: raw)
+            return .notLogged
+        }
+        return .startedOver
+    }
+
+    /// Logs a start-over in the change log of `context`, as a change of the
+    /// fiscal year that keeps the stored JSON.
+    static func startOverLog(context: NSManagedObjectContext) -> (Int, Data) -> Bool {
+        { year, raw in
+            let yearText = FiscalCalendar.yearText(year)
+            return AuditTrail.record(
+                action: .update, entityKind: .fiscalYear,
+                entityID: yearText, reference: yearText,
+                summary: "Bilanzwerte \(yearText) neu begonnen",
+                details: AuditTrail.json(["reason": "startedOver", "storedEntry": String(decoding: raw, as: UTF8.self)]),
+                in: context
+            ) != nil
+        }
+    }
+}
+
 // MARK: - Texts
 
 extension BalanceSheetList {
@@ -490,7 +529,18 @@ struct ReportBalanceInputsCard: View {
     private var intro: some View {
         if editor.isUnreadable {
             Label {
-                Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
+                    // The checklist offers to start the year over only while
+                    // it and the following year are open.
+                    if !editor.store.contents().isDamaged {
+                        if editor.isLocked {
+                            Text("To start \(yearText) over without figures, reopen it first.")
+                        } else if editor.isFollowingYearClosed {
+                            Text("To start \(yearText) over without figures, reopen \(nextYearText) first.")
+                        }
+                    }
+                }
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)

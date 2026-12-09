@@ -296,6 +296,7 @@ struct AnnualReportView: View {
             isClosed: yearLock.isClosed(selectedYear),
             closedYearsUnreadable: yearLock.isStoredValueDamaged
         )
+        builder.closedYears = Set(yearLock.closedYears)
         if identity.isVATRegistered {
             builder.invoicedVAT = InvoicedVAT.of(year: selectedYear, documents: documents) { invoiceDrafts[$0.id] }
         }
@@ -343,6 +344,7 @@ struct AnnualReportView: View {
     private func perform(_ action: ReportCheck.Action) {
         switch action {
         case .enterBalanceSheet: scrollTarget = .figures
+        case .startOver(let years): requestStartOver(years)
         case .reviewEquity: scrollTarget = .equity
         case .showTransactions: tabManager.selectedTab = .transactions
         case .showAssets: tabManager.selectedTab = .assets
@@ -406,6 +408,34 @@ struct AnnualReportView: View {
         alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
             if !yearLock.close(year, context: viewContext) {
                 ReopenYearDialog.showFailure(reopening: false, year: year) { alert = $0 }
+            }
+        }
+    }
+
+    /// Starts year-end figures that this version cannot read over without
+    /// figures, after a confirmation. Their stored JSON stays as a copy that
+    /// Export All Data includes, and each year's start-over is logged. Not
+    /// for a closed year, nor for one whose following year is closed.
+    private func requestStartOver(_ years: [Int]) {
+        let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
+        alert = .confirm(
+            title: "Start Over Without Figures?",
+            message: Text("This version of the app cannot read the stored year-end figures of \(yearsText). They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. \(yearsText) then starts without year-end figures, and the change is logged."),
+            label: "Start Over"
+        ) {
+            let log = BalanceSheetStore.startOverLog(context: viewContext)
+            var notLogged: [Int] = []
+            for year in years where !yearLock.isClosed(year) && !yearLock.isClosed(year + 1) {
+                if balanceStore.startOver(year, recordingTo: log) == .notLogged { notLogged.append(year) }
+            }
+            guard !notLogged.isEmpty else { return }
+            let notLoggedText = notLogged.map(FiscalCalendar.yearText).joined(separator: ", ")
+            DispatchQueue.main.async {
+                alert = AlertRequest(
+                    title: "Could Not Start Over",
+                    message: Text("The change log could not record the start-over, so the stored figures of \(notLoggedText) stay as they were. Please try again."),
+                    confirm: nil
+                )
             }
         }
     }

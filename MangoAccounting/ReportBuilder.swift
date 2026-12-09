@@ -40,6 +40,10 @@ struct AnnualReportBuilder {
     /// from the archive (`InvoicedVAT.of`); the report states it for a
     /// VAT-registered business.
     var invoicedVAT: InvoicedVAT? = nil
+    /// Every closed year (`FiscalYearLock.closedYears`). Year-end figures
+    /// that cannot be read can be started over only when neither their year
+    /// nor the following one, which starts from them, is closed.
+    var closedYears: Set<Int> = []
 
     /// `isClosed` defaults to whether there is a closing date.
     init(
@@ -461,6 +465,16 @@ struct AnnualReportBuilder {
         bookings.contains { $0.fiscalYear < year } || opening.fixedAssets != 0 || opening.invoiceReceivables != 0
     }
 
+    /// Starting over the unreadable `years`, offered only when the stored
+    /// value is not damaged as a whole and neither the years nor the years
+    /// after them, which start from their figures, are closed.
+    private func startOverAction(for years: [Int]) -> ReportCheck.Action? {
+        guard !balanceStore.contents().isDamaged else { return nil }
+        let isClosed = { (year: Int) in self.closedYears.contains(year) || (year == self.year && self.isClosed) }
+        guard !years.contains(where: { isClosed($0) || isClosed($0 + 1) }) else { return nil }
+        return .startOver(years: years)
+    }
+
     /// Whether the year starts from opening values of which none are entered,
     /// although the business existed before.
     private func isOpeningBalanceMissing(_ opening: BalanceSheet) -> Bool {
@@ -545,8 +559,9 @@ struct AnnualReportBuilder {
         // instead of the checks for figures not entered.
         let unreadableYears = (balance.isUnreadable ? [balance.year] : []) + (opening.isUnreadable ? [opening.year] : [])
         if !unreadableYears.isEmpty {
+            let years = Array(Set(unreadableYears)).sorted()
             checks.append(ReportCheck(
-                .balanceFiguresUnreadable(years: Array(Set(unreadableYears)).sorted()), .error, action: .enterBalanceSheet
+                .balanceFiguresUnreadable(years: years), .error, action: startOverAction(for: years)
             ))
         }
 
