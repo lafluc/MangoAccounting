@@ -6,7 +6,10 @@
 //  print exactly the report they printed before those figures existed. Each
 //  fingerprint below is the SHA-256 of every text of the printed report
 //  (titles, table cells, notes), recorded with the build before the stock and
-//  own-goods figures were added (commit 2e037c7).
+//  own-goods figures were added (commit 2e037c7). The one later addition for
+//  every book with assets, the summary for ESTV Form 15a, Ziffern 8 m, 8 n
+//  and 9 under the asset schedule, is left out of the fingerprint;
+//  Form15aAssetSummaryTests cover it.
 //
 
 import CryptoKit
@@ -20,7 +23,12 @@ enum ReportFingerprint {
     /// Every text the printed report shows, one block per line, followed by
     /// the threshold revenues.
     static func text(_ report: AnnualReport, includesJournal: Bool = true, rowsOnly: Bool = false) -> String {
-        let blocks = ReportBlockBuilder(report: report, includesJournal: includesJournal).build().blocks
+        let builder = ReportBlockBuilder(report: report, includesJournal: includesJournal)
+        var blocks = builder.build().blocks
+        let assetSummary = builder.assetSummaryBlocks()
+        if !assetSummary.isEmpty, let range = blocks.firstRange(of: assetSummary) {
+            blocks.removeSubrange(range)
+        }
         var lines: [String] = blocks.compactMap { block -> String? in
             switch block.content {
             case .row(let row, _):

@@ -34,6 +34,47 @@ enum CategoryDisplay {
     /// Catalog key shown for an entry without a category.
     static let uncategorizedKey = "Uncategorized"
 
+    /// Catalog keys of the income statement's lines for the entries without
+    /// a category. Their German is the PDF's wording (`germanName`), so the
+    /// app and the PDF name the line alike.
+    static let uncategorizedIncomeLineKey: LocalizedStringKey = "Miscellaneous income"
+    static let uncategorizedExpenseLineKey: LocalizedStringKey = "Miscellaneous expenses"
+    /// The same keys as plain strings, for the reserved names.
+    static let uncategorizedLineKeys = ["Miscellaneous income", "Miscellaneous expenses"]
+
+    /// Catalog keys of the same lines when a category of the user has their
+    /// name (`collidesWithUncategorizedLine`): "(no category)" tells them apart.
+    static let qualifiedUncategorizedIncomeLineKey: LocalizedStringKey = "Miscellaneous income (no category)"
+    static let qualifiedUncategorizedExpenseLineKey: LocalizedStringKey = "Miscellaneous expenses (no category)"
+
+    /// What the German annual report adds to the line of the entries without
+    /// a category when a category of the user has its name.
+    static let germanNoCategorySuffix = " (ohne Kategorie)"
+
+    /// Whether a category `name` of `kind` reads like the line of the entries
+    /// without a category: in the German annual report ("Sonstige
+    /// Ausgaben") or in the app in any of its languages ("Miscellaneous
+    /// expenses"), ignoring case and accents. New categories cannot take
+    /// these names (`CategoryRules.reservedNames`), but version 1.2 reserved
+    /// none, so its books can hold one.
+    static func collidesWithUncategorizedLine(_ name: String, kind: TransactionKind) -> Bool {
+        let lineKey: String
+        switch kind {
+        case .income: lineKey = uncategorizedLineKeys[0]
+        case .expense: lineKey = uncategorizedLineKeys[1]
+        case .privateWithdrawal, .privateContribution: return false
+        }
+        func folded(_ text: String) -> String {
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let target = folded(name)
+        guard !target.isEmpty else { return false }
+        let labels = [germanName(nil, kind: kind)]
+            + ["en", "de", "frk"].map { AppLanguage.localized(lineKey, language: $0) }
+        return labels.contains { folded($0) == target }
+    }
+
     static func isReserved(_ raw: String) -> Bool {
         reservedKeys.contains(raw)
     }

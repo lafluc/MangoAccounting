@@ -79,6 +79,9 @@ class UserSettings: ObservableObject {
     var firstYearDepreciationRule: String = FirstYearDepreciationRule.defaultValue.rawValue
     /// Flat rate per kilometre offered when booking car expenses, in CHF.
     @AppStorage("kilometreRate") var kilometreRate: Double = 0.75
+    /// The day the business started ("2026-03-16"), empty when not set
+    /// (`BusinessStart`).
+    @AppStorage(BusinessStart.storageKey) var businessStartDate: String = ""
 
     init() {
         migrateLegacyAddressIfNeeded()

@@ -16,6 +16,7 @@ struct InvoiceGeneratorView: View {
     @EnvironmentObject private var tabManager: TabSelectionManager
     /// False while this tab is kept alive behind another one.
     @Environment(\.isActiveTab) private var isActiveTab
+    @Environment(\.managedObjectContext) private var viewContext
     @StateObject private var settings = UserSettings()
 
     /// The archived invoice being edited, or `nil` when composing a new one.
@@ -41,6 +42,9 @@ struct InvoiceGeneratorView: View {
     @State private var rowSpan: ClosedRange<CGFloat>?
     @State private var barSpan: ClosedRange<CGFloat>?
     @FocusState private var clientNameFocused: Bool
+    /// The year before the invoice's against the thresholds, for the warning
+    /// beside the "not subject to VAT" note.
+    @State private var previousYearStanding: ThresholdYearStanding?
 
     private enum Mode { case compose, edit, duplicate }
 
@@ -62,7 +66,8 @@ struct InvoiceGeneratorView: View {
     }
 
     var body: some View {
-        let check = InvoiceFormCheck(draft: draft, registry: registry, ownNumber: editingDocument?.number)
+        let check = InvoiceFormCheck(draft: draft, registry: registry, ownNumber: editingDocument?.number,
+                                     previousYear: previousYearStanding)
         Form {
             if mode == .edit {
                 Section {
@@ -117,6 +122,7 @@ struct InvoiceGeneratorView: View {
             refreshFromArchive()
         }
         .onChange(of: draft) { _, current in autosave(current) }
+        .onChange(of: FiscalCalendar.year(of: draft.invoiceDate)) { _, _ in loadThresholdStanding() }
         .onReceive(
             NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)
         ) { _ in refreshFromSettings() }
@@ -219,6 +225,19 @@ struct InvoiceGeneratorView: View {
                 + Text("Not usable on the QR-bill:") + Text(verbatim: " ") + QRBillError.list(unusable)
         }
         return text
+    }
+
+    /// The warning beside the "not subject to VAT" note: last year's VAT
+    /// turnover reached CHF 100'000. In the year the business started, the
+    /// booked figure and the one converted to a full year, which reached it,
+    /// as the dashboard and the report show them.
+    static func vatThresholdText(year: Int, vatRevenue: Double, converted: Double?) -> Text {
+        let yearText = FiscalCalendar.yearText(year)
+        let nextYearText = FiscalCalendar.yearText(year + 1)
+        guard let converted else {
+            return Text("The VAT turnover of \(yearText) reached CHF 100’000 (\(SwissFormat.chf(vatRevenue))): the business is liable for VAT from 1 January \(nextYearText) (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.")
+        }
+        return Text("The VAT turnover of \(yearText) was \(SwissFormat.chf(vatRevenue)). Converted to a full year, it is \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV) and reached CHF 100’000: the business is liable for VAT from 1 January \(nextYearText) (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.")
     }
 
     // MARK: - Invoice details
@@ -520,6 +539,16 @@ struct InvoiceGeneratorView: View {
             }
             if !draft.vatRegistered {
                 Toggle("Not subject to VAT according to Art. 10 Abs. 2 MWSTG", isOn: $draft.isVATExempt)
+                ForEach(check.warnings, id: \.self) { warning in
+                    switch warning {
+                    case .vatThresholdReached(let year, let vatRevenue, let converted):
+                        FieldMessage(Self.vatThresholdText(year: year, vatRevenue: vatRevenue, converted: converted),
+                                     kind: .warning)
+                            .accessibilityIdentifier("invoice-vat-threshold-warning")
+                    default:
+                        EmptyView()
+                    }
+                }
             }
             HStack {
                 Spacer()
@@ -704,6 +733,7 @@ struct InvoiceGeneratorView: View {
         guard !hasLoaded else { return }
         registry = InvoiceNumberRegistry.load(from: .shared)
         loadClients()
+        defer { loadThresholdStanding() }
 
         switch mode {
         case .compose:
@@ -761,11 +791,23 @@ struct InvoiceGeneratorView: View {
     private func refreshFromArchive() {
         registry = InvoiceNumberRegistry.load(from: .shared)
         loadClients()
+        loadThresholdStanding()
         guard hasLoaded, mode == .compose, var start = baseline else { return }
         var updated = draft
         updated.refreshUntouchedFields(baseline: &start, suggestedNumber: suggestedNumber(), now: .now)
         baseline = start
         if updated != draft { draft = updated }
+    }
+
+    /// The standing of the year before the invoice's, as the dashboard and
+    /// the annual report compute it. None without a store (a preview).
+    private func loadThresholdStanding() {
+        guard viewContext.persistentStoreCoordinator != nil else { return }
+        previousYearStanding = ThresholdYearStanding.load(
+            year: FiscalCalendar.year(of: draft.invoiceDate) - 1, context: viewContext,
+            documents: DocumentStore.shared.listDocuments(), balanceStore: BalanceSheetStore(),
+            marks: CategoryManager.shared.marks, businessStart: BusinessStart.load()
+        )
     }
 
     /// The clients of earlier invoices, read off the main thread: reading

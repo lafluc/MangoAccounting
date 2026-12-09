@@ -301,7 +301,7 @@ final class DocumentStore {
 
     private let lock = NSLock()
     private let directoryName = "SavedDocuments"
-    private let indexFileName = "metadata.json"
+    private let indexFileName = DocumentStore.indexFileName
     private let issuedNumbersFileName = "issued-invoice-numbers.json"
 
     /// Overrides the parent of the archive folder. Only used by tests, so they can
@@ -328,6 +328,16 @@ final class DocumentStore {
 
     init(rootDirectory: URL) {
         self.rootOverride = rootDirectory
+    }
+
+    /// The index of the archive folder.
+    static let indexFileName = "metadata.json"
+
+    /// The archived documents an index file holds.
+    static func decodeIndex(_ data: Data) throws -> [SavedDocument] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([SavedDocument].self, from: data)
     }
 
     // MARK: - Locations
@@ -630,9 +640,7 @@ final class DocumentStore {
         guard !data.isEmpty else { return [] }
 
         do {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            return try decoder.decode([SavedDocument].self, from: data)
+            return try Self.decodeIndex(data)
         } catch {
             throw DocumentStoreError.indexUnreadable(underlying: error)
         }

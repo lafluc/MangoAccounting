@@ -91,6 +91,8 @@ final class TwoYearScenario {
         uid: "CHE-123.456.788"
     )
     let balance = IsolatedBalanceStore()
+    /// The category marks (Manage Categories); none by default.
+    var marks = CategoryMarks()
 
     var store: BalanceSheetStore { balance.store }
 
@@ -178,10 +180,12 @@ final class TwoYearScenario {
     }
 
     func report(_ year: Int, closedOn: Date? = nil) -> AnnualReport {
-        AnnualReportBuilder(
+        var builder = AnnualReportBuilder(
             year: year, bookings: bookings, assets: assets, invoices: invoices, balanceStore: store,
             identity: identity, closedOn: closedOn, generatedAt: Self.generatedAt
-        ).build()
+        )
+        builder.categoryMarks = marks
+        return builder.build()
     }
 
     func updateInputs(of year: Int, _ change: (inout BalanceSheetInputs) -> Void) {

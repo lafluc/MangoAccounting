@@ -1,7 +1,9 @@
 // CategoryManager.swift
 //
 // The user's category lists. They are stored as JSON in UserDefaults, not in
-// Core Data; a transaction refers to a category by its name.
+// Core Data; a transaction refers to a category by its name. The marks of
+// the categories (`CategoryMarks`) are stored by name under a key of their
+// own, and follow a category when it is renamed or deleted.
 
 import CoreData
 import SwiftUI
@@ -36,6 +38,9 @@ enum CategoryRules {
         for language in ["en", "de", "frk"] {
             names.insert(AppLanguage.localized(CategoryDisplay.carExpensesDisplayKey, language: language))
             names.insert(AppLanguage.localized(CategoryDisplay.uncategorizedKey, language: language))
+            for key in CategoryDisplay.uncategorizedLineKeys {
+                names.insert(AppLanguage.localized(key, language: language))
+            }
         }
         return names
     }
@@ -96,6 +101,11 @@ final class CategoryManager: ObservableObject {
     @Published var expenseCategories: [String] = [] {
         didSet { save(expenseCategories, key: Self.expenseStorageKey) }
     }
+    /// The marked categories; changed through `setMark`, `rename` and
+    /// `delete`, which log every change.
+    @Published private(set) var marks = CategoryMarks() {
+        didSet { if marks != oldValue { marks.save(to: defaults) } }
+    }
 
     /// A rename done through `rename`, oldest first.
     struct Rename: Equatable {
@@ -122,6 +132,7 @@ final class CategoryManager: ObservableObject {
         }
         incomeCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.incomeStorageKey)))
         expenseCategories = Self.uniquePreservingOrder(Self.load(defaults.data(forKey: Self.expenseStorageKey)))
+        marks = CategoryMarks.load(from: defaults)
         ensureReservedCategories()
         // Persist a de-duplicated list (assigning in `init` skips `didSet`).
         for (key, list) in [(Self.incomeStorageKey, incomeCategories), (Self.expenseStorageKey, expenseCategories)] {
@@ -199,13 +210,51 @@ final class CategoryManager: ObservableObject {
         return result
     }
 
-    func delete(_ name: String, kind: TransactionKind) {
+    /// Removes a category from `kind`'s list. Its entries keep the name; a
+    /// mark it had is removed with it, logged in `context` when one is given.
+    func delete(_ name: String, kind: TransactionKind, in context: NSManagedObjectContext? = nil) {
         guard !CategoryDisplay.isReserved(name) else { return }
         switch kind {
         case .income: incomeCategories.removeAll { $0 == name }
         case .expense: expenseCategories.removeAll { $0 == name }
         case .privateWithdrawal, .privateContribution: break
         }
+        if let mark = marks.mark(of: name, kind: kind), !isListed(trimmedAs: name, kind: kind) {
+            marks.set(mark, name, false)
+            if let context {
+                CategoryMarkLog.record(.deleted(name: name, mark: mark), kind: kind, in: context)
+            }
+        }
+    }
+
+    /// Whether `kind`'s list holds a name that marks compare as `name`
+    /// (`CategoryMarks.key`). A list saved by 1.2 can hold "Material" and
+    /// "Material ", which share one mark; it stays while either is listed.
+    private func isListed(trimmedAs name: String, kind: TransactionKind) -> Bool {
+        categories(for: kind).contains { CategoryMarks.key($0) == CategoryMarks.key(name) }
+    }
+
+    // MARK: - Marks
+
+    /// The mark of the category `name` of `kind`, if it has one.
+    func mark(of name: String, kind: TransactionKind) -> CategoryMark? {
+        marks.mark(of: name, kind: kind)
+    }
+
+    /// Sets or clears `mark` on the category `name`, which must be in the
+    /// list of the mark's kind and not reserved. Logged in `context` when one
+    /// is given. Returns whether the mark is now as asked.
+    @discardableResult
+    func setMark(_ mark: CategoryMark, on name: String, _ isOn: Bool,
+                 in context: NSManagedObjectContext? = nil) -> Bool {
+        guard categories(for: mark.kind).contains(name), !CategoryDisplay.isReserved(name) else { return false }
+        guard marks.contains(mark, name) != isOn else { return true }
+        marks.set(mark, name, isOn)
+        if let context {
+            CategoryMarkLog.record(isOn ? .set(name: name, mark: mark) : .cleared(name: name, mark: mark),
+                                   kind: mark.kind, in: context)
+        }
+        return true
     }
 
     func move(kind: TransactionKind, from offsets: IndexSet, to destination: Int) {
@@ -252,6 +301,14 @@ final class CategoryManager: ObservableObject {
         case .income: if let index = incomeCategories.firstIndex(of: old) { incomeCategories[index] = name }
         case .expense: if let index = expenseCategories.firstIndex(of: old) { expenseCategories[index] = name }
         case .privateWithdrawal, .privateContribution: break
+        }
+        // The entries now carry the new name, so the mark goes with them.
+        if let mark = marks.mark(of: old, kind: kind) {
+            var moved = marks
+            if !isListed(trimmedAs: old, kind: kind) { moved.set(mark, old, false) }
+            moved.set(mark, name, true)
+            marks = moved
+            CategoryMarkLog.record(.renamed(old: old, new: name, mark: mark), kind: kind, in: context)
         }
         return .success(name)
     }
@@ -318,7 +375,8 @@ final class CategoryManager: ObservableObject {
     /// Whether a stored category list could not be read and is kept
     /// unchanged (`keepUnreadableList`); the data export includes the copy.
     var hasUnreadableCopy: Bool {
-        [Self.incomeStorageKey, Self.expenseStorageKey].contains { defaults.object(forKey: $0 + "-unreadable") != nil }
+        [Self.incomeStorageKey, Self.expenseStorageKey, CategoryMarks.storageKey]
+            .contains { defaults.object(forKey: $0 + "-unreadable") != nil }
     }
 
     /// A stored list that cannot be read reads as empty, and the next change
@@ -335,5 +393,63 @@ final class CategoryManager: ObservableObject {
     private static func load(_ data: Data?) -> [String] {
         guard let data, let decoded = try? JSONDecoder().decode([String].self, from: data) else { return [] }
         return decoded
+    }
+}
+
+/// A change of a category's mark, as the change log records it: an update of
+/// the category, in German like the other fixed change-log texts.
+enum CategoryMarkLog {
+
+    enum Change: Equatable {
+        case set(name: String, mark: CategoryMark)
+        case cleared(name: String, mark: CategoryMark)
+        /// The category was renamed and its mark moved to the new name.
+        case renamed(old: String, new: String, mark: CategoryMark)
+        /// The category was deleted and its mark with it.
+        case deleted(name: String, mark: CategoryMark)
+    }
+
+    static func summary(of change: Change) -> String {
+        switch change {
+        case .set(let name, let mark):
+            return "Kategorie «\(name)»: gekennzeichnet als \(mark.germanLabel)"
+        case .cleared(let name, let mark):
+            return "Kategorie «\(name)»: Kennzeichnung \(mark.germanLabel) entfernt"
+        case .renamed(let old, let new, let mark):
+            return "Kategorie «\(old)» umbenannt in «\(new)»: Kennzeichnung \(mark.germanLabel) übernommen"
+        case .deleted(let name, let mark):
+            return "Kategorie «\(name)» gelöscht: Kennzeichnung \(mark.germanLabel) entfernt"
+        }
+    }
+
+    /// `{"category": "Materialaufwand", "type": "Expense", "changes": {"categoryMark":
+    /// {"old": null, "new": "goodsAndMaterials"}}}`; a rename records the
+    /// mark and the change of name instead.
+    static func details(of change: Change, kind: TransactionKind) -> String? {
+        switch change {
+        case .set(let name, let mark):
+            return AuditTrail.json(["category": name, "type": kind.rawValue,
+                                    "changes": ["categoryMark": ["old": NSNull(), "new": mark.rawValue]]])
+        case .cleared(let name, let mark), .deleted(let name, let mark):
+            return AuditTrail.json(["category": name, "type": kind.rawValue,
+                                    "changes": ["categoryMark": ["old": mark.rawValue, "new": NSNull()]]])
+        case .renamed(let old, let new, let mark):
+            return AuditTrail.json(["categoryMark": mark.rawValue, "type": kind.rawValue,
+                                    "changes": ["category": ["old": old, "new": new]]])
+        }
+    }
+
+    static func reference(of change: Change) -> String {
+        switch change {
+        case .set(let name, _), .cleared(let name, _), .deleted(let name, _): return name
+        case .renamed(_, let new, _): return new
+        }
+    }
+
+    static func record(_ change: Change, kind: TransactionKind, in context: NSManagedObjectContext) {
+        AuditTrail.record(
+            action: .update, entityKind: .category, reference: reference(of: change),
+            summary: summary(of: change), details: details(of: change, kind: kind), in: context
+        )
     }
 }

@@ -94,6 +94,14 @@ enum ReportSnapshots {
         return Stores(balance: balance, documents: documents, yearLock: yearLock)
     }
 
+    /// Categories of their own, without marks: never the app's.
+    static func categories() -> CategoryManager {
+        let name = "MangoReportSnapshotCategories"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return CategoryManager(defaults: defaults)
+    }
+
     /// This year's receivables not invoiced in the app: one customer
     /// receivable and one piece of work in progress.
     static let receivableLines = [
@@ -121,7 +129,8 @@ enum ReportSnapshots {
         return AnyView(NavigationStack {
             AnnualReportView(
                 balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
-                expandedSections: Set(ReportSectionID.allCases)
+                expandedSections: Set(ReportSectionID.allCases),
+                categories: categories()
             )
         })
     }
@@ -132,7 +141,8 @@ enum ReportSnapshots {
         return AnyView(NavigationStack {
             AnnualReportView(
                 balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
-                expandedSections: [], selectedYear: fixture.year - 1
+                expandedSections: [], selectedYear: fixture.year - 1,
+                categories: categories()
             )
         })
     }
@@ -237,7 +247,7 @@ enum ReportSnapshots {
         pages(of: report(for: fixture), includesJournal: true, screenName: screenName)
     }
 
-    private static func pages(of report: AnnualReport, includesJournal: Bool, screenName: String) -> AnyView {
+    static func pages(of report: AnnualReport, includesJournal: Bool, screenName: String) -> AnyView {
         let layout = ReportDocumentLayout(report: report, includesJournal: includesJournal)
         let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
         let stem = String(format: "%02d-%@", index, String(screenName.dropLast(2)))
@@ -314,7 +324,8 @@ enum ReportSnapshots {
         return AnyView(NavigationStack {
             AnnualReportView(
                 balanceStore: stores.balance, documentStore: stores.documents, yearLock: stores.yearLock,
-                expandedSections: Set(ReportSectionID.allCases)
+                expandedSections: Set(ReportSectionID.allCases),
+                categories: categories()
             )
         })
     }
@@ -410,7 +421,8 @@ extension ReportSnapshots {
         return AnyView(NavigationStack {
             AnnualReportView(
                 balanceStore: stores.balance, documentStore: stores.documents, yearLock: yearLock,
-                expandedSections: [], selectedYear: fixture.year - 1
+                expandedSections: [], selectedYear: fixture.year - 1,
+                categories: categories()
             )
         })
     }

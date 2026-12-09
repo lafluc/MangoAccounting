@@ -38,6 +38,13 @@ enum PrintedReport {
             return nil
         }
     }
+
+    static func subheadings(_ report: AnnualReport) -> [String] {
+        ReportBlockBuilder(report: report, includesJournal: false).build().blocks.compactMap { block -> String? in
+            if case .subheading(let text) = block.content { return text }
+            return nil
+        }
+    }
 }
 
 extension TwoYearScenario {
@@ -601,6 +608,128 @@ struct Form15aTieOutTests {
             == 0 + 1_500 - 1_200)
     }
 
+    /// The stock scenario with goods bought in 2026 in the category marked
+    /// "Goods and materials", and goods debts of 300 at the start and 120 at
+    /// the end of 2026.
+    private func goodsScenario() -> TwoYearScenario {
+        let scenario = scenario()
+        scenario.bookings.append(ReportTransaction(
+            id: "goods-2026", date: ReportTestSupport.day(2026, 4, 8), voucherNumber: 90, kind: .expense,
+            category: "Materialaufwand", text: "Fotopapier", counterparty: "Papeterie AG", amount: 2_000
+        ))
+        scenario.updateInputs(of: 2025) {
+            $0.setLines([GoodsDebtTests.goods2025, BalanceSheetLine(name: "Grafikerin", amount: 100)], for: .payables)
+        }
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([GoodsDebtTests.goods2026, BalanceSheetLine(name: "Druckerei", amount: 30)], for: .payables)
+        }
+        scenario.marks.set(.goodsAndMaterials, "Materialaufwand", true)
+        return scenario
+    }
+
+    @Test("2 b, 2 e and 3 equal the figures worked out by hand from the bookings and the lists")
+    func costOfGoodsByHand() throws {
+        let scenario = goodsScenario()
+        let report = scenario.report(2026)
+        let inputs2025 = try #require(scenario.store.inputs(for: 2025))
+        let inputs2026 = try #require(scenario.store.inputs(for: 2026))
+
+        // 1 f: payments received, own goods, customer receivables at the end
+        // (RE-2026-1) less those at the start (RE-2025-1 and the 250 listed).
+        let umsatz = payments(scenario, 2026, .income) + 600 + 5_000 - (3_000 + 250)
+        // 2 a to 2 e as the form computes them.
+        let a = try #require(inputs2025.stock)
+        let b = payments(scenario, 2026, .expense, category: "Materialaufwand")
+        let c = 120.0
+        let zusammen = a + b + c
+        let d = try #require(inputs2026.stock) + 300
+        let e = zusammen - d
+        let bruttogewinn = umsatz - e
+        #expect((a, b, zusammen, d, e, bruttogewinn) == (1_200, 2_000, 3_320, 1_200, 2_120, 45_230))
+
+        let figures = report.costOfGoods
+        #expect(figures.revenue == umsatz)
+        #expect(figures.stockAtStart == a && figures.payments == b && figures.goodsDebtsAtEnd == c)
+        #expect(figures.subtotal == zusammen && figures.deduction == d)
+        #expect(figures.costOfGoods == e && figures.grossProfit == bruttogewinn)
+        #expect(figures.paymentCategories == ["Materialaufwand"])
+
+        // The income statement counts the same cost of goods: the goods
+        // payments, the stock change and the change in goods debts.
+        let current = report.current
+        #expect(Money.sumOfRounded([b, current.stockChange, 120 - 300]) == e)
+
+        // Printed as the form numbers them.
+        let rows = PrintedReport.rows(report)
+        for row in [
+            ["b) Zahlungen für Waren- und Materialeinkäufe", "2’000.00"],
+            ["Zusammen", "3’320.00"],
+            ["e) Waren- und Materialaufwand", "2’120.00"],
+            ["Umsatz (Erlös), Ziffer 1 f", "47’350.00"],
+            ["Bruttogewinn (Ziffer 1 f abzüglich Ziffer 2 e)", "45’230.00"],
+        ] {
+            #expect(rows.contains(row), "\(row)")
+        }
+        #expect(PrintedReport.paragraphs(report).contains(
+            "Zahlungen für Waren- und Materialeinkäufe (b): die Ausgaben der als «Waren und Material» "
+                + "gekennzeichneten Kategorien: «Materialaufwand»."
+        ))
+    }
+
+    @Test("the marks add a breakdown and change no figure of the statements")
+    func marksChangeNoFigure() {
+        let marked = goodsScenario()
+        let unmarked = goodsScenario()
+        unmarked.marks = CategoryMarks()
+        for year in [2025, 2026] {
+            let withMarks = marked.report(year)
+            let withoutMarks = unmarked.report(year)
+            #expect(withMarks.current == withoutMarks.current)
+            #expect(withMarks.balance == withoutMarks.balance)
+            #expect(withMarks.revenueLines == withoutMarks.revenueLines)
+            #expect(withMarks.expenseLines == withoutMarks.expenseLines)
+            #expect(withMarks.revenue == withoutMarks.revenue)
+        }
+        // Without a marked category the payments are not known.
+        let figures = unmarked.report(2026).costOfGoods
+        #expect(!figures.hasMarkedCategories && figures.payments == 0)
+        #expect(PrintedReport.rows(unmarked.report(2026)).contains(["e) Waren- und Materialaufwand", "nicht ermittelt"]))
+    }
+
+    @Test("a year with goods payments but no stock or goods debts shows items 2 and 3")
+    func paymentsAlone() {
+        let scenario = TwoYearScenario()
+        scenario.marks.set(.goodsAndMaterials, "Materialaufwand", true)
+        let report2025 = scenario.report(2025)
+        #expect(report2025.showsCostOfGoods)
+        #expect(report2025.costOfGoods.payments == 1_500 && report2025.costOfGoods.costOfGoods == 1_500)
+        // 2026 has no goods payments, no stock and no goods debts.
+        #expect(!scenario.report(2026).showsCostOfGoods)
+    }
+
+    @Test("the data export writes items 2 and 3 for each year with goods, as the report prints them")
+    func exported() throws {
+        let scenario = goodsScenario()
+        let rows = DataExport.form15aRows(
+            bookings: scenario.bookings, assets: scenario.assets, documents: scenario.invoices,
+            balanceStore: scenario.store, marks: scenario.marks, identity: scenario.identity
+        )
+        #expect(rows.count == 2)
+        let row2026 = try #require(rows.first { $0.first == "2026" })
+        #expect(row2026 == ["2026", "47350.00", "1200.00", "2000.00", "120.00", "3320.00", "900.00", "300.00",
+                            "2120.00", "45230.00", "Materialaufwand"])
+        #expect(DataExport.form15aHeader.count == row2026.count)
+
+        // Without a marked category, 2 b and what depends on it stay blank.
+        let unmarked = DataExport.form15aRows(
+            bookings: scenario.bookings, assets: scenario.assets, documents: scenario.invoices,
+            balanceStore: scenario.store, marks: CategoryMarks(), identity: scenario.identity
+        )
+        let blank = try #require(unmarked.first { $0.first == "2026" })
+        #expect(blank[3] == "" && blank[5] == "" && blank[8] == "" && blank[9] == "")
+        #expect(blank[2] == "1200.00")
+    }
+
     @Test("assets equal liabilities and equity on both dates, in the figures and in the PDF")
     func balanceSheetBalances() {
         let report = scenario().report(2026)
@@ -747,14 +876,25 @@ struct GoodsDebtTests {
         // The totals and so the result are unchanged by the mark.
         #expect(report.current.result == 34_830 - 300)
 
-        let paragraphs = PrintedReport.paragraphs(report)
-        #expect(paragraphs.contains(
-            "Für ESTV-Formular 15a, Ziffer 2: Waren- und Materialvorräte am Anfang (a) \(SwissFormat.amount(1_200)); "
-                + "Warenschulden am Ende (c) 120.00; abzuziehen (d) die Waren- und Materialvorräte am Ende 900.00 und "
-                + "die Warenschulden am Anfang 300.00. Die Zahlungen für Waren und Material (b), und damit der Waren- "
-                + "und Materialaufwand (e) und der Bruttogewinn (Ziffer 3), sind hier nicht ermittelt: Die App weiss "
-                + "nicht, in welchen Ausgaben-Kategorien Waren und Material gebucht sind."
-        ))
+        // Without a category marked "Goods and materials", the payments (b)
+        // and so 2 e and 3 are not determined; a, c and d are.
+        #expect(PrintedReport.subheadings(report).contains("Für ESTV-Formular 15a, Ziffern 2 und 3"))
+        let printedRows = PrintedReport.rows(report)
+        for row in [
+            ["a) Waren- und Materialvorräte am Anfang des Jahres", SwissFormat.amount(1_200)],
+            ["b) Zahlungen für Waren- und Materialeinkäufe", "nicht ermittelt"],
+            ["c) Waren- und Materialschulden am Ende des Jahres", "120.00"],
+            ["Zusammen", "nicht ermittelt"],
+            ["Waren- und Materialvorräte am Ende des Jahres", "900.00"],
+            ["Waren- und Materialschulden am Anfang des Jahres", "300.00"],
+            ["e) Waren- und Materialaufwand", "nicht ermittelt"],
+            ["Bruttogewinn (Ziffer 1 f abzüglich Ziffer 2 e)", "nicht ermittelt"],
+        ] {
+            #expect(printedRows.contains(row), "\(row)")
+        }
+        #expect(PrintedReport.paragraphs(report).contains {
+            $0.hasPrefix("Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet")
+        })
         // a + c - d is what the stock and the goods debts add to the cost of
         // goods: the stock change plus the change in goods debts.
         let goodsDebtChange = 120.0 - 300
@@ -768,6 +908,8 @@ struct GoodsDebtTests {
     @Test("without a stock or goods debts, the report has no Form 15a note")
     func notPrinted() {
         let report = TwoYearScenario().report(2026)
+        #expect(!report.showsCostOfGoods)
+        #expect(!PrintedReport.subheadings(report).contains { $0.hasPrefix("Für ESTV-Formular 15a, Ziffern 2") })
         #expect(!PrintedReport.paragraphs(report).contains { $0.hasPrefix("Für ESTV-Formular 15a, Ziffer 2") })
         #expect(!PrintedReport.rows(report).contains { $0.first?.hasPrefix("davon Warenschulden") == true })
     }
@@ -781,8 +923,33 @@ struct GoodsDebtTests {
         let report = scenario.report(2026)
         #expect(report.openingBalance.payables == 400 && report.openingBalance.goodsDebts == nil)
         scenario.updateInputs(of: 2026) { $0.setLines([Self.goods2026], for: .payables) }
-        let printed = PrintedReport.paragraphs(scenario.report(2026))
-        #expect(printed.contains { $0.contains("die Warenschulden am Anfang nicht aufgeschlüsselt.") })
+        let printed = PrintedReport.rows(scenario.report(2026))
+        #expect(printed.contains(["Waren- und Materialschulden am Anfang des Jahres", "nicht aufgeschlüsselt"]))
+    }
+
+    @Test("goods debts in Kreditoren entered as one total get a note of their own, apart from «nicht erfasst»")
+    func notItemisedNote() {
+        let scenario = TwoYearScenario()
+        scenario.marks.set(.goodsAndMaterials, "Materialaufwand", true)
+        // 2026 starts from 2025's Kreditoren, 400 typed in as one total; no stock is entered.
+        scenario.updateInputs(of: 2026) { $0.setLines([Self.goods2026], for: .payables) }
+        let report = scenario.report(2026)
+        #expect(report.showsCostOfGoods)
+        let rows = PrintedReport.rows(report)
+        #expect(rows.contains(["Waren- und Materialschulden am Anfang des Jahres", "nicht aufgeschlüsselt"]))
+        #expect(rows.contains(["a) Waren- und Materialvorräte am Anfang des Jahres", "nicht erfasst"]))
+        let paragraphs = PrintedReport.paragraphs(report)
+        #expect(paragraphs.contains("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung."))
+        #expect(paragraphs.contains(ReportBlockBuilder.goodsDebtsNotItemisedNote))
+        #expect(ReportBlockBuilder.goodsDebtsNotItemisedNote.hasPrefix("«nicht aufgeschlüsselt»: Die Kreditoren"))
+        // The income statement counts the whole Kreditoren: 120 at the end minus 400 at the start.
+        #expect(report.current.payablesChange == -280)
+
+        // With the goods debts itemised at both ends, neither note is printed for them.
+        scenario.updateInputs(of: 2025) { $0.setLines([Self.goods2025], for: .payables) }
+        let itemised = PrintedReport.paragraphs(scenario.report(2026))
+        #expect(!itemised.contains(ReportBlockBuilder.goodsDebtsNotItemisedNote))
+        #expect(itemised.contains("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung."))
     }
 
     @Test("the export has the goods debts in columns of their own and marks the lines")

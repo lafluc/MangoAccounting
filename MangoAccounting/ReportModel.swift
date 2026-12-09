@@ -29,6 +29,10 @@ struct ReportIdentity: Hashable {
     /// Registered for VAT, as set in Settings — also when no number is
     /// entered.
     var isVATRegistered: Bool
+    /// The day the business started, as set in Settings; not printed. In
+    /// that year the VAT turnover is converted to a full year
+    /// (`BusinessStart`).
+    var businessStart: Date?
 
     /// `isVATRegistered` nil: registered when there is a VAT number.
     init(
@@ -37,7 +41,8 @@ struct ReportIdentity: Hashable {
         addressLines: [String] = [],
         uid: String = "",
         vatNumber: String = "",
-        isVATRegistered: Bool? = nil
+        isVATRegistered: Bool? = nil,
+        businessStart: Date? = nil
     ) {
         self.ownerName = ownerName
         self.firmName = firmName
@@ -45,6 +50,7 @@ struct ReportIdentity: Hashable {
         self.uid = uid
         self.vatNumber = vatNumber
         self.isVATRegistered = isVATRegistered ?? !vatNumber.isEmpty
+        self.businessStart = businessStart
     }
 
     /// The business details from Settings.
@@ -56,7 +62,8 @@ struct ReportIdentity: Hashable {
             legacyAddress: settings.address,
             uid: settings.uid,
             vatNumber: settings.vatNumber,
-            vatRegistered: settings.vatRegistered
+            vatRegistered: settings.vatRegistered,
+            businessStart: BusinessStart.date(from: settings.businessStartDate)
         )
     }
 
@@ -72,7 +79,8 @@ struct ReportIdentity: Hashable {
         legacyAddress: String,
         uid: String,
         vatNumber: String,
-        vatRegistered: Bool
+        vatRegistered: Bool,
+        businessStart: Date? = nil
     ) -> ReportIdentity {
         let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         var lines = address.addressLines
@@ -91,7 +99,8 @@ struct ReportIdentity: Hashable {
             addressLines: lines,
             uid: UIDTools.formatted(uidText) ?? uidText,
             vatNumber: vatRegistered ? (UIDTools.vatFormatted(vatSource, language: "de") ?? vatSource) : "",
-            isVATRegistered: vatRegistered
+            isVATRegistered: vatRegistered,
+            businessStart: businessStart
         )
     }
 
@@ -127,6 +136,9 @@ struct ReportTransaction: Identifiable, Hashable {
     let kilometres: Double
     let tripDetails: String
     let hasReceipt: Bool
+    /// The number of the archived invoice this booking was recorded as the
+    /// payment of, trimmed; empty when there is none.
+    let linkedInvoiceNumber: String
 
     init(
         id: String = UUID().uuidString,
@@ -143,7 +155,8 @@ struct ReportTransaction: Identifiable, Hashable {
         originalAmount: Double? = nil,
         kilometres: Double = 0,
         tripDetails: String = "",
-        hasReceipt: Bool = false
+        hasReceipt: Bool = false,
+        linkedInvoiceNumber: String = ""
     ) {
         let code = currencyCode.trimmingCharacters(in: .whitespaces).uppercased()
         let currency = code.isEmpty ? "CHF" : code
@@ -165,6 +178,7 @@ struct ReportTransaction: Identifiable, Hashable {
         self.kilometres = kilometres
         self.tripDetails = tripDetails.trimmingCharacters(in: .whitespacesAndNewlines)
         self.hasReceipt = hasReceipt
+        self.linkedInvoiceNumber = linkedInvoiceNumber.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Nil for an entry without a date (the data model requires one).
@@ -194,7 +208,8 @@ struct ReportTransaction: Identifiable, Hashable {
             kilometres: item.carKilometers,
             tripDetails: item.tripDetails ?? "",
             // The receipt bytes are never read here.
-            hasReceipt: hasReceipt ?? (item.billType != nil || !(item.billFilename ?? "").isEmpty)
+            hasReceipt: hasReceipt ?? (item.billType != nil || !(item.billFilename ?? "").isEmpty),
+            linkedInvoiceNumber: item.linkedInvoiceNumber ?? ""
         )
     }
 
@@ -291,13 +306,17 @@ struct ReportLine: Identifiable, Hashable {
     let amount: Double
     /// Nil when the report has no previous-year column.
     let previousAmount: Double?
+    /// The line of the entries without a category in a statement that also
+    /// has a category of the user with that line's name: its label adds "(no
+    /// category)" (`CategoryDisplay.collidesWithUncategorizedLine`).
+    var qualifiesUncategorized = false
 
     var id: Kind { kind }
 
     var germanLabel: String {
         switch kind {
-        case .income(let category): return CategoryDisplay.germanName(category, kind: .income)
-        case .expense(let category): return CategoryDisplay.germanName(category, kind: .expense)
+        case .income(let category): return categoryLabel(category, kind: .income)
+        case .expense(let category): return categoryLabel(category, kind: .expense)
         case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
         case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
         case .workInProgressChange: return "Bestandesänderung angefangene Arbeiten"
@@ -309,6 +328,13 @@ struct ReportLine: Identifiable, Hashable {
         case .disposalLoss: return "Verlust aus Abgang von Anlagevermögen"
         case .vehiclePrivateShare: return "./. Privatanteil Fahrzeug"
         }
+    }
+
+    /// A category line's German label; the line without a category adds
+    /// " (ohne Kategorie)" when `qualifiesUncategorized`.
+    private func categoryLabel(_ category: String, kind: TransactionKind) -> String {
+        let name = CategoryDisplay.germanName(category, kind: kind)
+        return qualifiesUncategorized && category.isEmpty ? name + CategoryDisplay.germanNoCategorySuffix : name
     }
 }
 
@@ -653,13 +679,31 @@ struct AnnualReport {
     /// Every booking of the year with a known kind, in journal order.
     let journal: [ReportTransaction]
 
-    /// Revenue for the thresholds: payments received plus the change in
-    /// customer receivables and work in progress, the same computation as the
-    /// dashboard's (`ThresholdRevenue`). Unlike ESTV Form 15a, without the
-    /// goods taken for private use, which `current.totalRevenue` includes,
-    /// and without deducting VAT.
-    let revenue: Double
-    let previousRevenue: Double?
+    /// The year's revenue against the thresholds, the same computation as
+    /// the dashboard's (`ThresholdRevenue.standing`): payments received plus
+    /// the change in customer receivables and work in progress, and the VAT
+    /// turnover without the income that is not VAT turnover. Unlike ESTV
+    /// Form 15a, without the goods taken for private use, which
+    /// `current.totalRevenue` includes, and without deducting VAT.
+    let standing: ThresholdYearStanding
+    /// The previous year's; nil when it has nothing to compare with.
+    let previousStanding: ThresholdYearStanding?
+
+    /// ESTV Form 15a, Ziffern 2 and 3 of the year.
+    let costOfGoods: Form15aCostOfGoods
+    /// The year is expected to have a stock on 31 December: the year
+    /// started with one, or goods and materials were paid for during it.
+    /// A stock that is then not entered is a warning; otherwise it is only
+    /// not entered.
+    let stockIsExpected: Bool
+    /// The year is expected to have a stock on 1 January: there is one on
+    /// 31 December and the business existed before.
+    let openingStockIsExpected: Bool
+    /// Goods were taken for private use in the latest earlier year that has
+    /// the figure entered.
+    let ownGoodsUseIsExpected: Bool
+    /// The goods taken for private use during the year, as entered.
+    let ownGoodsUseFigure: BalanceSheetFigure
 
     let checks: [ReportCheck]
     /// When the year was closed; nil while it is open, and for a closed
@@ -673,7 +717,14 @@ struct AnnualReport {
     /// report was built without reading the invoice data.
     var invoicedVAT: InvoicedVAT? = nil
 
+    /// Revenue for the commercial-register and full-bookkeeping thresholds.
+    var revenue: Double { standing.revenue }
+    var previousRevenue: Double? { previousStanding?.revenue }
+
     var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
+
+    /// The schedule by the columns of ESTV Form 15a, Ziffer 9.
+    var assetSummary: Form15aAssetSummary { Form15aAssetSummary(rows: schedule) }
 
     var showsPreviousBalance: Bool { previous != nil || openingBalance.hasAnyValue }
 
@@ -685,6 +736,19 @@ struct AnnualReport {
         (balance.stock ?? 0) != 0 || !yearEndLists.stock.lines.isEmpty
             || (showsPreviousBalance && (openingBalance.stock ?? 0) != 0)
             || current.stockChange != 0 || (previous?.stockChange ?? 0) != 0
+    }
+
+    /// Whether either date of the balance sheet has debts for goods and
+    /// materials.
+    var showsGoodsDebts: Bool {
+        (balance.goodsDebts ?? 0) != 0 || (openingBalance.goodsDebts ?? 0) != 0
+    }
+
+    /// Whether the year has goods, so the report shows Form 15a, Ziffern 2
+    /// and 3: payments in a category marked "Goods and materials", a stock,
+    /// or goods debts.
+    var showsCostOfGoods: Bool {
+        costOfGoods.payments != 0 || showsStock || showsGoodsDebts
     }
 
     /// Whether either year of the income statement has goods taken for
@@ -719,8 +783,24 @@ struct AnnualReport {
         )
     }
 
-    /// The thresholds this year's revenue reaches.
+    /// The thresholds this year reaches that apply to the business: none
+    /// for VAT once it is registered (`RevenueThreshold.applicable`).
     var reachedThresholds: [RevenueThreshold] {
-        RevenueThreshold.reached(by: revenue)
+        standing.reachedThresholds(isVATRegistered: identity.isVATRegistered)
+    }
+
+    /// The German category of a journal entry: as on its income-statement
+    /// line, so an entry without a category also says "(ohne Kategorie)"
+    /// where its line does (`ReportLine.qualifiesUncategorized`).
+    func germanCategory(of booking: ReportTransaction) -> String {
+        let name = CategoryDisplay.germanName(booking.category, kind: booking.kind)
+        guard booking.category.isEmpty else { return name }
+        let lines: [ReportLine]
+        switch booking.kind {
+        case .income: lines = revenueLines
+        case .expense: lines = expenseLines
+        case .privateWithdrawal, .privateContribution, .none: return name
+        }
+        return lines.contains(where: \.qualifiesUncategorized) ? name + CategoryDisplay.germanNoCategorySuffix : name
     }
 }

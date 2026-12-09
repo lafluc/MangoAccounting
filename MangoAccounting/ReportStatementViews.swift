@@ -30,6 +30,8 @@ struct ReportStatementRow: Identifiable {
         case notEntered
         /// A balance-sheet figure whose stored value cannot be read.
         case unreadable
+        /// A word in place of an amount ("not determined").
+        case note(LocalizedStringKey)
         /// Nothing to show in this column.
         case empty
     }
@@ -128,6 +130,9 @@ struct ReportStatementTable: View {
         case .unreadable:
             Text("unreadable")
                 .foregroundStyle(.orange)
+        case .note(let text):
+            Text(text)
+                .foregroundStyle(AppTheme.textSecondary)
         case .empty:
             Text(verbatim: "–")
                 .foregroundStyle(AppTheme.textSecondary)
@@ -142,6 +147,89 @@ struct ReportStatementTable: View {
         case .total: return .body.weight(.semibold)
         case .result: return .title3.weight(.semibold)
         }
+    }
+}
+
+// MARK: - Form 15a, items 2 and 3
+
+/// ESTV Form 15a, items 2 (cost of goods and materials) and 3 (gross
+/// profit) of a year with goods, as the PDF prints them
+/// (`Form15aCostOfGoods`). A breakdown: the income statement does not change.
+struct ReportCostOfGoodsTable: View {
+    let report: AnnualReport
+
+    var body: some View {
+        let figures = report.costOfGoods
+        let knowsPayments = figures.hasMarkedCategories
+        let isComputed = knowsPayments && !figures.isUnreadable
+
+        /// A stock or goods debt: goods debts are not itemised, rather than
+        /// not entered, when the supplier invoices are one total. A stock
+        /// that the year is not expected to have is only "not entered", in
+        /// grey (`AnnualReport.stockIsExpected`).
+        func balance(_ value: Double?, isDebt: Bool = false, payables: Double? = nil,
+                     isExpected: Bool = true) -> ReportStatementRow.Value {
+            if figures.isUnreadable { return .unreadable }
+            if let value { return .amount(value) }
+            if isDebt, payables != nil { return .note("not itemised") }
+            return isExpected ? .notEntered : .note("not entered")
+        }
+        func computed(_ value: Double) -> ReportStatementRow.Value {
+            isComputed ? .amount(value) : .note("not determined")
+        }
+
+        var rows = [
+            ReportStatementRow(id: "a", label: Text("a) Stock of goods and materials at the start of the year"),
+                               values: [balance(figures.stockAtStart, isExpected: report.openingStockIsExpected)],
+                               indent: 12),
+            ReportStatementRow(id: "b", label: Text("b) Payments for goods and materials"),
+                               values: [knowsPayments ? .amount(figures.payments) : .note("not determined")], indent: 12),
+            ReportStatementRow(id: "c", label: Text("c) Debts for goods and materials at the end of the year"),
+                               values: [balance(figures.goodsDebtsAtEnd, isDebt: true, payables: report.balance.payables)],
+                               indent: 12),
+            ReportStatementRow(id: "subtotal", label: Text("Subtotal"), values: [computed(figures.subtotal)], style: .subtotal),
+            ReportStatementRow(id: "d-stock", label: Text("d) Less the stock of goods and materials at the end of the year"),
+                               values: [balance(figures.stockAtEnd, isExpected: report.stockIsExpected)], indent: 12),
+            ReportStatementRow(id: "d-debts", label: Text("d) Less the debts for goods and materials at the start of the year"),
+                               values: [balance(figures.goodsDebtsAtStart, isDebt: true,
+                                                payables: report.openingBalance.payables)],
+                               indent: 12),
+        ]
+        if report.identity.isVATRegistered {
+            rows.append(ReportStatementRow(id: "d-vat", label: Text("d) Less the input VAT"),
+                                           values: [.note("not split off")], indent: 12))
+        }
+        rows += [
+            ReportStatementRow(id: "e", label: Text("e) Cost of goods and materials"),
+                               values: [computed(figures.costOfGoods)], style: .total),
+            ReportStatementRow(id: "1f", label: Text("Revenue (item 1 f)"), values: [.amount(figures.revenue)], indent: 12),
+            ReportStatementRow(id: "3", label: Text("Gross profit (item 3: 1 f minus 2 e)"),
+                               values: [computed(figures.grossProfit)], style: .total),
+        ]
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("ESTV Form 15a, items 2 and 3")
+                .font(.subheadline.weight(.semibold))
+            ReportStatementTable(columns: [Text(verbatim: FiscalCalendar.yearText(report.year))], rows: rows)
+            Group {
+                if !knowsPayments {
+                    Text("No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.")
+                } else if figures.paymentCategories.isEmpty {
+                    Text("Payments (b): the expenses in the categories marked “Goods and materials”; none in \(FiscalCalendar.yearText(report.year)).")
+                } else {
+                    Text("Payments (b): the expenses in the categories marked “Goods and materials”: \(figures.paymentCategories.joined(separator: ", ")).")
+                }
+                Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                Text("Revenue (1 f): the income transactions, the goods taken for private use and the change in customer receivables and work in progress. Other business income, which the form asks for in item 4, is included if it is booked as income.")
+                if figures.isUnreadable {
+                    Text("The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("report-form15a-cost-of-goods")
     }
 }
 
@@ -376,6 +464,9 @@ struct ReportCheckText {
     let title: Text
     let detail: Text
 
+    /// What the VAT threshold counts, and how a first year counts.
+    static let vatTurnoverRule = Text("Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out, and so are invoices open at a year end whose payment is booked in such a category, and lines of “Receivables not invoiced in the app” marked “Not VAT turnover”. All other open invoices and receivables count. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
+
     init(check: ReportCheck, report: AnnualReport) {
         let yearText = FiscalCalendar.yearText(report.year)
         switch check.kind {
@@ -405,7 +496,11 @@ struct ReportCheckText {
             detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
         case .stockNotEntered:
             title = Text("Stock on 31 December not entered")
-            detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.")
+            if (report.openingBalance.stock ?? 0) != 0 {
+                detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.")
+            } else {
+                detail = Text("Goods and materials were paid for during the year. Enter what was left of them on 31 December, or choose “Enter None” if nothing was left: without the stock, all of them count as used up in the cost of goods.")
+            }
         case .openingStockNotEntered(let previousYear):
             title = Text("Stock on 1 January not entered")
             detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods and the profit is too high. If the business had goods or materials then, enter them in this year's balance-sheet figures as the stock on 1 January.")
@@ -421,6 +516,12 @@ struct ReportCheckText {
         case .expensesWithoutReceipt(let count):
             title = Text("Expenses without a receipt: \(SwissFormat.count(count))")
             detail = Text("Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
+        case .expensesWithoutCounterparty(let count):
+            title = Text("Expenses without client / supplier: \(SwissFormat.count(count))")
+            detail = Text("The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.")
+        case .expensesWithoutCategory(let count):
+            title = Text("Expenses without a category: \(SwissFormat.count(count))")
+            detail = Text("Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.")
         case .assetsWithoutClass(let count):
             title = Text("Assets without a class: \(SwissFormat.count(count))")
             detail = Text("Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.")
@@ -433,13 +534,32 @@ struct ReportCheckText {
         case .possibleDoubleBookings(let count):
             title = Text("Possible duplicate transactions: \(SwissFormat.count(count))")
             detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
-        case .revenueThreshold(let threshold, let revenue):
+        case .revenueThreshold(let threshold, let revenue, let converted):
             switch threshold {
-            case .vatLiability: title = Text("Check VAT registration")
-            case .commercialRegister: title = Text("Check the commercial register entry")
-            case .fullBookkeeping: title = Text("Full bookkeeping from next year")
+            case .vatLiability:
+                title = Text("Check VAT registration")
+                var text = Text("VAT turnover \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+                if let converted {
+                    text = text + Text(verbatim: " ")
+                        + Text("Converted to a full year: \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV).")
+                }
+                detail = text + Text(verbatim: " ") + Self.vatTurnoverRule
+            case .commercialRegister:
+                title = Text("Check the commercial register entry")
+                detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+            case .fullBookkeeping:
+                title = Text("Full bookkeeping from next year")
+                detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
             }
-            detail = Text("Revenue \(yearText): \(SwissFormat.chf(revenue)); threshold \(SwissFormat.chf(threshold.amount)) (\(threshold.legalReference)).")
+        case .vatLiableFromStartOfYear(let previousYear, let vatRevenue, let converted):
+            title = Text("VAT liability from 1 January \(yearText)")
+            var text = Text("VAT turnover \(FiscalCalendar.yearText(previousYear)): \(SwissFormat.chf(vatRevenue)).")
+            if let converted {
+                text = text + Text(verbatim: " ")
+                    + Text("Converted to a full year: \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV).")
+            }
+            detail = text + Text(verbatim: " ")
+                + Text("From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January \(yearText) (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.")
         case .yearInProgress:
             title = Text("Year in progress")
             detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")
@@ -691,6 +811,10 @@ struct ReportStatementSections: View {
                         footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: \(SwissFormat.count(vat.unknownCount))).")
                     }
                 }
+            }
+            if report.showsCostOfGoods {
+                ReportCostOfGoodsTable(report: report)
+                    .padding(.top, 8)
             }
         }
     }
@@ -944,6 +1068,15 @@ extension ReportLine {
     /// The line's label in the app's language; categories as entered.
     var uiLabel: Text {
         switch kind {
+        // The line of the entries without a category, named as in the PDF
+        // (`CategoryDisplay.germanName`), with "(no category)" next to a
+        // category of the user with the same name.
+        case .income(let category) where category.isEmpty:
+            return Text(qualifiesUncategorized
+                ? CategoryDisplay.qualifiedUncategorizedIncomeLineKey : CategoryDisplay.uncategorizedIncomeLineKey)
+        case .expense(let category) where category.isEmpty:
+            return Text(qualifiesUncategorized
+                ? CategoryDisplay.qualifiedUncategorizedExpenseLineKey : CategoryDisplay.uncategorizedExpenseLineKey)
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
         case .ownGoodsUse: return Text("Private use of own goods")

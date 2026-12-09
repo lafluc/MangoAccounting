@@ -24,20 +24,25 @@ struct BalanceListDraft: Equatable {
         var kind: ReceivableKind
         /// Used by the unpaid supplier invoices only.
         var payableKind: PayableKind
+        /// Used by the receivables list only, on a customer receivable or
+        /// work in progress: the mark "Not VAT turnover".
+        var isNotVATTurnover: Bool
 
         init(id: UUID = UUID(), name: String = "", note: String = "", amountText: String = "",
-             kind: ReceivableKind = .customer, payableKind: PayableKind = .other) {
+             kind: ReceivableKind = .customer, payableKind: PayableKind = .other, isNotVATTurnover: Bool = false) {
             self.id = id
             self.name = name
             self.note = note
             self.amountText = amountText
             self.kind = kind
             self.payableKind = payableKind
+            self.isNotVATTurnover = isNotVATTurnover
         }
 
         init(_ line: BalanceSheetLine) {
             self.init(id: line.id, name: line.name, note: line.note, amountText: Self.amountText(line.amount),
-                      kind: line.kind ?? .customer, payableKind: line.payableKind ?? .other)
+                      kind: line.kind ?? .customer, payableKind: line.payableKind ?? .other,
+                      isNotVATTurnover: line.isNotVATTurnover)
         }
 
         /// An amount as the app's other number fields show it, in the Swiss
@@ -109,14 +114,23 @@ struct BalanceListDraft: Equatable {
             guard case .amount(let amount) = line.reading else { return nil }
             return list.normalised(BalanceSheetLine(
                 id: line.id, name: line.name, note: line.note, amount: amount,
-                kind: list.hasKinds ? line.kind : nil, payableKind: line.payableKind
+                kind: list.hasKinds ? line.kind : nil, payableKind: line.payableKind,
+                isNotVATTurnover: line.isNotVATTurnover
             ))
         }
     }
 
-    /// A new blank line, of the kind of the line before it.
+    /// A new blank line, of the kind of the line before it, and with its
+    /// mark "Not VAT turnover".
     mutating func addLine() {
-        lines.append(Line(kind: lines.last?.kind ?? .customer, payableKind: lines.last?.payableKind ?? .other))
+        lines.append(Line(kind: lines.last?.kind ?? .customer, payableKind: lines.last?.payableKind ?? .other,
+                          isNotVATTurnover: lines.last?.isNotVATTurnover ?? false))
+    }
+
+    /// Whether the line can take the mark "Not VAT turnover": a customer
+    /// receivable or work in progress on the receivables list.
+    func takesVATMark(_ line: Line) -> Bool {
+        list.hasKinds && line.kind.countsAsRevenue
     }
 
     mutating func removeLine(_ id: UUID) {
@@ -148,6 +162,10 @@ struct BalanceListEditorSheet: View {
     /// Takes the figure back to "not entered", unless the year is closed or
     /// the change log cannot record the change.
     let delete: () -> ReportBalanceEditor.Outcome
+    /// Whether a receivable can be marked "Not VAT turnover": once an income
+    /// category is marked so (or a line already is), since only then the
+    /// VAT turnover leaves anything out.
+    let offersVATMark: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BalanceListDraft
@@ -157,6 +175,7 @@ struct BalanceListEditorSheet: View {
 
     init(
         list: BalanceSheetList, opening: Bool, year: Int, figure: BalanceSheetFigure,
+        offersVATMark: Bool = false,
         save: @escaping ([BalanceSheetLine]) -> ReportBalanceEditor.Outcome,
         delete: @escaping () -> ReportBalanceEditor.Outcome
     ) {
@@ -164,6 +183,7 @@ struct BalanceListEditorSheet: View {
         self.opening = opening
         self.year = year
         self.figure = figure
+        self.offersVATMark = offersVATMark || figure.lines.contains(where: \.isNotVATTurnover)
         self.save = save
         self.delete = delete
         _draft = State(initialValue: BalanceListDraft(list: list, figure: figure))
@@ -265,8 +285,9 @@ struct BalanceListEditorSheet: View {
     }
 
     /// One line: its number, name, amount and buttons; below, the note and
-    /// (for receivables and supplier invoices) the kind; then what keeps it
-    /// from being saved.
+    /// (for receivables and supplier invoices) the kind; for a customer
+    /// receivable or work in progress, the mark "Not VAT turnover" once it is
+    /// offered; then what keeps it from being saved.
     private func lineEditor(index: Int, line: BalanceListDraft.Line) -> some View {
         let binding = lineBinding(line.id)
         return VStack(alignment: .leading, spacing: 8) {
@@ -290,6 +311,7 @@ struct BalanceListEditorSheet: View {
                     .accessibilityIdentifier("balance-line-amount-\(index)")
                 actions(for: line, index: index)
             }
+            .labelsHidden()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Color.clear.frame(width: Self.indent - 8, height: 1)
                 TextField("Note on this line", text: binding.note, prompt: Text(list.notePrompt))
@@ -320,13 +342,25 @@ struct BalanceListEditorSheet: View {
                 }
                 Color.clear.frame(width: Self.actionsWidth, height: 1)
             }
+            .labelsHidden()
+            if offersVATMark, draft.takesVATMark(line) {
+                HStack(spacing: 8) {
+                    Color.clear.frame(width: Self.indent - 8, height: 1)
+                    // The VAT turnover leaves out the change of a marked
+                    // receivable, as the income of a marked category.
+                    Toggle("Not VAT turnover", isOn: binding.isNotVATTurnover)
+                        .toggleStyle(.checkbox)
+                        .help(Text("Not VAT turnover: this receivable is for a supply that does not count towards the VAT threshold, such as medical treatment or teaching. The VAT turnover leaves it out, as it leaves out the income of the categories marked “Not VAT turnover”."))
+                        .accessibilityIdentifier("balance-line-not-vat-turnover-\(index)")
+                    Spacer()
+                }
+            }
             ForEach(line.problems, id: \.self) { problem in
                 FieldMessage(message(for: problem))
                     .padding(.leading, Self.indent)
             }
         }
         .textFieldStyle(.roundedBorder)
-        .labelsHidden()
         .padding(.vertical, 2)
     }
 

@@ -44,6 +44,9 @@ struct AnnualReportBuilder {
     /// that cannot be read can be started over only when neither their year
     /// nor the following one, which starts from them, is closed.
     var closedYears: Set<Int> = []
+    /// The marks of the categories (Manage Categories): the goods payments
+    /// of Form 15a, Ziffer 2 b, and the income that is not VAT turnover.
+    var categoryMarks = CategoryMarks()
 
     /// `isClosed` defaults to whether there is a closing date.
     init(
@@ -179,21 +182,36 @@ struct AnnualReportBuilder {
         // opening values: the revenue then ends on those opening values, as
         // the following year's report does, while this year's statements show
         // its 31 December as not entered.
-        let revenue = ThresholdRevenue.revenue(
-            of: year, incomeBookings: current.incomeBookings, documents: invoices, balanceStore: balanceStore
+        // The invoices open at a year end count as their payments are booked.
+        let payments = InvoicePayments(bookings: bookings)
+        let standing = ThresholdRevenue.standing(
+            of: year, incomeByCategory: current.incomeByCategory, documents: invoices, balanceStore: balanceStore,
+            payments: payments, marks: categoryMarks, businessStart: identity.businessStart
         )
-        let previousRevenue = previous.map { figures in
-            ThresholdRevenue.revenue(
-                of: year - 1, incomeBookings: figures.incomeBookings, documents: invoices, balanceStore: balanceStore
+        let previousStanding = previous.map { figures in
+            ThresholdRevenue.standing(
+                of: year - 1, incomeByCategory: figures.incomeByCategory, documents: invoices,
+                balanceStore: balanceStore, payments: payments, marks: categoryMarks,
+                businessStart: identity.businessStart
             )
         }
+
+        // Form 15a, Ziffern 2 and 3, from the balance sheets the income
+        // statement used.
+        let costOfGoods = Form15aCostOfGoods(figures: current, opening: opening, closing: balance, marks: categoryMarks)
+        // A business without goods never enters a stock, so a stock that is
+        // not entered matters only where one is expected: after a stock on
+        // 1 January or earlier, or with payments for goods this year.
+        let stockIsExpected = (opening.stock ?? 0) != 0 || costOfGoods.payments != 0 || stockEnteredBefore()
+        let openingStockIsExpected = (balance.stock ?? 0) != 0 && existedBefore(opening: opening)
 
         let archivedVersions = ReportArchive.versions(of: year, in: invoices)
 
         let checks = makeChecks(
             balance: balance, opening: opening, equity: equity, schedule: schedule,
-            receivables: receivables, yearEndLists: yearEndLists, revenue: revenue, previousRevenue: previousRevenue,
-            archivedVersions: archivedVersions
+            receivables: receivables, yearEndLists: yearEndLists, standing: standing,
+            previousStanding: previousStanding, stockIsExpected: stockIsExpected,
+            openingStockIsExpected: openingStockIsExpected, archivedVersions: archivedVersions
         )
 
         return AnnualReport(
@@ -213,8 +231,13 @@ struct AnnualReportBuilder {
             yearEndLists: yearEndLists,
             logbook: logbook,
             journal: yearBookings.filter { $0.kind != nil },
-            revenue: revenue,
-            previousRevenue: previousRevenue,
+            standing: standing,
+            previousStanding: previousStanding,
+            costOfGoods: costOfGoods,
+            stockIsExpected: stockIsExpected,
+            openingStockIsExpected: openingStockIsExpected,
+            ownGoodsUseIsExpected: ownGoodsUseEnteredBefore(),
+            ownGoodsUseFigure: inputs.figure(.ownGoodsUse),
             checks: ReportCheck.sorted(checks),
             closedOn: isClosed ? closedOn : nil,
             isClosed: isClosed,
@@ -273,7 +296,8 @@ struct AnnualReportBuilder {
     }
 
     private func revenueLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
-        categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil) {
+        categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil,
+                      entryKind: .income) {
             .income(category: $0)
         } + specialLines([
             (.ownGoodsUse, current.ownGoodsUse, previous?.ownGoodsUse),
@@ -284,7 +308,8 @@ struct AnnualReportBuilder {
     }
 
     private func expenseLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
-        categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil) {
+        categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil,
+                      entryKind: .expense) {
             .expense(category: $0)
         } + specialLines([
             (.stockChange, current.stockChange, previous?.stockChange),
@@ -296,20 +321,25 @@ struct AnnualReportBuilder {
     }
 
     /// One line per category of either year, largest first; ties by name so
-    /// the order never changes between two renderings.
+    /// the order never changes between two renderings. The line without a
+    /// category says "(ohne Kategorie)" when a category of the user has its
+    /// name, so no two lines read alike.
     private func categoryLines(
         _ current: [String: Double],
         _ previous: [String: Double]?,
         hasPrevious: Bool,
+        entryKind: TransactionKind,
         kind: (String) -> ReportLine.Kind
     ) -> [ReportLine] {
         let categories = Set(current.keys).union(previous.map { Array($0.keys) } ?? [])
+        let qualifies = categories.contains { CategoryDisplay.collidesWithUncategorizedLine($0, kind: entryKind) }
         return categories
             .map { category in
                 (category: category, line: ReportLine(
                     kind: kind(category),
                     amount: current[category] ?? 0,
-                    previousAmount: hasPrevious ? (previous?[category] ?? 0) : nil
+                    previousAmount: hasPrevious ? (previous?[category] ?? 0) : nil,
+                    qualifiesUncategorized: qualifies && category.isEmpty
                 ))
             }
             .sorted { lhs, rhs in
@@ -457,6 +487,34 @@ struct AnnualReportBuilder {
             }
     }
 
+    /// Whether the latest stock entered before this year was not zero: the
+    /// stock on 31 December, then on 1 January, of each earlier year, latest
+    /// first. A business that had a stock is expected to have one still,
+    /// also when a year in between has a stock entered on 1 January only;
+    /// after a stock entered as none (zero) it is not.
+    private func stockEnteredBefore() -> Bool {
+        let earlier = balanceStore.storedYears().filter { $0 < year }.sorted(by: >)
+        for earlierYear in earlier {
+            guard let inputs = balanceStore.inputs(for: earlierYear) else { continue }
+            for opening in [false, true] {
+                if let total = inputs.figure(.stock, opening: opening).total { return total != 0 }
+            }
+        }
+        return false
+    }
+
+    /// Whether the latest earlier year that has goods taken for private use
+    /// entered had any: a year after one with goods taken is expected to
+    /// have them too, one after an explicit "none" is not.
+    private func ownGoodsUseEnteredBefore() -> Bool {
+        let earlier = balanceStore.storedYears().filter { $0 < year }.sorted(by: >)
+        for earlierYear in earlier {
+            let figure = balanceStore.inputs(for: earlierYear)?.figure(.ownGoodsUse) ?? .notEntered
+            if let total = figure.total { return total != 0 }
+        }
+        return false
+    }
+
     // MARK: - Equity difference
 
     /// Whether the business has a past before `year` that its opening balance
@@ -536,15 +594,30 @@ struct AnnualReportBuilder {
         schedule: [AssetScheduleRow],
         receivables: ReceivablesList,
         yearEndLists: YearEndLists,
-        revenue: Double,
-        previousRevenue: Double?,
+        standing: ThresholdYearStanding,
+        previousStanding: ThresholdYearStanding?,
+        stockIsExpected: Bool,
+        openingStockIsExpected: Bool,
         archivedVersions: [SavedDocument]
     ) -> [ReportCheck] {
         var checks: [ReportCheck] = []
         let yearBookings = bookings(in: year)
 
-        if let previousRevenue, RevenueThreshold.fullBookkeeping.isReached(by: previousRevenue) {
-            checks.append(ReportCheck(.fullBookkeepingRequired(previousYear: year - 1, revenue: previousRevenue), .error))
+        if let previousStanding, previousStanding.isReached(.fullBookkeeping) {
+            checks.append(ReportCheck(
+                .fullBookkeepingRequired(previousYear: year - 1, revenue: previousStanding.revenue), .error
+            ))
+        }
+
+        // The exemption ends after the fiscal year in which the VAT turnover
+        // reached the threshold (MWSTG Art. 14 Abs. 3, MWSTV Art. 9 Abs. 3):
+        // liable from 1 January, to register within 30 days (Art. 66 Abs. 1).
+        if !identity.isVATRegistered, let previousStanding, previousStanding.isReached(.vatLiability) {
+            checks.append(ReportCheck(
+                .vatLiableFromStartOfYear(previousYear: year - 1, vatRevenue: previousStanding.vatRevenue,
+                                          convertedRevenue: previousStanding.convertedVATRevenue),
+                .warning
+            ))
         }
 
         // Without the bank balance the difference says nothing new: the
@@ -579,17 +652,18 @@ struct AnnualReportBuilder {
         }
 
         // Only a business that keeps goods or materials enters a stock, so a
-        // stock that is not entered is flagged only next to one that is: at
-        // the start without the end, the whole stock counts as used up; at
-        // the end without the start, as bought this year.
+        // stock that is not entered is flagged only where one is expected:
+        // next to one that is entered, or in a year with payments for goods
+        // and materials. At the start without the end, the whole stock counts
+        // as used up; at the end without the start, as bought this year.
         if !balance.isUnreadable, !opening.isUnreadable {
-            if balance.stock == nil, (opening.stock ?? 0) != 0 {
+            if balance.stock == nil, stockIsExpected {
                 checks.append(ReportCheck(.stockNotEntered, isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
             // While the year is open, a warning: without the stock on 1
             // January, the year's profit is too high by that stock.
-            if opening.stock == nil, (balance.stock ?? 0) != 0, existedBefore(opening: opening) {
+            if opening.stock == nil, openingStockIsExpected {
                 checks.append(ReportCheck(.openingStockNotEntered(previousYear: year - 1), isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
@@ -612,6 +686,17 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.expensesWithoutReceipt(withoutReceipt), .warning, action: .showTransactions))
         }
 
+        // ESTV Wegleitung 15b: the records of the expenses name the date,
+        // the recipient and the kind of each expense.
+        let withoutCounterparty = yearBookings.filter { $0.kind == .expense && $0.counterparty.isEmpty }.count
+        if withoutCounterparty > 0 {
+            checks.append(ReportCheck(.expensesWithoutCounterparty(withoutCounterparty), .info, action: .showTransactions))
+        }
+        let withoutCategory = yearBookings.filter { $0.kind == .expense && $0.category.isEmpty }.count
+        if withoutCategory > 0 {
+            checks.append(ReportCheck(.expensesWithoutCategory(withoutCategory), .info, action: .showTransactions))
+        }
+
         let unknownTypes = yearBookings.filter { $0.kind == nil }.count
         if unknownTypes > 0 {
             checks.append(ReportCheck(.unknownEntryTypes(unknownTypes), .warning, action: .showTransactions))
@@ -632,16 +717,17 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.assetsWithoutClass(inferred), .info, action: .showAssets))
         }
 
-        for threshold in RevenueThreshold.reached(by: revenue).reversed() {
+        // Only the thresholds that apply: none for VAT once registered.
+        for threshold in standing.reachedThresholds(isVATRegistered: identity.isVATRegistered).reversed() {
+            let kind = ReportCheck.Kind.revenueThreshold(
+                threshold, revenue: threshold == .vatLiability ? standing.vatRevenue : standing.revenue,
+                convertedRevenue: threshold == .vatLiability ? standing.convertedVATRevenue : nil
+            )
             switch threshold {
-            case .fullBookkeeping:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
-            case .vatLiability where !identity.isVATRegistered:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .warning))
+            case .fullBookkeeping, .vatLiability:
+                checks.append(ReportCheck(kind, .warning))
             case .commercialRegister:
-                checks.append(ReportCheck(.revenueThreshold(threshold, revenue: revenue), .info))
-            case .vatLiability:
-                break
+                checks.append(ReportCheck(kind, .info))
             }
         }
 

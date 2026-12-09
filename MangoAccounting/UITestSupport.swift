@@ -50,11 +50,12 @@ enum UITestSupport {
         // Shell and appearance
         "tabOrder", "appearance", "language", "dashboardHiddenPanels",
         // Ledger
-        "usedCurrencies", "income_categories", "expense_categories",
+        "usedCurrencies", "income_categories", "expense_categories", "category_marks",
         // Business details
         "name", "address", "iban", "uid",
         "firmName", "street", "buildingNumber", "postalCode", "town", "countryCode",
         "email", "phone", "website", "structuredAddressMigrated", "legacyAddressPartsLeftOut",
+        "businessStartDate",
         // VAT and invoicing
         "vatRegistered", "vatNumber", "qrReferenceMode", "qrrPrefix",
         "defaultInvoiceLanguage", "paymentTermDays", "showNotVATRegisteredNote",
@@ -63,7 +64,7 @@ enum UITestSupport {
         "balanceSheetInputs", "closedFiscalYears", "firstYearDepreciationRule",
         "kilometreRate",
         // Copies of stored values that could not be read
-        "income_categories-unreadable", "expense_categories-unreadable",
+        "income_categories-unreadable", "expense_categories-unreadable", "category_marks-unreadable",
         "invoiceFormInProgress-unreadable", "closedFiscalYears-unreadable", "balanceSheetInputs-unreadable",
     ]
 

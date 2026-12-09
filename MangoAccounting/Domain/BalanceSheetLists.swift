@@ -102,19 +102,26 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
     /// owed for goods or materials; nil on every other line. Stored under the
     /// same key as a receivable's kind.
     var payableKind: PayableKind?
+    /// Set on a customer receivable or work in progress for a supply that is
+    /// not VAT turnover, as the income of the categories marked "Not VAT
+    /// turnover" (`CategoryMark.notVATTurnover`): the VAT turnover leaves its
+    /// change out (`ThresholdRevenue`). Stored under a key of its own, and
+    /// only when set, so a line without it stores what it stored before.
+    var isNotVATTurnover: Bool
 
     init(id: UUID = UUID(), name: String, note: String = "", amount: Double, kind: ReceivableKind? = nil,
-         payableKind: PayableKind? = nil) {
+         payableKind: PayableKind? = nil, isNotVATTurnover: Bool = false) {
         self.id = id
         self.name = name
         self.note = note
         self.amount = amount
         self.kind = kind
         self.payableKind = payableKind
+        self.isNotVATTurnover = isNotVATTurnover
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, note, amount, kind
+        case id, name, note, amount, kind, notVATTurnover
     }
 
     /// Missing keys read as defaults and a kind this version does not know
@@ -128,6 +135,7 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
         let kindText = try container.decodeIfPresent(String.self, forKey: .kind)
         kind = kindText.flatMap(ReceivableKind.init(rawValue:))
         payableKind = kindText == PayableKind.goodsAndMaterials.rawValue ? .goodsAndMaterials : nil
+        isNotVATTurnover = (try? container.decodeIfPresent(Bool.self, forKey: .notVATTurnover)) == true
     }
 
     func encode(to encoder: Encoder) throws {
@@ -138,6 +146,7 @@ struct BalanceSheetLine: Codable, Hashable, Identifiable {
         try container.encode(amount, forKey: .amount)
         let goods = payableKind == .goodsAndMaterials ? PayableKind.goodsAndMaterials.rawValue : nil
         try container.encodeIfPresent(kind?.rawValue ?? goods, forKey: .kind)
+        if isNotVATTurnover { try container.encode(true, forKey: .notVATTurnover) }
     }
 }
 
@@ -211,8 +220,10 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
     }
 
     /// `line` as the list stores it: texts trimmed, the amount rounded to the
-    /// rappen, a kind on receivables only (customer when none is given), and
-    /// on unpaid supplier invoices only the mark for goods and materials.
+    /// rappen, a kind on receivables only (customer when none is given), on
+    /// unpaid supplier invoices only the mark for goods and materials, and
+    /// the mark "Not VAT turnover" only on a receivable that counts as
+    /// revenue (a customer receivable or work in progress).
     func normalised(_ line: BalanceSheetLine) -> BalanceSheetLine {
         var line = line
         line.name = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -220,6 +231,7 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
         line.amount = Money.roundToCents(line.amount)
         line.kind = hasKinds ? (line.kind ?? .customer) : nil
         line.payableKind = hasPayableKinds && line.payableKind == .goodsAndMaterials ? .goodsAndMaterials : nil
+        line.isNotVATTurnover = line.isNotVATTurnover && line.kind?.countsAsRevenue == true
         return line
     }
 }
@@ -280,17 +292,23 @@ struct ReceivableTotals: Hashable {
     var customer: Double = 0
     var workInProgress: Double = 0
     var other: Double = 0
+    /// The part of `revenueRelevant` on lines marked "Not VAT turnover".
+    var notVATTurnover: Double = 0
 
-    init(customer: Double = 0, workInProgress: Double = 0, other: Double = 0) {
+    init(customer: Double = 0, workInProgress: Double = 0, other: Double = 0, notVATTurnover: Double = 0) {
         self.customer = customer
         self.workInProgress = workInProgress
         self.other = other
+        self.notVATTurnover = notVATTurnover
     }
 
     init(_ figure: BalanceSheetFigure) {
         customer = figure.receivables(of: .customer).total ?? 0
         workInProgress = figure.receivables(of: .workInProgress).total ?? 0
         other = figure.receivables(of: .other).total ?? 0
+        notVATTurnover = Money.sumOfRounded(figure.lines
+            .filter { $0.isNotVATTurnover && ($0.kind ?? .customer).countsAsRevenue }
+            .map(\.amount))
     }
 
     /// Customer receivables plus work in progress (ESTV Form 15a, Ziffer 1 c

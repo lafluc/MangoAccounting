@@ -196,6 +196,9 @@ struct ReportRow: Hashable {
     var indent: CGFloat = 0
     /// A hairline below the row, separating the entries of a list.
     var ruleBelow = false
+    /// Stays on the page of the row below it, as a line that introduces the
+    /// lines after it ("d) Abzüglich:") does.
+    var keepsWithNext = false
 
     func font(in table: ReportTable) -> ReportFont {
         switch style {

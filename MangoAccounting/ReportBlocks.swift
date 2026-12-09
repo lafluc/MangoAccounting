@@ -43,30 +43,6 @@ struct ReportBlockBuilder {
     private var yearEndText: String { "31.12.\(yearText)" }
 
     private var showsStock: Bool { report.showsStock }
-    /// Whether either date of the balance sheet has debts for goods and
-    /// materials.
-    private var showsGoodsDebts: Bool {
-        (report.balance.goodsDebts ?? 0) != 0 || (report.openingBalance.goodsDebts ?? 0) != 0
-    }
-
-    /// The figures of ESTV Form 15a, Ziffer 2 (cost of goods) that the app
-    /// knows, and the one it does not: which payments were for goods and
-    /// materials, which the categories do not say.
-    private var costOfGoodsNote: String {
-        func text(_ sheet: BalanceSheet, _ value: Double?, total: Double?) -> String {
-            if sheet.isUnreadable { return Self.unreadableText }
-            if let value { return SwissFormat.amount(value) }
-            return total == nil ? "nicht erfasst" : Self.notItemisedLabel
-        }
-        let (start, end) = (report.openingBalance, report.balance)
-        return "Für ESTV-Formular 15a, Ziffer 2: Waren- und Materialvorräte am Anfang (a) "
-            + "\(text(start, start.stock, total: nil)); Warenschulden am Ende (c) "
-            + "\(text(end, end.goodsDebts, total: end.payables)); abzuziehen (d) die Waren- und Materialvorräte am Ende "
-            + "\(text(end, end.stock, total: nil)) und die Warenschulden am Anfang "
-            + "\(text(start, start.goodsDebts, total: start.payables)). Die Zahlungen für Waren und Material (b), "
-            + "und damit der Waren- und Materialaufwand (e) und der Bruttogewinn (Ziffer 3), sind hier nicht "
-            + "ermittelt: Die App weiss nicht, in welchen Ausgaben-Kategorien Waren und Material gebucht sind."
-    }
     private var hasOwnGoodsUse: Bool { report.hasOwnGoodsUse }
 
     /// The title of the year-end lists, naming the stock when there is one.
@@ -203,9 +179,6 @@ struct ReportBlockBuilder {
                     + "ein höherer senkt ihn."
             )
         }
-        if showsStock || showsGoodsDebts {
-            notes.append(costOfGoodsNote)
-        }
         if hasOwnGoodsUse {
             notes.append(
                 "Naturalbezüge aus dem eigenen Geschäft: Waren für den Privatbedarf, einzeln aufgeführt in Abschnitt "
@@ -232,6 +205,8 @@ struct ReportBlockBuilder {
                     + "Ergebnis nicht enthalten."
             )
         }
+        // Only the thresholds that apply (`RevenueThreshold.applicable`):
+        // none for VAT once the business is registered.
         if !report.reachedThresholds.isEmpty {
             notes.append(
                 "Hinweis: Umsatz \(yearText) (Zahlungseingänge zuzüglich Veränderung der Kundenguthaben und "
@@ -239,12 +214,194 @@ struct ReportBlockBuilder {
                     + "\(report.identity.isVATRegistered ? ", inklusive MWST" : "")): "
                     + "\(SwissFormat.chf(report.revenue))."
             )
-            notes += report.reachedThresholds.map { "– \($0.germanDescription)" }
+            let vatNote = report.reachedThresholds.contains(.vatLiability) ? Self.vatTurnoverNote(report) : nil
+            if let vatNote { notes.append(vatNote) }
+            notes += report.reachedThresholds.map { threshold in
+                // Reached by the VAT turnover of the note above, which is not
+                // the revenue.
+                threshold == .vatLiability && vatNote != nil
+                    ? "– \(RevenueThreshold.germanVATTurnoverDescription)"
+                    : "– \(threshold.germanDescription)"
+            }
         }
 
         return [sectionTitleBlock(entry, title: "Erfolgsrechnung",
                                   subtitle: "Aufstellung der Einnahmen und Ausgaben, \(report.periodText) · Beträge in CHF")]
             + tableBlocks(rows, table, header: header, continuationTitle: "Erfolgsrechnung (Fortsetzung)")
+            + paragraphBlocks(notes)
+            + (report.showsCostOfGoods ? costOfGoodsBlocks() : [])
+    }
+
+    /// The VAT turnover the VAT threshold counts, where it is not the
+    /// revenue above: without the income and the receivables that are not
+    /// VAT turnover, and converted to a full year in the year the business
+    /// started (MWSTV Art. 9 Abs. 3). Nil when it is the revenue.
+    static func vatTurnoverNote(_ report: AnnualReport) -> String? {
+        let standing = report.standing
+        let leavesOut = standing.vatRevenue != standing.revenue
+        guard leavesOut || standing.convertedVATRevenue != nil else { return nil }
+        let mark = "«\(CategoryMark.notVATTurnover.germanName)»"
+        var text = "MWST-Umsatz \(FiscalCalendar.yearText(report.year))"
+        if leavesOut {
+            text += " (ohne Einnahmen und Forderungen \(mark))"
+        }
+        text += ": \(SwissFormat.chf(standing.vatRevenue))"
+        if let converted = standing.convertedVATRevenue {
+            let start = report.identity.businessStart.map { ", Geschäftsbeginn \(SwissFormat.date($0))" } ?? ""
+            text += "; auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV\(start)): \(SwissFormat.chf(converted))"
+        }
+        text += "."
+        if leavesOut {
+            // A receivable has no category: an invoice counts as its payment
+            // is booked, a line of the year-end list by its own mark.
+            text += " \(mark): die Einnahmen der so gekennzeichneten Kategorien, die am 31. Dezember offenen "
+                + "Rechnungen, deren Zahlung in einer dieser Kategorien gebucht ist, und die so gekennzeichneten "
+                + "Kundenguthaben und angefangenen Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz."
+        }
+        return text
+    }
+
+    // MARK: - Form 15a, Ziffern 2 and 3
+
+    static let costOfGoodsTitle = "Für ESTV-Formular 15a, Ziffern 2 und 3"
+    static let notDeterminedText = "nicht ermittelt"
+    /// Why goods debts (c, d) read «nicht aufgeschlüsselt»: the Kreditoren are
+    /// one total, so the goods debts in it are unknown.
+    static let goodsDebtsNotItemisedNote = "«\(notItemisedLabel)»: Die Kreditoren sind als ein Betrag erfasst, "
+        + "darum sind die Warenschulden darin nicht bekannt; sie sind hier mit 0 gerechnet. Die Erfolgsrechnung "
+        + "zählt die Veränderung der ganzen Kreditoren."
+
+    /// Ziffer 2 (Waren- und Materialaufwand) and Ziffer 3 (Bruttogewinn) of
+    /// ESTV Form 15a, worked out as the form does (`Form15aCostOfGoods`),
+    /// for a year with goods. They break down figures of the income
+    /// statement and change none. As in every table of the report, a total
+    /// row is the sum of the lines above it ("Zusammen"); the figures the
+    /// form subtracts to (2 e, 3) are result rows.
+    private func costOfGoodsBlocks() -> [ReportBlock] {
+        let figures = report.costOfGoods
+        let table = statementTable(amountColumns: 1)
+        let header = amountRow("", texts: [yearText], style: .columnHeader)
+        let knowsPayments = figures.hasMarkedCategories
+        let isComputed = knowsPayments && !figures.isUnreadable
+        // Which of the two labels for a missing amount the table shows; each
+        // gets its own note.
+        var showsNotEntered = false
+        var showsNotItemised = false
+
+        /// A stock or goods debt: its amount, or why there is none. Goods
+        /// debts are unknown, not missing, when the Kreditoren are entered as
+        /// one total (`payables` not nil).
+        func balanceText(_ value: Double?, isDebt: Bool = false, payables: Double? = nil) -> String {
+            if figures.isUnreadable { return Self.unreadableText }
+            if let value { return SwissFormat.amount(value) }
+            if isDebt && payables != nil {
+                showsNotItemised = true
+                return Self.notItemisedLabel
+            }
+            showsNotEntered = true
+            return "nicht erfasst"
+        }
+        func computed(_ value: Double) -> String {
+            isComputed ? SwissFormat.amount(value) : Self.notDeterminedText
+        }
+
+        var rows = [
+            groupRow("Ziffer 2: Ermittlung des Waren- und Materialaufwandes", table),
+            amountRow("a) Waren- und Materialvorräte am Anfang des Jahres",
+                      texts: [balanceText(figures.stockAtStart)], style: .line, indent: 10),
+            amountRow("b) Zahlungen für Waren- und Materialeinkäufe",
+                      texts: [knowsPayments ? SwissFormat.amount(figures.payments) : Self.notDeterminedText],
+                      style: .line, indent: 10),
+            amountRow("c) Waren- und Materialschulden am Ende des Jahres",
+                      texts: [balanceText(figures.goodsDebtsAtEnd, isDebt: true, payables: report.balance.payables)],
+                      style: .line, indent: 10),
+            amountRow("Zusammen", texts: [computed(figures.subtotal)], style: .total, indent: 10),
+        ]
+        // d) and its lines stay together, and with e).
+        var deductions = [
+            amountRow("d) Abzüglich:", texts: [""], style: .line, indent: 10),
+            amountRow("Waren- und Materialvorräte am Ende des Jahres",
+                      texts: [balanceText(figures.stockAtEnd)], style: .line, indent: 20),
+            amountRow("Waren- und Materialschulden am Anfang des Jahres",
+                      texts: [balanceText(figures.goodsDebtsAtStart, isDebt: true, payables: report.openingBalance.payables)],
+                      style: .line, indent: 20),
+        ]
+        if report.identity.isVATRegistered {
+            deductions.append(amountRow("MWST (Vorsteuerabzug)", texts: ["nicht abgetrennt"], style: .line, indent: 20))
+        }
+        rows += deductions.map { row in
+            var kept = row
+            kept.keepsWithNext = true
+            return kept
+        }
+        var revenueRow = amountRow("Umsatz (Erlös), Ziffer 1 f", texts: [SwissFormat.amount(figures.revenue)],
+                                   style: .line, indent: 10)
+        revenueRow.keepsWithNext = true
+        rows += [
+            amountRow("e) Waren- und Materialaufwand", texts: [computed(figures.costOfGoods)], style: .result),
+            groupRow("Ziffer 3: Bruttogewinn", table),
+            revenueRow,
+            amountRow("abzüglich Waren- und Materialaufwand, Ziffer 2 e", texts: [computed(figures.costOfGoods)],
+                      style: .line, indent: 10),
+            amountRow("Bruttogewinn (Ziffer 1 f abzüglich Ziffer 2 e)", texts: [computed(figures.grossProfit)],
+                      style: .result),
+        ]
+
+        var notes: [String] = []
+        let markName = "«\(CategoryMark.goodsAndMaterials.germanName)»"
+        if !knowsPayments {
+            notes.append(
+                "Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgaben-Kategorie ist als \(markName) "
+                    + "gekennzeichnet, darum kennt die App diese Zahlungen nicht. Der Waren- und Materialaufwand (e) "
+                    + "und der Bruttogewinn (Ziffer 3) sind nicht ermittelt."
+            )
+        } else if figures.paymentCategories.isEmpty {
+            notes.append(
+                "Zahlungen für Waren- und Materialeinkäufe (b): die Ausgaben der als \(markName) gekennzeichneten "
+                    + "Kategorien; \(yearText) keine."
+            )
+        } else {
+            notes.append(
+                "Zahlungen für Waren- und Materialeinkäufe (b): die Ausgaben der als \(markName) gekennzeichneten "
+                    + "Kategorien: "
+                    + figures.paymentCategories.map { "«\($0)»" }.joined(separator: ", ") + "."
+            )
+        }
+        notes.append(
+            "MWST: Die App trennt die Vorsteuer nicht ab. Die Zahlungen (b) und die Warenschulden (c, d) zählen mit "
+                + "der MWST, die sie enthalten; "
+                + (report.identity.isVATRegistered
+                    ? "der Vorsteuerabzug unter d ist darum nicht abgezogen."
+                    : "ohne MWST-Registrierung gibt es keinen Vorsteuerabzug.")
+        )
+        notes.append(
+            "Umsatz (Erlös), Ziffer 1 f: die Einnahmen-Buchungen, die Naturalbezüge und die Veränderung der "
+                + "Kundenguthaben und der angefangenen Arbeiten"
+                + (report.current.disposalGain != 0 ? ", ohne Gewinne aus Anlageabgängen" : "")
+                + ". Andere Geschäftserträge, die das Formular unter Ziffer 4 verlangt, sind darin enthalten, wenn "
+                + "sie als Einnahmen gebucht sind."
+        )
+        if figures.isUnreadable {
+            notes.append(
+                "Die Bilanzwerte \(Self.unreadableYearsText(report)) sind nicht lesbar; der Waren- und "
+                    + "Materialaufwand (e) und der Bruttogewinn (Ziffer 3) sind darum nicht ermittelt."
+            )
+        } else {
+            // A stock or goods debt not entered counts as 0 here and in the
+            // income statement. Goods debts inside Kreditoren entered as one
+            // total count as 0 here, while the income statement counts the
+            // change of the whole total.
+            if showsNotEntered {
+                notes.append("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung.")
+            }
+            if showsNotItemised {
+                notes.append(Self.goodsDebtsNotItemisedNote)
+            }
+        }
+
+        return [subheadingBlock(Self.costOfGoodsTitle, keepWithNext: true)]
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.costOfGoodsTitle) (Fortsetzung)",
+                          keepsGroupsTogether: true)
             + paragraphBlocks(notes)
     }
 
@@ -436,6 +593,8 @@ struct ReportBlockBuilder {
                 "Naturalbezüge: Waren aus dem eigenen Geschäft für den Privatbedarf; in der Erfolgsrechnung "
                     + "(Abschnitt 1) als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b)."
             )
+        } else if report.ownGoodsUseFigure == .itemised([]), !report.balance.isUnreadable {
+            notes.append("Naturalbezüge aus dem eigenen Geschäft \(yearText): keine.")
         }
 
         return [sectionTitleBlock(entry, title: "Privatentnahmen und Privateinlagen",
@@ -576,6 +735,58 @@ struct ReportBlockBuilder {
                                   subtitle: "Geschäftsjahr \(yearText) · Beträge in CHF")]
             + tableBlocks(rows, table, header: header, continuationTitle: "Anlageverzeichnis (Fortsetzung)")
             + paragraphBlocks(notes)
+            + assetSummaryBlocks()
+    }
+
+    static let assetSummaryTitle = "Für ESTV-Formular 15a, Ziffern 8 m, 8 n und 9 (Abschreibungstabelle)"
+
+    /// The asset schedule summed by the columns of ESTV Form 15a, Ziffer 9
+    /// (`Form15aAssetSummary`), and the depreciation for Ziffern 8 m and
+    /// 8 n; none without assets. Printed at the end of the asset schedule.
+    /// Rows 9.4 and 9.7 are worked out from the rows above, not their sum,
+    /// so they are subtotals, never totals.
+    func assetSummaryBlocks() -> [ReportBlock] {
+        let summary = report.assetSummary
+        guard !summary.isEmpty else { return [] }
+        let columns = summary.columns
+        let table = ReportTable(fontSize: 8, [(nil, .leading)] + Array(repeating: (84, .trailing), count: columns.count))
+        let header = ReportRow(
+            cells: [ReportCell(text: "")] + columns.map { ReportCell(text: $0.column.germanTitle) }, style: .columnHeader
+        )
+        func row(_ label: String, style: ReportRow.Style = .line, _ text: (Form15aAssetSummary.Column) -> String) -> ReportRow {
+            ReportRow(cells: [ReportCell(text: label)] + columns.map { ReportCell(text: text($0)) }, style: style)
+        }
+        let rows = [
+            row("9.1 Buchwert zu Beginn Geschäftsjahr") { SwissFormat.amount($0.opening) },
+            row("9.2 Zugänge") { SwissFormat.amount($0.additions) },
+            row("9.3 Abgänge") { SwissFormat.amount($0.disposals) },
+            row("9.4 Buchwert vor Abschreibung (9.1 + 9.2 − 9.3)", style: .subtotal) {
+                SwissFormat.amount($0.beforeDepreciation)
+            },
+            row("9.5 Verbuchte Abschreibung") { SwissFormat.amount($0.depreciation) },
+            row("9.6 Abschreibung in % (von 9.4)") { $0.ratePercent.map(SwissFormat.percent) ?? "–" },
+            row("9.7 Buchwert Ende Geschäftsjahr", style: .subtotal) { SwissFormat.amount($0.closing) },
+        ]
+
+        var notes = [
+            "Ziffer 8 m, Autokosten – Abschreibung (Spalte Fahrzeuge): \(SwissFormat.chf(summary.vehicleDepreciation)). "
+                + "Ziffer 8 n, Abschreibung auf der Betriebseinrichtung (übrige Spalten): "
+                + "\(SwissFormat.chf(summary.otherDepreciation)).",
+        ]
+        if columns.contains(where: { $0.column == .fittings || $0.column == .furniture }) {
+            notes.append("Einrichtungen und Mobilien stehen im Formular unter den Ziffern 9.8 bis 9.14.")
+        }
+        if summary.column(.unassigned) != nil {
+            notes.append(
+                "«\(Form15aAssetColumn.unassigned.germanTitle)»: Anlagen, deren Klasse keiner Spalte des Formulars "
+                    + "eindeutig entspricht (Informatik, Software und immaterielle Anlagen, eigener Satz, aus dem Satz "
+                    + "abgeleitete Klasse °). Sie sind im Formular selbst einer Spalte zuzuordnen; ihre Abschreibung "
+                    + "ist hier in Ziffer 8 n gezählt."
+            )
+        }
+        return [subheadingBlock(Self.assetSummaryTitle, keepWithNext: true)]
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.assetSummaryTitle) (Fortsetzung)")
+            + paragraphBlocks(notes)
     }
 
     // MARK: - 5 Receivables
@@ -664,10 +875,12 @@ struct ReportBlockBuilder {
     static let notItemisedNote = "«nicht aufgeschlüsselt»: als ein Betrag erfasst, bevor die App Aufstellungen "
         + "führte; die einzelnen Positionen sind nicht erfasst."
 
-    /// A line of a year-end list: its name, with the note in grey below.
+    /// A line of a year-end list: its name, with the note in grey below, and
+    /// the marks for goods debts and for receivables that are not VAT turnover.
     private static func lineCell(_ line: BalanceSheetLine, span: Int = 1) -> ReportCell {
         var details = line.note.isEmpty ? [] : [line.note]
         if let kind = line.payableKind { details.append(kind.germanLabel) }
+        if line.isNotVATTurnover { details.append(CategoryMark.notVATTurnover.germanName) }
         return ReportCell(text: line.name.isEmpty ? "–" : line.name, details: details, span: span)
     }
 
@@ -727,6 +940,11 @@ struct ReportBlockBuilder {
                 + "\(sectionNumber(.receivables))); Sachanlagen: Anlageverzeichnis (Abschnitt "
                 + "\(sectionNumber(.assetSchedule))).",
         ]
+        // A stock stated as none is part of the complete year-end lists
+        // (ESTV Wegleitung 15b); one not entered is left out, as before.
+        if !showsStock, !lists.isUnreadable, lists.stock == .itemised([]) {
+            notes.append("Waren- und Materialvorräte per \(yearEndText): keine.")
+        }
         if !lists.notItemised.isEmpty { notes.append(Self.notItemisedNote) }
         if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
         if lists.isUnreadable { notes.append(Self.unreadableNote) }
@@ -809,7 +1027,7 @@ struct ReportBlockBuilder {
             }
             let category: String
             switch booking.kind {
-            case .income, .expense: category = CategoryDisplay.germanName(booking.category, kind: booking.kind)
+            case .income, .expense: category = report.germanCategory(of: booking)
             case .privateWithdrawal, .privateContribution: category = booking.kind?.germanLabel ?? ""
             case .none: category = booking.rawType
             }
@@ -991,7 +1209,7 @@ struct ReportBlockBuilder {
             var placed = rowBlock(row, table)
             // A group title and a grey caption stay with their first line, a
             // line with its notes, and the last line with its total.
-            placed.keepWithNext = row.style == .group || (row.style == .muted && next == .line)
+            placed.keepWithNext = row.keepsWithNext || row.style == .group || (row.style == .muted && next == .line)
                 || next == .detail || next == .subtotal || next == .total || next == .result
             placed.continuation = continuation
             blocks.append(placed)

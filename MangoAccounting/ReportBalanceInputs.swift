@@ -152,8 +152,9 @@ struct ReportBalanceChange: Hashable {
 
     /// The lines of `field`'s list as the change log shows them, in German
     /// like the summary: "UBS (CH93 0076): 12500.00; Kasse: 105.75", with the
-    /// kind of a receivable, and the goods debts among supplier invoices, in
-    /// brackets; "keine" for an empty list; nil when the figure has no list.
+    /// kind of a receivable, the goods debts among supplier invoices and the
+    /// mark "Kein MWST-Umsatz" in brackets; "keine" for an empty list; nil
+    /// when the figure has no list.
     static func linesText(_ inputs: BalanceSheetInputs, _ field: ReportBalanceField) -> String? {
         guard case .itemised(let lines) = inputs.figure(field.list, opening: field.isOpening) else { return nil }
         guard !lines.isEmpty else { return "keine" }
@@ -162,6 +163,7 @@ struct ReportBalanceChange: Hashable {
             if !line.note.isEmpty { text += " (\(line.note))" }
             if let kind = line.kind { text += " [\(kind.germanLabel)]" }
             if let kind = line.payableKind { text += " [\(kind.germanLabel)]" }
+            if line.isNotVATTurnover { text += " [\(CategoryMark.notVATTurnover.germanName)]" }
             return text + ": " + SwissFormat.plain(line.amount)
         }
         .joined(separator: "; ")
@@ -579,6 +581,7 @@ struct ReportBalanceInputsCard: View {
                 BalanceListEditorSheet(
                     list: target.list, opening: target.opening, year: report.year,
                     figure: editor.figure(target.list, opening: target.opening),
+                    offersVATMark: !CategoryManager.shared.marks.categories(.notVATTurnover).isEmpty,
                     save: { editor.setLines($0, for: target.list, opening: target.opening) },
                     delete: { editor.clearFigure(target.list, opening: target.opening) }
                 )
@@ -661,7 +664,7 @@ struct ReportBalanceInputsCard: View {
                         AmountText(total)
                     } else {
                         Text("not entered")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(isExpected(target) ? Color.orange : AppTheme.textSecondary)
                     }
                 }
                 .frame(width: 150, alignment: .trailing)
@@ -673,13 +676,39 @@ struct ReportBalanceInputsCard: View {
             }
             lines(of: figure, target: target)
             if editor.lock(for: target.list, opening: target.opening) == nil {
-                Button(editTitle(for: figure)) { editing = target }
-                    .buttonStyle(.link)
-                    .font(.callout)
-                    .accessibilityIdentifier("balance-list-\(target.id)")
+                HStack(spacing: 16) {
+                    Button(editTitle(for: figure)) { editing = target }
+                        .buttonStyle(.link)
+                        .accessibilityIdentifier("balance-list-\(target.id)")
+                    if figure == .notEntered, Self.offersNone(target.list) {
+                        Button("Enter None") { _ = editor.setLines([], for: target.list, opening: target.opening) }
+                            .buttonStyle(.link)
+                            .help(Text("Saves an empty list: there are none. The report then says so, and the change is logged."))
+                            .accessibilityIdentifier("balance-list-none-\(target.id)")
+                    }
+                }
+                .font(.callout)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// The figures a business may simply not have, which one click states
+    /// as none (an empty list).
+    static func offersNone(_ list: BalanceSheetList) -> Bool {
+        list == .stock || list == .ownGoodsUse
+    }
+
+    /// Whether the year is expected to have the figure. A stock or goods
+    /// taken for private use that the business does not keep is only "not
+    /// entered", in grey; the report warns only where one is expected
+    /// (`AnnualReport.stockIsExpected`). Every other figure is expected.
+    private func isExpected(_ target: BalanceListTarget) -> Bool {
+        switch target.list {
+        case .stock: return target.opening ? report.openingStockIsExpected : report.stockIsExpected
+        case .ownGoodsUse: return report.ownGoodsUseIsExpected
+        default: return true
+        }
     }
 
     /// The lines under a figure, or what stands in for them.
@@ -724,6 +753,11 @@ struct ReportBalanceInputsCard: View {
                             }
                         }
                         Spacer(minLength: 8)
+                        if line.isNotVATTurnover {
+                            Label("Not VAT turnover", systemImage: "tag.fill")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
                         if list.hasKinds, let kind = line.kind {
                             Text(kind.label)
                                 .font(.caption)
