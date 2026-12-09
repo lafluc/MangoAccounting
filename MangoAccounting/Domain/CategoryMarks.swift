@@ -44,7 +44,7 @@ enum CategoryMark: String, CaseIterable, Identifiable, Codable {
     var help: LocalizedStringKey {
         switch self {
         case .goodsAndMaterials:
-            return "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, Ziffer 2 b, and works out the cost of goods and the gross profit."
+            return "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, item 2 b, and works out the cost of goods and the gross profit."
         case .notVATTurnover:
             return "Not VAT turnover: income in this category does not count towards the VAT threshold, such as supplies exempt under Art. 21 Abs. 2 MWSTG (medical treatment, teaching, renting property) or money that is not payment for a supply under Art. 18 Abs. 2 MWSTG (subsidies, donations). It still counts for the commercial register and full bookkeeping."
         }

@@ -86,16 +86,16 @@ struct CategoryManagementSheet: View {
                 categoryManager.move(kind: kind, from: offsets, to: destination)
             }
             addRow(kind)
+            markExplanation(kind)
         } header: {
             Text(kind == .income ? "Income categories" : "Expense categories")
                 .font(.headline)
-        } footer: {
-            markFooter(kind)
         }
     }
 
-    /// What the mark of `kind`'s categories is for, under the list.
-    private func markFooter(_ kind: TransactionKind) -> some View {
+    /// What the mark of `kind`'s categories is for, under the list: a row,
+    /// because a section footer of a macOS list keeps to one line.
+    private func markExplanation(_ kind: TransactionKind) -> some View {
         Label {
             Text(kind == .income
                 ? "Mark the categories whose income is not VAT turnover, such as exempt supplies or subsidies: they are left out of the VAT threshold."
@@ -268,7 +268,7 @@ struct CategoryManagementSheet: View {
             : Text("Used by \(SwissFormat.count(uses)) transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.")
         // The mark goes with the category: its entries then count as unmarked.
         let markText: Text? = switch categoryManager.mark(of: name, kind: kind) {
-        case .goodsAndMaterials?: Text("Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, Ziffer 2 b.")
+        case .goodsAndMaterials?: Text("Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, item 2 b.")
         case .notVATTurnover?: Text("Its mark “Not VAT turnover” is removed, so its income counts towards the VAT threshold again.")
         case nil: nil
         }
