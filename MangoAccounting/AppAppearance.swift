@@ -20,8 +20,15 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     /// Settings a 1.x install has written. Version 1 never stored an appearance
     /// (Dark was the implicit default), so these identify an install that
-    /// predates the System default.
-    static let legacyInstallKeys = ["language", "tabOrder", "name", "firmName", "iban", "address", "street"]
+    /// predates the System default. The category lists are written by every
+    /// 1.x install the first time the ledger or the transaction form appears;
+    /// the other keys only once the user changed a setting, reordered the tabs
+    /// or saved an invoice or year-end figures. The migration runs before any
+    /// view of this version can write one of them.
+    static let legacyInstallKeys = [
+        "language", "tabOrder", "name", "firmName", "iban", "address", "street",
+        "income_categories", "expense_categories", "uid", "usedCurrencies", "balanceSheetInputs",
+    ]
 
     /// What to store once, at the first launch of a version with the System
     /// default: "dark" for an existing install that never chose an appearance,
