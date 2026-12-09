@@ -198,6 +198,14 @@ struct BalanceSheetStore {
 
     var defaults: UserDefaults = .standard
 
+    /// The contents as `snapshot()` read them; nil for a store that reads
+    /// `defaults` on every call.
+    private var readOnce: Contents?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
     /// What the stored JSON holds, year by year.
     struct Contents: Equatable {
         /// The years that could be read, keyed like the JSON ("2025").
@@ -209,7 +217,17 @@ struct BalanceSheetStore {
     }
 
     func contents() -> Contents {
-        Self.contents(of: defaults.data(forKey: Self.storageKey) ?? Data())
+        readOnce ?? Self.contents(of: defaults.data(forKey: Self.storageKey) ?? Data())
+    }
+
+    /// The store as it stands now, decoded once, for many reads in a row:
+    /// every read of the store decodes the stored JSON again, and building
+    /// one annual report reads it many times. For reading only: it does not
+    /// see later changes, and it refuses to write.
+    func snapshot() -> BalanceSheetStore {
+        var copy = self
+        copy.readOnce = contents()
+        return copy
     }
 
     /// Every stored year that could be read.
@@ -270,10 +288,11 @@ struct BalanceSheetStore {
 
     /// Stores the year's inputs; nil or empty inputs remove the year. The
     /// other years are written back as they were read, an unreadable one byte
-    /// for byte. Refused (false) for a year that cannot be read and when the
-    /// stored value is damaged.
+    /// for byte. Refused (false) for a year that cannot be read, when the
+    /// stored value is damaged, and by a `snapshot()`.
     @discardableResult
     func set(_ inputs: BalanceSheetInputs?, for year: Int) -> Bool {
+        guard readOnce == nil else { return false }
         var stored = contents()
         let key = FiscalCalendar.yearText(year)
         guard !stored.isDamaged, stored.unreadable[key] == nil else { return false }
@@ -291,10 +310,11 @@ struct BalanceSheetStore {
     /// figures: its stored JSON moves, unchanged, to the copies kept under
     /// `keptUnreadableKey`, and the year then reads as empty. Returns the
     /// moved JSON; nil, with nothing changed, when the year can be read, when
-    /// the stored value is damaged as a whole, or when the kept copies cannot
-    /// be read (they are never written over).
+    /// the stored value is damaged as a whole, when the kept copies cannot
+    /// be read (they are never written over), and for a `snapshot()`.
     @discardableResult
     func startOver(_ year: Int) -> Data? {
+        guard readOnce == nil else { return nil }
         var stored = contents()
         let key = FiscalCalendar.yearText(year)
         guard !stored.isDamaged, let raw = stored.unreadable[key] else { return nil }
@@ -319,9 +339,11 @@ struct BalanceSheetStore {
 
     /// Takes back `startOver(_:)` of `year`, whose stored JSON was `raw`: the
     /// JSON returns as the year's stored figures, and its latest kept copy
-    /// goes. Refused (false) once the year has figures again.
+    /// goes. Refused (false) once the year has figures again, and by a
+    /// `snapshot()`.
     @discardableResult
     func putBack(_ year: Int, raw: Data) -> Bool {
+        guard readOnce == nil else { return false }
         var stored = contents()
         let key = FiscalCalendar.yearText(year)
         guard !stored.isDamaged, stored.years[key] == nil, stored.unreadable[key] == nil else { return false }
