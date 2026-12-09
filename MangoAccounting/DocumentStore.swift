@@ -1356,13 +1356,7 @@ extension DocumentStore {
     /// written, the files this save overwrote are put back.
     @discardableResult
     func save(invoice draft: InvoiceDraft, pdf: Data, replacing previous: SavedDocument?) throws -> SavedDocument {
-        var document = SavedDocument(
-            number: draft.number,
-            fileName: Self.invoiceFileName(for: draft.number),
-            date: draft.invoiceDate,
-            type: .invoice,
-            clientName: draft.clientName
-        )
+        var document = Self.invoiceEntry(for: draft, editing: nil)
 
         let source: Data
         do {
@@ -1381,6 +1375,7 @@ extension DocumentStore {
             var index = try loadIndexLocked()
             // The invoice being edited as stored now; the caller's copy may be stale.
             let edited = previous.flatMap { old in index.first { $0.id == old.id } }
+            document = Self.invoiceEntry(for: draft, editing: edited)
             // A different archived invoice that already has the new number.
             let overwritten = index.first { $0.id == document.id && $0.id != edited?.id }
 
@@ -1395,20 +1390,8 @@ extension DocumentStore {
             document.fileName = Self.uniqueFileName(
                 preferredName, for: ownIDs, in: index, existingFiles: existingFileNamesLocked()
             )
-            document.total = draft.total
-            document.currency = "CHF"
-            document.invoiceDate = draft.invoiceDate
-            document.dueDate = draft.dueDate
             document.sha256 = Self.sha256Hex(pdf)
             document.archivedAt = Date()
-            if let edited {
-                document.paidDate = edited.paidDate
-                document.paidAmount = edited.paidAmount
-                document.cancelledDate = edited.cancelledDate
-                document.paymentStatusTracked = edited.paymentStatusTracked
-            } else {
-                document.paymentStatusTracked = true
-            }
 
             let pdfURL = try fileURL(for: document)
             let sourceURL = try draftURL(for: document)
@@ -1485,6 +1468,9 @@ extension DocumentStore {
                 if let old = files.pdf, old != pdf { attachment = old }
             }
             if let overwritten { details["overwrote"] = overwritten.number }
+            details["affectedYears"] = Self.receivableYearsChanged(
+                saving: document, edited: edited, overwritten: overwritten
+            )
             records.append(DocumentAuditRecord(
                 action: .archiveDocument, document: document,
                 summary: Self.summary(of: document), details: AuditTrail.json(details),
@@ -1500,6 +1486,67 @@ extension DocumentStore {
         guard log(records) else { throw rollBack(undo) }
         postChange()
         return document
+    }
+
+    /// The index entry `save(invoice:pdf:replacing:)` stores for `draft`,
+    /// apart from its file name, checksum and archive time: the amount, the
+    /// invoice date and the due date of the draft, and the payment status of
+    /// `edited`, the stored invoice being edited. A new invoice is tracked
+    /// and unpaid.
+    static func invoiceEntry(for draft: InvoiceDraft, editing edited: SavedDocument?) -> SavedDocument {
+        var document = SavedDocument(
+            number: draft.number,
+            fileName: invoiceFileName(for: draft.number),
+            date: draft.invoiceDate,
+            type: .invoice,
+            clientName: draft.clientName
+        )
+        document.total = draft.total
+        document.currency = "CHF"
+        document.invoiceDate = draft.invoiceDate
+        document.dueDate = draft.dueDate
+        if let edited {
+            document.paidDate = edited.paidDate
+            document.paidAmount = edited.paidAmount
+            document.cancelledDate = edited.cancelledDate
+            document.paymentStatusTracked = edited.paymentStatusTracked
+        } else {
+            document.paymentStatusTracked = true
+        }
+        return document
+    }
+
+    /// The fiscal years whose receivables saving the invoice `entry` changes
+    /// (see `SavedDocument.receivableYearsChanged`): compared with `edited`,
+    /// the stored invoice being edited, or for a new invoice with an
+    /// untracked placeholder, which adds nothing; and `overwritten`, another
+    /// stored invoice with the same number, which the save removes.
+    static func receivableYearsChanged(
+        saving entry: SavedDocument, edited: SavedDocument?, overwritten: SavedDocument?, now: Date = .now
+    ) -> [Int] {
+        var years = Set<Int>()
+        if let edited {
+            years.formUnion(SavedDocument.receivableYearsChanged(from: edited, to: entry, now: now))
+        } else {
+            var placeholder = entry
+            placeholder.paymentStatusTracked = false
+            years.formUnion(SavedDocument.receivableYearsChanged(from: placeholder, to: entry, now: now))
+        }
+        if let overwritten {
+            years.formUnion(SavedDocument.receivableYearsChanged(from: overwritten, to: nil, now: now))
+        }
+        return years.sorted()
+    }
+
+    /// The fiscal years whose receivables saving `draft` in place of
+    /// `previous` would change, from the archive as it is stored now; as
+    /// `save(invoice:pdf:replacing:)` will log them.
+    func receivableYearsChanged(saving draft: InvoiceDraft, replacing previous: SavedDocument?, now: Date = .now) throws -> [Int] {
+        let index = try documents()
+        let edited = previous.flatMap { old in index.first { $0.id == old.id } }
+        let entry = Self.persisted(Self.invoiceEntry(for: draft, editing: edited))
+        let overwritten = index.first { $0.id == entry.id && $0.id != edited?.id }
+        return Self.receivableYearsChanged(saving: entry, edited: edited, overwritten: overwritten, now: now)
     }
 
     fileprivate func removeDraftFileLocked(for document: SavedDocument) {

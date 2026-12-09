@@ -846,26 +846,41 @@ struct InvoiceGeneratorView: View {
     }
 
     /// Saves the previewed invoice, asking first when it would replace a
-    /// different archived invoice with the same number.
+    /// different archived invoice with the same number, or change the
+    /// receivables of a closed fiscal year. The years are those the save
+    /// logs: from the invoice as stored, the invoice it overwrites, or for a
+    /// new invoice from nothing.
     private func requestSave(_ preview: InvoicePreview) {
         let existing: [SavedDocument]
+        let closedYears: [Int]
         do {
             existing = try DocumentStore.shared.documents().filter { $0.type == .invoice }
+            closedYears = try DocumentStore.shared
+                .receivableYearsChanged(saving: preview.draft, replacing: editingDocument)
+                .filter { FiscalYearLock.shared.isClosed($0) }
         } catch {
             previewAlert = .error("Could Not Save", error.localizedDescription)
             return
         }
+        let closedText = closedYears.isEmpty ? nil : String(
+            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log."),
+            ReceivableImpact.yearsText(closedYears)
+        )
         let number = preview.draft.number
         let replacesAnother = existing.contains { $0.number == number } && editingDocument?.number != number
-        guard replacesAnother else {
-            write(preview)
-            return
-        }
-        previewAlert = .confirm(
-            title: "Invoice Number Exists",
-            message: Text("An invoice with the number \u{201C}\(number)\u{201D} is already in the archive. Overwriting replaces its PDF; the previous version is kept in the change log. Issued invoices must be kept for 10 years (Art. 958f OR)."),
-            label: "Overwrite"
-        ) {
+        if replacesAnother {
+            var message = Text("An invoice with the number \u{201C}\(number)\u{201D} is already in the archive. Overwriting replaces its PDF; the previous version is kept in the change log. Issued invoices must be kept for 10 years (Art. 958f OR).")
+            if let closedText { message = message + Text(verbatim: "\n\n" + closedText) }
+            previewAlert = .confirm(title: "Invoice Number Exists", message: message, label: "Overwrite") {
+                write(preview)
+            }
+        } else if let closedText {
+            previewAlert = .confirm(
+                title: "Fiscal Year Closed", message: Text(verbatim: closedText), label: "Save Anyway", role: nil
+            ) {
+                write(preview)
+            }
+        } else {
             write(preview)
         }
     }
