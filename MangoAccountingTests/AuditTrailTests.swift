@@ -491,6 +491,48 @@ struct AuditTrailSafeguardTests {
         #expect(events(viewContext).map(\.action) == ["migration"])
     }
 
+    @Test("the backfill merges only the rows a context holds; the others are read with their numbers")
+    func backfillMergesOnlyHeldRows() throws {
+        let container = try makeAuditedContainer()
+        let viewContext = container.viewContext
+        AuditTrail.uninstall(from: viewContext)
+
+        // Rows as an earlier version left them, written by another context.
+        let writer = container.newBackgroundContext()
+        writer.performAndWait {
+            for day in 1...6 {
+                let item = insertTransaction("row \(day)", date: zurichDate(2025, 1, day), in: writer)
+                item.billImage = Data(repeating: UInt8(day), count: 20_000)
+            }
+            try? writer.save()
+        }
+        // The view context shows one of them.
+        let request = TransactionItem.fetchRequest()
+        request.predicate = NSPredicate(format: "details == %@", "row 3")
+        let shown = try #require(try viewContext.fetch(request).first)
+        #expect(shown.voucherLabel == nil)
+
+        // Only the row it shows is merged into it: merging the others read
+        // every one of them, receipt included.
+        var allIDs: [NSManagedObjectID] = []
+        writer.performAndWait {
+            allIDs = ((try? writer.fetch(TransactionItem.fetchRequest())) ?? []).map(\.objectID)
+        }
+        #expect(allIDs.count == 6)
+        #expect(VoucherNumbering.heldObjectIDs(allIDs, in: viewContext) == [shown.objectID])
+        #expect(VoucherNumbering.heldObjectIDs(allIDs, in: container.newBackgroundContext()).isEmpty)
+
+        let assigned = try VoucherNumbering.backfill(in: container.newBackgroundContext(), mergingInto: [viewContext])
+        #expect(assigned == 6)
+        #expect(shown.voucherLabel == "2025-003", "the row the view context holds shows its number")
+        #expect(viewContext.registeredObjects.filter { $0 is TransactionItem }.count == 1)
+
+        // A row fetched afterwards is read with its number.
+        let all = try viewContext.fetch(TransactionItem.fetchRequest())
+            .sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+        #expect(all.map(\.voucherLabel) == (1...6).map { "2025-00\($0)" })
+    }
+
     @Test("bookings saved through another context are reported; a child context and recorded events are not")
     func otherContextsAreReported() throws {
         let container = try makeAuditedContainer()
