@@ -130,6 +130,17 @@ struct InvoicePaginationTests {
         #expect(pages[1].carriesQRBill)
     }
 
+    @Test("with two line items and a long end, the totals still move to the slip page")
+    func twoRowsKeepTotalsOnSlipPage() {
+        // 310 points fit page 1 (400) but not beside the slip (250); the whole
+        // chain from the introduction would leave nothing on page 1.
+        let pages = Self.paginate(Self.items(rows: 2, closingHeight: 150))
+        #expect(pages.count == 2)
+        #expect(pages[0].blocks == [.introduction, .tableHeader, .row(0)])
+        #expect(pages[1].blocks == [.tableHeader, .row(1), .totals, .vatNote, .paymentTerms, .closing])
+        #expect(pages[1].carriesQRBill)
+    }
+
     @Test("when nothing could stay behind, the slip gets a page of its own")
     func slipAlone() {
         // One chain from the header to the note, and a long closing text.
@@ -206,6 +217,18 @@ struct InvoiceRenderingTests {
         }
         #expect(layout.pages.flatMap(\.rowIndices) == Array(0..<lines))
         #expect(layout.pages.last?.carriesQRBill == true)
+    }
+
+    @Test("the totals stay on the page with the QR-bill for a two-line invoice with a long closing text",
+          arguments: [0, 6, 8, 12])
+    func twoLinesKeepTotalsOnSlipPage(repeats: Int) throws {
+        var draft = Self.invoice(lines: 2, vatRegistered: true)
+        draft.customMessage = Array(repeating: "Vielen Dank für die gute und angenehme Zusammenarbeit im vergangenen Jahr.", count: repeats)
+            .joined(separator: " ")
+        let layout = try layout(draft)
+        let withTotals = layout.pages.first { $0.blocks.contains(.totals) }
+        #expect(withTotals?.carriesQRBill == true, "\(repeats) repeats")
+        #expect(layout.pages.allSatisfy { !$0.blocks.isEmpty }, "\(repeats) repeats: an empty page")
     }
 
     @Test("the PDF has one A4 page per layout page, and the slip's code decodes to the payload")
