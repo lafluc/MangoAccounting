@@ -110,6 +110,27 @@ struct StartOverTests {
         #expect(try #require(check(balance, year: 2025)).action == .startOver(years: [2024]))
     }
 
+    @Test("a first year whose own opening values cannot be read: the check names that year, not the year before")
+    func firstYear() throws {
+        let balance = IsolatedBalanceStore()
+        balance.defaults.set(Data(#"{"2024":{"liquidAssets":"zwoelf"}}"#.utf8), forKey: BalanceSheetStore.storageKey)
+        #expect(balance.store.usesOpeningValues(for: 2024))
+        let found = try #require(check(balance, year: 2024))
+        // The check used to name [2023, 2024] and to offer starting 2023 over too.
+        #expect(found.kind == .balanceFiguresUnreadable(years: [2024]))
+        #expect(found.action == .startOver(years: [2024]))
+        let report = AnnualReportBuilder(
+            year: 2024, bookings: [], assets: [], invoices: [], balanceStore: balance.store,
+            identity: ReportIdentity(ownerName: "Test")
+        ).build()
+        #expect(report.openingBalance.storedYear == 2024 && report.balance.storedYear == 2024)
+        #expect(ReportBlockBuilder.unreadableYearsText(report) == "2024")
+
+        // A closed 2025 starts from 2024's year-end figures.
+        #expect(try #require(check(balance, year: 2024, closedYears: [2025])).action == nil)
+        #expect(try #require(check(balance, year: 2024, closedYears: [2022, 2026])).action == .startOver(years: [2024]))
+    }
+
     @Test("not offered in a closed year, nor when the following year is closed")
     func notOffered() throws {
         let balance = seeded()

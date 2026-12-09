@@ -389,6 +389,12 @@ struct BalanceSheet: Hashable {
     /// entered or are one total without lines.
     var goodsDebts: Double? = nil
 
+    /// The year under which the figures behind this date are stored: the
+    /// year itself for its own 31 December figures, the following year for
+    /// that year's opening values. A start-over or an unreadable mark
+    /// concerns this year.
+    var storedYear: Int { source == .openingInputs ? year + 1 : year }
+
     /// Forderungen aus Lieferungen und Leistungen: open invoices from the
     /// archive plus the customer receivables on the list.
     var receivables: Double { Money.sumOfRounded([invoiceReceivables, listedReceivables?.customer ?? 0]) }

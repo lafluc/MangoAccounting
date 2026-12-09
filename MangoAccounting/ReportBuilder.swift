@@ -557,7 +557,7 @@ struct AnnualReportBuilder {
 
         // Figures that cannot be read are unknown, not missing: one error
         // instead of the checks for figures not entered.
-        let unreadableYears = (balance.isUnreadable ? [balance.year] : []) + (opening.isUnreadable ? [opening.year] : [])
+        let unreadableYears = [balance, opening].filter(\.isUnreadable).map(\.storedYear)
         if !unreadableYears.isEmpty {
             let years = Array(Set(unreadableYears)).sorted()
             checks.append(ReportCheck(
