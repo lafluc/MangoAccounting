@@ -28,9 +28,10 @@ final class TransactionsUITests: UITestCase {
     func testToolbarControlsArePresent() throws {
         // The reported regression: the Add button had moved onto the detail pane.
         assertUsable(app.buttons["Add"].firstMatch, "the Add (+) button")
-        // Both are exposed as MenuButton, not Button.
+        // The sort menu is exposed as MenuButton, not Button; the fiscal-year
+        // control is a picker, which is a pop-up button.
         assertUsable(app.menuButtons["Sort & Filter"].firstMatch, "the Sort & Filter menu")
-        assertUsable(app.menuButtons["Fiscal year"].firstMatch, "the Fiscal Year menu")
+        assertUsable(app.popUpButtons["Fiscal year"].firstMatch, "the Fiscal Year picker")
     }
 
     func testAddButtonStaysUsableAfterSelectingARow() throws {
@@ -292,7 +293,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testFiscalYearMenuOffersTheYearsWithData() throws {
-        let yearMenu = app.menuButtons["Fiscal year"].firstMatch
+        let yearMenu = app.popUpButtons["Fiscal year"].firstMatch
         XCTAssertTrue(yearMenu.waitForExistence(timeout: 5))
         yearMenu.click()
         XCTAssertGreaterThan(app.menuItems.count, 0, "the fiscal-year menu is empty")

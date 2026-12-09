@@ -213,7 +213,7 @@ enum BalanceSheetList: String, CaseIterable, Identifiable {
         case .liquidAssets: return "Flüssige Mittel"
         case .otherReceivables: return "Forderungen ohne Rechnung aus der App und angefangene Arbeiten"
         case .stock: return "Waren- und Materialvorräte"
-        case .payables: return "Verbindlichkeiten aus Lieferungen und Leistungen"
+        case .payables: return "Unbezahlte Lieferantenrechnungen"
         case .liabilities: return "Darlehen und übrige Verbindlichkeiten"
         case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
         }

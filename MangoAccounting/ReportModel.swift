@@ -318,10 +318,10 @@ struct ReportLine: Identifiable, Hashable {
         case .income(let category): return categoryLabel(category, kind: .income)
         case .expense(let category): return categoryLabel(category, kind: .expense)
         case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
-        case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
+        case .receivablesChange: return "Veränderung Kundenguthaben"
         case .workInProgressChange: return "Bestandesänderung angefangene Arbeiten"
         case .stockChange: return "Bestandesänderung Waren- und Materialvorräte (Anfangs- minus Endbestand)"
-        case .payablesChange: return "Veränderung Verbindlichkeiten aus Lieferungen und Leistungen"
+        case .payablesChange: return "Veränderung unbezahlte Lieferantenrechnungen"
         // Never merged into a user category called "Abschreibungen".
         case .depreciation: return "Abschreibungen gemäss Abschreibungstabelle"
         case .disposalGain: return "Gewinn aus Abgang von Anlagevermögen"
@@ -421,7 +421,7 @@ struct BalanceSheet: Hashable {
     /// concerns this year.
     var storedYear: Int { source == .openingInputs ? year + 1 : year }
 
-    /// Forderungen aus Lieferungen und Leistungen: open invoices from the
+    /// Kundenguthaben: open invoices from the
     /// archive plus the customer receivables on the list.
     var receivables: Double { Money.sumOfRounded([invoiceReceivables, listedReceivables?.customer ?? 0]) }
     /// Angefangene Arbeiten: work done but not invoiced yet.
@@ -586,7 +586,7 @@ struct ReceivableEntry: Identifiable, Hashable {
     }
 }
 
-/// Debitorenliste: open invoices and the other customer receivables on 31
+/// Customer receivables list: open invoices and the other customer receivables on 31
 /// December.
 struct ReceivablesList: Hashable {
     let invoices: [ReceivableEntry]

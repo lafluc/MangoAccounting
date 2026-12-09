@@ -57,7 +57,7 @@
   },
   "Entered as one total before lists existed. Itemise it so the report lists each item.": {
     "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Schlüssle ihn auf, damit die Jahresrechnung jede Position aufführt.",
-    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass die Jahresrechnung jede Postn aufführt."
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass die Johresrechnung jede Postn aufführt."
   },
   "Entered as one total before lists existed. Reopen the year to itemise it.": {
     "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne das Jahr wieder, um ihn aufzuschlüsseln.",
@@ -163,10 +163,6 @@
     "de": "Forderungen ohne Rechnung aus der App per 1. Januar",
     "frk": "Forderunga ohne Rechnung aus der App zum 1. Januar"
   },
-  "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
-    "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
-    "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
-  },
   "Save List": {
     "de": "Aufstellung speichern",
     "frk": "Aufstellung speichern"
@@ -206,10 +202,6 @@
   "List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
     "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
     "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
-  },
-  "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense.": {
-    "de": "Eine Position für jede Lieferantenrechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest. Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
-    "frk": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
   },
   "Year-end figures without a list: %@": {
     "de": "Jahresendwerte ohne Aufstellung: %@",

@@ -453,14 +453,14 @@ enum DataExport {
         Dieser Ordner enthält die Buchungen, Anlagen, Belege, archivierten Dokumente, das Änderungsprotokoll,
         die Bilanzangaben, die abgeschlossenen Geschäftsjahre, die Geschäftsangaben und die Kategorien aus der App,
         damit die Buchführung auch ohne die App lesbar bleibt.
-        Aufbewahrungsfrist: 10 Jahre ab Ende des Geschäftsjahres (OR 958f).
+        Aufbewahrungsfrist: 10 Jahre ab Ende des Geschäftsjahres (Art. 958f OR).
         Die CSV-Dateien sind UTF-8 mit Trennzeichen Semikolon und lassen sich in Excel öffnen.
 
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
           audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren. «Änderungen» zeigt sie lesbar (Feld: alt → neu), «Details» die Rohdaten (JSON).
-          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (Kreditoren für Waren und Material). Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
-          balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, Kreditoren, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
+          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (unbezahlte Lieferantenrechnungen für Waren und Material). Die Spalten «Kreditoren CHF» und «Anfangsbestand Kreditoren CHF» enthalten die unbezahlten Lieferantenrechnungen; die Spaltennamen sind aus Version 1.2 unverändert. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
+          balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, unbezahlte Lieferantenrechnungen, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchführung.
           categories.csv      Die Kategorien für Einnahmen und Ausgaben, mit ihrer Kennzeichnung (Waren und Material; kein MWST-Umsatz).
@@ -471,14 +471,14 @@ enum DataExport {
 
         English
         -------
-        This folder holds the bookings, assets, receipts, archived documents, change log, balance-sheet figures,
+        This folder holds the transactions, assets, receipts, archived documents, change log, balance-sheet figures,
         closed fiscal years, business details and categories of the app, so the books stay readable without it.
-        Retention period: 10 years from the end of the fiscal year (Swiss Code of Obligations art. 958f).
+        Retention period: 10 years from the end of the fiscal year (Art. 958f OR, Swiss Code of Obligations).
         The CSV files are UTF-8 with semicolon separators and open in Excel.
 
-          transactions.csv    All bookings of all years (\(summary.transactionCount)).
+          transactions.csv    All transactions of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
-          audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to bookings, assets, archived documents and closed years. "Änderungen" shows them readably (field: old → new), "Details" holds the raw data (JSON).
+          audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to transactions, assets, archived documents and closed years. "Änderungen" shows them readably (field: old → new), "Details" holds the raw data (JSON).
           balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods and the unpaid bills for goods and materials. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
           balance-sheet-lists.csv  The lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, stock of goods and materials, unpaid supplier invoices, loans and other debts, and the private use of own goods, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).

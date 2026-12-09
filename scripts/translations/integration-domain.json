@@ -13,7 +13,7 @@
   },
   "Leave this off: you recover the input tax, so the price above excludes VAT. Switch it on only for a price that includes VAT you did not recover; the share is then taken from the price less %@ VAT.": {
     "de": "Lass das aus: Du holst die Vorsteuer zurück, daher ist der Preis oben ohne MWST. Schalte es nur ein, wenn der Preis MWST enthält, die du nicht zurückgeholt hast; der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet.",
-    "frk": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd net zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
+    "frk": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd ned zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
   },
   "Switch this on when the price above includes VAT, as a garage's price does: the share is then taken from the price less %@ VAT, the normal rate on the purchase date. A vehicle bought from a private seller carries no VAT, so leave it off.": {
     "de": "Schalte das ein, wenn der Preis oben MWST enthält, wie beim Kauf in einer Garage: Der Privatanteil wird dann vom Preis abzüglich %@ MWST berechnet, dem Normalsatz am Kaufdatum. Ein Fahrzeug von privat enthält keine MWST, dann lass es aus.",
@@ -29,7 +29,7 @@
   },
   "This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
     "de": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
-    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Johresrechnung wieder auf."
+    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
   },
   "Invoice amount entered": {
     "de": "Rechnungsbetrag erfasst",
@@ -37,7 +37,7 @@
   },
   "Invoice %@ was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log.": {
     "de": "Die Rechnung %@ wurde ohne ihre Rechnungsdaten archiviert, daher kennt das Archiv ihren Betrag nicht. Gib den zu zahlenden Betrag ein, wie er auf dem PDF steht. Nur die Liste des Archivs ändert sich: Das PDF bleibt, wie es archiviert wurde, und die Änderung wird im Änderungsprotokoll festgehalten.",
-    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch net. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
+    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch ned. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
   },
   "Amount payable": {
     "de": "Zu zahlender Betrag",
@@ -123,7 +123,7 @@
     "de": "Betroffene Geschäftsjahre",
     "frk": "Betroffne Gschäftsjohr"
   },
-  "Exported bookings": {
+  "Exported transactions": {
     "de": "Exportierte Buchungen",
     "frk": "Exportierte Buchunga"
   },
@@ -141,6 +141,6 @@
   },
   "Skipped files": {
     "de": "Übersprungene Dateien",
-    "frk": "Übersprunga Dateia"
+    "frk": "Übersprunga Datein"
   }
 }

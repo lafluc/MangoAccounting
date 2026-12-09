@@ -36,7 +36,7 @@ enum AuditField {
         "openingPayables": ("Unpaid supplier invoices on 1 January", "Unbezahlte Lieferantenrechnungen per 1. Januar"),
         "openingLiabilities": ("Loans and other liabilities on 1 January", "Darlehen und übrige Verbindlichkeiten per 1. Januar"),
         "treatDifferenceAsPrivate": ("Show the difference as private", "Differenz als privat ausweisen"),
-        "bookings": ("Exported bookings", "Exportierte Buchungen"),
+        "bookings": ("Exported transactions", "Exportierte Buchungen"),
         "assets": ("Exported assets", "Exportierte Anlagen"),
         "receipts": ("Exported receipts", "Exportierte Belege"),
         "archiveFiles": ("Exported archive files", "Exportierte Archivdateien"),

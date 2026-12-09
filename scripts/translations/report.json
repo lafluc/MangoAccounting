@@ -7,10 +7,6 @@
     "de": "%@ erscheint als Privatentnahme (Saldo, rechnerisch ermittelt).",
     "frk": "%@ kummt als Privatentnahm nei (Saldo, grechnet)."
   },
-  "%@ has no year-end figures in the app, so %@ starts from these values. Once %@ has its own figures, they are used instead and these fields disappear.": {
-    "de": "%@ hat in der App keine Jahresendwerte, darum beginnt %@ mit diesen Werten. Sobald %@ eigene Werte hat, gelten diese, und die Felder verschwinden.",
-    "frk": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Felder sin weg."
-  },
   "%@ has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.": {
     "de": "%@ hat keine Jahresendwerte. Erfasse die Eröffnungswerte per 1. Januar, damit sich das Eigenkapital abstimmen lässt.",
     "frk": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
@@ -47,9 +43,9 @@
     "de": "Änderungen an %@ wieder zulassen; das Wiedereröffnen wird protokolliert",
     "frk": "Änderunga an %@ widda zulassn; des Widdaaufmacha wird protokolliert"
   },
-  "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.": {
+  "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so recording them as transactions as well counts the amount twice.": {
     "de": "Eine Ausgabe entspricht dem Preis einer Anlage, die innerhalb eines Monats gekauft wurde, oder eine Einnahme dem Erlös aus einem Anlagenverkauf. Anlagen zählen über die Abschreibungen und Verkäufe über ihren Gewinn oder Verlust; zusätzlich gebucht, zählt der Betrag doppelt.",
-    "frk": "A Ausgab passt zum Preis vo aner Anlach, die innerhalb vo am Monat kafft worn is, oder a Einnahm zum Erlös vo am Anlachverkauf. Anlachen zähln über die Abschreibunga und Verkäuf über ihrn Gwinn oder Verlust; nochmal buchd, zählt der Betrag doppelt."
+    "frk": "A Ausgab passt zum Preis vo aner Anlach, die innerhalb vo am Monat kafft worn is, oder a Einnahm zum Erlös vo am Anlachverkauf. Anlagn zähln über die Abschreibunga und Verkäuf über ihrn Gwinn oder Verlust; nochmal buchd, zählt der Betrag doppelt."
   },
   "Annual Report": {
     "de": "Jahresrechnung",
@@ -61,7 +57,7 @@
   },
   "Archive the report and close %@ once the year has ended and its figures are final.": {
     "de": "Archiviere die Jahresrechnung und schliesse %@ ab, sobald das Jahr zu Ende ist und die Zahlen feststehen.",
-    "frk": "Archivier die Jahresrechnung und schliess %@ ab, sobald des Johr rum is und die Zahln fest stenga."
+    "frk": "Archivier die Johresrechnung und schliess %@ ab, sobald des Johr rum is und die Zahln fest stenga."
   },
   "Archived as %@": {
     "de": "Archiviert als %@",
@@ -95,10 +91,6 @@
     "de": "Vor dem Einreichen",
     "frk": "Bevor du's eireichst"
   },
-  "Bills you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense.": {
-    "de": "Rechnungen, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand.",
-    "frk": "Rechnunga, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
-  },
   "Book value on 1 January, additions, disposals, depreciation and book value on 31 December.": {
     "de": "Buchwert am 1. Januar, Zugänge, Abgänge, Abschreibung und Buchwert am 31. Dezember.",
     "frk": "Buchwert am 1. Januar, Zugäng, Abgäng, Abschreibung und Buchwert am 31. Dezember."
@@ -107,9 +99,9 @@
     "de": "Buchwert am 31. Dezember",
     "frk": "Buchwert am 31. Dezember"
   },
-  "Change in open receivables": {
-    "de": "Veränderung offene Forderungen",
-    "frk": "Veränderung offne Forderunga"
+  "Change in customer receivables": {
+    "de": "Veränderung Kundenguthaben",
+    "frk": "Veränderung Kundnguthabn"
   },
   "Change in unpaid supplier invoices": {
     "de": "Veränderung unbezahlte Lieferantenrechnungen",
@@ -117,7 +109,7 @@
   },
   "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
     "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Jahresrechnungen stimmen möglicherweise nicht mehr mit deinen Aufzeichnungen überein.",
-    "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Jahresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+    "frk": "Änderungen in am wieder aufgmachtn Johr wern protokolliert. Schon eingereichte Johresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
   },
   "Changes to %@ need a confirmation and are logged.": {
     "de": "Änderungen an %@ müssen bestätigt werden und werden protokolliert.",
@@ -171,10 +163,6 @@
     "de": "Drucken nicht möglich",
     "frk": "Druckn ned möglich"
   },
-  "Create the German annual report as a PDF to check, print, export or archive": {
-    "de": "Die deutsche Jahresrechnung als PDF erstellen – zum Prüfen, Drucken, Exportieren oder Archivieren",
-    "frk": "Die deutsche Johresrechnung als PDF machn – zum Prüfn, Druckn, Exportiern oder Archiviern"
-  },
   "Debts of the business on 1 January.": {
     "de": "Schulden des Geschäfts am 1. Januar.",
     "frk": "Schuldn vom Gschäft am 1. Januar."
@@ -226,14 +214,6 @@
   "Enter the opening values on 1 January first.": {
     "de": "Erfasse zuerst die Eröffnungswerte per 1. Januar.",
     "frk": "Gib zerst die Eröffnungswerte zum 1. Januar ei."
-  },
-  "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none).": {
-    "de": "Erfasse zuerst die unbezahlten Lieferantenrechnungen und Darlehen per 31. Dezember (0, wenn es keine gibt).",
-    "frk": "Gib zerst die unzahltn Lieferantnrechnunga und Darlehn zum 31. Dezember ei (0, wenn's kaane gibt)."
-  },
-  "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only, and each change is logged.": {
-    "de": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@, und jede Änderung wird protokolliert.",
-    "frk": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@, und jede Änderung wird protokolliert."
   },
   "Equity": {
     "de": "Eigenkapital",
@@ -307,7 +287,7 @@
     "de": "Geschäftsjahr nicht abgeschlossen",
     "frk": "Gschäftsjohr ned abgschlossn"
   },
-  "Fixed assets (asset register)": {
+  "Assets (asset register)": {
     "de": "Anlagen (Anlageverzeichnis)",
     "frk": "Anlagn (Anlagnverzeichnis)"
   },
@@ -319,9 +299,9 @@
     "de": "Doppelte Buchführung nötig",
     "frk": "Doppelte Buchführung nötich"
   },
-  "Gain on disposal of fixed assets": {
+  "Gain on disposal of assets": {
     "de": "Gewinn aus Abgang von Anlagevermögen",
-    "frk": "Gwinn ausm Abgang vo Anlagevermögn"
+    "frk": "Gwinn ausm Abgang vo Anlagn"
   },
   "Generate PDF…": {
     "de": "PDF erstellen…",
@@ -351,15 +331,15 @@
     "de": "Rechnungsdatum %@, fällig %@",
     "frk": "Rechnungsdatum %@, fällich %@"
   },
-  "Invoices archived before version 2.0 count as receivables only once you set whether they are paid.": {
-    "de": "Vor Version 2.0 archivierte Rechnungen zählen erst als Forderungen, wenn du festlegst, ob sie bezahlt sind.",
-    "frk": "Rechnunga, die vor Version 2.0 archiviert worn sin, zähln erst als Forderunga, wennst festlegst, ob's zahlt sin."
+  "Invoices archived before version 2.0 count as customer receivables only once you set whether they are paid.": {
+    "de": "Vor Version 2.0 archivierte Rechnungen zählen erst als Kundenguthaben, wenn du festlegst, ob sie bezahlt sind.",
+    "frk": "Rechnunga, die vor Version 2.0 archiviert worn sin, zähln erst als Kundnguthabn, wennst festlegst, ob's zahlt sin."
   },
   "Keep this PDF in the archive for the 10-year retention period": {
     "de": "Dieses PDF für die 10-jährige Aufbewahrungsfrist im Archiv ablegen",
     "frk": "Des PDF für die 10-jährige Aufbewahrungsfrist im Archiv ablegn"
   },
-  "Kept until %@ (Art. 958f CO).": {
+  "Kept until %@ (Art. 958f OR).": {
     "de": "Aufzubewahren bis %@ (Art. 958f OR).",
     "frk": "Aufzhebn bis %@ (Art. 958f OR)."
   },
@@ -399,33 +379,21 @@
     "de": "Darlehen und übrige Verbindlichkeiten per 1. Januar",
     "frk": "Darlehn und übriche Verbindlichkeitn zum 1. Januar"
   },
-  "Loans, credit-card balances and other debts of the business on 31 December. Enter 0 if there are none.": {
-    "de": "Darlehen, Kreditkartensaldi und andere Schulden des Geschäfts per 31. Dezember. Gib 0 ein, wenn es keine gibt.",
-    "frk": "Darlehn, Kreditkartnsaldi und andre Schuldn vom Gschäft zum 31. Dezember. Gib 0 ei, wenn's kaane gibt."
-  },
   "Logbook": {
     "de": "Fahrtenbuch",
     "frk": "Fahrtnbuch"
   },
-  "Loss on disposal of fixed assets": {
+  "Loss on disposal of assets": {
     "de": "Verlust aus Abgang von Anlagevermögen",
-    "frk": "Verlust ausm Abgang vo Anlagevermögn"
-  },
-  "Money customers owed you on 1 January for invoices not written in this app.": {
-    "de": "Guthaben bei Kunden am 1. Januar aus Rechnungen, die nicht in dieser App geschrieben wurden.",
-    "frk": "Was dir Kundn am 1. Januar gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin."
-  },
-  "Money customers owed you on 31 December for invoices not written in this app. Invoices from this app are counted automatically while they are open.": {
-    "de": "Guthaben bei Kunden am 31. Dezember aus Rechnungen, die nicht in dieser App geschrieben wurden. Offene Rechnungen aus dieser App werden automatisch gezählt.",
-    "frk": "Was dir Kundn am 31. Dezember gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin. Offne Rechnunga aus der App wern automatisch zählt."
+    "frk": "Verlust ausm Abgang vo Anlagn"
   },
   "No assets in this fiscal year.": {
     "de": "Keine Anlagen in diesem Geschäftsjahr.",
     "frk": "Kaane Anlagn in dem Gschäftsjohr."
   },
-  "No open receivables on 31 December %@.": {
-    "de": "Keine offenen Forderungen per 31. Dezember %@.",
-    "frk": "Kaane offna Forderunga zum 31. Dezember %@."
+  "No customer receivables on 31 December %@.": {
+    "de": "Keine Kundenguthaben per 31. Dezember %@.",
+    "frk": "Kaane Kundnguthabn zum 31. Dezember %@."
   },
   "No previous year": {
     "de": "Kein Vorjahr",
@@ -463,10 +431,6 @@
     "de": "Offene Rechnungen aus dem Archiv",
     "frk": "Offne Rechnunga ausm Archiv"
   },
-  "Open receivables": {
-    "de": "Offene Forderungen",
-    "frk": "Offne Forderunga"
-  },
   "Opening": {
     "de": "Anfang",
     "frk": "Anfang"
@@ -495,10 +459,6 @@
     "de": "Übrige Forderungen",
     "frk": "Übriche Forderunga"
   },
-  "Other receivables on 1 January": {
-    "de": "Übrige Forderungen per 1. Januar",
-    "frk": "Übriche Forderunga zum 1. Januar"
-  },
   "Pages: %lld": {
     "de": "Seiten: %lld",
     "frk": "Seitn: %lld"
@@ -507,13 +467,9 @@
     "de": "Unbezahlte Lieferantenrechnungen oder Darlehen nicht erfasst",
     "frk": "Unbezahlte Lieferantenrechnunga oder Darlehn ned erfasst"
   },
-  "Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
-    "de": "Erhaltene und geleistete Zahlungen sowie die Veränderung der offenen Forderungen und unbezahlten Lieferantenrechnungen. Privatentnahmen und -einlagen sind nicht Teil des Ergebnisses.",
-    "frk": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de offna Forderunga und unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
-  },
   "Print the report": {
     "de": "Jahresrechnung drucken",
-    "frk": "Jahresrechnung druckn"
+    "frk": "Johresrechnung druckn"
   },
   "Prints %@ as “Privateinlagen (Saldo, rechnerisch ermittelt)”. Only if the difference really is private money put into the business.": {
     "de": "Druckt %@ als «Privateinlagen (Saldo, rechnerisch ermittelt)». Nur wenn die Differenz wirklich privates Geld ist, das ins Geschäft eingelegt wurde.",
@@ -573,11 +529,11 @@
   },
   "Report not archived": {
     "de": "Jahresrechnung nicht archiviert",
-    "frk": "Jahresrechnung ned archiviert"
+    "frk": "Johresrechnung ned archiviert"
   },
   "Revenue %@ was %@. From %@ on, the law requires double-entry bookkeeping with financial statements (%@); this report does not replace it.": {
     "de": "Der Umsatz %@ betrug %@. Ab %@ verlangt das Gesetz die doppelte Buchführung mit Rechnungslegung (%@); diese Jahresrechnung ersetzt sie nicht.",
-    "frk": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
+    "frk": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Johresrechnung ersetzt die ned."
   },
   "Revenue %@: %@; threshold %@ (%@).": {
     "de": "Umsatz %@: %@; Schwelle %@ (%@).",
@@ -615,7 +571,7 @@
     "de": "Differenz als privat ausweisen",
     "frk": "Differenz als privat ausweisn"
   },
-  "Simplified bookkeeping (Art. 957 para. 2 CO) · %@": {
+  "Simplified bookkeeping (Art. 957 Abs. 2 OR) · %@": {
     "de": "Vereinfachte Buchführung (Art. 957 Abs. 2 OR) · %@",
     "frk": "Vereinfachte Buchführung (Art. 957 Abs. 2 OR) · %@"
   },
@@ -623,17 +579,9 @@
     "de": "Das PDF konnte nicht zum Drucken geöffnet werden.",
     "frk": "Des PDF hod sich ned zum Druckn aufmacha lassn."
   },
-  "The PDF shows them as “nicht erfasst”. Enter 0 if there are none.": {
-    "de": "Das PDF zeigt sie als «nicht erfasst». Gib 0 ein, wenn es keine gibt.",
-    "frk": "Des PDF zeicht's als «nicht erfasst». Gib 0 ei, wenn's kaane gibt."
-  },
   "The archive already holds the %@ report as %@, saved on %@. It stays in the archive; this PDF is added as %@.": {
     "de": "Das Archiv enthält die Jahresrechnung %@ bereits als %@, gespeichert am %@. Sie bleibt im Archiv; dieses PDF kommt als %@ dazu.",
-    "frk": "Im Archiv is die Jahresrechnung %@ scho als %@, gspeichert am %@. Die bleibt im Archiv; des PDF kummt als %@ dazu."
-  },
-  "The balance of every business bank and postal account plus cash on 31 December, as on the year-end statements. A negative bank balance is entered with a minus sign.": {
-    "de": "Der Saldo aller Geschäftskonten bei Bank und Post plus Bargeld per 31. Dezember, wie auf den Jahresauszügen. Ein negativer Kontostand wird mit Minuszeichen erfasst.",
-    "frk": "Der Saldo vo alle Gschäftskontn bei Bank und Post plus Bargeld zum 31. Dezember, wie auf de Johresauszüch. A negativer Kontostand wird mit'm Minus eigebn."
+    "frk": "Im Archiv is die Johresrechnung %@ scho als %@, gspeichert am %@. Die bleibt im Archiv; des PDF kummt als %@ dazu."
   },
   "The bank and cash balance on 1 January, as on the opening statements.": {
     "de": "Der Bank- und Kassenbestand per 1. Januar, wie auf den Auszügen zum Jahresbeginn.",
@@ -641,7 +589,7 @@
   },
   "The fiscal year the report covers": {
     "de": "Das Geschäftsjahr, das die Jahresrechnung abdeckt",
-    "frk": "Des Gschäftsjohr, des die Jahresrechnung abdeckt"
+    "frk": "Des Gschäftsjohr, des die Johresrechnung abdeckt"
   },
   "The previous-year column shows the opening values entered for 1 January %@.": {
     "de": "Die Vorjahresspalte zeigt die per 1. Januar %@ erfassten Eröffnungswerte.",
@@ -649,19 +597,19 @@
   },
   "The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.": {
     "de": "Die Jahresrechnung ist noch nicht archiviert. Erstelle zuerst das PDF und speichere es im Archiv, damit die eingereichte Fassung erhalten bleibt.",
-    "frk": "Die Jahresrechnung is nu ned archiviert. Mach erst des PDF und speicher's im Archiv, dass die eigreichte Fassung bleibt."
+    "frk": "Die Johresrechnung is nu ned archiviert. Mach erst des PDF und speicher's im Archiv, dass die eigreichte Fassung bleibt."
   },
   "The statements reconcile without it.": {
     "de": "Die Rechnung geht auch ohne das auf.",
     "frk": "Die Rechnung geht aa ohne des auf."
   },
-  "The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).": {
-    "de": "Die Steuerverwaltung kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995).",
-    "frk": "Die Steuerverwaltung konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
+  "Depreciation above the ESTV standard rates (Merkblatt A 1995) is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
+    "de": "Abschreibungen über den ESTV-Normalsätzen (Merkblatt A 1995) sind nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG).",
+    "frk": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
   },
   "They are left out of the report. Open them in Transactions and choose a type.": {
     "de": "Sie fehlen in der Jahresrechnung. Öffne sie unter «Buchungen» und wähle eine Art.",
-    "frk": "Die fehln in dä Jahresrechnung. Mach's unter «Buchunga» auf und wähl a Art."
+    "frk": "Die fehln in dä Johresrechnung. Mach's unter «Buchunga» auf und wähl a Art."
   },
   "Thousands or decimals? Write 12’500 or 12.50.": {
     "de": "Tausender oder Dezimalstellen? Schreib 12’500 oder 12.50.",
@@ -690,10 +638,6 @@
   "Total private withdrawals": {
     "de": "Total Privatentnahmen",
     "frk": "Total Privatentnahma"
-  },
-  "Trade receivables": {
-    "de": "Forderungen aus Lieferungen und Leistungen",
-    "frk": "Forderunga aus Lieferunga und Leistunga"
   },
   "Unpaid supplier invoices": {
     "de": "Unbezahlte Lieferantenrechnungen",
@@ -735,29 +679,25 @@
     "de": "Jahresergebnis",
     "frk": "Johresergebnis"
   },
-  "Supplier invoices received but not yet paid on 1 January.": {
-    "de": "Am 1. Januar erhaltene, aber noch nicht bezahlte Lieferantenrechnungen.",
-    "frk": "Am 1. Januar kriegte, aber nu ned zahlte Rechnunga."
-  },
   "Reopen This Fiscal Year?": {
     "de": "Dieses Geschäftsjahr wieder öffnen?",
-    "frk": "Des Geschäftsjahr wieder aufmachn?"
+    "frk": "Des Gschäftsjohr wieder aufmachn?"
   },
   "Save the year's transactions as a CSV file for Excel or your tax adviser": {
     "de": "Die Buchungen des Jahres als CSV-Datei für Excel oder deine Steuerberatung speichern",
     "frk": "Die Buchunga vom Johr als CSV-Datei für Excel oder dein Steuerberater speichern"
   },
-  "Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.": {
+  "Every transaction needs a voucher (Art. 957a OR). Attach the receipts, or keep the paper ones.": {
     "de": "Jede Buchung braucht einen Beleg (Art. 957a OR). Hänge die Belege an oder bewahre die Papierbelege auf.",
     "frk": "Jede Buchung braucht an Beleg (Art. 957a OR). Häng die Beleg dro oder heb die Papierbeleg auf."
   },
   "Close the year once its report is filed. Transactions stay editable, but changes need a confirmation and are logged.": {
     "de": "Schliesse das Jahr ab, sobald die Jahresrechnung eingereicht ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert.",
-    "frk": "Schliess des Johr ab, sobald die Jahresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+    "frk": "Schliess des Johr ab, sobald die Johresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
   },
   "Closing records that the %@ statements are final. Transactions stay editable, but every change in %@ asks for a confirmation and is logged.": {
     "de": "Mit dem Abschluss hältst du fest, dass die Jahresrechnung %@ endgültig ist. Buchungen bleiben bearbeitbar, aber jede Änderung in %@ muss bestätigt werden und wird protokolliert.",
-    "frk": "Mit'm Abschluss hältst fest, dass die Jahresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
+    "frk": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
   },
   "%@ km in %@ trips": {
     "de": "%@ km in %@ Fahrten",

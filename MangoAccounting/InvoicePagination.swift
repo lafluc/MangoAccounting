@@ -273,14 +273,23 @@ enum InvoicePagination {
         heights[.tableHeader] = tableHeaderHeight
 
         let isRow: (InvoiceBlock) -> Bool = { if case .row = $0 { return true } else { return false } }
-        guard var start = page.lastIndex(where: isRow) ?? page.firstIndex(of: .totals) else { return nil }
-        while start > 0, keeps[page[start - 1]] == true { start -= 1 }
-        guard start > 0 else { return nil }
+        guard let minStart = page.lastIndex(where: isRow) ?? page.firstIndex(of: .totals) else { return nil }
+        var longestStart = minStart
+        while longestStart > 0, keeps[page[longestStart - 1]] == true { longestStart -= 1 }
 
-        var moved = Array(page[start...])
-        if let first = moved.first, isRow(first) { moved.insert(.tableHeader, at: 0) }
-        let height = moved.reduce(0) { $0 + (heights[$1] ?? 0) }
-        guard height <= room else { return nil }
-        return (Array(page[..<start]), moved)
+        // Prefer the longest chain of kept-together blocks. When that chain
+        // is too tall for the page, or would leave nothing on it (an invoice
+        // with two line items), fall back to the last line item alone, so the
+        // totals still end up on the page that carries the QR-bill.
+        // The shorter chain is only used when a line item stays behind: an
+        // introduction and a header alone on a page would be worse.
+        for start in Set([longestStart, minStart]).sorted() where start > 0 {
+            if start != longestStart, !page[..<start].contains(where: isRow) { continue }
+            var moved = Array(page[start...])
+            if let first = moved.first, isRow(first) { moved.insert(.tableHeader, at: 0) }
+            let height = moved.reduce(0) { $0 + (heights[$1] ?? 0) }
+            if height <= room { return (Array(page[..<start]), moved) }
+        }
+        return nil
     }
 }

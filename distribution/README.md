@@ -93,10 +93,21 @@ which always points at the newest GitHub release. For each new version:
 1. Bump the version numbers and write the changelog section (above), and run
    the tests.
 2. Commit and push to `main`.
-3. Build, check, then publish:
+3. Make sure the active GitHub account is the owner of the repository
+   (`gh api user --jq .login` prints it; if it prints another account, run
+   `gh auth switch --user lafluc`, and switch back after publishing).
+4. Build the app:
 
 ```
 ./distribution/build-release.sh
+```
+
+5. For a Developer ID build, notarise and staple the app now (see
+   [Notarising](#notarising-developer-id-only)). The publish script checks the
+   ticket with `xcrun stapler validate` and refuses without it.
+6. Check, then publish:
+
+```
 ./distribution/publish-release.sh --dry-run
 ./distribution/publish-release.sh
 ```
@@ -104,7 +115,11 @@ which always points at the newest GitHub release. For each new version:
 `publish-release.sh` reads the version from the built app and makes the tag
 `v<version>`. It refuses to publish when there is no finished build, when the
 build was made with uncommitted changes, when the build is not from the current
-tip of `origin/main`, or when a release with that tag already exists. It zips
+tip of `origin/main`, when the active GitHub account is not the owner of the
+repository (the message names the account and the `gh auth switch` command),
+when `codesign --verify --deep --strict` fails on the app, when the app is signed
+with Developer ID but `xcrun stapler validate` fails, or when a release with that
+tag already exists. It zips
 the app again with `ditto` and uploads it as `MangoAccounting.zip` every time.
 Keep that name, because the README's download link depends on it.
 

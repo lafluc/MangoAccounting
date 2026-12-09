@@ -211,11 +211,11 @@
     "de": "Auf der QR-Rechnung steht dieser Name unter «Zahlbar an». Er muss mit dem Kontoinhaber übereinstimmen, wie ihn deine Bank führt.",
     "frk": "Auf der QR-Rechnung steht der Nam unter «Zahlbar an». Der muss gnau wie der Kontoinhaber bei deiner Bank lautn."
   },
-  "You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.": {
+  "You are VAT-registered, but Settings has no valid VAT number. Art. 26 MWSTG requires it on the invoice.": {
     "de": "Du bist MWST-pflichtig, aber in den Einstellungen fehlt eine gültige MWST-Nummer. Art. 26 MWSTG verlangt sie auf der Rechnung.",
     "frk": "Du bist MWST-pflichtich, aber in die Eistellunga fehlt a gültige MWST-Nummer. Art. 26 MWSTG will se auf der Rechnung ham."
   },
-  "This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.": {
+  "This invoice was saved as VAT-registered without a valid VAT number. Art. 26 MWSTG requires it on the invoice.": {
     "de": "Diese Rechnung wurde als MWST-pflichtig ohne gültige MWST-Nummer gespeichert. Art. 26 MWSTG verlangt sie auf der Rechnung.",
     "frk": "Die Rechnung is als MWST-pflichtich ohne gültige MWST-Nummer gspeichert wordn. Art. 26 MWSTG will se auf der Rechnung ham."
   },

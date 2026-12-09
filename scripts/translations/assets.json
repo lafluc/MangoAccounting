@@ -17,7 +17,7 @@
   },
   "The yearly rate cannot be above 100 %.": {
     "de": "Der Jahressatz darf nicht über 100 % liegen.",
-    "frk": "Der Jahressatz derf net über 100 % lieng."
+    "frk": "Der Johressatz derf ned über 100 % lieng."
   },
   "The disposal date is before the purchase date.": {
     "de": "Das Abgangsdatum liegt vor dem Kaufdatum.",
@@ -41,7 +41,7 @@
   },
   "Don't also book the purchase as an expense — it is deducted through depreciation.": {
     "de": "Den Kauf nicht zusätzlich als Aufwand buchen – er wird über die Abschreibung abgezogen.",
-    "frk": "Den Kauf net zusätzlich als Aufwand buchn – er werd über die Abschreibung abgezoong."
+    "frk": "Den Kauf ned zusätzlich als Aufwand buchn – er werd über die Abschreibung abgezoong."
   },
   "Confirm Class": {
     "de": "Klasse bestätigen",
@@ -51,9 +51,9 @@
     "de": "Die angezeigte Klasse beibehalten",
     "frk": "Die angezeichte Klasse beibehaltn"
   },
-  "This rate is above the ESTV standard rate for the class. The tax office may add the excess back.": {
-    "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechnen.",
-    "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechna."
+  "This rate is above the ESTV standard rate for the class. A higher rate is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
+    "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Ein höherer Satz ist nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG).",
+    "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
   },
   "Changing the rule changes the figures of past years for this asset.": {
     "de": "Eine andere Regel ändert die Zahlen vergangener Jahre dieser Anlage.",
@@ -189,7 +189,7 @@
   },
   "No assets in %@.": {
     "de": "Keine Anlagen in %@.",
-    "frk": "Kane Anlachn in %@."
+    "frk": "Kane Anlagn in %@."
   },
   "Class inferred from rate — please confirm": {
     "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen",
@@ -209,7 +209,7 @@
   },
   "This removes “%@” from every depreciation table. The deletion stays in the change log and cannot be undone.": {
     "de": "Dies entfernt «%@» aus allen Abschreibungstabellen. Die Löschung bleibt im Änderungsprotokoll und kann nicht rückgängig gemacht werden.",
-    "frk": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn net rückgängich gmacht wern."
+    "frk": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn ned rückgängich gmacht wern."
   },
   "This changes the closed fiscal year(s) %@.": {
     "de": "Dies ändert die abgeschlossenen Geschäftsjahre %@.",
@@ -231,10 +231,6 @@
     "de": "Du holst die MWST zurück, daher ist der Preis ohne MWST die Anschaffungskosten. Gib den Preis ohne MWST ein: Er ist auch die Basis des Privatanteils.",
     "frk": "Du holst da MWST zruck, drum is da Preis ohne MWST dei Anschaffungskostn. Gib den Preis ohne MWST ei: Er is aa die Basis vom Privatanteil."
   },
-  "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.": {
-    "de": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerverwaltung berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus.",
-    "frk": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerverwaltung rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
-  },
   "Class inferred from the rate — please confirm. It is stored once you confirm it.": {
     "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen. Sie wird erst nach deiner Bestätigung festgehalten.",
     "frk": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie wird erst nach deiner Bestätichung festgehaltn."
@@ -249,7 +245,7 @@
   },
   "This changes the figures of %@, which may already be filed. The change is recorded in the change log. Close filed years in the Annual Report to protect them.": {
     "de": "Dies ändert die Zahlen von %@, die möglicherweise schon eingereicht sind. Die Änderung wird im Änderungsprotokoll festgehalten. Schliesse eingereichte Jahre in der Jahresrechnung ab, um sie zu schützen.",
-    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Jahresrechnung ab, um sie zu schützn."
+    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
   },
   "Disposed in %@": {
     "de": "Abgegangen in %@",
@@ -293,11 +289,11 @@
   },
   "No Assets Yet": {
     "de": "Noch keine Anlagen",
-    "frk": "Nu kane Anlachn"
+    "frk": "Nu kane Anlagn"
   },
   "Business Assets": {
     "de": "Geschäftsanlagen",
-    "frk": "Gschäftsanlachn"
+    "frk": "Gschäftsanlagn"
   },
   "Asset class (ESTV)": {
     "de": "Anlageklasse (ESTV)",

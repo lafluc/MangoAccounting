@@ -21,6 +21,10 @@ Run from the repository root:
 Idempotent: existing translations are only overwritten when a source supplies a
 different value for the same key.
 
+Catalog keys that no translations source lists and that no Swift source of the
+app uses are removed; --check reports translations entries that no Swift source
+uses, and keys that are both in a translations source and in REMOVE.
+
 --check lists every catalog key that would still lack a de or frk translation
 after applying all sources, every file entry missing one, conflicting entries
 between files, and translations whose format specifiers (%@, %lld, …) differ
@@ -37,8 +41,26 @@ import re
 import sys
 
 CATALOG = pathlib.Path("Localizable.xcstrings")
+SOURCE_DIR = pathlib.Path("MangoAccounting")
+# Swift files whose literals are never catalog keys: the invoice's own
+# languages (de, en, fr, it) are picked in code, not looked up in the catalog.
+NOT_CATALOG_SOURCES = {"InvoiceL10n.swift"}
 TRANSLATIONS_DIR = pathlib.Path("scripts/translations")
 LANGUAGES = ("de", "frk")
+
+# frk spellings that scripts/translations/GLOSSARY.md rules out: pattern -> the
+# spelling to use instead. --check flags every frk value that contains one.
+FRK_VARIANTS = {
+    r"Geschäftsjahre?n?|Gschäftsjahre?n?|Geschäftsjohr": "Gschäftsjohr",
+    r"[Jj]ahr": "Johr",
+    r"[Rr]echnungen\b": "Rechnunga",
+    r"[Bb]uchungen\b": "Buchunga",
+    r"Dateien\b|Dateia\b": "Datein",
+    r"Anlagen|Anlachen|Anlachn|Anlage(?!n)": "Anlagn",
+    r"Geschäft": "Gschäft",
+    r"\bnet\b": "ned",
+    r"\bWarn-|\bWaren\b|\bWaren-": "Waar-",
+}
 
 # printf-style specifiers as SwiftUI writes them into keys (%@, %lld, %.2f, %1$@).
 # No space flag: "8.1 % auf" in a German sentence is text, not "% a".
@@ -49,13 +71,6 @@ FORMAT_SPECIFIER = re.compile(
 # key -> (de, frk)
 TRANSLATIONS: dict[str, tuple[str, str]] = {
     # ---- Annual report (in-app labels; the generated PDF stays German) ----
-    "Balance Sheet Data (as of 31 December)": (
-        "Bilanzdaten (Stichtag 31.12.)", "Bilanzdatn (Stichtag 31.12.)"),
-    "Income Statement %@": ("Erfolgsrechnung %@", "Erfolgsrechnung %@"),
-    "Liquid assets (bank/cash) in CHF": (
-        "Flüssige Mittel (Bank/Kasse) in CHF", "Flüssige Mittel (Bank/Kass) in CHF"),
-    "Liabilities (debts) in CHF": (
-        "Fremdkapital (Schulden) in CHF", "Fremdkapital (Schuldn) in CHF"),
 
     # ---- Asset classes (never extracted, so always showed in English) ----
     "IT & Computer": ("IT & Computer", "IT & Computer"),
@@ -68,13 +83,10 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
 
     # ---- Previously missing everyday strings ----
     "Uncategorized": ("Ohne Kategorie", "Ohne Kategorie"),
-    "N/A": ("k. A.", "k. A."),
-    "PDF Document": ("PDF-Dokument", "PDF-Dokument"),
     "Update": ("Aktualisieren", "Aktualisiern"),
     "Duplicate": ("Duplizieren", "Dupliziern"),
 
     # ---- Format strings that had no translation ----
-    "%@ • %.1f%%": ("%@ • %.1f%%", "%@ • %.1f%%"),
     "(%@ %@)": ("(%@ %@)", "(%@ %@)"),
     "01.01.%@ – 31.12.%@": ("01.01.%@ – 31.12.%@", "01.01.%@ – 31.12.%@"),
 
@@ -90,9 +102,6 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
         "Wähle ein anderes Geschäftsjahr oder setze die Filter zurück.",
         "Kane Buchunga in dem Johr, Typ oder der Kategorie. "
         "Nimm a anders Gschäftsjohr oder mach die Filter weg."),
-    "Use the ‘+’ button to add your first income or expense entry for this year.": (
-        "Nutze den ‘+’ Knopf, um die erste Buchung für dieses Jahr zu erstellen.",
-        "Nimm den ‘+’ Knopf für dei erschte Buchung in dem Johr."),
     "Use this title and fill in its usual type, category and currency": (
         "Diesen Titel übernehmen und Typ, Kategorie und Währung wie üblich ausfüllen",
         "Den Titl nehma und Typ, Kategorie und Währung wie üblich neidou"),
@@ -101,10 +110,8 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     "Edit Invoice": ("Rechnung bearbeiten", "Rechnung bearbeitn"),
     "Duplicate as New Invoice": (
         "Als neue Rechnung duplizieren", "Als neue Rechnung dupliziern"),
-    "Editable": ("Bearbeitbar", "Bearbeitbar"),
     "PDF only": ("Nur PDF", "Nur PDF"),
     "Save Changes": ("Änderungen speichern", "Änderunga speichern"),
-    "Page %d of %d": ("Seite %d von %d", "Seitn %d vo %d"),
     "Remove this line": ("Diese Position entfernen", "Die Postn wegmacha"),
     "Reopen this invoice and change it": (
         "Diese Rechnung erneut öffnen und ändern",
@@ -147,7 +154,6 @@ TRANSLATIONS: dict[str, tuple[str, str]] = {
     # The generated annual report is a Swiss statutory document and stays in
     # German in every language. Stated explicitly so it reads as a decision
     # rather than an untranslated key falling back to its own text.
-    "BILANZ": ("BILANZ", "BILANZ"),
 }
 
 # Keys whose English originals are in use again; the German literals that had
@@ -193,6 +199,7 @@ REMOVE = [
     "Flussige Mittel (Bank/Kasse) in CHF",   # typo'd key, replaced by an English one
     "Fremdkapital (Schulden) in CHF",
     "Balance Sheet Data (Stichtag 31.12.)",
+    "Erfolgsrechnung %@",                     # replaced by "Income Statement %@" in 1.2, itself unused now
     "Ertrag",                                 # in-app label, now "Revenue"
     "Aufwand",                                # in-app label, now "Expenses"
     "",                                       # empty key from a Picker("") label
@@ -242,6 +249,39 @@ def load_translation_files(directory: pathlib.Path) -> tuple[dict[str, tuple[str
     return merged, problems
 
 
+def source_text(directory: pathlib.Path = SOURCE_DIR) -> str:
+    """All Swift source of the app as one text, prepared for finding string literals.
+
+    Escapes are undone (\\" and \\u{201C} become the characters), and literals
+    joined with + are fused, because Xcode extracts a concatenation as one key.
+    """
+    text = "\n".join(path.read_text(encoding="utf-8") for path in sorted(directory.rglob("*.swift")) if path.name not in NOT_CATALOG_SOURCES)
+    text = re.sub(r"\\u\{([0-9A-Fa-f]+)\}", lambda match: chr(int(match.group(1), 16)), text)
+    text = text.replace('\\"', '"')
+    return re.sub(r'"\s*\+\s*"', "", text)
+
+
+def key_is_used(key: str, text: str) -> bool:
+    """Whether a Swift literal can produce the catalog key (an interpolation matches %@, %lld, ...)."""
+    if "\n" in key:
+        return True  # multi-line literals are not searched, so such keys are kept
+    pattern = ""
+    position = 0
+    for match in FORMAT_SPECIFIER.finditer(key):
+        pattern += re.escape(key[position:match.start()])
+        # An interpolation \(...) may hold quotes of its own; any other
+        # character of the literal may not be a quote.
+        pattern += "%" if match.group(0) == "%%" else r'(?:\\\([^\n]*?\)|[^"\n])*?'
+        position = match.end()
+    pattern += re.escape(key[position:])
+    return re.search('"' + pattern + '"', text) is not None
+
+
+def unused_keys(keys, text: str) -> list[str]:
+    """Keys that no Swift literal of the app can produce."""
+    return sorted(key for key in keys if key and not key_is_used(key, text))
+
+
 def apply_translations(strings: dict, translations: dict[str, tuple[str, str]]) -> tuple[int, int]:
     """Writes de and frk for every key. Returns (added keys, changed values)."""
     added = updated = 0
@@ -281,6 +321,18 @@ def check(catalog: dict, translations: dict[str, tuple[str, str]], problems: lis
     apply_translations(strings, translations)
     for key in REMOVE:
         strings.pop(key, None)
+    text = source_text()
+    unused_entries = unused_keys(translations, text)
+    dropped = unused_keys([key for key in strings if key not in translations], text)
+    for key in dropped:
+        del strings[key]
+    clashes = sorted(key for key in REMOVE if key in translations)
+    spelling = [
+        f"  {key!r}: {match.group(0)!r} should be {preferred!r}"
+        for key, (_, frk) in sorted(translations.items())
+        for pattern, preferred in FRK_VARIANTS.items()
+        for match in [re.search(pattern, frk)] if match
+    ]
 
     missing: list[str] = []
     mismatched: list[str] = []
@@ -302,13 +354,24 @@ def check(catalog: dict, translations: dict[str, tuple[str, str]], problems: lis
         print(f"{len(problems)} problem(s) in {TRANSLATIONS_DIR}/:")
         for problem in problems:
             print(f"  {problem}")
+    if spelling:
+        print(f"{len(spelling)} frk value(s) with a spelling that GLOSSARY.md rules out:")
+        print("\n".join(spelling))
+    if clashes:
+        print(f"{len(clashes)} key(s) are both listed in a translations source and in REMOVE (each run would add and remove them):")
+        print("\n".join(f"  {key!r}" for key in clashes))
+    if unused_entries:
+        print(f"{len(unused_entries)} translation entr(ies) whose key no Swift source of the app uses (delete them):")
+        print("\n".join(f"  {key!r}" for key in unused_entries))
+    if dropped:
+        print(f"note: a run would drop {len(dropped)} unused catalog key(s) that no translations source lists")
     if missing:
         print(f"{len(missing)} catalog key(s) without a de or frk translation:")
         print("\n".join(missing))
     if mismatched:
         print(f"{len(mismatched)} translation(s) whose format specifiers differ from the key:")
         print("\n".join(mismatched))
-    if not (problems or missing or mismatched):
+    if not (problems or missing or mismatched or clashes or unused_entries or spelling):
         print(f"ok: all {len(strings)} keys have de and frk translations")
         return 0
     return 1
@@ -349,6 +412,11 @@ def main(argv: list[str] | None = None) -> int:
     for key in REMOVE:
         if strings.pop(key, None) is not None:
             removed += 1
+    # Keys that no translations source lists and no Swift source of the app uses.
+    text = source_text()
+    for key in unused_keys([key for key in strings if key not in translations], text):
+        del strings[key]
+        removed += 1
 
     catalog["strings"] = dict(sorted(strings.items()))
     CATALOG.write_text(

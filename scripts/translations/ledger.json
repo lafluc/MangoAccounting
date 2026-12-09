@@ -81,15 +81,15 @@
   },
   "Fiscal Year Closed": {
     "de": "Geschäftsjahr abgeschlossen",
-    "frk": "Gschäftsjahr abgschlossn"
+    "frk": "Gschäftsjohr abgschlossn"
   },
   "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
+    "frk": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
   },
   "Fiscal year %@ is closed. You can still save; the change is logged.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjahr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
+    "frk": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
   },
   "From – to, purpose (e.g. Zurich – Lucerne, client shoot)": {
     "de": "Von – nach, Zweck (z. B. Zürich – Luzern, Kundenshooting)",
@@ -209,7 +209,7 @@
   },
   "The fiscal year %@ is closed.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen.",
-    "frk": "Des Gschäftsjahr %@ is abgschlossn."
+    "frk": "Des Gschäftsjohr %@ is abgschlossn."
   },
   "The image could not be shown.": {
     "de": "Das Bild konnte nicht angezeigt werden.",
@@ -221,7 +221,7 @@
   },
   "The voucher number will change because the date moves to fiscal year %@.": {
     "de": "Die Belegnummer ändert sich, weil das Datum in das Geschäftsjahr %@ wechselt.",
-    "frk": "Die Belegnummer ändert sich, weil des Datum ins Gschäftsjahr %@ wechselt."
+    "frk": "Die Belegnummer ändert sich, weil des Datum ins Gschäftsjohr %@ wechselt."
   },
   "There is already a category with this name.": {
     "de": "Es gibt bereits eine Kategorie mit diesem Namen.",
@@ -233,7 +233,7 @@
   },
   "This fiscal year is closed. Changes are allowed and are logged.": {
     "de": "Dieses Geschäftsjahr ist abgeschlossen. Änderungen sind möglich und werden protokolliert.",
-    "frk": "Des Gschäftsjahr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
+    "frk": "Des Gschäftsjohr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
   },
   "This name is used by the app itself. Choose another one.": {
     "de": "Dieser Name wird von der App selbst verwendet. Wähle einen anderen.",
@@ -273,7 +273,7 @@
   },
   "Only PDF files and images (JPG, PNG, HEIC, TIFF) can be attached.": {
     "de": "Nur PDF-Dateien und Bilder (JPG, PNG, HEIC, TIFF) können angehängt werden.",
-    "frk": "Nur PDF-Dateien und Bilder (JPG, PNG, HEIC, TIFF) könna dranghängt wärn."
+    "frk": "Nur PDF-Datein und Bilder (JPG, PNG, HEIC, TIFF) könna dranghängt wärn."
   },
   "Total income": {
     "de": "Total Einnahmen",
@@ -297,11 +297,11 @@
   },
   "All fiscal years": {
     "de": "Alle Geschäftsjahre",
-    "frk": "Alle Gschäftsjahre"
+    "frk": "Alle Gschäftsjohr"
   },
   "Rename in a Closed Fiscal Year?": {
     "de": "Im abgeschlossenen Geschäftsjahr umbenennen?",
-    "frk": "Im abgschlossenen Gschäftsjahr umbenenna?"
+    "frk": "Im abgschlossenen Gschäftsjohr umbenenna?"
   },
   "Rename": {
     "de": "Umbenennen",
@@ -317,7 +317,7 @@
   },
   "Add your first income or expense transaction for this year.": {
     "de": "Erfasse deine erste Einnahme oder Ausgabe für dieses Jahr.",
-    "frk": "Erfass dei erschde Einnahm oder Ausgab für des Jahr."
+    "frk": "Erfass dei erschde Einnahm oder Ausgab für des Johr."
   },
   "Change log": {
     "de": "Änderungsprotokoll",
@@ -361,11 +361,11 @@
   },
   "Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.": {
     "de": "Von 1 Buchung verwendet. Sie behält diesen Kategorienamen und erscheint weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
-    "frk": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+    "frk": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
   },
   "Renames 1 transaction in closed fiscal year %@. The change is logged.": {
     "de": "Benennt 1 Buchung im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt 1 Buchung im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+    "frk": "Benennt 1 Buchung im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
   },
   "Records must be kept until %@ (Art. 958f OR). Delete only transactions recorded in error. The deletion is logged and the receipt is kept in the change log.": {
     "de": "Geschäftsunterlagen müssen bis %@ aufbewahrt werden (Art. 958f OR). Lösche nur irrtümlich erfasste Buchungen. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
@@ -389,10 +389,10 @@
   },
   "Renames %@ transactions in closed fiscal year %@. The change is logged.": {
     "de": "Benennt %@ Buchungen im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt %@ Buchunga im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+    "frk": "Benennt %@ Buchunga im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
   },
   "Used by %@ transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.": {
     "de": "Von %@ Buchungen verwendet. Sie behalten diesen Kategorienamen und erscheinen weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
-    "frk": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+    "frk": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
   }
 }

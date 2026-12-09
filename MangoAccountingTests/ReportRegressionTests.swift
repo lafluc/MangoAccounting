@@ -9,7 +9,10 @@
 //  own-goods figures were added (commit 2e037c7). The one later addition for
 //  every book with assets, the summary for ESTV Form 15a, Ziffern 8 m, 8 n
 //  and 9 under the asset schedule, is left out of the fingerprint;
-//  Form15aAssetSummaryTests cover it.
+//  Form15aAssetSummaryTests cover it. The 2.0 text pass renamed labels
+//  (customer receivables, unpaid supplier invoices, assets, the journal
+//  note); a comparison of the old and new texts line by line showed that only
+//  those labels changed, and the fingerprints were recorded again.
 //
 
 import CryptoKit
@@ -72,15 +75,15 @@ struct ReportRegressionTests {
     @Test("the two-year scenario, 2025 (opening values) and 2026")
     func twoYearScenario() {
         let scenario = TwoYearScenario()
-        expectFingerprint(scenario.report(2025), "a185f74c85dc1718809069f4e31fc432ee20c9e99f4a0fdb6141ef25a888640b")
-        expectFingerprint(scenario.report(2026), "98daa50de0e213117b521d97e709c419f18eec1695c8b6dc97d260e6a8a2fc06")
+        expectFingerprint(scenario.report(2025), "afaf37972cac7fefe669f2bb654927e5abca1a3bfe5c841cd3879e5fb72a43c8")
+        expectFingerprint(scenario.report(2026), "26fb85f0852e2e8023cb8d48aefdd49d358c2e041de8b66ef09344d2cb469e9c")
     }
 
     @Test("itemised lists with work in progress and a deposit")
     func itemisedWithWorkAndDeposit() {
         let scenario = TwoYearScenario.withWorkAndDeposit()
-        expectFingerprint(scenario.report(2025), "75277a3b3d640bb6abba009d3d1f328bcd9a830d50d1c0aa0fa1c6988691407e")
-        expectFingerprint(scenario.report(2026), "352a6f62d821a93406be60b9268206cc99b200c552f29b2b51fd7e15932553c4")
+        expectFingerprint(scenario.report(2025), "511d4da05f51e957892f6b2fad1e6a3bd0e6627fede7dad94fcfb486d9b53c75")
+        expectFingerprint(scenario.report(2026), "cc2cd979e8aafa794b57577196a84e38c1868aabc70807e1d0a6d40558020178")
     }
 
     @Test("a VAT-registered business: every printed figure as before")
@@ -88,6 +91,6 @@ struct ReportRegressionTests {
         let scenario = TwoYearScenario()
         scenario.identity.vatNumber = "CHE-123.456.788 MWST"
         scenario.identity.isVATRegistered = true
-        expectFingerprint(scenario.report(2026), rowsOnly: true, "8732301f2e203599374e08702c8b0ab7cded83a6d53cab7755f15d411f668d31")
+        expectFingerprint(scenario.report(2026), rowsOnly: true, "3ddd838a6a770b930ae034af2fdc3a16e5d35814625ef6dd7b7becb63c72eefd")
     }
 }

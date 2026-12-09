@@ -65,4 +65,9 @@ enum SettingsValidation {
 
     /// Payment term in days, kept to what an invoice can sensibly carry.
     static let paymentTermRange = 0...365
+
+    /// `days` brought into `paymentTermRange`.
+    static func clampedPaymentTerm(_ days: Int) -> Int {
+        min(max(days, paymentTermRange.lowerBound), paymentTermRange.upperBound)
+    }
 }

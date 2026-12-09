@@ -221,23 +221,15 @@ struct TransactionsListView: View {
 
     private var yearMenu: some View {
         HStack(spacing: 8) {
-            Menu {
+            // The same picker as the asset register, so the control looks and
+            // behaves the same in both lists.
+            Picker("Fiscal year", selection: $selectedYear) {
                 ForEach(availableYears, id: \.self) { year in
-                    Button {
-                        selectedYear = year
-                    } label: {
-                        if selectedYear == year {
-                            Label(FiscalCalendar.yearText(year), systemImage: "checkmark")
-                        } else {
-                            Text(FiscalCalendar.yearText(year))
-                        }
-                    }
+                    Text(verbatim: FiscalCalendar.yearText(year)).tag(year)
                 }
-            } label: {
-                Text(FiscalCalendar.yearText(selectedYear)).monospacedDigit()
             }
+            .labelsHidden()
             .fixedSize()
-            .accessibilityLabel("Fiscal year")
 
             if fiscalYearLock.isClosed(selectedYear) {
                 StatusBadge("Closed", tone: .warning, systemImage: "lock.fill")
@@ -517,6 +509,9 @@ private struct FilterChip: View {
             .foregroundStyle(AppTheme.textPrimary)
         }
         .buttonStyle(.plain)
+        // The label states the action and keeps the filter's text, so VoiceOver
+        // does not read the bare text of a button that removes it.
+        .accessibilityLabel(Text("Remove filter:") + Text(verbatim: " ") + text)
         .help("Remove this filter")
     }
 }

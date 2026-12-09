@@ -117,7 +117,7 @@ struct TransactionDetailView: View {
     private var receiptCard: some View {
         SectionCard("Receipt", systemImage: "paperclip") {
             if let receipt = transaction.receipt {
-                ReceiptPreview(file: receipt, maxHeight: 340)
+                ReceiptPreview(file: receipt, maxHeight: nil)
                 HStack(spacing: 12) {
                     #if os(macOS)
                     Button { openInPreview(receipt) } label: {

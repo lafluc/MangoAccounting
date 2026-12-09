@@ -19,6 +19,8 @@ struct CategoryManagementSheet: View {
     @State private var showRenameAlert = false
 
     @State private var alert: AlertRequest?
+    /// The kind whose "New ... Category" field has the keyboard focus, if any.
+    @FocusState private var focusedAddField: TransactionKind?
 
     private let kinds: [TransactionKind] = [.income, .expense]
 
@@ -54,7 +56,8 @@ struct CategoryManagementSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .keyboardShortcut(.defaultAction)
+                        // Return in an add field adds the category; it must not close the sheet.
+                        .keyboardShortcut(focusedAddField == nil ? .defaultAction : nil)
                 }
             }
             .alert("Rename Category", isPresented: $showRenameAlert) {
@@ -69,6 +72,10 @@ struct CategoryManagementSheet: View {
         // to keep its own slot, so results are reported through this one.
         .appAlert($alert)
         .task { loadUsage() }
+        // Escape closes the sheet like Return on Done. While a text field is
+        // being edited, the first Escape ends the edit (the typed text stays)
+        // and a second Escape closes the sheet.
+        .onExitCommand { dismiss() }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 500, minHeight: 520, idealHeight: 620)
         #endif
@@ -175,6 +182,7 @@ struct CategoryManagementSheet: View {
                     text: Binding(get: { newName[kind] ?? "" }, set: { newName[kind] = $0; addError[kind] = nil })
                 )
                 .textFieldStyle(.roundedBorder)
+                .focused($focusedAddField, equals: kind)
                 .onSubmit { add(kind) }
                 Button("Add") { add(kind) }
                     .disabled(CategoryRules.cleaned(newName[kind] ?? "").isEmpty)

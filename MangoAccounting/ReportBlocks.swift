@@ -81,7 +81,7 @@ struct ReportBlockBuilder {
             (.balanceSheet, "Bilanz (Aufstellung der Vermögenslage)"),
             (.privateStatement, "Privatentnahmen und Privateinlagen, Eigenkapitalnachweis"),
             (.assetSchedule, "Anlageverzeichnis und Abschreibungstabelle"),
-            (.receivables, "Debitorenliste"),
+            (.receivables, "Kundenguthaben"),
             (.yearEndLists, yearEndListsTitle),
         ]
         if report.logbook.totalKilometres > 0 {
@@ -443,7 +443,7 @@ struct ReportBlockBuilder {
             groupRow("Aktiven", table),
             groupRow("Umlaufvermögen", table, indent: 10),
             values({ $0.liquidAssets }, label: "Flüssige Mittel", indent: 20),
-            values({ $0.receivables }, label: "Forderungen aus Lieferungen und Leistungen", indent: 20),
+            values({ $0.receivables }, label: "Kundenguthaben", indent: 20),
         ]
         if showsWorkInProgress {
             rows.append(values({ $0.workInProgress }, label: "Angefangene Arbeiten", indent: 20))
@@ -457,12 +457,12 @@ struct ReportBlockBuilder {
         rows += [
             values({ $0.currentAssets }, style: .subtotal, label: "Total Umlaufvermögen"),
             groupRow("Anlagevermögen", table, indent: 10),
-            values({ $0.fixedAssets }, label: "Sachanlagen gemäss Anlageverzeichnis", indent: 20, fromInputs: false),
+            values({ $0.fixedAssets }, label: "Anlagen gemäss Anlageverzeichnis", indent: 20, fromInputs: false),
             values({ $0.fixedAssets }, style: .subtotal, label: "Total Anlagevermögen", fromInputs: false),
             values({ $0.totalAssets }, style: .total, label: "Total Aktiven", indent: 0),
             groupRow("Passiven", table),
             groupRow("Fremdkapital", table, indent: 10),
-            values({ $0.payables }, label: "Verbindlichkeiten aus Lieferungen und Leistungen", indent: 20),
+            values({ $0.payables }, label: "Unbezahlte Lieferantenrechnungen", indent: 20),
             values({ $0.liabilities }, label: "Darlehen und übrige Verbindlichkeiten", indent: 20),
             values({ $0.debt }, style: .subtotal, label: "Total Fremdkapital"),
             values({ $0.equity }, style: .subtotal, label: "Eigenkapital"),
@@ -480,11 +480,11 @@ struct ReportBlockBuilder {
             notes.append(Self.unreadableNote)
         }
         notes.append(
-            "Forderungen aus Lieferungen und Leistungen: gemäss Debitorenliste (Abschnitt "
-                + "\(sectionNumber(.receivables))). Flüssige Mittel, \(showsWorkInProgress ? "angefangene Arbeiten, " : "")"
+            "Kundenguthaben: gemäss Abschnitt "
+                + "\(sectionNumber(.receivables)). Flüssige Mittel, \(showsWorkInProgress ? "angefangene Arbeiten, " : "")"
                 + "\(showsOtherReceivables ? "übrige Forderungen, " : "")"
-                + "\(showsStock ? "Waren- und Materialvorräte, " : "")Verbindlichkeiten und Darlehen: gemäss "
-                + "Aufstellungen per \(yearEndText) (Abschnitt \(sectionNumber(.yearEndLists))). Sachanlagen: "
+                + "\(showsStock ? "Waren- und Materialvorräte, " : "")unbezahlte Lieferantenrechnungen und Darlehen: gemäss "
+                + "Aufstellungen per \(yearEndText) (Abschnitt \(sectionNumber(.yearEndLists))). Anlagen: "
                 + "Buchwerte gemäss Anlageverzeichnis (Abschnitt 4). Das Eigenkapital ergibt sich aus den Aktiven "
                 + "abzüglich Fremdkapital; der Nachweis steht in Abschnitt 3."
         )
@@ -693,7 +693,7 @@ struct ReportBlockBuilder {
             "Abschreibungssätze: Normalsätze gemäss ESTV-Merkblatt A 1995 «Abschreibungen auf dem Anlagevermögen "
                 + "geschäftlicher Betriebe». Degressiv: Satz auf dem Buchwert, bis auf einen Erinnerungswert von "
                 + "CHF 1; linear: halber Satz auf dem Anschaffungswert. Die Abschreibungen entsprechen der "
-                + "Erfolgsrechnung, die Buchwerte per 31.12. den Sachanlagen der Bilanz.",
+                + "Erfolgsrechnung, die Buchwerte per 31.12. den Anlagen der Bilanz.",
         ]
         let classes = AssetClass.allCases.filter { assetClass in
             schedule.contains { $0.classLabelGerman == assetClass.germanLabel }
@@ -725,7 +725,7 @@ struct ReportBlockBuilder {
             notes.append(Self.vehicleShareVATNote)
         }
         if schedule.contains(where: \.exceedsNormalRate) {
-            notes.append("* Satz über dem Normalsatz: Die Steuerverwaltung kann den Mehrbetrag aufrechnen.")
+            notes.append("* Satz über dem Normalsatz: Die Steuerverwaltung kann den Mehrbetrag aufrechnen (Art. 28 DBG).")
         }
         if schedule.contains(where: \.classIsInferred) {
             notes.append("° Anlageklasse aus dem Abschreibungssatz abgeleitet (Anlage vor Version 2.0 erfasst).")
@@ -834,13 +834,13 @@ struct ReportBlockBuilder {
                 }
             }
         }
-        if rows.isEmpty { rows.append(mutedRow("Keine offenen Forderungen per \(yearEndText)", table)) }
-        rows.append(spanningTotal("Total Forderungen aus Lieferungen und Leistungen", SwissFormat.amount(list.total), table))
+        if rows.isEmpty { rows.append(mutedRow("Keine Kundenguthaben per \(yearEndText)", table)) }
+        rows.append(spanningTotal("Total Kundenguthaben", SwissFormat.amount(list.total), table))
 
         var notes = [
             "Rechnungen, die am \(yearEndText) ausgestellt, nicht storniert und noch nicht bezahlt waren, und "
                 + "Kundenguthaben ohne Rechnung aus der App gemäss Aufstellung. Das Total entspricht den "
-                + "Forderungen aus Lieferungen und Leistungen der Bilanz.",
+                + "Kundenguthaben der Bilanz.",
         ]
         if list.customerReceivables.isNotItemised {
             notes.append(Self.notItemisedNote)
@@ -852,9 +852,9 @@ struct ReportBlockBuilder {
             )
         }
 
-        return [sectionTitleBlock(entry, title: "Debitorenliste",
-                                  subtitle: "Offene Forderungen aus Lieferungen und Leistungen per \(yearEndText) · Beträge in CHF")]
-            + tableBlocks(rows, table, header: header, continuationTitle: "Debitorenliste (Fortsetzung)")
+        return [sectionTitleBlock(entry, title: "Kundenguthaben",
+                                  subtitle: "Offene Kundenguthaben per \(yearEndText) · Beträge in CHF")]
+            + tableBlocks(rows, table, header: header, continuationTitle: "Kundenguthaben (Fortsetzung)")
             + paragraphBlocks(notes)
     }
 
@@ -925,7 +925,7 @@ struct ReportBlockBuilder {
         if !lists.workInProgress.lines.isEmpty { append("Angefangene Arbeiten", lists.workInProgress) }
         if !lists.otherReceivables.lines.isEmpty { append("Übrige Forderungen", lists.otherReceivables) }
         if showsStock { append("Waren- und Materialvorräte", lists.stock) }
-        append("Verbindlichkeiten aus Lieferungen und Leistungen", lists.payables)
+        append("Unbezahlte Lieferantenrechnungen", lists.payables)
         if !lists.isUnreadable, lists.payables.lines.contains(where: { $0.payableKind == .goodsAndMaterials }) {
             rows.append(ReportRow(cells: [
                 ReportCell(text: "davon Warenschulden (ESTV-Formular 15a, Ziffer 2 c)"),
@@ -936,8 +936,8 @@ struct ReportBlockBuilder {
 
         var notes = [
             "Jedes Total entspricht der Position gleichen Namens in der Bilanz (Abschnitt "
-                + "\(sectionNumber(.balanceSheet))). Kundenguthaben: Debitorenliste (Abschnitt "
-                + "\(sectionNumber(.receivables))); Sachanlagen: Anlageverzeichnis (Abschnitt "
+                + "\(sectionNumber(.balanceSheet))). Kundenguthaben: Abschnitt "
+                + "\(sectionNumber(.receivables)); Anlagen: Anlageverzeichnis (Abschnitt "
                 + "\(sectionNumber(.assetSchedule))).",
         ]
         // A stock stated as none is part of the complete year-end lists
@@ -1001,6 +1001,25 @@ struct ReportBlockBuilder {
 
     // MARK: - Appendix: journal
 
+    /// The sentence that says how the journal's sums relate to the income
+    /// statement. The parenthesis names the lines of the statement that do not
+    /// come from bookings, each as the statement prints it, so the note
+    /// explains exactly the difference that this report has.
+    nonisolated static func journalReconciliationNote(revenueLines: [ReportLine], expenseLines: [ReportLine]) -> String {
+        let sentence = "Die Summen der Einnahmen und Ausgaben entsprechen den gebuchten Erträgen und Aufwänden der Erfolgsrechnung"
+        let derived = (revenueLines + expenseLines).filter { line in
+            switch line.kind {
+            case .income, .expense: return false
+            default: return true
+            }
+        }
+        // "./." only marks the sign of a line in the statement.
+        let names = derived.map { $0.germanLabel.replacingOccurrences(of: "./. ", with: "") }
+        guard let last = names.last else { return sentence + "." }
+        let list = names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " und " + last
+        return sentence + " (ohne \(list))."
+    }
+
     private func journalBlocks(_ entry: ReportContentsEntry) -> [ReportBlock] {
         let journal = report.journal
         let totals = report.journalTotals
@@ -1055,9 +1074,8 @@ struct ReportBlockBuilder {
 
         let notes = [
             "Beträge in CHF; Fremdwährungsbuchungen mit Originalbetrag und Kurs. Privat: Privateinlagen positiv, "
-                + "Privatentnahmen negativ. Die Summen der Einnahmen und Ausgaben entsprechen den gebuchten Erträgen "
-                + "und Aufwänden der Erfolgsrechnung (ohne Veränderung der Forderungen und Verbindlichkeiten, "
-                + "Abschreibungen, Anlagenabgänge und Privatanteil Fahrzeug).",
+                + "Privatentnahmen negativ. "
+                + Self.journalReconciliationNote(revenueLines: report.revenueLines, expenseLines: report.expenseLines),
         ]
 
         return [sectionTitleBlock(entry, title: "Journal \(yearText)",

@@ -120,6 +120,10 @@ struct TransactionRowView: View {
                     receiptIndicator
                 }
             }
+            // Layout priority for the text column and a fixed width for the
+            // amount column (below): the amount and the date are never cut,
+            // a long description is.
+            .layoutPriority(1)
 
             Spacer(minLength: 8)
 
@@ -131,6 +135,7 @@ struct TransactionRowView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textSecondary)
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)

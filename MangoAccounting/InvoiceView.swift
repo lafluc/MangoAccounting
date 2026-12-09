@@ -10,7 +10,7 @@
 // QR-bill at the foot of the last page. All text is in the invoice's own
 // language (`InvoiceL10n`), drawn in Helvetica black on white whatever the
 // app's appearance. Without a VAT registration nothing on the invoice
-// mentions VAT except the optional "not VAT-registered" note (MWSTG Art. 27).
+// mentions VAT except the optional "not VAT-registered" note (Art. 27 MWSTG).
 
 import CoreText
 import SwiftUI
@@ -296,9 +296,10 @@ struct InvoiceLayout {
             let keep: Bool
             switch block {
             // The introduction stays with the start of the table, the header
-            // with its first row, and the last row with the totals.
+            // with its first row, and the last two rows with the totals, so the
+            // last page never starts with one carried-over row.
             case .introduction, .tableHeader: keep = true
-            case .row(let index): keep = index == lastRow
+            case .row(let index): keep = lastRow.map { index >= $0 - 1 } ?? false
             // The VAT note belongs under the total.
             case .totals: keep = content.vatNote != nil
             default: keep = false
