@@ -255,6 +255,9 @@ final class ScreenSnapshotTests: XCTestCase {
                         NumberFieldMessage(refusal: NumberFieldRefusal(
                             failure: refusals[index].0, isAmount: refusals[index].1, isShown: true))
                     }
+                    // The payment term, which takes whole days.
+                    NumberFieldMessage(refusal: NumberFieldRefusal(
+                        failure: .invalid, isAmount: false, isShown: true, isWholeNumber: true))
                 }
             }
             .formStyle(.grouped))

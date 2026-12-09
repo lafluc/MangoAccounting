@@ -78,5 +78,9 @@
   "The payment date is the date of the linked transaction.": {
     "de": "Das Zahlungsdatum ist das Datum der verknüpften Buchung.",
     "frk": "Des Zahlungsdatum is des Datum vo der verknüpftn Buchung."
+  },
+  "Enter a whole number, for example 30.": {
+    "de": "Gib eine ganze Zahl ein, zum Beispiel 30.",
+    "frk": "Gib a ganze Zahl ei, zum Beispiel 30."
   }
 }

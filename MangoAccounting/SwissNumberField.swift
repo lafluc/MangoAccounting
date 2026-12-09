@@ -14,9 +14,13 @@ struct NumberFieldRefusal: Hashable {
     /// The reason shows once the typing ends: on Return, or when the field
     /// loses the focus.
     var isShown = false
+    /// The field takes whole numbers only, such as a payment term in days.
+    var isWholeNumber = false
 
     /// Why the text was refused, for the line under the field.
     var message: LocalizedStringKey {
+        // An example with decimals or thousands would not fit a whole number.
+        if isWholeNumber { return "Enter a whole number, for example 30." }
         switch failure {
         case .empty, .invalid:
             return isAmount ? "Enter an amount, for example 12’500.00." : "Enter a number, for example 1’250 or 12.5."
@@ -135,7 +139,8 @@ struct SwissNumberField: View {
             if value != nil { write(nil) }
         } catch {
             let failure = error as? SwissNumberParser.Failure ?? .invalid
-            refusal = NumberFieldRefusal(failure: failure, isAmount: style.isAmount, isShown: refusal?.isShown ?? false)
+            refusal = NumberFieldRefusal(failure: failure, isAmount: style.isAmount, isShown: refusal?.isShown ?? false,
+                                         isWholeNumber: style.maxFractionDigits == 0)
             if value != committed { write(committed) }
         }
     }
@@ -165,5 +170,44 @@ struct SwissNumberField: View {
         committed = value
         let shown = value.map(style.format) ?? ""
         if text != shown { text = shown }
+    }
+}
+
+// MARK: - Payment term
+
+/// The payment term in days, as the invoice form and Settings show it: a
+/// number field, "days", and a stepper.
+///
+/// The field is a `SwissNumberField` that takes whole numbers: text it
+/// refuses ("3O", "1.5", "45x") leaves the days as they were before the
+/// typing and sets `refusal`. A number outside
+/// `SettingsValidation.paymentTermRange` is brought into it, as the stepper
+/// keeps it.
+struct PaymentTermField: View {
+    @Binding var days: Int
+    @Binding var refusal: NumberFieldRefusal?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            SwissNumberField("Payment term", value: wholeDays, format: .swissNumber(exactFractionDigits: 0),
+                             refusal: $refusal)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 56)
+            Text("days").foregroundStyle(.secondary)
+            Stepper("Payment term", value: $days, in: SettingsValidation.paymentTermRange)
+                .labelsHidden()
+        }
+    }
+
+    /// The days as the field's number, which has no decimals.
+    private var wholeDays: Binding<Double> {
+        Binding(
+            get: { Double(days) },
+            set: { number in
+                let range = SettingsValidation.paymentTermRange
+                days = Int(min(max(number, Double(range.lowerBound)), Double(range.upperBound)))
+            }
+        )
     }
 }

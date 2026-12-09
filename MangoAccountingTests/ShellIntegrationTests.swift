@@ -204,12 +204,16 @@ struct SwissNumberFieldTests {
 
     @Test("a whole number of days is read by the same rule", arguments: ["en", "de", "frk"])
     func wholeNumbers(language: String) throws {
-        let days = SwissIntegerFormatStyle.swissInteger(language: language)
+        // The format of the payment term field (`PaymentTermField`).
+        let days = SwissNumberFormatStyle.swissNumber(exactFractionDigits: 0, language: language)
         #expect(days.format(30) == "30")
+        #expect(days.format(365) == "365")
         #expect(try days.parseStrategy.parse("30") == 30)
         #expect(try days.parseStrategy.parse(" 45 ") == 45)
-        #expect(throws: (any Error).self) { try days.parseStrategy.parse("30,5") }
-        #expect(throws: (any Error).self) { try days.parseStrategy.parse("30 days") }
+        #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try days.parseStrategy.parse("30,5") }
+        #expect(throws: SwissNumberParser.Failure.ambiguous) { try days.parseStrategy.parse("1.500") }
+        #expect(throws: SwissNumberParser.Failure.invalid) { try days.parseStrategy.parse("30 days") }
+        #expect(throws: SwissNumberParser.Failure.invalid) { try days.parseStrategy.parse("3O") }
     }
 }
 

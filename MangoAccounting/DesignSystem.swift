@@ -171,33 +171,6 @@ extension FormatStyle where Self == SwissOptionalNumberFormatStyle {
     }
 }
 
-/// A whole number in a field (days), shown without grouping and read by the
-/// same rule as every other number field, without decimals.
-struct SwissIntegerFormatStyle: ParseableFormatStyle {
-    var locale: Locale
-
-    func format(_ value: Int) -> String {
-        value.formatted(.number.grouping(.never).locale(locale))
-    }
-
-    var parseStrategy: Strategy { Strategy() }
-
-    struct Strategy: ParseStrategy {
-        func parse(_ value: String) throws -> Int {
-            let number = try SwissNumberParser.parse(value, maxFractionDigits: 0)
-            guard let whole = Int(exactly: number) else { throw SwissNumberParser.Failure.invalid }
-            return whole
-        }
-    }
-}
-
-extension FormatStyle where Self == SwissIntegerFormatStyle {
-    /// A whole number in the app's Swiss locale.
-    static func swissInteger(language: String = AppLanguage.current) -> SwissIntegerFormatStyle {
-        SwissIntegerFormatStyle(locale: SwissFormat.uiLocale(for: language))
-    }
-}
-
 // MARK: - Amounts
 
 /// An amount in Swiss format ("CHF 1’234.50") with tabular digits, for

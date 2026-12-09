@@ -235,6 +235,7 @@ struct InvoiceSettingsSection: View {
     @AppStorage("paymentTermDays") private var paymentTermDays = 30
     @AppStorage("showNotVATRegisteredNote") private var showNote = true
     @AppStorage("vatRegistered") private var vatRegistered = false
+    @State private var paymentTermRefusal: NumberFieldRefusal?
 
     /// The term as typed, kept inside `SettingsValidation.paymentTermRange`.
     private var clampedPaymentTerm: Binding<Int> {
@@ -253,19 +254,11 @@ struct InvoiceSettingsSection: View {
                 Text("Italian").tag("it")
             }
             LabeledContent("Payment term") {
-                // As in the invoice form: the number is a field in the primary
-                // colour, "days" is secondary, then the stepper.
-                HStack(spacing: 6) {
-                    TextField("Payment term", value: clampedPaymentTerm,
-                              format: .number.grouping(.never).locale(SwissFormat.uiLocale))
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 56)
-                    Text("days").foregroundStyle(.secondary)
-                    Stepper("Payment term", value: $paymentTermDays, in: SettingsValidation.paymentTermRange)
-                        .labelsHidden()
-                }
+                // As in the invoice form. Refused text leaves the stored term
+                // as it was before the typing.
+                PaymentTermField(days: clampedPaymentTerm, refusal: $paymentTermRefusal)
             }
+            NumberFieldMessage(refusal: paymentTermRefusal)
             Toggle("Note \"not VAT-registered\" on invoices", isOn: $showNote)
                 .disabled(vatRegistered)
         } header: {

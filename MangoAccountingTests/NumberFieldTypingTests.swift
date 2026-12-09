@@ -8,6 +8,8 @@
 //  left the 1.5 read from "1.5" on the way, and the form saved it. The field
 //  keeps the text, gives the value back what it was before the typing when
 //  the text is refused, and reports the refusal, so the form does not save.
+//  The payment term in the invoice form and in Settings is such a field too
+//  (`PaymentTermField`): bound through a format, "3O" stored 3 days.
 //
 
 import AppKit
@@ -44,6 +46,25 @@ private struct NumberForm: View {
     }
 }
 
+@MainActor
+private final class DaysModel: ObservableObject {
+    @Published var days: Int
+    @Published var refusal: NumberFieldRefusal?
+
+    init(days: Int) { self.days = days }
+}
+
+private struct DaysForm: View {
+    @ObservedObject var model: DaysModel
+
+    var body: some View {
+        Form {
+            PaymentTermField(days: $model.days, refusal: $model.refusal)
+        }
+        .formStyle(.grouped)
+    }
+}
+
 private final class TypingWindow: NSWindow {
     override var canBecomeKey: Bool { true }
 }
@@ -73,11 +94,35 @@ private final class TypingHost {
         hosting.layoutSubtreeIfNeeded()
     }
 
-    func field(placeholder: String) -> NSTextField? {
+    /// The editable text fields, in the order of the view hierarchy.
+    func fields() -> [NSTextField] {
         func fields(in view: NSView) -> [NSTextField] {
             ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields(in:))
         }
-        return fields(in: hosting).first { $0.placeholderString == placeholder }
+        return fields(in: hosting)
+    }
+
+    func field(placeholder: String) -> NSTextField? {
+        fields().first { $0.placeholderString == placeholder }
+    }
+
+    /// Presses ⌘↩, as the keyboard does; returns whether a control took it.
+    func commandReturn() -> Bool {
+        guard let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+            isARepeat: false, keyCode: 36
+        ) else { return false }
+        return window.performKeyEquivalent(with: event)
+    }
+
+    /// Waits until `condition` holds, for at most `seconds`: in the full
+    /// suite, other suites hold the main actor for seconds at a time.
+    func wait(seconds: Double = 30, until condition: () -> Bool) async throws {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end {
+            try await settle(50)
+        }
     }
 
     /// The text being edited in `field`, read from its field editor.
@@ -147,6 +192,7 @@ private final class TypingHost {
     }
 
     func close() {
+        if let sheet = window.attachedSheet { window.endSheet(sheet) }
         window.orderOut(nil)
     }
 }
@@ -274,6 +320,11 @@ extension NumberFieldEditingTests {
             #expect(message(.ambiguous, isAmount: true) == "Thousands or decimals? Write 12’500 or 12.50.")
             #expect(message(.ambiguous, isAmount: false) == "Thousands or decimals? Write 1’500 or 1.5.")
             #expect(message(.tooManyDecimals, isAmount: false) == "Too many decimals for this field.")
+            // A whole number: one reason, whatever the failure.
+            for failure in [SwissNumberParser.Failure.empty, .invalid, .tooManyDecimals, .ambiguous] {
+                #expect(NumberFieldRefusal(failure: failure, isAmount: false, isWholeNumber: true).message
+                        == "Enter a whole number, for example 30.")
+            }
         }
 
         @Test("the transaction editor does not save a refused amount; it saves the amount typed after it")
@@ -304,6 +355,94 @@ extension NumberFieldEditingTests {
             try await host.click(update)
             #expect(fuel.amount == 96.5)
             #expect(fuel.originalAmount == 96.5)
+        }
+
+        @Test("the payment term takes whole days: refused text leaves the days as they were and asks for a whole number")
+        func paymentTerm() async throws {
+            let model = DaysModel(days: 30)
+            let host = TypingHost(DaysForm(model: model), size: CGSize(width: 420, height: 160))
+            defer { host.close() }
+            try await host.settle(300)
+            let field = try #require(host.fields().first)
+
+            // Bound through a format, "3O" stored 3 days, "1.5" 1 day and "45x" 45 days.
+            for text in ["3O", "1.5", "45x", "1.500"] {
+                try await host.type(text, into: field)
+                try await host.press("\r")
+                #expect(model.days == 30, "\(text)")
+                #expect(field.stringValue == text)
+                #expect(model.refusal?.isShown == true, "\(text)")
+                #expect(model.refusal?.message == "Enter a whole number, for example 30.", "\(text)")
+            }
+
+            try await host.type("45", into: field)
+            #expect(model.days == 45)
+            #expect(model.refusal == nil)
+            // Beyond the range, as the stepper keeps it.
+            try await host.type("400", into: field)
+            try await host.press("\r")
+            #expect(model.days == 365)
+            #expect(field.stringValue == "365")
+        }
+
+        @Test("Settings keeps the payment term it had before refused text")
+        func paymentTermInSettings() async throws {
+            let suite = "MangoPaymentTerm-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(45, forKey: "paymentTermDays")
+            let host = TypingHost(Form { InvoiceSettingsSection() }.formStyle(.grouped).defaultAppStorage(defaults),
+                                  size: CGSize(width: 620, height: 360))
+            defer { host.close() }
+            try await host.settle(300)
+            let field = try #require(host.fields().first { $0.stringValue == "45" })
+
+            // Bound through the system's number format, "3O" stored 3 days.
+            try await host.type("3O", into: field)
+            try await host.press("\r")
+            #expect(defaults.integer(forKey: "paymentTermDays") == 45)
+            #expect(field.stringValue == "3O")
+
+            try await host.type("60", into: field)
+            try await host.press("\r")
+            #expect(defaults.integer(forKey: "paymentTermDays") == 60)
+        }
+
+        @Test("the invoice form makes no PDF while the payment term holds refused text")
+        func paymentTermInInvoiceForm() async throws {
+            let fixture = SnapshotFixture(language: "en")
+            fixture.activateLanguage()
+            defer { fixture.finish() }
+            var invoice = InvoiceSnapshots.vatInvoice()
+            invoice.paymentTermDays = 45
+            invoice.updateDueDate()
+            let document = SavedDocument(
+                number: invoice.number, fileName: DocumentStore.invoiceFileName(for: invoice.number),
+                date: invoice.invoiceDate, type: .invoice, clientName: invoice.client.name
+            )
+            // An archived invoice opened for editing: the form saves nothing on
+            // its own. In a titled window the PDF preview opens as a sheet.
+            let host = TypingHost(fixture.environment(NavigationStack {
+                InvoiceGeneratorView(editingDocument: document, initialDraft: invoice)
+            }), size: CGSize(width: 1_000, height: 1_600), titled: true)
+            defer { host.close() }
+            try await host.settle(800)
+            let field = try #require(host.fields().first { $0.stringValue == "45" }, "the payment term field")
+
+            // Bound through a format, "3O" stored 3 days, and ⌘↩ made the PDF.
+            try await host.type("3O", into: field)
+            try await host.press("\r")
+            #expect(!host.commandReturn(), "Generate & Preview PDF is disabled")
+            try await host.settle(500)
+            #expect(host.window.attachedSheet == nil)
+            #expect(field.stringValue == "3O")
+
+            // Corrected, the same keys make the PDF and show its preview.
+            try await host.type("60", into: field)
+            try await host.press("\r")
+            #expect(host.commandReturn())
+            try await host.wait { host.window.attachedSheet != nil }
+            #expect(host.window.attachedSheet != nil, "the preview of the PDF")
         }
     }
 }

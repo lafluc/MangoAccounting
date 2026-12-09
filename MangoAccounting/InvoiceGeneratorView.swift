@@ -51,6 +51,8 @@ struct InvoiceGeneratorView: View {
     /// Text that a line's quantity or unit price field refused, by line
     /// (`SwissNumberField`).
     @State private var lineRefusals: [UUID: InvoiceLineRefusals] = [:]
+    /// Text that the payment term field refused.
+    @State private var paymentTermRefusal: NumberFieldRefusal?
 
     private enum Mode { case compose, edit, duplicate }
 
@@ -283,7 +285,7 @@ struct InvoiceGeneratorView: View {
         Binding {
             draft.paymentTermDays
         } set: {
-            draft.paymentTermDays = min(max($0, 0), 365)
+            draft.paymentTermDays = SettingsValidation.clampedPaymentTerm($0)
             draft.updateDueDate()
         }
     }
@@ -347,16 +349,9 @@ struct InvoiceGeneratorView: View {
             }
 
             LabeledContent("Payment term") {
-                HStack(spacing: 6) {
-                    TextField("Payment term", value: paymentTermDays, format: .swissInteger())
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 56)
-                    Text("days").foregroundStyle(.secondary)
-                    Stepper("Payment term", value: paymentTermDays, in: 0...365)
-                        .labelsHidden()
-                }
+                PaymentTermField(days: paymentTermDays, refusal: $paymentTermRefusal)
             }
+            NumberFieldMessage(refusal: paymentTermRefusal)
             LabeledContent("Due date") {
                 Text(verbatim: SwissFormat.date(draft.dueDate)).monospacedDigit()
             }
@@ -517,10 +512,11 @@ struct InvoiceGeneratorView: View {
         )
     }
 
-    /// Whether a line of the invoice has a quantity or unit price whose text
-    /// was refused: the invoice would not hold what the line shows.
-    private var hasRefusedLine: Bool {
-        draft.lineItems.contains { lineRefusals[$0.id] != nil }
+    /// Whether a number field of the form holds text it refused: a line's
+    /// quantity or unit price, or the payment term. The invoice would not
+    /// hold what the form shows.
+    private var hasRefusedNumber: Bool {
+        paymentTermRefusal != nil || draft.lineItems.contains { lineRefusals[$0.id] != nil }
     }
 
     /// Runs a line's action once the field being edited has committed:
@@ -697,7 +693,7 @@ struct InvoiceGeneratorView: View {
     // MARK: - Action bar
 
     private func actionBar(_ check: InvoiceFormCheck) -> some View {
-        let canGenerate = check.canGenerate && !hasRefusedLine
+        let canGenerate = check.canGenerate && !hasRefusedNumber
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -722,7 +718,7 @@ struct InvoiceGeneratorView: View {
             Button {
                 // Commits a quantity or price still being typed before the
                 // invoice is read.
-                PendingEdits.commit { if !hasRefusedLine { generate() } }
+                PendingEdits.commit { if !hasRefusedNumber { generate() } }
             } label: {
                 Label("Generate & Preview PDF", systemImage: "doc.richtext")
             }

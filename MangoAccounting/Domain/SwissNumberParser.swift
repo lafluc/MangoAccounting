@@ -2,8 +2,8 @@
 //
 // The one rule by which every number field reads typed text: amounts, exchange
 // rates, kilometres, purchase prices, disposal proceeds, depreciation rates,
-// invoice quantities and unit prices, the invoice amount, payments, year-end
-// lists and the amounts in Settings.
+// invoice quantities and unit prices, the invoice amount, payment terms,
+// payments, year-end lists and the amounts in Settings.
 
 import Foundation
 
