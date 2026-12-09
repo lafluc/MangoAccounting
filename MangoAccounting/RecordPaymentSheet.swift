@@ -23,7 +23,7 @@ enum PaymentRecording {
     /// (`SwissNumberParser`) with at most two decimals. Nil when it is not
     /// such a number.
     static func parseAmount(_ text: String) -> Double? {
-        guard let value = try? SwissNumberParser.parse(text, maxFractionDigits: 2) else { return nil }
+        guard let value = try? SwissNumberParser.parse(text, maxFractionDigits: 2, isAmount: true) else { return nil }
         return Money.roundToCents(value)
     }
 

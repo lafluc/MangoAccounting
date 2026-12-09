@@ -15,17 +15,25 @@ import Foundation
 ///   no-break, narrow no-break). Each one stands between two digits, before
 ///   the decimal mark, and the groups after the first have three digits.
 /// - A lone "." or "," is the decimal mark: "12,50" is 12.5, "0.93", "1,5".
+///   It may also start or end the number: ".5" is 0.5 and "12." is 12.
 /// - When both "." and "," occur, the last one is the decimal mark and the
 ///   other one groups thousands in groups of three: "1.234,50" and "1,234.50"
 ///   are 1234.5. One of them several times, and the other not at all, groups
 ///   thousands: "1.234.567".
-/// - A field takes no more decimals than it shows (`maxFractionDigits`), so
-///   "12,500" in an amount field with two decimals is refused rather than
-///   read as 12.5.
+/// - A field takes no more decimals than it shows (`maxFractionDigits`):
+///   "12.345" in a field with two decimals is refused, not rounded.
+/// - A lone mark before exactly three digits, after one to three digits that
+///   do not start with 0 ("1.500", "12,500"), may be meant to group
+///   thousands. It is refused as ambiguous in every amount of money
+///   (`isAmount`), whatever decimals the field takes, and in every other
+///   field that takes fewer than three decimals (kilometres, days). Only a
+///   rate or a quantity that takes three or more decimals reads it as the
+///   decimal mark: an exchange rate "1.125". "0.125" and "1.1250" are never
+///   ambiguous.
 ///
 /// Anything else is refused: letters, a currency code, two decimal marks,
-/// misplaced groups ("1.2.3", "12,3,4"), a mark at the start or end. A field
-/// then keeps its last valid value, which the user sees.
+/// misplaced groups ("1.2.3", "12,3,4"), grouping marks at the start or end.
+/// A field then keeps its last valid value, which the user sees.
 enum SwissNumberParser {
 
     enum Failure: Error, Equatable {
@@ -35,8 +43,9 @@ enum SwissNumberParser {
         case invalid
         /// More decimals than the field takes.
         case tooManyDecimals
-        /// One "." or "," before exactly three digits where the field takes
-        /// fewer decimals: "1.234" or "12,500" may be meant as thousands.
+        /// One "." or "," before exactly three digits in an amount, or in a
+        /// field that takes fewer decimals: "1.234" or "12,500" may be meant
+        /// as thousands.
         case ambiguous
     }
 
@@ -45,10 +54,14 @@ enum SwissNumberParser {
 
     /// The number `text` stands for.
     ///
-    /// - Parameter maxFractionDigits: The most decimals the field takes; nil
-    ///   for no limit.
+    /// - Parameters:
+    ///   - maxFractionDigits: The most decimals the field takes; nil for no
+    ///     limit.
+    ///   - isAmount: The field holds an amount of money, so a lone mark
+    ///     before exactly three digits is ambiguous even where the field
+    ///     takes three or more decimals (an invoice's unit price).
     /// - Throws: `Failure`.
-    static func parse(_ text: String, maxFractionDigits: Int? = nil) throws -> Double {
+    static func parse(_ text: String, maxFractionDigits: Int? = nil, isAmount: Bool = false) throws -> Double {
         var body = Array(text.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !body.isEmpty else { throw Failure.empty }
         var isNegative = false
@@ -86,12 +99,11 @@ enum SwissNumberParser {
         let digits = try ungrouped(integerPart, thousandsMark: thousandsMark)
         guard !(digits.isEmpty && fraction.isEmpty) else { throw Failure.invalid }
 
-        if let maxFractionDigits, fraction.count > maxFractionDigits {
-            let couldBeThousands = maxFractionDigits < 3 && fraction.count == 3 && thousandsMark == nil
-                && !integerPart.contains(where: groupingMarks.contains)
-                && (1...3).contains(digits.count) && digits.first != "0"
-            throw couldBeThousands ? Failure.ambiguous : Failure.tooManyDecimals
-        }
+        let couldBeThousands = fraction.count == 3 && thousandsMark == nil
+            && !integerPart.contains(where: groupingMarks.contains)
+            && (1...3).contains(digits.count) && digits.first != "0"
+        if couldBeThousands, isAmount || (maxFractionDigits ?? .max) < 3 { throw Failure.ambiguous }
+        if let maxFractionDigits, fraction.count > maxFractionDigits { throw Failure.tooManyDecimals }
 
         let normalised = (isNegative ? "-" : "") + (digits.isEmpty ? "0" : String(digits))
             + (fraction.isEmpty ? "" : "." + String(fraction))

@@ -50,18 +50,21 @@ struct SwissNumberFormatStyle: ParseableFormatStyle {
     var base: FloatingPointFormatStyle<Double>
     /// The most decimals the field shows; more are refused when typed.
     var maxFractionDigits: Int?
+    /// The field holds an amount of money (`SwissNumberParser.parse`).
+    var isAmount = false
 
     func format(_ value: Double) -> String {
         base.format(value).replacingOccurrences(of: "'", with: SwissFormat.groupingSeparator)
     }
 
-    var parseStrategy: Strategy { Strategy(maxFractionDigits: maxFractionDigits) }
+    var parseStrategy: Strategy { Strategy(maxFractionDigits: maxFractionDigits, isAmount: isAmount) }
 
     struct Strategy: ParseStrategy {
         var maxFractionDigits: Int?
+        var isAmount = false
 
         func parse(_ value: String) throws -> Double {
-            try SwissNumberParser.parse(value, maxFractionDigits: maxFractionDigits)
+            try SwissNumberParser.parse(value, maxFractionDigits: maxFractionDigits, isAmount: isAmount)
         }
     }
 }
@@ -86,6 +89,25 @@ extension FormatStyle where Self == SwissNumberFormatStyle {
         language: String = AppLanguage.current
     ) -> SwissNumberFormatStyle {
         swissNumber(fractionDigits: fractionDigits...fractionDigits, language: language)
+    }
+
+    /// An amount of money with the given decimals: as `swissNumber`, and
+    /// "1.500" is refused as ambiguous whatever decimals the field takes.
+    static func swissAmount(
+        fractionDigits: ClosedRange<Int>,
+        language: String = AppLanguage.current
+    ) -> SwissNumberFormatStyle {
+        var style = swissNumber(fractionDigits: fractionDigits, language: language)
+        style.isAmount = true
+        return style
+    }
+
+    /// An amount of money with exactly `fractionDigits` decimals.
+    static func swissAmount(
+        exactFractionDigits fractionDigits: Int,
+        language: String = AppLanguage.current
+    ) -> SwissNumberFormatStyle {
+        swissAmount(fractionDigits: fractionDigits...fractionDigits, language: language)
     }
 }
 

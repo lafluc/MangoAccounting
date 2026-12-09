@@ -963,7 +963,7 @@ struct InvoiceLineItemRow: View {
                     .help(Text("Unit, for example h, Stk. or Pauschal"))
                 Text(verbatim: "×").foregroundStyle(.secondary)
                 TextField("Unit price", value: $item.unitPrice,
-                          format: .swissNumber(fractionDigits: 2...4),
+                          format: .swissAmount(fractionDigits: 2...4),
                           prompt: Text("Unit price"))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)

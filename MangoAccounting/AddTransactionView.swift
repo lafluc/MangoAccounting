@@ -257,7 +257,7 @@ struct AddTransactionView: View {
 
             if isEnteringCurrency { customCurrencyRow }
 
-            TextField("Amount", value: $form.amount, format: .swissNumber(exactFractionDigits: 2), prompt: Text("Amount"))
+            TextField("Amount", value: $form.amount, format: .swissAmount(exactFractionDigits: 2), prompt: Text("Amount"))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.amountNotPositive) {

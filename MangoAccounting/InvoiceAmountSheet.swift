@@ -99,7 +99,7 @@ struct InvoiceAmountSheet: View {
             Section {
                 LabeledContent("Amount payable") {
                     HStack(spacing: 6) {
-                        TextField("Amount payable", value: $amount, format: .swissNumber(fractionDigits: 0...2),
+                        TextField("Amount payable", value: $amount, format: .swissAmount(fractionDigits: 0...2),
                                   prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)

@@ -11,9 +11,9 @@ import Testing
 @Suite("Typed numbers")
 struct SwissNumberParserTests {
 
-    @Test("a lone point or comma is the decimal mark", arguments: [
+    @Test("a lone point or comma is the decimal mark, also at the start or the end", arguments: [
         ("12,50", 12.5), ("12.50", 12.5), ("0,93", 0.93), ("0.93", 0.93), ("1,5", 1.5), ("95,40", 95.4),
-        ("12.", 12.0), (",5", 0.5), ("1234", 1_234.0), ("0", 0.0),
+        ("12.", 12.0), ("12,", 12.0), (",5", 0.5), (".5", 0.5), ("-.5", -0.5), ("1234", 1_234.0), ("0", 0.0),
     ])
     func loneMark(text: String, expected: Double) throws {
         #expect(try SwissNumberParser.parse(text) == expected)
@@ -82,5 +82,32 @@ struct SwissNumberParserTests {
         #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("12,500", maxFractionDigits: 2) }
         #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("12.345", maxFractionDigits: 2) }
         #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("-1.234", maxFractionDigits: 2) }
+        #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("1.500", maxFractionDigits: 1) }
+        #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("1.500", maxFractionDigits: 0) }
+    }
+
+    @Test("in an amount, one mark before exactly three digits is ambiguous whatever decimals the field takes")
+    func amounts() throws {
+        // Amount fields take two decimals, an invoice's unit price four.
+        for maxFractionDigits in [2, 4] {
+            for text in ["1.500", "12,500", "123.456", "-1.234", "\u{2212}12,500"] {
+                #expect(throws: SwissNumberParser.Failure.ambiguous, "\(text), \(maxFractionDigits) decimals") {
+                    try SwissNumberParser.parse(text, maxFractionDigits: maxFractionDigits, isAmount: true)
+                }
+            }
+        }
+        // Never ambiguous: a zero before the mark, a fourth decimal, more than
+        // three digits before it, grouped thousands, or both marks.
+        #expect(try SwissNumberParser.parse("0.125", maxFractionDigits: 4, isAmount: true) == 0.125)
+        #expect(try SwissNumberParser.parse("1.1250", maxFractionDigits: 4, isAmount: true) == 1.125)
+        #expect(try SwissNumberParser.parse("1234.567", maxFractionDigits: 4, isAmount: true) == 1_234.567)
+        #expect(try SwissNumberParser.parse("1’234.567", maxFractionDigits: 4, isAmount: true) == 1_234.567)
+        #expect(try SwissNumberParser.parse("1.234,567", maxFractionDigits: 4, isAmount: true) == 1_234.567)
+        #expect(try SwissNumberParser.parse("1.234.567", maxFractionDigits: 4, isAmount: true) == 1_234_567)
+        #expect(try SwissNumberParser.parse("12,50", maxFractionDigits: 4, isAmount: true) == 12.5)
+        // A rate or a quantity that takes three decimals reads it as the decimal mark.
+        #expect(try SwissNumberParser.parse("1.125", maxFractionDigits: 6) == 1.125)
+        #expect(try SwissNumberParser.parse("1,500", maxFractionDigits: 3) == 1.5)
+        #expect(try SwissNumberParser.parse("1.500") == 1.5)
     }
 }

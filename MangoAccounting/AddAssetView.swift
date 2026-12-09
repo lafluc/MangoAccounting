@@ -127,7 +127,7 @@ struct AddAssetView: View {
             currencyRow
             LabeledContent("Purchase price") {
                 HStack(spacing: 6) {
-                    TextField("Purchase price", value: $draft.originalPrice, format: .swissNumber(fractionDigits: 0...2),
+                    TextField("Purchase price", value: $draft.originalPrice, format: .swissAmount(fractionDigits: 0...2),
                               prompt: Text(verbatim: "0.00"))
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
@@ -356,7 +356,7 @@ struct AddAssetView: View {
                 fieldIssues(.disposalBeforePurchase)
                 LabeledContent(proceedsLabel(kind)) {
                     HStack(spacing: 6) {
-                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissNumber(fractionDigits: 0...2),
+                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissAmount(fractionDigits: 0...2),
                                   prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)

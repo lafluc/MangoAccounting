@@ -149,6 +149,35 @@ struct SwissNumberFieldTests {
         #expect(try rate.parse("1,234") == 1.234)
     }
 
+    @Test("every amount field refuses one mark before three digits, whatever its decimals", arguments: ["en", "de", "frk"])
+    func amountFields(language: String) throws {
+        let amounts = [
+            // The transaction amount and the rate per kilometre.
+            SwissNumberFormatStyle.swissAmount(exactFractionDigits: 2, language: language),
+            // The purchase price, the disposal proceeds, the invoice amount.
+            SwissNumberFormatStyle.swissAmount(fractionDigits: 0...2, language: language),
+            // An invoice's unit price, which takes up to four decimals.
+            SwissNumberFormatStyle.swissAmount(fractionDigits: 2...4, language: language),
+        ]
+        for amount in amounts {
+            for text in ["1.500", "12,500", "−1.234"] {
+                #expect(throws: SwissNumberParser.Failure.ambiguous, "\(language): \(text)") {
+                    try amount.parseStrategy.parse(text)
+                }
+            }
+            #expect(try amount.parseStrategy.parse("1’500") == 1_500)
+            #expect(try amount.parseStrategy.parse("1.234,50") == 1_234.5)
+            #expect(try amount.parseStrategy.parse("12,50") == 12.5)
+        }
+        #expect(PaymentRecording.parseAmount("1.500") == nil)
+        #expect(ReportAmountParser.read("12,500") == .ambiguous)
+        // Rates and quantities read it as the decimal mark.
+        #expect(try SwissNumberFormatStyle.swissNumber(fractionDigits: 0...6, language: language).parseStrategy.parse("1.125") == 1.125)
+        #expect(try SwissNumberFormatStyle.swissNumber(fractionDigits: 0...3, language: language).parseStrategy.parse("1,500") == 1.5)
+        // An amount is shown as before.
+        #expect(SwissNumberFormatStyle.swissAmount(exactFractionDigits: 2, language: language).format(9_550.5) == "9\u{2019}550.50")
+    }
+
     @Test("a whole number of days is read by the same rule", arguments: ["en", "de", "frk"])
     func wholeNumbers(language: String) throws {
         let days = SwissIntegerFormatStyle.swissInteger(language: language)

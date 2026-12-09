@@ -44,7 +44,7 @@ enum ReportAmountParser {
 
     static func read(_ text: String) -> Reading {
         do {
-            return .amount(Money.roundToCents(try SwissNumberParser.parse(text, maxFractionDigits: 2)))
+            return .amount(Money.roundToCents(try SwissNumberParser.parse(text, maxFractionDigits: 2, isAmount: true)))
         } catch SwissNumberParser.Failure.empty {
             return .empty
         } catch SwissNumberParser.Failure.ambiguous {
