@@ -256,6 +256,11 @@ struct ReportBlockBuilder {
 
     static let costOfGoodsTitle = "Für ESTV-Formular 15a, Ziffern 2 und 3"
     static let notDeterminedText = "nicht ermittelt"
+    /// Why goods debts (c, d) read «nicht aufgeschlüsselt»: the Kreditoren are
+    /// one total, so the goods debts in it are unknown.
+    static let goodsDebtsNotItemisedNote = "«\(notItemisedLabel)»: Die Kreditoren sind als ein Betrag erfasst, "
+        + "darum sind die Warenschulden darin nicht bekannt; sie sind hier mit 0 gerechnet. Die Erfolgsrechnung "
+        + "zählt die Veränderung der ganzen Kreditoren."
 
     /// Ziffer 2 (Waren- und Materialaufwand) and Ziffer 3 (Bruttogewinn) of
     /// ESTV Form 15a, worked out as the form does (`Form15aCostOfGoods`),
@@ -269,7 +274,10 @@ struct ReportBlockBuilder {
         let header = amountRow("", texts: [yearText], style: .columnHeader)
         let knowsPayments = figures.hasMarkedCategories
         let isComputed = knowsPayments && !figures.isUnreadable
-        var counted = false
+        // Which of the two labels for a missing amount the table shows; each
+        // gets its own note.
+        var showsNotEntered = false
+        var showsNotItemised = false
 
         /// A stock or goods debt: its amount, or why there is none. Goods
         /// debts are unknown, not missing, when the Kreditoren are entered as
@@ -277,8 +285,12 @@ struct ReportBlockBuilder {
         func balanceText(_ value: Double?, isDebt: Bool = false, payables: Double? = nil) -> String {
             if figures.isUnreadable { return Self.unreadableText }
             if let value { return SwissFormat.amount(value) }
-            counted = true
-            return isDebt && payables != nil ? Self.notItemisedLabel : "nicht erfasst"
+            if isDebt && payables != nil {
+                showsNotItemised = true
+                return Self.notItemisedLabel
+            }
+            showsNotEntered = true
+            return "nicht erfasst"
         }
         func computed(_ value: Double) -> String {
             isComputed ? SwissFormat.amount(value) : Self.notDeterminedText
@@ -365,8 +377,17 @@ struct ReportBlockBuilder {
                 "Die Bilanzwerte \(Self.unreadableYearsText(report)) sind nicht lesbar; der Waren- und "
                     + "Materialaufwand (e) und der Bruttogewinn (Ziffer 3) sind darum nicht ermittelt."
             )
-        } else if counted {
-            notes.append("«nicht erfasst» und «\(Self.notItemisedLabel)»: mit 0 gerechnet, wie in der Erfolgsrechnung.")
+        } else {
+            // A stock or goods debt not entered counts as 0 here and in the
+            // income statement. Goods debts inside Kreditoren entered as one
+            // total count as 0 here, while the income statement counts the
+            // change of the whole total.
+            if showsNotEntered {
+                notes.append("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung.")
+            }
+            if showsNotItemised {
+                notes.append(Self.goodsDebtsNotItemisedNote)
+            }
         }
 
         return [subheadingBlock(Self.costOfGoodsTitle, keepWithNext: true)]

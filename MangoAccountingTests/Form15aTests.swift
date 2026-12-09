@@ -927,6 +927,31 @@ struct GoodsDebtTests {
         #expect(printed.contains(["Waren- und Materialschulden am Anfang des Jahres", "nicht aufgeschlüsselt"]))
     }
 
+    @Test("goods debts in Kreditoren entered as one total get a note of their own, apart from «nicht erfasst»")
+    func notItemisedNote() {
+        let scenario = TwoYearScenario()
+        scenario.marks.set(.goodsAndMaterials, "Materialaufwand", true)
+        // 2026 starts from 2025's Kreditoren, 400 typed in as one total; no stock is entered.
+        scenario.updateInputs(of: 2026) { $0.setLines([Self.goods2026], for: .payables) }
+        let report = scenario.report(2026)
+        #expect(report.showsCostOfGoods)
+        let rows = PrintedReport.rows(report)
+        #expect(rows.contains(["Waren- und Materialschulden am Anfang des Jahres", "nicht aufgeschlüsselt"]))
+        #expect(rows.contains(["a) Waren- und Materialvorräte am Anfang des Jahres", "nicht erfasst"]))
+        let paragraphs = PrintedReport.paragraphs(report)
+        #expect(paragraphs.contains("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung."))
+        #expect(paragraphs.contains(ReportBlockBuilder.goodsDebtsNotItemisedNote))
+        #expect(ReportBlockBuilder.goodsDebtsNotItemisedNote.hasPrefix("«nicht aufgeschlüsselt»: Die Kreditoren"))
+        // The income statement counts the whole Kreditoren: 120 at the end minus 400 at the start.
+        #expect(report.current.payablesChange == -280)
+
+        // With the goods debts itemised at both ends, neither note is printed for them.
+        scenario.updateInputs(of: 2025) { $0.setLines([Self.goods2025], for: .payables) }
+        let itemised = PrintedReport.paragraphs(scenario.report(2026))
+        #expect(!itemised.contains(ReportBlockBuilder.goodsDebtsNotItemisedNote))
+        #expect(itemised.contains("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung."))
+    }
+
     @Test("the export has the goods debts in columns of their own and marks the lines")
     func exported() {
         var inputs = BalanceSheetInputs()
