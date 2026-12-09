@@ -306,6 +306,46 @@ struct RecordPaymentLinkTests {
         }
     }
 
+    @Test("linking: the payment takes the booking's date, so the year of the booking does not count the invoice as open")
+    func linkingTakesTheBookingDate() throws {
+        try withStore { store in
+            let context = PersistenceController(inMemory: true).container.viewContext
+            let hand = income(100, on: day(2026, 12, 30), counterparty: "Acme AG", in: context)
+            try context.save()
+            let document = try saveInvoice(store, "RE-1")
+
+            // A date changed in the sheet after the booking was linked, in the next year.
+            let result = PaymentRecording.record(
+                document: document, paidDate: day(2027, 1, 4), amount: 100, createsBooking: false, category: nil,
+                linking: hand, store: store, context: context
+            )
+            guard case .success(let updated) = result else { Issue.record("expected success"); return }
+            #expect(updated.paidDate == day(2026, 12, 30))
+            #expect(store.listDocuments().first?.paidDate == day(2026, 12, 30))
+            // With 4.1.2027 the invoice was open at 31.12.2026 while its booking
+            // counted as a 2026 payment: 2026 counted the 100 twice.
+            #expect(store.openReceivables(atEndOfYear: 2026).isEmpty)
+            #expect(hand.date == day(2026, 12, 30))
+        }
+    }
+
+    @Test("without a link the payment keeps the date it is given")
+    func unlinkedPaymentKeepsItsDate() throws {
+        try withStore { store in
+            let context = PersistenceController(inMemory: true).container.viewContext
+            let document = try saveInvoice(store, "RE-1")
+            let result = PaymentRecording.record(
+                document: document, paidDate: day(2027, 1, 4), amount: 100, createsBooking: true, category: nil,
+                store: store, context: context
+            )
+            guard case .success(let updated) = result else { Issue.record("expected success"); return }
+            #expect(updated.paidDate == day(2027, 1, 4))
+            let booking = try #require(try context.fetch(TransactionItem.fetchRequest()).first)
+            #expect(booking.date == day(2027, 1, 4))
+            #expect(store.openReceivables(atEndOfYear: 2026).map(\.number) == ["RE-1"])
+        }
+    }
+
     @Test("linking fails to save: the link and the payment are taken back")
     func linkingFailure() throws {
         try withStore { store in

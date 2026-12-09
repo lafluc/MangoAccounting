@@ -119,7 +119,10 @@ enum PaymentRecording {
     /// invoice counted while it was open (`InvoicePayments`); without it, an
     /// invoice open at a year end counts as VAT turnover in its year, and a
     /// payment booked in a category marked "Not VAT turnover" is left out of
-    /// the next.
+    /// the next. A linked booking is the payment, so its date is the payment
+    /// date, whatever `paidDate` says: an archive date in another year would
+    /// leave the invoice open at the year end in which the booking counts as
+    /// paid, and that year would count the amount twice.
     @MainActor
     static func record(
         document: SavedDocument, paidDate: Date, amount: Double, createsBooking: Bool, category: String?,
@@ -128,14 +131,15 @@ enum PaymentRecording {
         save: (NSManagedObjectContext) -> String? = { $0.saveOrRollback() }
     ) -> Result<SavedDocument, Failure> {
         let changesLedger = createsBooking || existing != nil
+        let date = existing?.date ?? paidDate
         if let existing {
             existing.linkedInvoiceNumber = document.number
         } else if createsBooking {
-            insertIncome(for: document, paidDate: paidDate, amount: amount, category: category, in: context)
+            insertIncome(for: document, paidDate: date, amount: amount, category: category, in: context)
         }
         let updated: SavedDocument
         do {
-            updated = try store.setPayment(for: document, paidDate: paidDate, amount: amount)
+            updated = try store.setPayment(for: document, paidDate: date, amount: amount)
         } catch {
             context.rollback()
             return .failure(Failure(message: error.localizedDescription))
@@ -273,6 +277,10 @@ struct RecordPaymentSheet: View {
         linkedBookingID.flatMap { id in candidates.first { $0.objectID == id } }
     }
 
+    /// The date of the linked booking, which is the payment date
+    /// (`PaymentRecording.record`); nil while no booking is linked.
+    private var linkedBookingDate: Date? { linkedBooking?.date }
+
     /// "20.01.2026 · 2026-004 · Zahlung Schule AG · Unterricht"
     private static func candidateLabel(_ item: TransactionItem) -> String {
         [
@@ -318,8 +326,11 @@ struct RecordPaymentSheet: View {
                         .labelsHidden()
                         .swissDateFormatting()
                         .onChange(of: paidDate) { dateChosen = true }
+                        .disabled(linkedBookingDate != nil)
                 }
-                if !dateChosen {
+                if linkedBookingDate != nil {
+                    FieldMessage("The payment date is the date of the linked transaction.", kind: .info)
+                } else if !dateChosen {
                     FieldMessage("Choose the date on which the payment arrived.", kind: .info)
                 }
                 TextField("Amount received (CHF)", text: $amountText)
@@ -372,7 +383,10 @@ struct RecordPaymentSheet: View {
                     }
                     .onChange(of: linkedBookingID) {
                         // The archive's payment date is the date of the booking.
-                        if let date = linkedBooking?.date { paidDate = date }
+                        if let date = linkedBookingDate {
+                            paidDate = date
+                            dateChosen = true
+                        }
                     }
                     if let linked = linkedBooking {
                         FieldMessage("The payment is linked to this transaction. No new transaction is recorded.", kind: .info)

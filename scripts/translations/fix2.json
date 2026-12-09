@@ -74,5 +74,9 @@
   "Thousands or decimals? Write 1’500 or 1.5.": {
     "de": "Tausender oder Dezimalstellen? Schreib 1’500 oder 1.5.",
     "frk": "Tausender oder Kommastelln? Schreib 1’500 oder 1.5."
+  },
+  "The payment date is the date of the linked transaction.": {
+    "de": "Das Zahlungsdatum ist das Datum der verknüpften Buchung.",
+    "frk": "Des Zahlungsdatum is des Datum vo der verknüpftn Buchung."
   }
 }
