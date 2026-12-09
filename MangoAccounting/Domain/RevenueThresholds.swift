@@ -27,6 +27,19 @@
 // 10'000 a year of services from foreign companies that are not in the Swiss
 // VAT register makes a business liable for the acquisition tax (MWSTG Art. 45
 // Abs. 2 lit. b) whatever its turnover; the app does not check that.
+//
+// The revenue counts a supply when it is invoiced, not when it is paid: the
+// payments plus the change in receivables (MWSTG Art. 10 Abs. 2bis counts the
+// VAT turnover "nach den vereinbarten Entgelten" as well). So the VAT
+// turnover leaves out what is not VAT turnover on the same basis: the
+// payments in marked categories, plus the change in the receivables that are
+// not VAT turnover (`YearEndReceivables.notVATTurnover`). Otherwise an exempt
+// invoice open on 31 December would count as taxable in its year and be
+// subtracted twice in the year it is paid. A receivable has no category of
+// its own: an invoice from the app counts as its payment is booked (the
+// bookings linked to it, `InvoicePayments`), and a line of the year-end list
+// carries its own mark. An invoice not paid yet, or paid with a booking that
+// is not linked to it, counts as VAT turnover.
 
 import CoreData
 import SwiftUI
@@ -216,17 +229,21 @@ struct ThresholdYearStanding: Identifiable, Equatable {
 
     /// The dashboard's standings, per year: the income bookings from
     /// `transactions`, the receivables at each year end from
-    /// `ReceivableFigures`, as the annual report reads them.
+    /// `ReceivableFigures`, as the annual report reads them. The invoices
+    /// open at a year end count as their linked bookings in `transactions`
+    /// are booked (`InvoicePayments`).
     static func make(
-        years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double],
+        years: [Int], transactions: [TransactionItem], yearEnds: [Int: YearEndReceivables],
         unreadableYearEnds: Set<Int> = [], marks: CategoryMarks = CategoryMarks(), businessStart: Date? = nil
     ) -> [ThresholdYearStanding] {
-        years.map { year in
+        let payments = InvoicePayments(transactions: transactions)
+        return years.map { year in
             ThresholdRevenue.standing(
                 of: year,
                 incomeByCategory: ThresholdRevenue.incomeByCategory(in: year, transactions: transactions),
-                receivablesAtEnd: receivablesAtYearEnd[year] ?? 0,
-                receivablesAtStart: receivablesAtYearEnd[year - 1] ?? 0,
+                atEnd: yearEnds[year] ?? YearEndReceivables(),
+                atStart: yearEnds[year - 1] ?? YearEndReceivables(),
+                payments: payments,
                 marks: marks,
                 businessStart: businessStart,
                 isIncomplete: unreadableYearEnds.contains(year) || unreadableYearEnds.contains(year - 1)
@@ -234,25 +251,138 @@ struct ThresholdYearStanding: Identifiable, Equatable {
         }
     }
 
+    /// The standings with the receivables at each year end given as totals,
+    /// none of them known to be "Not VAT turnover".
+    static func make(
+        years: [Int], transactions: [TransactionItem], receivablesAtYearEnd: [Int: Double],
+        unreadableYearEnds: Set<Int> = [], marks: CategoryMarks = CategoryMarks(), businessStart: Date? = nil
+    ) -> [ThresholdYearStanding] {
+        make(
+            years: years, transactions: transactions,
+            yearEnds: receivablesAtYearEnd.mapValues { YearEndReceivables(listed: $0) },
+            unreadableYearEnds: unreadableYearEnds, marks: marks, businessStart: businessStart
+        )
+    }
+
     /// The standing of `year` read from the stores, for a screen that does
     /// not hold the ledger (the invoice form): the year's income bookings
-    /// from `context` and the receivables from the archive and the year-end
-    /// lists, as the dashboard and the report read them.
+    /// from `context`, the receivables from the archive and the year-end
+    /// lists, and the bookings linked to the invoices open at either year
+    /// end, as the dashboard and the report read them.
     static func load(
         year: Int, context: NSManagedObjectContext, documents: [SavedDocument], balanceStore: BalanceSheetStore,
         marks: CategoryMarks, businessStart: Date?
     ) -> ThresholdYearStanding {
         let request = LedgerQuery.fetchRequest(year: year, kind: .income, category: nil, sort: .dateAscending)
         let income = (try? context.fetch(request)) ?? []
+        let atEnd = ThresholdRevenue.yearEndReceivables(of: year, documents: documents, balanceStore: balanceStore)
+        let atStart = ThresholdRevenue.yearEndReceivables(of: year - 1, documents: documents, balanceStore: balanceStore)
+        // Every income booking linked to an invoice, of any year: a payment
+        // is often booked in the year after the invoice was open.
+        let linked: [TransactionItem]
+        if atEnd.openInvoices.isEmpty && atStart.openInvoices.isEmpty {
+            linked = []
+        } else {
+            let linkedRequest = TransactionItem.fetchRequest()
+            linkedRequest.predicate = NSPredicate(
+                format: "type == %@ AND linkedInvoiceNumber != nil", TransactionKind.income.rawValue
+            )
+            linked = (try? context.fetch(linkedRequest)) ?? []
+        }
         return ThresholdRevenue.standing(
             of: year,
             incomeByCategory: ThresholdRevenue.incomeByCategory(in: year, transactions: income),
-            receivablesAtEnd: ThresholdRevenue.receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
-            receivablesAtStart: ThresholdRevenue.receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore),
+            atEnd: atEnd,
+            atStart: atStart,
+            payments: InvoicePayments(transactions: linked),
             marks: marks,
             businessStart: businessStart,
             isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
         )
+    }
+}
+
+/// The receivables that count as revenue on one 31 December (Form 15a,
+/// Ziffer 1 c and d), with what the app knows of their VAT status: the
+/// invoices from the archive still open then, by number, and the customer
+/// receivables and work in progress on the year-end list.
+struct YearEndReceivables: Equatable {
+
+    /// An invoice from the archive still open on the day.
+    struct OpenInvoice: Equatable {
+        var number: String
+        var amount: Double
+    }
+
+    var openInvoices: [OpenInvoice] = []
+    /// Customer receivables and work in progress on the year-end list.
+    var listed: Double = 0
+    /// The part of `listed` on lines marked "Not VAT turnover".
+    var listedNotVATTurnover: Double = 0
+
+    /// All of them (`ThresholdRevenue.receivablesAtEnd`).
+    var total: Double {
+        Money.sumOfRounded([Money.sumOfRounded(openInvoices.map(\.amount)), listed])
+    }
+
+    /// The part that is not VAT turnover: the marked lines of the list, and
+    /// each open invoice in the share of its linked bookings that are in
+    /// categories marked "Not VAT turnover" (`InvoicePayments`). An invoice
+    /// without a linked booking counts as VAT turnover.
+    func notVATTurnover(payments: InvoicePayments, marks: CategoryMarks) -> Double {
+        let invoices = openInvoices.map {
+            Money.roundToCents($0.amount * payments.notVATTurnoverShare(of: $0.number, marks: marks))
+        }
+        return Money.sumOfRounded(invoices + [listedNotVATTurnover])
+    }
+}
+
+/// The income bookings linked to an invoice of the archive, per invoice
+/// number: the amount booked in each category. Recording a payment in the
+/// archive books it with the invoice's number (`linkedInvoiceNumber`), so
+/// the category the payment is booked in tells whether the invoice, while it
+/// was open, was VAT turnover.
+struct InvoicePayments: Equatable {
+
+    /// CHF per trimmed category, per trimmed invoice number.
+    private(set) var byInvoice: [String: [String: Double]] = [:]
+
+    init() {}
+
+    /// From `(invoice number, category, amount)` of income bookings; those
+    /// without an invoice number are left out.
+    init(_ payments: [(number: String, category: String, amount: Double)]) {
+        for payment in payments {
+            let number = payment.number.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !number.isEmpty else { continue }
+            let category = CategoryMarks.key(payment.category)
+            byInvoice[number, default: [:]][category, default: 0] += Money.roundToCents(payment.amount)
+        }
+    }
+
+    /// The income bookings of `bookings` (every year) linked to an invoice.
+    init(bookings: [ReportTransaction]) {
+        self.init(bookings.filter { $0.kind == .income }.map {
+            (number: $0.linkedInvoiceNumber, category: $0.category, amount: $0.amount)
+        })
+    }
+
+    /// The income entries of `transactions` (every year) linked to an invoice.
+    init(transactions: [TransactionItem]) {
+        self.init(transactions.filter { $0.kind == .income }.map {
+            (number: $0.linkedInvoiceNumber ?? "", category: $0.category ?? "", amount: $0.amount)
+        })
+    }
+
+    /// The share, from 0 to 1, of the bookings linked to the invoice `number`
+    /// that are in categories marked "Not VAT turnover"; 0 when none is
+    /// linked to it.
+    func notVATTurnoverShare(of number: String, marks: CategoryMarks) -> Double {
+        guard let amounts = byInvoice[number.trimmingCharacters(in: .whitespacesAndNewlines)] else { return 0 }
+        let total = amounts.values.reduce(0, +)
+        guard total > 0 else { return 0 }
+        let marked = amounts.filter { marks.contains(.notVATTurnover, $0.key) }.values.reduce(0, +)
+        return min(max(marked / total, 0), 1)
     }
 }
 
@@ -284,37 +414,59 @@ enum ThresholdRevenue {
     /// behind the annual report, the dashboard and the invoice form.
     ///
     /// `incomeByCategory` holds the year's income bookings per trimmed
-    /// category, each sum rounded. The revenue counts all of them; the VAT
-    /// turnover leaves out the categories marked "Not VAT turnover". The
-    /// receivables carry no category, so their change counts towards both.
+    /// category, each sum rounded. The revenue counts all of them, plus the
+    /// change in the receivables. The VAT turnover leaves out what is not VAT
+    /// turnover on the same basis: the categories marked "Not VAT turnover",
+    /// and the change in the receivables that are not VAT turnover
+    /// (`notVATTurnoverAtEnd` minus `notVATTurnoverAtStart`, parts of
+    /// `receivablesAtEnd` and `receivablesAtStart`).
     static func standing(
         of year: Int, incomeByCategory: [String: Double], receivablesAtEnd: Double, receivablesAtStart: Double,
+        notVATTurnoverAtEnd: Double = 0, notVATTurnoverAtStart: Double = 0,
         marks: CategoryMarks, businessStart: Date?, isIncomplete: Bool = false
     ) -> ThresholdYearStanding {
         let revenue = revenue(
             incomeBookings: Money.sumOfRounded(incomeByCategory.values),
             receivablesAtEnd: receivablesAtEnd, receivablesAtStart: receivablesAtStart
         )
-        let notVATTurnover = Money.sumOfRounded(
+        let markedIncome = Money.sumOfRounded(
             incomeByCategory.filter { marks.contains(.notVATTurnover, $0.key) }.map(\.value)
         )
+        let notVATTurnover = Money.sumOfRounded([markedIncome, notVATTurnoverAtEnd, -notVATTurnoverAtStart])
         return ThresholdYearStanding(
             year: year, revenue: revenue, vatRevenue: Money.roundToCents(revenue - notVATTurnover),
             activeMonths: BusinessStart.activeMonths(in: year, start: businessStart), isIncomplete: isIncomplete
         )
     }
 
-    /// The standing of `year` with the receivables read from the archive and
-    /// the year-end lists (see `standing(of:incomeByCategory:receivablesAtEnd:receivablesAtStart:marks:businessStart:isIncomplete:)`).
+    /// The standing of `year` from its receivables on 31 December
+    /// (`atEnd`) and on the 31 December before (`atStart`); the invoices
+    /// among them count as `payments` books them.
     static func standing(
-        of year: Int, incomeByCategory: [String: Double], documents: [SavedDocument], balanceStore: BalanceSheetStore,
-        marks: CategoryMarks, businessStart: Date?
+        of year: Int, incomeByCategory: [String: Double], atEnd: YearEndReceivables, atStart: YearEndReceivables,
+        payments: InvoicePayments, marks: CategoryMarks, businessStart: Date?, isIncomplete: Bool = false
     ) -> ThresholdYearStanding {
         standing(
             of: year, incomeByCategory: incomeByCategory,
-            receivablesAtEnd: receivablesAtEnd(of: year, documents: documents, balanceStore: balanceStore),
-            receivablesAtStart: receivablesAtEnd(of: year - 1, documents: documents, balanceStore: balanceStore),
-            marks: marks, businessStart: businessStart,
+            receivablesAtEnd: atEnd.total, receivablesAtStart: atStart.total,
+            notVATTurnoverAtEnd: atEnd.notVATTurnover(payments: payments, marks: marks),
+            notVATTurnoverAtStart: atStart.notVATTurnover(payments: payments, marks: marks),
+            marks: marks, businessStart: businessStart, isIncomplete: isIncomplete
+        )
+    }
+
+    /// The standing of `year` with the receivables read from the archive and
+    /// the year-end lists, and the invoices among them counted as the
+    /// bookings linked to them (`payments`) are booked.
+    static func standing(
+        of year: Int, incomeByCategory: [String: Double], documents: [SavedDocument], balanceStore: BalanceSheetStore,
+        payments: InvoicePayments, marks: CategoryMarks, businessStart: Date?
+    ) -> ThresholdYearStanding {
+        standing(
+            of: year, incomeByCategory: incomeByCategory,
+            atEnd: yearEndReceivables(of: year, documents: documents, balanceStore: balanceStore),
+            atStart: yearEndReceivables(of: year - 1, documents: documents, balanceStore: balanceStore),
+            payments: payments, marks: marks, businessStart: businessStart,
             isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
         )
     }
@@ -329,10 +481,24 @@ enum ThresholdRevenue {
     /// (`BalanceSheetStore.figuresOnDecember31(of:)`), so the end of one year
     /// and the start of the next are always the same figure.
     static func receivablesAtEnd(of year: Int, documents: [SavedDocument], balanceStore: BalanceSheetStore) -> Double {
-        let invoices = Money.sumOfRounded(openInvoices(atEndOf: year, in: documents).map { $0.total ?? 0 })
+        yearEndReceivables(of: year, documents: documents, balanceStore: balanceStore).total
+    }
+
+    /// The receivables of `receivablesAtEnd(of:documents:balanceStore:)`,
+    /// with the open invoices by number and the part of the list marked "Not
+    /// VAT turnover".
+    static func yearEndReceivables(
+        of year: Int, documents: [SavedDocument], balanceStore: BalanceSheetStore
+    ) -> YearEndReceivables {
         let figures = balanceStore.figuresOnDecember31(of: year)
         let list = figures.inputs.receivables(opening: figures.opening)
-        return Money.sumOfRounded([invoices, list.revenueRelevant])
+        return YearEndReceivables(
+            openInvoices: openInvoices(atEndOf: year, in: documents).map {
+                YearEndReceivables.OpenInvoice(number: $0.number, amount: $0.total ?? 0)
+            },
+            listed: list.revenueRelevant,
+            listedNotVATTurnover: list.notVATTurnover
+        )
     }
 
     /// Invoices written in the app and unpaid on 31 December of `year`,

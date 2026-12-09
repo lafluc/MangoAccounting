@@ -317,9 +317,12 @@ enum DataExport {
                     return [[year, date, list.germanTitle, "", "(nicht aufgeschlüsselt)", "", CSVFormat.amount(total)]]
                 case .itemised(let lines):
                     return lines.map { line in
-                        [year, date, list.germanTitle, line.kind?.germanLabel ?? line.payableKind?.germanLabel ?? "",
-                         line.name, line.note,
-                         CSVFormat.amount(line.amount)]
+                        // A receivable marked "Not VAT turnover" says so after its kind.
+                        let kind = [line.kind?.germanLabel ?? line.payableKind?.germanLabel,
+                                    line.isNotVATTurnover ? CategoryMark.notVATTurnover.germanName : nil]
+                        return [year, date, list.germanTitle, kind.compactMap { $0 }.joined(separator: ", "),
+                                line.name, line.note,
+                                CSVFormat.amount(line.amount)]
                     }
                 }
             }

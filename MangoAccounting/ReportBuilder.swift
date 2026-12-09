@@ -171,14 +171,17 @@ struct AnnualReportBuilder {
         // opening values: the revenue then ends on those opening values, as
         // the following year's report does, while this year's statements show
         // its 31 December as not entered.
+        // The invoices open at a year end count as their payments are booked.
+        let payments = InvoicePayments(bookings: bookings)
         let standing = ThresholdRevenue.standing(
             of: year, incomeByCategory: current.incomeByCategory, documents: invoices, balanceStore: balanceStore,
-            marks: categoryMarks, businessStart: identity.businessStart
+            payments: payments, marks: categoryMarks, businessStart: identity.businessStart
         )
         let previousStanding = previous.map { figures in
             ThresholdRevenue.standing(
                 of: year - 1, incomeByCategory: figures.incomeByCategory, documents: invoices,
-                balanceStore: balanceStore, marks: categoryMarks, businessStart: identity.businessStart
+                balanceStore: balanceStore, payments: payments, marks: categoryMarks,
+                businessStart: identity.businessStart
             )
         }
 

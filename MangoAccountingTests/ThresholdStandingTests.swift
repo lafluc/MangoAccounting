@@ -42,7 +42,7 @@ struct ThresholdStandingTests {
         #expect(standing.reachedThresholds(isVATRegistered: false) == [.commercialRegister])
     }
 
-    @Test("the receivables carry no category and count towards the VAT turnover too")
+    @Test("the receivables count towards the VAT turnover, except the change in those that are not VAT turnover")
     func receivables() {
         let standing = ThresholdRevenue.standing(
             of: 2026, incomeByCategory: ["Beratung": 80_000, "Unterricht": 40_000],
@@ -52,6 +52,191 @@ struct ThresholdStandingTests {
         #expect(standing.revenue == 140_000)
         #expect(standing.vatRevenue == 100_000)
         #expect(standing.reachedThresholds(isVATRegistered: false) == [.vatLiability, .commercialRegister])
+
+        // 12'000 of the receivables at the end and 4'000 at the start are
+        // for teaching: their change of 8'000 is no VAT turnover either.
+        let exempt = ThresholdRevenue.standing(
+            of: 2026, incomeByCategory: ["Beratung": 80_000, "Unterricht": 40_000],
+            receivablesAtEnd: 30_000, receivablesAtStart: 10_000, notVATTurnoverAtEnd: 12_000,
+            notVATTurnoverAtStart: 4_000, marks: marks(notVATTurnover: "Unterricht"), businessStart: nil
+        )
+        #expect(exempt.revenue == 140_000)
+        #expect(exempt.vatRevenue == 92_000)
+    }
+
+    /// An exempt teaching invoice of 50'000, open on 31 December 2025 and
+    /// paid in 2026 with a booking in "Unterricht" (marked "Not VAT
+    /// turnover") linked to it; taxable consulting of 80'000 in 2025 and
+    /// 120'000 in 2026.
+    private struct ExemptInvoice {
+        let context: NSManagedObjectContext
+        let balance = IsolatedBalanceStore()
+        let transactions: [TransactionItem]
+        let invoices: [SavedDocument]
+        let marks: CategoryMarks
+
+        init(marks: CategoryMarks, linked: Bool = true) {
+            let day = ReportTestSupport.day
+            let context = PersistenceController(inMemory: true).container.viewContext
+            func income(_ amount: Double, _ category: String, _ date: Date, invoice: String? = nil) -> TransactionItem {
+                let item = TransactionItem(context: context)
+                item.id = UUID()
+                item.kind = .income
+                item.amount = amount
+                item.originalAmount = amount
+                item.currencyCode = "CHF"
+                item.category = category
+                item.details = category
+                item.date = date
+                item.linkedInvoiceNumber = invoice
+                return item
+            }
+            transactions = [
+                income(80_000, "Beratung", day(2025, 6, 1)),
+                income(120_000, "Beratung", day(2026, 6, 1)),
+                income(50_000, "Unterricht", day(2026, 1, 20), invoice: linked ? "RE-2025-9" : nil),
+            ]
+            try? context.save()
+            self.context = context
+            invoices = [
+                ReportTestSupport.invoice("RE-2025-9", total: 50_000, issued: day(2025, 12, 1), due: day(2025, 12, 31),
+                                          paid: day(2026, 1, 20)),
+            ]
+            self.marks = marks
+        }
+
+        func report(_ year: Int) -> AnnualReport {
+            var builder = AnnualReportBuilder(
+                year: year, transactions: transactions, assets: [], invoices: invoices, balanceStore: balance.store,
+                identity: ReportIdentity(ownerName: "Test"), generatedAt: ReportTestSupport.day(2027, 2, 1)
+            )
+            builder.categoryMarks = marks
+            return builder.build()
+        }
+
+        func dashboard(_ year: Int) -> [ThresholdYearStanding] {
+            let figures = ReceivableFigures(documents: invoices, year: year, balanceStore: balance.store,
+                                            now: ReportTestSupport.day(2027, 2, 1))
+            return ThresholdYearStanding.make(years: [year, year - 1], transactions: transactions,
+                                              yearEnds: figures.yearEnds, marks: marks)
+        }
+
+        func invoiceForm(_ year: Int) -> ThresholdYearStanding {
+            ThresholdYearStanding.load(year: year, context: context, documents: invoices, balanceStore: balance.store,
+                                       marks: marks, businessStart: nil)
+        }
+    }
+
+    @Test("an exempt invoice open across 31 December is left out of the VAT turnover in both years, once")
+    func exemptInvoiceOpenAtYearEnd() {
+        let books = ExemptInvoice(marks: marks(notVATTurnover: "Unterricht"))
+        // 2025: 80'000 received plus the invoice of 50'000 open at the end;
+        // the invoice was paid into "Unterricht", so it is no VAT turnover.
+        let report2025 = books.report(2025)
+        #expect(report2025.standing.revenue == 130_000 && report2025.standing.vatRevenue == 80_000)
+        #expect(report2025.reachedThresholds == [.commercialRegister])
+        // 2026: 170'000 received, the invoice of 50'000 no longer open. The
+        // teaching was VAT turnover of neither year: it is not subtracted twice.
+        let report2026 = books.report(2026)
+        #expect(report2026.standing.revenue == 120_000 && report2026.standing.vatRevenue == 120_000)
+        #expect(report2026.reachedThresholds == [.vatLiability, .commercialRegister])
+        #expect(!report2026.checks.contains { $0.id == "vatLiableFromStartOfYear" })
+        // The dashboard and the invoice form agree.
+        let dashboard = books.dashboard(2026)
+        #expect(dashboard.first { $0.year == 2026 } == report2026.standing)
+        #expect(dashboard.first { $0.year == 2025 } == report2025.standing)
+        #expect(report2026.previousStanding == report2025.standing)
+        #expect(books.invoiceForm(2025) == report2025.standing)
+        #expect(books.invoiceForm(2026) == report2026.standing)
+    }
+
+    @Test("an invoice whose payment is not linked to it, or not booked yet, counts as VAT turnover")
+    func unlinkedInvoiceCounts() {
+        let books = ExemptInvoice(marks: marks(notVATTurnover: "Unterricht"), linked: false)
+        #expect(books.report(2025).standing.vatRevenue == 130_000)
+        #expect(books.report(2026).standing.vatRevenue == 70_000)
+        // Without marks, the VAT turnover is the revenue.
+        let unmarked = ExemptInvoice(marks: CategoryMarks())
+        #expect(unmarked.report(2025).standing.vatRevenue == 130_000)
+        #expect(unmarked.report(2026).standing.vatRevenue == 120_000)
+    }
+
+    @Test("an invoice paid into several categories counts in the share of the marked ones")
+    func invoiceShare() {
+        let payments = InvoicePayments([
+            (number: "RE-1", category: "Unterricht", amount: 300),
+            (number: " RE-1 ", category: "Beratung", amount: 100),
+            (number: "", category: "Unterricht", amount: 999),
+        ])
+        let marks = marks(notVATTurnover: "Unterricht")
+        #expect(payments.notVATTurnoverShare(of: "RE-1", marks: marks) == 0.75)
+        #expect(payments.notVATTurnoverShare(of: "RE-2", marks: marks) == 0)
+        let receivables = YearEndReceivables(openInvoices: [.init(number: "RE-1", amount: 1_000),
+                                                             .init(number: "RE-2", amount: 500)],
+                                             listed: 2_000, listedNotVATTurnover: 1_200)
+        #expect(receivables.total == 3_500)
+        #expect(receivables.notVATTurnover(payments: payments, marks: marks) == 1_950)
+        #expect(receivables.notVATTurnover(payments: payments, marks: CategoryMarks()) == 1_200)
+    }
+
+    @Test("customer receivables and work in progress marked 'Not VAT turnover' leave their change out of the VAT turnover")
+    func markedListLines() throws {
+        let scenario = TwoYearScenario()
+        scenario.marks = marks(notVATTurnover: "Dienstleistungsertrag")
+        // 31.12.2026: patient invoices from another program, and work in progress.
+        scenario.updateInputs(of: 2026) {
+            $0.setLines([
+                BalanceSheetLine(name: "Patientenrechnungen", amount: 7_000, kind: .customer, isNotVATTurnover: true),
+                BalanceSheetLine(name: "Behandlungsserie", amount: 1_000, kind: .workInProgress, isNotVATTurnover: true),
+                BalanceSheetLine(name: "Kaution", amount: 500, kind: .other, isNotVATTurnover: true),
+            ], for: .otherReceivables)
+        }
+        let stored = try #require(scenario.store.inputs(for: 2026)?.figure(.otherReceivables).lines)
+        // A deposit is no revenue, so it keeps no mark.
+        #expect(stored.map(\.isNotVATTurnover) == [true, true, false])
+        #expect(scenario.store.inputs(for: 2026)?.receivables().notVATTurnover == 8_000)
+        let standing = scenario.report(2026).standing
+        // 2026 revenue: 45'000 received (all "Dienstleistungsertrag", marked),
+        // open invoices 5'000 at the end and 3'000 at the start, the list
+        // 8'000 at the end and 250 at the start.
+        #expect(standing.revenue == 45_000 + 5_000 + 8_000 - 3_000 - 250)
+        // VAT turnover: the marked income and the marked lines are left out;
+        // the open invoice RE-2026-1 (not paid yet) and the unmarked 250 count.
+        // RE-2025-1 (3'000) was paid by a booking not linked to it, so it counts too.
+        #expect(standing.vatRevenue == 5_000 - 3_000 - 250)
+    }
+
+    @Test("the mark on a list line is stored under a key of its own, only when set")
+    func listLineStorage() throws {
+        let marked = BalanceSheetLine(name: "Patienten", amount: 100, kind: .customer, isNotVATTurnover: true)
+        let plain = BalanceSheetLine(name: "Kunde", amount: 50, kind: .customer)
+        let data = try JSONEncoder().encode([marked, plain])
+        let objects = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(objects[0]["notVATTurnover"] as? Bool == true)
+        #expect(objects[1]["notVATTurnover"] == nil)
+        #expect(try JSONDecoder().decode([BalanceSheetLine].self, from: data) == [marked, plain])
+        // A line written before the mark existed reads without it.
+        let old = Data(#"[{"id":"7C1B0E5A-1D2B-4F43-9B7A-1E9C1F2D3A4B","name":"Kunde","amount":50,"kind":"customer"}]"#.utf8)
+        #expect(try JSONDecoder().decode([BalanceSheetLine].self, from: old).first?.isNotVATTurnover == false)
+        // The editor keeps the mark, offers it on revenue lines only, and a
+        // new line takes it from the line before.
+        let deposit = BalanceSheetLine(name: "Kaution", amount: 500, kind: .other)
+        var draft = BalanceListDraft(list: .otherReceivables, figure: .itemised([marked, plain, deposit]))
+        #expect(draft.savedLines == [marked, plain, deposit])
+        #expect(draft.lines.map(draft.takesVATMark) == [true, true, false])
+        #expect(!BalanceListDraft(list: .payables, figure: .notEntered).takesVATMark(.init(kind: .customer)))
+        draft.lines.removeLast()
+        draft.addLine()
+        #expect(draft.lines.last?.isNotVATTurnover == false)
+        draft.lines.removeLast()
+        draft.lines.swapAt(0, 1)
+        draft.addLine()
+        #expect(draft.lines.last?.isNotVATTurnover == true)
+        // The change log and the export name the mark.
+        var inputs = BalanceSheetInputs()
+        inputs.setLines([marked], for: .otherReceivables)
+        #expect(ReportBalanceChange.linesText(inputs, .otherReceivables) == "Patienten [Kundenguthaben] [Kein MWST-Umsatz]: 100.00")
+        #expect(DataExport.balanceSheetListsRows(["2026": inputs]).first?[3] == "Kundenguthaben, Kein MWST-Umsatz")
     }
 
     @Test("without marks the VAT turnover is the revenue, as before")
@@ -215,11 +400,15 @@ struct ThresholdStandingTests {
         #expect(!report.checks.contains { $0.id == "revenueThreshold.commercialRegister" })
 
         let paragraphs = PrintedReport.paragraphs(report)
-        #expect(paragraphs.contains(
-            "MWST-Umsatz 2026 (ohne die Einnahmen der Kategorien «Kein MWST-Umsatz»): \(SwissFormat.chf(55_000)); "
-                + "auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV, Geschäftsbeginn "
-                + "\(SwissFormat.date(books.start))): \(SwissFormat.chf(110_000))."
-        ))
+        let vatNote: String = [
+            "MWST-Umsatz 2026 (ohne Einnahmen und Forderungen «Kein MWST-Umsatz»): \(SwissFormat.chf(55_000)); ",
+            "auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV, Geschäftsbeginn ",
+            "\(SwissFormat.date(books.start))): \(SwissFormat.chf(110_000)). «Kein MWST-Umsatz»: die ",
+            "Einnahmen der so gekennzeichneten Kategorien, die am 31. Dezember offenen Rechnungen, deren Zahlung ",
+            "in einer dieser Kategorien gebucht ist, und die so gekennzeichneten Kundenguthaben und angefangenen ",
+            "Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz.",
+        ].joined()
+        #expect(paragraphs.contains(vatNote), "\(paragraphs.filter { $0.hasPrefix("MWST-Umsatz") })")
         // The VAT turnover, not the revenue of 75'000, reached the threshold.
         #expect(paragraphs.contains("– MWST-Umsatz ab CHF 100’000: MWST-Pflicht prüfen (Art. 10 Abs. 2 lit. a MWSTG)"))
         #expect(!paragraphs.contains("– \(RevenueThreshold.vatLiability.germanDescription)"))

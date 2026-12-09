@@ -149,7 +149,7 @@ struct DashboardView: View {
         ThresholdYearStanding.make(
             years: [currentYear, currentYear - 1],
             transactions: Array(transactions),
-            receivablesAtYearEnd: receivables.atYearEnd,
+            yearEnds: receivables.yearEnds,
             unreadableYearEnds: receivables.unreadableYearEnds,
             marks: categories.marks,
             businessStart: BusinessStart.date(from: businessStartText)
@@ -240,6 +240,9 @@ struct ReceivableFigures: Equatable {
     /// customer receivables and work in progress on the year-end lists
     /// (`ThresholdRevenue.receivablesAtEnd`, as in the annual report).
     var atYearEnd: [Int: Double] = [:]
+    /// The same receivables with the open invoices by number and the part of
+    /// the lists marked "Not VAT turnover", for the VAT turnover.
+    var yearEnds: [Int: YearEndReceivables] = [:]
     /// The year ends among `atYearEnd` whose year-end lists cannot be read:
     /// their receivables count as zero, so the revenue next to them is
     /// incomplete.
@@ -260,9 +263,11 @@ struct ReceivableFigures: Equatable {
     init(documents: [SavedDocument], year: Int, balanceStore: BalanceSheetStore, now: Date = .now) {
         open = DashboardMetrics.receivables(documents.filter { $0.isOpenReceivable(asOf: now) }, asOf: now)
         for yearEnd in (year - 2)...year {
-            atYearEnd[yearEnd] = ThresholdRevenue.receivablesAtEnd(
+            let receivables = ThresholdRevenue.yearEndReceivables(
                 of: yearEnd, documents: documents, balanceStore: balanceStore
             )
+            yearEnds[yearEnd] = receivables
+            atYearEnd[yearEnd] = receivables.total
             if balanceStore.isDecember31Unreadable(of: yearEnd) { unreadableYearEnds.insert(yearEnd) }
         }
         untrackedCount = documents.filter { $0.type == .invoice && !$0.isTracked && $0.cancelledDate == nil }.count
@@ -455,7 +460,7 @@ struct ThresholdsCard: View {
                 }
                 InfoHint(
                     title: "Revenue thresholds",
-                    message: "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. The VAT threshold also counts only the turnover from taxable supplies: exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count, so the income of categories marked “Not VAT turnover” is left out of the VAT turnover. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
+                    message: "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. The VAT threshold also counts only the turnover from taxable supplies: exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count, so the income of categories marked “Not VAT turnover” is left out of the VAT turnover, and so are open invoices whose payment is booked in such a category and receivables marked “Not VAT turnover”. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides."
                 )
             }
             ForEach(RevenueThreshold.allCases) { threshold in

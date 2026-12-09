@@ -136,6 +136,9 @@ struct ReportTransaction: Identifiable, Hashable {
     let kilometres: Double
     let tripDetails: String
     let hasReceipt: Bool
+    /// The number of the archived invoice this booking was recorded as the
+    /// payment of, trimmed; empty when there is none.
+    let linkedInvoiceNumber: String
 
     init(
         id: String = UUID().uuidString,
@@ -152,7 +155,8 @@ struct ReportTransaction: Identifiable, Hashable {
         originalAmount: Double? = nil,
         kilometres: Double = 0,
         tripDetails: String = "",
-        hasReceipt: Bool = false
+        hasReceipt: Bool = false,
+        linkedInvoiceNumber: String = ""
     ) {
         let code = currencyCode.trimmingCharacters(in: .whitespaces).uppercased()
         let currency = code.isEmpty ? "CHF" : code
@@ -174,6 +178,7 @@ struct ReportTransaction: Identifiable, Hashable {
         self.kilometres = kilometres
         self.tripDetails = tripDetails.trimmingCharacters(in: .whitespacesAndNewlines)
         self.hasReceipt = hasReceipt
+        self.linkedInvoiceNumber = linkedInvoiceNumber.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Nil for an entry without a date (the data model requires one).
@@ -196,7 +201,8 @@ struct ReportTransaction: Identifiable, Hashable {
             tripDetails: item.tripDetails ?? "",
             // The receipt bytes are not read: a type or file name is recorded
             // with every attached receipt.
-            hasReceipt: item.billType != nil || !(item.billFilename ?? "").isEmpty
+            hasReceipt: item.billType != nil || !(item.billFilename ?? "").isEmpty,
+            linkedInvoiceNumber: item.linkedInvoiceNumber ?? ""
         )
     }
 

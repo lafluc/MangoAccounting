@@ -233,23 +233,32 @@ struct ReportBlockBuilder {
     }
 
     /// The VAT turnover the VAT threshold counts, where it is not the
-    /// revenue above: without the income of the categories marked "Not VAT
-    /// turnover", and converted to a full year in the year the business
+    /// revenue above: without the income and the receivables that are not
+    /// VAT turnover, and converted to a full year in the year the business
     /// started (MWSTV Art. 9 Abs. 3). Nil when it is the revenue.
     static func vatTurnoverNote(_ report: AnnualReport) -> String? {
         let standing = report.standing
         let leavesOut = standing.vatRevenue != standing.revenue
         guard leavesOut || standing.convertedVATRevenue != nil else { return nil }
+        let mark = "«\(CategoryMark.notVATTurnover.germanName)»"
         var text = "MWST-Umsatz \(FiscalCalendar.yearText(report.year))"
         if leavesOut {
-            text += " (ohne die Einnahmen der Kategorien «\(CategoryMark.notVATTurnover.germanName)»)"
+            text += " (ohne Einnahmen und Forderungen \(mark))"
         }
         text += ": \(SwissFormat.chf(standing.vatRevenue))"
         if let converted = standing.convertedVATRevenue {
             let start = report.identity.businessStart.map { ", Geschäftsbeginn \(SwissFormat.date($0))" } ?? ""
             text += "; auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV\(start)): \(SwissFormat.chf(converted))"
         }
-        return text + "."
+        text += "."
+        if leavesOut {
+            // A receivable has no category: an invoice counts as its payment
+            // is booked, a line of the year-end list by its own mark.
+            text += " \(mark): die Einnahmen der so gekennzeichneten Kategorien, die am 31. Dezember offenen "
+                + "Rechnungen, deren Zahlung in einer dieser Kategorien gebucht ist, und die so gekennzeichneten "
+                + "Kundenguthaben und angefangenen Arbeiten. Alle übrigen Forderungen zählen zum MWST-Umsatz."
+        }
+        return text
     }
 
     // MARK: - Form 15a, Ziffern 2 and 3
@@ -866,10 +875,12 @@ struct ReportBlockBuilder {
     static let notItemisedNote = "«nicht aufgeschlüsselt»: als ein Betrag erfasst, bevor die App Aufstellungen "
         + "führte; die einzelnen Positionen sind nicht erfasst."
 
-    /// A line of a year-end list: its name, with the note in grey below.
+    /// A line of a year-end list: its name, with the note in grey below, and
+    /// the marks for goods debts and for receivables that are not VAT turnover.
     private static func lineCell(_ line: BalanceSheetLine, span: Int = 1) -> ReportCell {
         var details = line.note.isEmpty ? [] : [line.note]
         if let kind = line.payableKind { details.append(kind.germanLabel) }
+        if line.isNotVATTurnover { details.append(CategoryMark.notVATTurnover.germanName) }
         return ReportCell(text: line.name.isEmpty ? "–" : line.name, details: details, span: span)
     }
 
