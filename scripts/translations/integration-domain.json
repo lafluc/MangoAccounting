@@ -27,10 +27,6 @@
     "de": "Diese Rechnung wurde mit ihren Rechnungsdaten gespeichert, daher stammt ihr Betrag von dort. Bearbeite die Rechnung, um ihn zu ändern.",
     "frk": "Die Rechnung is mit ihre Rechnungsdatn gspeichert worn, drum kummt der Betroch vo dort. Bearbeit die Rechnung, wennst'n ändern willst."
   },
-  "This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
-    "de": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
-    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
-  },
   "Invoice amount entered": {
     "de": "Rechnungsbetrag erfasst",
     "frk": "Rechnungsbetroch eitroong"

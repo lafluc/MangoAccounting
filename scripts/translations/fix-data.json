@@ -55,10 +55,6 @@
     "de": "Die Werte per 31. Dezember %@ bleiben gesperrt, weil %@ von ihnen ausgeht.",
     "frk": "Die Werte zum 31. Dezember %@ bleibn gsperrt, weil %@ vo dene ausgeht."
   },
-  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log.": {
-    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll.",
-    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Ändrung erscheind im Änderungsprotokoll."
-  },
   "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
     "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
     "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Jahresrechnung wieder auf."

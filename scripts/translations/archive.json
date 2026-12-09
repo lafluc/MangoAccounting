@@ -263,17 +263,9 @@
     "de": "Geprüft",
     "frk": "Gprüft"
   },
-  "The PDF is unchanged since it was archived.": {
-    "de": "Das PDF ist seit der Archivierung unverändert.",
-    "frk": "Des PDF is seit da Archivierung unverändert."
-  },
   "Modified": {
     "de": "Verändert",
     "frk": "Verändert"
-  },
-  "The PDF differs from the copy that was archived. It was changed outside the app.": {
-    "de": "Das PDF weicht von der archivierten Kopie ab. Es wurde ausserhalb der App verändert.",
-    "frk": "Des PDF weichd vo da archivierdn Kopie ab. Es worn ausserhalb vo da App verändert."
   },
   "No checksum": {
     "de": "Keine Prüfsumme",
@@ -398,10 +390,6 @@
   "The payment date is after 31.12.%@. The invoice then counts as a customer receivable at the end of that year.": {
     "de": "Das Zahlungsdatum liegt nach dem 31.12.%@. Die Rechnung zählt dann am Ende dieses Jahres als Kundenguthaben.",
     "frk": "Des Zahlungsdatum liegd nach em 31.12.%@. Die Rechnung zähld dann am End vo dem Johr als Kundnguthabn."
-  },
-  "This changes the open invoices at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.": {
-    "de": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll.",
-    "frk": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Ändrung erscheind im Ändrungsprotokoll."
   },
   "Invoice %@ is set to open.": {
     "de": "Die Rechnung %@ wird auf offen gesetzt.",

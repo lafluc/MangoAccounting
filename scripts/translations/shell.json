@@ -119,10 +119,6 @@
     "de": "Gedruckt als:",
     "frk": "Gedruckt als:"
   },
-  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
-    "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100’000 Umsatz.",
-    "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100’000 Umsatz o."
-  },
   "Invoices": {
     "de": "Rechnungen",
     "frk": "Rechnunga"
