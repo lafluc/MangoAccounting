@@ -76,23 +76,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Dateien hom ma net lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
-          }
-        }
-      }
-    },
-    "%@ has no year-end figures in the app, so %@ starts from these values. Once %@ has its own figures, they are used instead and these fields disappear.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat in der App keine Jahresendwerte, darum beginnt %@ mit diesen Werten. Sobald %@ eigene Werte hat, gelten diese, und die Felder verschwinden."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Felder sin weg."
+            "value": "%@ Datein hom ma ned lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
           }
         }
       }
@@ -141,6 +125,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is nu ned rum."
+          }
+        }
+      }
+    },
+    "%@ is closed and has no year-end figures of its own, so its revenue counts the receivables on 1 January %@ as unpaid on 31 December %@. Reopen %@ to change them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist abgeschlossen und hat keine eigenen Jahresendwerte. Sein Umsatz zählt darum die Forderungen per 1. Januar %@ als am 31. Dezember %@ offen. Öffne %@ wieder, um sie zu ändern."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is abgschlossn und hot ka eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
+          }
+        }
+      }
+    },
+    "%@ is closed and starts from the figures on 31 December %@. Reopen %@ to change them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist abgeschlossen und geht von den Werten per 31. Dezember %@ aus. Öffne %@ wieder, um sie zu ändern."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is abgschlossn und geht vo de Werte zum 31. Dezember %@ aus. Mach %@ wieder auf, wennst die ändern willst."
           }
         }
       }
@@ -225,18 +241,18 @@
         }
       }
     },
-    "%@ of the invoice total is still unpaid. Recording this payment marks the invoice as paid, so that amount no longer counts as an open invoice or as a receivable at year end.": {
+    "%@ of the invoice total is still unpaid. Recording this payment marks the invoice as paid, so that amount no longer counts as an open invoice or as a customer receivable at year end.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ des Rechnungsbetrags sind noch unbezahlt. Mit dieser Zahlung gilt die Rechnung als bezahlt; dieser Betrag zählt dann weder als offene Rechnung noch als Forderung am Jahresende."
+            "value": "%@ des Rechnungsbetrags sind noch unbezahlt. Mit dieser Zahlung gilt die Rechnung als bezahlt; dieser Betrag zählt dann weder als offene Rechnung noch als Kundenguthaben am Jahresende."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ vom Rechnungsbetrag sin no ned zahlt. Mit dera Zahlung gild die Rechnung als zahlt; der Betrag zähld dann weder als offne Rechnung noch als Forderung am Jahresend."
+            "value": "%@ vom Rechnungsbetrag sin no ned zahlt. Mit dera Zahlung gild die Rechnung als zahlt; der Betrag zähld dann weder als offne Rechnung noch als Kundnguthabn am Johresend."
           }
         }
       }
@@ -284,7 +300,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
+            "value": "%@ Buchunga, %@ Anlagn, %@ Belege und %@ Archivdateien wurdn exportiert."
           }
         }
       }
@@ -301,28 +317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is am %@ abgschlossn worn."
-          }
-        }
-      }
-    },
-    "%@ • %.1f%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ • %2$.1f%%"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ • %.1f%%"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ • %.1f%%"
           }
         }
       }
@@ -355,22 +349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Kategorien wurdn dazugeduan."
-          }
-        }
-      }
-    },
-    "%lld days": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Tage"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Tach"
           }
         }
       }
@@ -675,6 +653,22 @@
         }
       }
     },
+    "Add Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum hinzufügen"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum neidou"
+          }
+        }
+      }
+    },
     "Add Item": {
       "localizations": {
         "de": {
@@ -798,7 +792,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfass dei erschde Einnahm oder Ausgab für des Jahr."
+            "value": "Erfass dei erschde Einnahm oder Ausgab für des Johr."
           }
         }
       }
@@ -990,7 +984,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Gschäftsjahre"
+            "value": "Alle Gschäftsjohr"
           }
         }
       }
@@ -1171,23 +1165,7 @@
         }
       }
     },
-    "Amount: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betrag: %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betrach: %@"
-          }
-        }
-      }
-    },
-    "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.": {
+    "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so recording them as transactions as well counts the amount twice.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -1198,7 +1176,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ausgab passt zum Preis vo aner Anlach, die innerhalb vo am Monat kafft worn is, oder a Einnahm zum Erlös vo am Anlachverkauf. Anlachen zähln über die Abschreibunga und Verkäuf über ihrn Gwinn oder Verlust; nochmal buchd, zählt der Betrag doppelt."
+            "value": "A Ausgab passt zum Preis vo aner Anlach, die innerhalb vo am Monat kafft worn is, oder a Einnahm zum Erlös vo am Anlachverkauf. Anlagn zähln über die Abschreibunga und Verkäuf über ihrn Gwinn oder Verlust; nochmal buchd, zählt der Betrag doppelt."
           }
         }
       }
@@ -1438,7 +1416,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archivier die Jahresrechnung und schliess %@ ab, sobald des Johr rum is und die Zahln fest stenga."
+            "value": "Archivier die Johresrechnung und schliess %@ ab, sobald des Johr rum is und die Zahln fest stenga."
           }
         }
       }
@@ -1519,22 +1497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archiviert, bevor mer Rechnunga bearbeitn konnt; es is bloss as PDF gspeichert."
-          }
-        }
-      }
-    },
-    "Are you sure?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bist Du dir sicher?"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bist da sicha?"
           }
         }
       }
@@ -1667,6 +1629,22 @@
         }
       }
     },
+    "Assets (asset register)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlagen (Anlageverzeichnis)"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlagn (Anlagnverzeichnis)"
+          }
+        }
+      }
+    },
     "Assets (balance sheet)": {
       "localizations": {
         "de": {
@@ -1711,55 +1689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wärd beim Speichern vergebn"
-          }
-        }
-      }
-    },
-    "Aufwand (Ausgaben)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufwand (Ausgaben)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufwand (Ausgabn)"
-          }
-        }
-      }
-    },
-    "BILANZ": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BILANZ"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BILANZ"
-          }
-        }
-      }
-    },
-    "BILANZ (per 31.12.%@)": {
-      "comment": "Balance sheet title with year",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BILANZ (per 31.12.%@)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BILANZ (zum 31.12.%@)"
           }
         }
       }
@@ -1824,22 +1753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saldo %@"
-          }
-        }
-      }
-    },
-    "Balance Sheet Data (as of 31 December)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilanzdaten (Stichtag 31.12.)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilanzdatn (Stichtag 31.12.)"
           }
         }
       }
@@ -1940,70 +1853,6 @@
         }
       }
     },
-    "Betrag (CHF)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betrag (CHF)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betrach (CHF)"
-          }
-        }
-      }
-    },
-    "Bill Attachment": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnungsanhang"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnungsanhang"
-          }
-        }
-      }
-    },
-    "Bill Photo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnungsfoto"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnungsbildla"
-          }
-        }
-      }
-    },
-    "Bills you had received but not yet paid on 31 December (Kreditoren). The change against the start of the year counts as an expense.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnungen, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest (Kreditoren). Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechnunga, die du am 31. Dezember kriegt, aber nu ned zahlt host (Kreditoren). Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
-          }
-        }
-      }
-    },
     "Book value %@": {
       "localizations": {
         "de": {
@@ -2084,7 +1933,7 @@
         }
       }
     },
-    "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every change to bookings, assets, archived documents and closed years.": {
+    "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (Art. 958f OR). The app never deletes archived files on its own, and the change log records every change to transactions, assets, archived documents and closed years.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -2095,7 +1944,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Jahr ab Ende vom Geschäftsjahr aufghobn wern (Art. 958f OR). Die App löscht archivierte Dateien nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgschlossna Jahrn fest."
+            "value": "Gschäftsbücher, Belege und Abschlüsse müssn 10 Johr ab Ende vom Gschäftsjohr aufghobn wern (Art. 958f OR). Die App löscht archivierte Datein nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchunga, Anlagn, archivierten Dokumenten und abgschlossna Johrn fest."
           }
         }
       }
@@ -2143,7 +1992,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gschäftsanlachn"
+            "value": "Gschäftsanlagn"
           }
         }
       }
@@ -2160,6 +2009,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gschäftsangabn, IBAN und MWST stellst in die Eistellunga ei"
+          }
+        }
+      }
+    },
+    "Business started on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschäftsbeginn am"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gschäftsbeginn am"
           }
         }
       }
@@ -2287,7 +2152,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonale Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
+            "value": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjohr die volle Johresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonale Steuerverwaltung. A Änderung gilt für Anlagn, die du ab etz erfasst; bestehende Anlagn behaltn ihre Regel."
           }
         }
       }
@@ -2320,6 +2185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kategorie"
+          }
+        }
+      }
+    },
+    "Category mark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichnung der Kategorie"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichnung vo der Kategorie"
           }
         }
       }
@@ -2404,18 +2285,18 @@
         }
       }
     },
-    "Change in open receivables": {
+    "Change in customer receivables": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veränderung offene Forderungen"
+            "value": "Veränderung Kundenguthaben"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veränderung offne Forderunga"
+            "value": "Veränderung Kundnguthabn"
           }
         }
       }
@@ -2431,7 +2312,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bestandsänderung Warn- und Materialvorrät (Anfangs- minus Endbestand)"
+            "value": "Bestandsänderung Waar- und Materialvorrät (Anfangs- minus Endbestand)"
           }
         }
       }
@@ -2495,7 +2376,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änder die Filter, um mehr Dateia z sehn."
+            "value": "Änder die Filter, um mehr Datein z sehn."
           }
         }
       }
@@ -2543,7 +2424,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Jahresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+            "value": "Änderungen in am wieder aufgmachtn Johr wern protokolliert. Schon eingereichte Johresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
           }
         }
       }
@@ -2788,38 +2669,6 @@
         }
       }
     },
-    "Client Address": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empfängeradresse"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adress vom Empfänger"
-          }
-        }
-      }
-    },
-    "Client Name": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EmpfängerIn"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empfänger"
-          }
-        }
-      }
-    },
     "Client information": {
       "localizations": {
         "de": {
@@ -2911,7 +2760,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schliess des Johr ab, sobald die Jahresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+            "value": "Schliess des Johr ab, sobald die Johresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
           }
         }
       }
@@ -2975,7 +2824,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgeschlossene Geschäftsjahr"
+            "value": "Abgeschlossene Gschäftsjohr"
           }
         }
       }
@@ -3071,7 +2920,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit'm Abschluss hältst fest, dass die Jahresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
+            "value": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
           }
         }
       }
@@ -3220,6 +3069,38 @@
         }
       }
     },
+    "Converted to a full year: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf ein volles Jahr umgerechnet: %@"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf a volls Johr umgrechnet: %@"
+          }
+        }
+      }
+    },
+    "Converted to a full year: %@ (Art. 9 Abs. 3 MWSTV).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf ein volles Jahr umgerechnet: %@ (Art. 9 Abs. 3 MWSTV)."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf a volls Johr umgrechnet: %@ (Art. 9 Abs. 3 MWSTV)."
+          }
+        }
+      }
+    },
     "Cost": {
       "localizations": {
         "de": {
@@ -3248,6 +3129,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beleg anhänga ned möglich"
+          }
+        }
+      }
+    },
+    "Could Not Close Year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr konnte nicht abgeschlossen werden"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Johr hot ned abgschlossn wern könna"
           }
         }
       }
@@ -3348,6 +3245,22 @@
         }
       }
     },
+    "Could Not Reopen Year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr konnte nicht wieder geöffnet werden"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Johr hot ned wieder aufgmacht wern könna"
+          }
+        }
+      }
+    },
     "Could Not Save": {
       "localizations": {
         "de": {
@@ -3360,6 +3273,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speichern ned möglich"
+          }
+        }
+      }
+    },
+    "Could Not Start Over": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neubeginn nicht möglich"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vo vorn anfanga is ned ganga"
           }
         }
       }
@@ -3392,22 +3321,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Land"
-          }
-        }
-      }
-    },
-    "Create the German annual report as a PDF to check, print, export or archive": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die deutsche Jahresrechnung als PDF erstellen – zum Prüfen, Drucken, Exportieren oder Archivieren"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die deutsche Johresrechnung als PDF machn – zum Prüfn, Druckn, Exportiern oder Archiviern"
           }
         }
       }
@@ -3780,22 +3693,6 @@
         }
       }
     },
-    "Degressive": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Degressiv"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Degressiv"
-          }
-        }
-      }
-    },
     "Delete": {
       "localizations": {
         "de": {
@@ -4084,6 +3981,22 @@
         }
       }
     },
+    "Depreciation above the ESTV standard rates (Merkblatt A 1995) is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschreibungen über den ESTV-Normalsätzen (Merkblatt A 1995) sind nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG)."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
+          }
+        }
+      }
+    },
     "Depreciation in the purchase year": {
       "localizations": {
         "de": {
@@ -4095,7 +4008,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abschreibung im Anschaffungsjahr"
+            "value": "Abschreibung im Anschaffungsjohr"
           }
         }
       }
@@ -4383,7 +4296,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den Kauf net zusätzlich als Aufwand buchn – er werd über die Abschreibung abgezoong."
+            "value": "Den Kauf ned zusätzlich als Aufwand buchn – er werd über die Abschreibung abgezoong."
           }
         }
       }
@@ -4532,18 +4445,18 @@
         }
       }
     },
-    "ERFOLGSRECHNUNG": {
+    "ESTV Form 15a, items 2 and 3": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ERFOLGSRECHNUNG"
+            "value": "ESTV-Formular 15a, Ziffern 2 und 3"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "ERFOLGSRECHNUNG"
+            "value": "ESTV-Formular 15a, Ziffern 2 und 3"
           }
         }
       }
@@ -4660,22 +4573,6 @@
         }
       }
     },
-    "Editable": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeitbar"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeitbar"
-          }
-        }
-      }
-    },
     "Eigenkapital": {
       "localizations": {
         "de": {
@@ -4784,6 +4681,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aufstellung eigebn…"
+          }
+        }
+      }
+    },
+    "Enter None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine erfassen"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kane erfassn"
           }
         }
       }
@@ -5092,22 +5005,6 @@
         }
       }
     },
-    "Enter the unpaid supplier invoices and loans on 31 December first (0 if there are none).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfasse zuerst die unbezahlten Lieferantenrechnungen und Darlehen per 31. Dezember (0, wenn es keine gibt)."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib zerst die unzahltn Lieferantnrechnunga und Darlehn zum 31. Dezember ei (0, wenn's kaane gibt)."
-          }
-        }
-      }
-    },
     "Enter the yearly depreciation rate (more than 0).": {
       "localizations": {
         "de": {
@@ -5124,22 +5021,6 @@
         }
       }
     },
-    "Enter what the bookings cannot show. Every figure is saved as you type, for %@ only, and each change is logged.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfasse, was die Buchungen nicht zeigen können. Jeder Wert wird beim Tippen gespeichert, nur für %@, und jede Änderung wird protokolliert."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib ei, was die Buchunga ned zeign könna. Jeder Wert wird beim Tippn gspeichert, bloss für %@, und jede Änderung wird protokolliert."
-          }
-        }
-      }
-    },
     "Entered as one total before lists existed. Itemise it so the report lists each item.": {
       "localizations": {
         "de": {
@@ -5151,7 +5032,23 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass die Jahresrechnung jede Postn aufführt."
+            "value": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Schlüssl'n auf, dass die Johresrechnung jede Postn aufführt."
+          }
+        }
+      }
+    },
+    "Entered as one total before lists existed. Reopen %@ to itemise it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne %@ wieder, um ihn aufzuschlüsseln."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Mach %@ wieder auf, wennst'n aufschlüssln willst."
           }
         }
       }
@@ -5332,22 +5229,6 @@
         }
       }
     },
-    "Erfolgsrechnung %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfolgsrechnung %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jahresbericht %@"
-          }
-        }
-      }
-    },
     "Error": {
       "localizations": {
         "de": {
@@ -5364,23 +5245,7 @@
         }
       }
     },
-    "Ertrag (Einnahmen)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ertrag (Einnahmen)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ertrach (Einnahma)"
-          }
-        }
-      }
-    },
-    "Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.": {
+    "Every transaction needs a voucher (Art. 957a OR). Attach the receipts, or keep the paper ones.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -5407,7 +5272,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Änderung an Buchungen, Anlagen und Archiv wird do festghaltn."
+            "value": "Jede Änderung an Buchunga, Anlagn und Archiv wird do festghaltn."
           }
         }
       }
@@ -5524,6 +5389,22 @@
         }
       }
     },
+    "Expenses without a category: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgaben ohne Kategorie: %@"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabn ohne Kategorie: %@"
+          }
+        }
+      }
+    },
     "Expenses without a receipt: %@": {
       "localizations": {
         "de": {
@@ -5536,6 +5417,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgabn ohne Beleg: %@"
+          }
+        }
+      }
+    },
+    "Expenses without client / supplier: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgaben ohne Kunde / Lieferant: %@"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabn ohne Kund / Lieferant: %@"
           }
         }
       }
@@ -5599,7 +5496,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export net vollständig"
+            "value": "Export ned vollständig"
           }
         }
       }
@@ -5616,22 +5513,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Journal exportiern…"
-          }
-        }
-      }
-    },
-    "Export PDF to Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF in Ordner exportieren"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF in Ordner exportiern"
           }
         }
       }
@@ -5684,22 +5565,6 @@
         }
       }
     },
-    "Exported bookings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportierte Buchungen"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportierte Buchunga"
-          }
-        }
-      }
-    },
     "Exported receipts": {
       "localizations": {
         "de": {
@@ -5712,6 +5577,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportierte Beleech"
+          }
+        }
+      }
+    },
+    "Exported transactions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportierte Buchungen"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportierte Buchunga"
           }
         }
       }
@@ -5919,7 +5800,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gschäftsjahr abgschlossn"
+            "value": "Gschäftsjohr abgschlossn"
           }
         }
       }
@@ -5951,7 +5832,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjahr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
+            "value": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
           }
         }
       }
@@ -5967,7 +5848,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjahr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
+            "value": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
           }
         }
       }
@@ -6084,38 +5965,6 @@
         }
       }
     },
-    "Fixed assets (asset register)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anlagen (Anlageverzeichnis)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anlagn (Anlagnverzeichnis)"
-          }
-        }
-      }
-    },
-    "Flussige Mittel (Bank/Kasse)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flüssige Mittel (Bank/Kasse)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flüssiche Middl (Bank/Kassn)"
-          }
-        }
-      }
-    },
     "For a business vehicle also used privately, the tax office accepts %@ of the purchase price (excluding VAT) per month, at least %@, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.": {
       "localizations": {
         "de": {
@@ -6127,23 +5976,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei am privat mitbenutztn Geschäftsfahrzeug akzeptiert die Steuerverwaltung %@ vom Kaufpreis (ohne MWST) pro Monat, mindestns %@, als Privatanteil am Fahrzeugaufwand. Er werd als Kürzung vom Fahrzeugaufwand und als Privatentnahm ausgwiesn."
-          }
-        }
-      }
-    },
-    "Fremdkapital (Schulden)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fremdkapital (Schulden)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fremdkapidal (Schuldn)"
+            "value": "Bei am privat mitbenutztn Gschäftsfahrzeug akzeptiert die Steuerverwaltung %@ vom Kaufpreis (ohne MWST) pro Monat, mindestns %@, als Privatanteil am Fahrzeugaufwand. Er werd als Kürzung vom Fahrzeugaufwand und als Privatentnahm ausgwiesn."
           }
         }
       }
@@ -6160,6 +5993,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Französisch"
+          }
+        }
+      }
+    },
+    "From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab CHF 100’000 endet die Befreiung mit dem Geschäftsjahr, das Geschäft ist also ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Melde dich innert 30 Tagen schriftlich bei der ESTV an (Art. 66 Abs. 1 MWSTG) und erfasse die Registrierung dann in den Einstellungen."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab CHF 100’000 hört die Befreiung mit'm Gschäftsjohr auf, des Gschäft is also ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Meld di innerhalb vo 30 Tag schriftlich bei der ESTV o (Art. 66 Abs. 1 MWSTG) und trach die Registrierung dann in die Eistellunga ei."
           }
         }
       }
@@ -6260,7 +6109,7 @@
         }
       }
     },
-    "Gain on disposal of fixed assets": {
+    "Gain on disposal of assets": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -6271,7 +6120,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gwinn ausm Abgang vo Anlagevermögn"
+            "value": "Gwinn ausm Abgang vo Anlagn"
           }
         }
       }
@@ -6288,22 +6137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "PDF machn & Vorschau"
-          }
-        }
-      }
-    },
-    "Generate PDF Statement": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfolgsrechnung als PDF"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jahresbericht als PDF"
           }
         }
       }
@@ -6404,6 +6237,22 @@
         }
       }
     },
+    "Goods and materials were paid for during the year. Enter what was left of them on 31 December, or choose “Enter None” if nothing was left: without the stock, all of them count as used up in the cost of goods.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Jahr wurden Waren und Material bezahlt. Erfasse, was davon am 31. Dezember übrig war, oder wähle «Keine erfassen», wenn nichts übrig war: Ohne die Vorräte gelten sie im Waren- und Materialaufwand als ganz verbraucht."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Johr san Waar und Material zahlt worn. Erfass, was davo am 31. Dezember übrich woar, oder nimm «Kane erfassn», wenn nix übrich woar: Ohne die Vorrät gelten's im Waar- und Materialaufwand als ganz verbraucht."
+          }
+        }
+      }
+    },
     "Goods and materials: an invoice for goods or materials the business bought to sell or to use in its products.": {
       "localizations": {
         "de": {
@@ -6416,6 +6265,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waar und Material: a Rechnung für Waar oder Material, des wo's Gschäft zum Verkaafn oder für seine Produkte kaaft hot."
+          }
+        }
+      }
+    },
+    "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, item 2 b, and works out the cost of goods and the gross profit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waren und Material: Mit den Zahlungen in dieser Kategorie kauft das Geschäft Waren oder Material, die es verkauft oder für seine Produkte braucht. Die Jahresrechnung zählt sie für Formular 15a, Ziffer 2 b, zusammen und ermittelt daraus den Waren- und Materialaufwand und den Bruttogewinn."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waar und Material: Mit die Zahlunga in derer Kategorie kaaft des Gschäft Waar oder Material, des wo's verkaaft oder für seine Produkte braucht. Die Johresrechnung zählt's für Formular 15a, Ziffer 2 b, zamm und rechnet draus den Waar- und Materialaufwand und den Bruttogwinn aus."
           }
         }
       }
@@ -6484,6 +6349,38 @@
         }
       }
     },
+    "Gross profit (item 3: 1 f minus 2 e)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruttogewinn (Ziffer 3: 1 f abzüglich 2 e)"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruttogwinn (Ziffer 3: 1 f minus 2 e)"
+          }
+        }
+      }
+    },
+    "Hide Notice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis ausblenden"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis ausblendn"
+          }
+        }
+      }
+    },
     "Hide Panel": {
       "localizations": {
         "de": {
@@ -6512,54 +6409,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "IBAN"
-          }
-        }
-      }
-    },
-    "IBAN (CH...)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN (CH...)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN (CH...)"
-          }
-        }
-      }
-    },
-    "IBAN (CH…)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN (CH...)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN (CH...)"
-          }
-        }
-      }
-    },
-    "IBAN: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN: %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IBAN: %@"
           }
         }
       }
@@ -6612,6 +6461,22 @@
         }
       }
     },
+    "In the year the business started, the VAT threshold counts the turnover converted to a full year (Art. 9 Abs. 3 MWSTV).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Jahr des Geschäftsbeginns zählt für die MWST-Schwelle der auf ein volles Jahr umgerechnete Umsatz (Art. 9 Abs. 3 MWSTV)."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Johr, wo des Gschäft ogfangt hot, zählt für die MWST-Schwelln der Umsatz auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV)."
+          }
+        }
+      }
+    },
     "In use": {
       "localizations": {
         "de": {
@@ -6656,22 +6521,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einnahme"
-          }
-        }
-      }
-    },
-    "Income Statement %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfolgsrechnung %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfolgsrechnung %@"
           }
         }
       }
@@ -6820,23 +6669,23 @@
         }
       }
     },
-    "Invoice %@ has no amount in the archive, so it cannot be counted as an open invoice or as a receivable. Use Duplicate as New Invoice to enter it again with its amount.": {
+    "Invoice %@ has no amount in the archive, so it cannot be counted as an open invoice or as a customer receivable. Use Duplicate as New Invoice to enter it again with its amount.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Rechnung %@ hat im Archiv keinen Betrag und kann deshalb weder als offene Rechnung noch als Forderung gezählt werden. Mit «Als neue Rechnung duplizieren» erfasst du sie mit dem Betrag neu."
+            "value": "Die Rechnung %@ hat im Archiv keinen Betrag und kann deshalb weder als offene Rechnung noch als Kundenguthaben gezählt werden. Mit «Als neue Rechnung duplizieren» erfasst du sie mit dem Betrag neu."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Rechnung %@ hat im Archiv kenn Betrag und ko deswecha weder als offne Rechnung noch als Forderung zähld werdn. Mit «Als neue Rechnung dupliziern» erfasst du sie mit em Betrag neu."
+            "value": "Die Rechnung %@ hat im Archiv kenn Betrag und ko deswecha weder als offne Rechnung noch als Kundnguthabn zähld werdn. Mit «Als neue Rechnung dupliziern» erfasst du sie mit em Betrag neu."
           }
         }
       }
     },
-    "Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income booking in Transactions yourself. A cancellation cannot be undone.": {
+    "Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income transaction in Transactions yourself. A cancellation cannot be undone.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -6895,7 +6744,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch net. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
+            "value": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch ned. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
           }
         }
       }
@@ -7124,18 +6973,18 @@
         }
       }
     },
-    "Invoices archived before version 2.0 count as receivables only once you set whether they are paid.": {
+    "Invoices archived before version 2.0 count as customer receivables only once you set whether they are paid.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vor Version 2.0 archivierte Rechnungen zählen erst als Forderungen, wenn du festlegst, ob sie bezahlt sind."
+            "value": "Vor Version 2.0 archivierte Rechnungen zählen erst als Kundenguthaben, wenn du festlegst, ob sie bezahlt sind."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechnunga, die vor Version 2.0 archiviert worn sin, zähln erst als Forderunga, wennst festlegst, ob's zahlt sin."
+            "value": "Rechnunga, die vor Version 2.0 archiviert worn sin, zähln erst als Kundnguthabn, wennst festlegst, ob's zahlt sin."
           }
         }
       }
@@ -7151,7 +7000,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechnungen vo am MWST-pflichtigen Betrieb müssn die MWST-Nummer zeing."
+            "value": "Rechnunga vo am MWST-pflichtigen Betrieb müssn die MWST-Nummer zeing."
           }
         }
       }
@@ -7167,7 +7016,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechnungen nehma a QR-Referenz."
+            "value": "Rechnunga nehma a QR-Referenz."
           }
         }
       }
@@ -7300,6 +7149,38 @@
         }
       }
     },
+    "Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, item 2 b.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Kennzeichnung «Waren und Material» wird entfernt; ihre Zahlungen zählen dann nicht mehr für Formular 15a, Ziffer 2 b."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr Kennzeichnung «Waar und Material» kummt weg; ihre Zahlunga zähln dann nimmer für Formular 15a, Ziffer 2 b."
+          }
+        }
+      }
+    },
+    "Its mark “Not VAT turnover” is removed, so its income counts towards the VAT threshold again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Kennzeichnung «Kein MWST-Umsatz» wird entfernt; ihre Einnahmen zählen dann wieder für die MWST-Schwelle."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr Kennzeichnung «Ka MWST-Umsatz» kummt weg; ihre Einnahma zähln dann widder für die MWST-Schwelln."
+          }
+        }
+      }
+    },
     "Its payment reference would be the same as for invoice %@, so payments could not be told apart. Choose a different number.": {
       "localizations": {
         "de": {
@@ -7428,7 +7309,7 @@
         }
       }
     },
-    "Kept until %@ (Art. 958f CO).": {
+    "Kept until %@ (Art. 958f OR).": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -7567,7 +7448,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd net zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
+            "value": "Lass des aus: Du holst die Vorsteuer zruck, drum is der Preis obn ohne MWST. Schalt's nur ei, wenn im Preis MWST drin is, die'd ned zruckgholt hast; dann werd der Privatanteil vom Preis ohne %@ MWST grechnet."
           }
         }
       }
@@ -7600,22 +7481,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minus Privatanteil Fahrzeugaufwand"
-          }
-        }
-      }
-    },
-    "Liabilities (debts) in CHF": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fremdkapital (Schulden) in CHF"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fremdkapital (Schuldn) in CHF"
           }
         }
       }
@@ -7828,22 +7693,6 @@
         }
       }
     },
-    "Liquid assets (bank/cash) in CHF": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flüssige Mittel (Bank/Kasse) in CHF"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flüssige Mittel (Bank/Kass) in CHF"
-          }
-        }
-      }
-    },
     "Liquid assets not entered": {
       "localizations": {
         "de": {
@@ -7999,7 +7848,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufstellung Warn- und Materialvorrät"
+            "value": "Aufstellung Waar- und Materialvorrät"
           }
         }
       }
@@ -8015,7 +7864,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufstellung Warn- und Materialvorrät zum 1. Januar"
+            "value": "Aufstellung Waar- und Materialvorrät zum 1. Januar"
           }
         }
       }
@@ -8116,22 +7965,6 @@
         }
       }
     },
-    "Loans, credit-card balances and other debts of the business on 31 December. Enter 0 if there are none.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Darlehen, Kreditkartensaldi und andere Schulden des Geschäfts per 31. Dezember. Gib 0 ein, wenn es keine gibt."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Darlehn, Kreditkartnsaldi und andre Schuldn vom Gschäft zum 31. Dezember. Gib 0 ei, wenn's kaane gibt."
-          }
-        }
-      }
-    },
     "Logbook": {
       "localizations": {
         "de": {
@@ -8164,7 +7997,7 @@
         }
       }
     },
-    "Loss on disposal of fixed assets": {
+    "Loss on disposal of assets": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -8175,7 +8008,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verlust ausm Abgang vo Anlagevermögn"
+            "value": "Verlust ausm Abgang vo Anlagn"
           }
         }
       }
@@ -8308,6 +8141,38 @@
         }
       }
     },
+    "Mark the categories in which you book goods and materials: the annual report then works out the cost of goods for Form 15a.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichne die Kategorien, in denen du Waren und Material buchst: Die Jahresrechnung ermittelt dann den Waren- und Materialaufwand für Formular 15a."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichn die Kategorien, in dene du Waar und Material buchst: Die Johresrechnung rechnet dann den Waar- und Materialaufwand für Formular 15a aus."
+          }
+        }
+      }
+    },
+    "Mark the categories whose income is not VAT turnover, such as exempt supplies or subsidies: they are left out of the VAT threshold.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichne die Kategorien, deren Einnahmen kein MWST-Umsatz sind, etwa ausgenommene Leistungen oder Subventionen: Sie zählen nicht für die MWST-Schwelle."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzeichn die Kategorien, deren Einnahma ka MWST-Umsatz san, etwa ausgnommene Leistunga oder Subventiona: Die zähln ned für die MWST-Schwelln."
+          }
+        }
+      }
+    },
     "Marked as paid": {
       "localizations": {
         "de": {
@@ -8356,18 +8221,66 @@
         }
       }
     },
-    "Message to Client": {
+    "Miscellaneous expenses": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nachricht an EmpfängerIn"
+            "value": "Sonstige Ausgaben"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nachricht an Empfänger"
+            "value": "Sonstiche Ausgabn"
+          }
+        }
+      }
+    },
+    "Miscellaneous expenses (no category)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstige Ausgaben (ohne Kategorie)"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstiche Ausgabn (ohne Kategorie)"
+          }
+        }
+      }
+    },
+    "Miscellaneous income": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstige Einnahmen"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstiche Einnahma"
+          }
+        }
+      }
+    },
+    "Miscellaneous income (no category)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstige Einnahmen (ohne Kategorie)"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstiche Einnahma (ohne Kategorie)"
           }
         }
       }
@@ -8416,38 +8329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verändert"
-          }
-        }
-      }
-    },
-    "Money customers owed you on 1 January for invoices not written in this app.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guthaben bei Kunden am 1. Januar aus Rechnungen, die nicht in dieser App geschrieben wurden."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was dir Kundn am 1. Januar gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin."
-          }
-        }
-      }
-    },
-    "Money customers owed you on 31 December for invoices not written in this app. Invoices from this app are counted automatically while they are open.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guthaben bei Kunden am 31. Dezember aus Rechnungen, die nicht in dieser App geschrieben wurden. Offene Rechnungen aus dieser App werden automatisch gezählt."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was dir Kundn am 31. Dezember gschuldet ham, für Rechnunga, die ned in der App gschriebn worn sin. Offne Rechnunga aus der App wern automatisch zählt."
           }
         }
       }
@@ -8596,22 +8477,6 @@
         }
       }
     },
-    "N/A": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "k. A."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "k. A."
-          }
-        }
-      }
-    },
     "Name": {
       "localizations": {
         "de": {
@@ -8624,38 +8489,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
-          }
-        }
-      }
-    },
-    "Net Profit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nettogewinn"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reingewinn"
-          }
-        }
-      }
-    },
-    "Net Profit Trend": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nettogewinntrend"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewinn-Trend"
           }
         }
       }
@@ -8831,7 +8664,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu kane Anlachn"
+            "value": "Nu kane Anlagn"
           }
         }
       }
@@ -8943,7 +8776,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kane Anlachn in %@."
+            "value": "Kane Anlagn in %@."
           }
         }
       }
@@ -8960,22 +8793,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaane Anlagn in dem Gschäftsjohr."
-          }
-        }
-      }
-    },
-    "No attachment selected.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Anhang ausgewählt."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ka Anhang ausgewählt."
           }
         }
       }
@@ -9012,6 +8829,38 @@
         }
       }
     },
+    "No customer receivables on 31 December %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Kundenguthaben per 31. Dezember %@."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaane Kundnguthabn zum 31. Dezember %@."
+          }
+        }
+      }
+    },
+    "No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet, darum kennt die App die Zahlungen für Waren- und Materialeinkäufe (b) nicht: Der Waren- und Materialaufwand (e) und der Bruttogewinn (3) sind nicht ermittelt. Kennzeichne die Kategorien unter «Kategorien verwalten»."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ka Ausgabn-Kategorie is als «Waar und Material» kennzeichnet, drum kennt die App die Zahlunga für Waar- und Materialeikäuf (b) ned: Der Waar- und Materialaufwand (e) und der Bruttogwinn (3) san ned ermittelt. Kennzeichn die Kategorien unter «Kategorien verwalddn»."
+          }
+        }
+      }
+    },
     "No expenses in this period.": {
       "localizations": {
         "de": {
@@ -9039,7 +8888,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kenne Dateia entsprechn dena Filter"
+            "value": "Kenne Datein entsprechn dena Filter"
           }
         }
       }
@@ -9072,22 +8921,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaa offne Rechnunga."
-          }
-        }
-      }
-    },
-    "No open receivables on 31 December %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine offenen Forderungen per 31. Dezember %@."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaane offna Forderunga zum 31. Dezember %@."
           }
         }
       }
@@ -9236,6 +9069,54 @@
         }
       }
     },
+    "Not VAT turnover": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein MWST-Umsatz"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ka MWST-Umsatz"
+          }
+        }
+      }
+    },
+    "Not VAT turnover: income in this category does not count towards the VAT threshold, such as supplies exempt under Art. 21 Abs. 2 MWSTG (medical treatment, teaching, renting property) or money that is not payment for a supply under Art. 18 Abs. 2 MWSTG (subsidies, donations). It still counts for the commercial register and full bookkeeping. An invoice that is open at the end of a year is left out as well once Record Payment books its payment in this category; until then it counts. A line of “Receivables not invoiced in the app” is left out only if the line itself is marked “Not VAT turnover”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein MWST-Umsatz: Einnahmen in dieser Kategorie zählen nicht für die MWST-Schwelle, etwa nach Art. 21 Abs. 2 MWSTG ausgenommene Leistungen (Heilbehandlungen, Unterricht, Vermietung von Liegenschaften) oder Mittel, die nach Art. 18 Abs. 2 MWSTG kein Entgelt für eine Leistung sind (Subventionen, Spenden). Für das Handelsregister und die doppelte Buchführung zählen sie weiterhin. Eine Rechnung, die am Ende eines Jahres offen ist, zählt ebenfalls nicht, sobald «Zahlung erfassen» ihre Zahlung in dieser Kategorie bucht; bis dahin zählt sie. Eine Zeile der «Forderungen ohne Rechnung aus der App» zählt nur dann nicht, wenn die Zeile selbst als «Kein MWST-Umsatz» gekennzeichnet ist."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ka MWST-Umsatz: Einnahma in derer Kategorie zähln ned für die MWST-Schwelln, etwa nach Art. 21 Abs. 2 MWSTG ausgnommene Leistunga (Heilbehandlunga, Unterricht, Vermietung vo Liegnschaftn) oder Geld, des wo nach Art. 18 Abs. 2 MWSTG ka Entgelt für a Leistung is (Subventiona, Spendn). Fürs Handelsregister und die doppelte Buchführung zähln's weiterhin. A Rechnung, die wo am End vo am Johr offn is, zählt a ned, sobald «Zahlung erfassn» ihr Zahlung in derer Kategorie bucht; bis dorthin zählt's. A Zeiln vo de «Forderunga ohne Rechnung aus der App» zählt bloss dann ned, wenn die Zeiln selber als «Ka MWST-Umsatz» kennzeichnet is."
+          }
+        }
+      }
+    },
+    "Not VAT turnover: this receivable is for a supply that does not count towards the VAT threshold, such as medical treatment or teaching. The VAT turnover leaves it out, as it leaves out the income of the categories marked “Not VAT turnover”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein MWST-Umsatz: Diese Forderung ist für eine Leistung, die nicht für die MWST-Schwelle zählt, etwa eine Heilbehandlung oder Unterricht. Der MWST-Umsatz lässt sie weg, wie er die Einnahmen der Kategorien weglässt, die als «Kein MWST-Umsatz» gekennzeichnet sind."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ka MWST-Umsatz: Die Forderung is für a Leistung, die wo ned für die MWST-Schwelln zählt, etwa a Heilbehandlung oder Unterricht. Der MWST-Umsatz lässt's weg, wie er die Einnahma vo de Kategorien weglässt, die wo als «Ka MWST-Umsatz» kennzeichnet san."
+          }
+        }
+      }
+    },
     "Not archived": {
       "localizations": {
         "de": {
@@ -9264,22 +9145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ned verfügbar"
-          }
-        }
-      }
-    },
-    "Not enough data to display a trend.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht genügend Daten für einen Trend."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ned gnuch Daten für an Trend."
           }
         }
       }
@@ -9439,7 +9304,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinweis «ned MWST-pflichtig» auf de Rechnungen"
+            "value": "Hinweis «ned MWST-pflichtig» auf de Rechnunga"
           }
         }
       }
@@ -9504,22 +9369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bemerkung, z. B. Menge und was's Stück kost (wennst magst)"
-          }
-        }
-      }
-    },
-    "Note: ESTV standard degressive rates are 40% for IT & Vehicles, 30% for Camera Gear, and 25% for Furniture. Linear rates are exactly half.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hinweis: Die ESTV Standard-Degressivsätze sind 40% für IT & Fahrzeuge, 30% für Kameraausrüstung und 25% für Möbel. Lineare Sätze sind genau die Hälfte."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hinweis: D'ESTV erlaubt meistns 40% degressiv für IT & Autos, 30% für Kameras und 25% für Möbl. Linear is genau d'Hälftn."
           }
         }
       }
@@ -9775,23 +9624,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Postn für jede Sort Waar oder Material, die am 31. Dezember do is: Handelswaar, Rohmaterial und fertiche und halbfertiche Sachn. Bewert jede höchstns mit dem, was's Kaafn oder Machn kost hot (Art. 960a OR); bringt's beim Verkaafn weniger, wenn mer die Kostn abziecht, die nu kumma, dann gib den niedrichern Wert ei (Art. 960c OR). Der Bestand am Johresanfang minus der am Johresend zählt zum Warn- und Materialaufwand."
-          }
-        }
-      }
-    },
-    "One line for each supplier invoice you had received but not yet paid on 31 December. The change against the start of the year counts as an expense.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Position für jede Lieferantenrechnung, die du am 31. Dezember erhalten, aber noch nicht bezahlt hattest. Die Veränderung gegenüber dem Jahresanfang zählt als Aufwand."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand."
+            "value": "A Postn für jede Sort Waar oder Material, die am 31. Dezember do is: Handelswaar, Rohmaterial und fertiche und halbfertiche Sachn. Bewert jede höchstns mit dem, was's Kaafn oder Machn kost hot (Art. 960a OR); bringt's beim Verkaafn weniger, wenn mer die Kostn abziecht, die nu kumma, dann gib den niedrichern Wert ei (Art. 960c OR). Der Bestand am Johresanfang minus der am Johresend zählt zum Waar- und Materialaufwand."
           }
         }
       }
@@ -9807,7 +9640,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand. Die für Waar und Material kennzeichnst als solche: ESTV-Formular 15a zählt die zum Warn- und Materialaufwand (Ziffer 2)."
+            "value": "A Postn für jede Lieferantenrechnung, die du am 31. Dezember kriegt, aber nu ned zahlt host. Die Veränderung gegnüber'm Johresanfang zählt als Aufwand. Die für Waar und Material kennzeichnst als solche: ESTV-Formular 15a zählt die zum Waar- und Materialaufwand (Ziffer 2)."
           }
         }
       }
@@ -9823,23 +9656,23 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur PDF-Dateien und Bilder (JPG, PNG, HEIC, TIFF) könna dranghängt wärn."
+            "value": "Nur PDF-Datein und Bilder (JPG, PNG, HEIC, TIFF) könna dranghängt wärn."
           }
         }
       }
     },
-    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
+    "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. A business must register once its turnover from taxable supplies reaches CHF 100’000 a year. Exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count; mark their income categories as “Not VAT turnover” in Manage Categories. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100’000 Umsatz."
+            "value": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Registrieren muss sich ein Unternehmen, sobald sein Umsatz aus steuerbaren Leistungen CHF 100’000 im Jahr erreicht. Von der Steuer ausgenommene Leistungen, etwa Heilbehandlungen oder Unterricht, und Subventionen oder Spenden zählen nicht; kennzeichne ihre Einnahmen-Kategorien unter «Kategorien verwalten» als «Kein MWST-Umsatz». Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV). Wer im Jahr für mehr als CHF 10’000 Leistungen von ausländischen Unternehmen bezieht, die nicht im Schweizer MWST-Register eingetragen sind, wird ebenfalls steuerpflichtig, für die Bezugsteuer (Art. 45 MWSTG); das prüft die App nicht."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100’000 Umsatz o."
+            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Registriern muss si a Betrieb, sobald sei Umsatz aus steuerbare Leistunga CHF 100’000 im Johr erreicht. Ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned; kennzeichn ihre Einnahma-Kategorien unter «Kategorien verwalddn» als «Ka MWST-Umsatz». Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Johr für mehr als CHF 10’000 Leistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned."
           }
         }
       }
@@ -9856,6 +9689,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bloss wenn's im Handelsregister steht"
+          }
+        }
+      }
+    },
+    "Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out, and so are invoices open at a year end whose payment is booked in such a category, and lines of “Receivables not invoiced in the app” marked “Not VAT turnover”. All other open invoices and receivables count. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es zählt nur der Umsatz aus steuerbaren Leistungen: Einnahmen in Kategorien, die als «Kein MWST-Umsatz» gekennzeichnet sind, zählen nicht, ebenso wenig Rechnungen, die an einem Jahresende offen sind und deren Zahlung in einer solchen Kategorie gebucht ist, und Zeilen der «Forderungen ohne Rechnung aus der App», die als «Kein MWST-Umsatz» gekennzeichnet sind. Alle anderen offenen Rechnungen und Forderungen zählen. Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es zählt bloss der Umsatz aus steuerbare Leistunga: Einnahma in Kategorien, die wo als «Ka MWST-Umsatz» kennzeichnet san, zähln ned, und a ned Rechnunga, die wo an am Johresend offn san und deren Zahlung in so ara Kategorie buchd is, und Zeiln vo de «Forderunga ohne Rechnung aus der App», die wo als «Ka MWST-Umsatz» kennzeichnet san. Alle andern offna Rechnunga und Forderunga zähln. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet."
           }
         }
       }
@@ -9952,22 +9801,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offne Rechnunga ohne Betrag im Archiv werdn ned zähld:"
-          }
-        }
-      }
-    },
-    "Open receivables": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offene Forderungen"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offne Forderunga"
           }
         }
       }
@@ -10196,22 +10029,6 @@
         }
       }
     },
-    "Other receivables on 1 January": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übrige Forderungen per 1. Januar"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übriche Forderunga zum 1. Januar"
-          }
-        }
-      }
-    },
     "Other…": {
       "localizations": {
         "de": {
@@ -10324,22 +10141,6 @@
         }
       }
     },
-    "PDF Document": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF-Dokument"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF-Dokument"
-          }
-        }
-      }
-    },
     "PDF only": {
       "localizations": {
         "de": {
@@ -10352,22 +10153,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur PDF"
-          }
-        }
-      }
-    },
-    "Page %d of %d": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seite %d von %d"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seitn %d vo %d"
           }
         }
       }
@@ -10596,6 +10381,38 @@
         }
       }
     },
+    "Payments (b): the expenses in the categories marked “Goods and materials”: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlungen (b): die Ausgaben der als «Waren und Material» gekennzeichneten Kategorien: %@."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlunga (b): die Ausgabn vo de als «Waar und Material» kennzeichnetn Kategorien: %@."
+          }
+        }
+      }
+    },
+    "Payments (b): the expenses in the categories marked “Goods and materials”; none in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlungen (b): die Ausgaben der als «Waren und Material» gekennzeichneten Kategorien; %@ keine."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlunga (b): die Ausgabn vo de als «Waar und Material» kennzeichnetn Kategorien; %@ kane."
+          }
+        }
+      }
+    },
     "Payments received and made, plus the change in customer receivables, work in progress and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
       "localizations": {
         "de": {
@@ -10608,22 +10425,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de Kundnguthabn, de angfangna Arbeitn und de unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
-          }
-        }
-      }
-    },
-    "Payments received and made, plus the change in open receivables and unpaid supplier invoices. Private withdrawals and contributions are not part of the result.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erhaltene und geleistete Zahlungen sowie die Veränderung der offenen Forderungen und unbezahlten Lieferantenrechnungen. Privatentnahmen und -einlagen sind nicht Teil des Ergebnisses."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kriegte und zahlte Zahlunga, plus die Veränderung vo de offna Forderunga und unzahltn Lieferantnrechnunga. Privatentnahma und -einlachn ghörn ned zum Ergebnis."
           }
         }
       }
@@ -10943,7 +10744,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jahresrechnung druckn"
+            "value": "Johresrechnung druckn"
           }
         }
       }
@@ -11232,22 +11033,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erlös (optional)"
-          }
-        }
-      }
-    },
-    "Profit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewinn"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gwinn"
           }
         }
       }
@@ -11764,22 +11549,6 @@
         }
       }
     },
-    "Record the customer's payment of this invoice": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zahlung des Kunden für diese Rechnung erfassen"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zahlung vom Kunden für die Rechnung erfassn"
-          }
-        }
-      }
-    },
     "Record the customer's payment of this invoice (⇧⌘R)": {
       "localizations": {
         "de": {
@@ -11792,6 +11561,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Zahlung vom Kunden für die Rechnung erfassn (⇧⌘R)"
+          }
+        }
+      }
+    },
+    "Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasst, bevor eine Kategorie Pflicht war. Sie zählen als sonstige Ausgaben; die Aufzeichnungen nennen die Art jeder Ausgabe (ESTV-Wegleitung 15b). Wähle in den Buchungen eine Kategorie."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasst, bevor a Kategorie Pflicht woar. Die zähln als sonstiche Ausgabn; die Aufzeichnunga nenna die Art vo jeder Ausgab (ESTV-Wegleitung 15b). Wähl in dä Buchunga a Kategorie."
           }
         }
       }
@@ -11844,22 +11629,6 @@
         }
       }
     },
-    "Reference: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Referenz: %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Referenz: %@"
-          }
-        }
-      }
-    },
     "Registered": {
       "localizations": {
         "de": {
@@ -11908,6 +11677,22 @@
         }
       }
     },
+    "Remove Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum entfernen"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum wegmachn"
+          }
+        }
+      }
+    },
     "Remove attachment": {
       "localizations": {
         "de": {
@@ -11920,6 +11705,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anhang wegmacha"
+          }
+        }
+      }
+    },
+    "Remove filter:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter entfernen:"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter wegmachn:"
           }
         }
       }
@@ -12031,7 +11832,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im abgschlossenen Gschäftsjahr umbenenna?"
+            "value": "Im abgschlossenen Gschäftsjohr umbenenna?"
           }
         }
       }
@@ -12047,7 +11848,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benennt %@ Buchunga im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+            "value": "Benennt %@ Buchunga im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
           }
         }
       }
@@ -12063,7 +11864,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benennt 1 Buchung im abgschlossnen Gschäftsjahr %@ um. Die Änderung wärd protokolliert."
+            "value": "Benennt 1 Buchung im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
           }
         }
       }
@@ -12095,7 +11896,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Geschäftsjahr wieder aufmachn?"
+            "value": "Des Gschäftsjohr wieder aufmachn?"
           }
         }
       }
@@ -12239,7 +12040,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Jahresrechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+            "value": "Die Johresrechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
           }
         }
       }
@@ -12271,7 +12072,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jahresrechnung ned archiviert"
+            "value": "Johresrechnung ned archiviert"
           }
         }
       }
@@ -12287,7 +12088,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jahresrechnunga"
+            "value": "Johresrechnunga"
           }
         }
       }
@@ -12447,7 +12248,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Jahresrechnung ersetzt die ned."
+            "value": "Der Umsatz %@ war %@. Ab %@ verlangt des Gsetz die doppelte Buchführung mit Rechnungslegung (%@); die Johresrechnung ersetzt die ned."
           }
         }
       }
@@ -12468,50 +12269,50 @@
         }
       }
     },
-    "Revenue is the payments received in the year plus open invoices at its end minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "Revenue (1 f): the income transactions, the goods taken for private use and the change in customer receivables and work in progress. Other business income, which the form asks for in item 4, is included if it is booked as income.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz ist die im Jahr erhaltenen Zahlungen plus die offenen Rechnungen am Jahresende minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
+            "value": "Umsatz (1 f): die Einnahmen-Buchungen, die Naturalbezüge und die Veränderung der Kundenguthaben und der angefangenen Arbeiten. Andere Geschäftserträge, die das Formular unter Ziffer 4 verlangt, sind darin enthalten, wenn sie als Einnahmen gebucht sind."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Umsatz is die im Johr erhaltna Zahlunga plus die offna Rechnunga am Jahresend minus die vom Jahresanfang. Ab CHF 100’000 muss ma MWST-Pflicht und Handelsregister prüfa. Erreichd der Umsatz in am Gschäftsjahr CHF 500’000, gild ab em folgendn Gschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sachd des bloss; entscheidn duad dei Steuerberatung."
+            "value": "Umsatz (1 f): die Einnahma-Buchunga, die Naturalbezüch und die Veränderung vo de Kundnguthabn und de angfangna Arbeitn. Andre Gschäftserträch, die wo des Formular unter Ziffer 4 verlangt, san drin, wenn's als Einnahma bucht san."
           }
         }
       }
     },
-    "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "Revenue (item 1 f)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
+            "value": "Umsatz (Ziffer 1 f)"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+            "value": "Umsatz (Ziffer 1 f)"
           }
         }
       }
     },
-    "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
+    "Revenue is the payments received in the year, plus the customer receivables and work in progress at its end (open invoices and the year-end lists of the annual report), minus those at its start. Goods taken for private use do not count: the VAT threshold counts only supplies to others, and the app counts the commercial-register and bookkeeping thresholds the same way. The VAT threshold also counts only the turnover from taxable supplies: exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count, so the income of categories marked “Not VAT turnover” is left out of the VAT turnover, and so are open invoices whose payment is booked in such a category and receivables marked “Not VAT turnover”. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this. If you are registered for VAT, the figures include VAT: the app does not split it off, so payments count as entered and open invoices from the app with their total including VAT. From CHF 100’000 check VAT liability and the commercial register. If revenue reaches CHF 500’000 in a fiscal year, full bookkeeping is required from the following year (Art. 957 Abs. 1 Ziff. 1 OR). The app only points these out; your tax adviser decides.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
+            "value": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Die MWST-Schwelle zählt zudem nur den Umsatz aus steuerbaren Leistungen: Von der Steuer ausgenommene Leistungen, etwa Heilbehandlungen oder Unterricht, und Subventionen oder Spenden zählen nicht, darum zählen die Einnahmen der als «Kein MWST-Umsatz» gekennzeichneten Kategorien nicht zum MWST-Umsatz, ebenso wenig offene Rechnungen, deren Zahlung in einer solchen Kategorie gebucht ist, und als «Kein MWST-Umsatz» gekennzeichnete Forderungen. Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV). Wer im Jahr für mehr als CHF 10’000 Leistungen von ausländischen Unternehmen bezieht, die nicht im Schweizer MWST-Register eingetragen sind, wird ebenfalls steuerpflichtig, für die Bezugsteuer (Art. 45 MWSTG); das prüft die App nicht. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Die MWST-Schwelln zählt aa bloss den Umsatz aus steuerbare Leistunga: Ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned, drum zähln die Einnahma vo de als «Ka MWST-Umsatz» kennzeichnetn Kategorien ned zum MWST-Umsatz, und a ned offne Rechnunga, deren Zahlung in so ara Kategorie buchd is, und als «Ka MWST-Umsatz» kennzeichnete Forderunga. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Johr für mehr als CHF 10’000 Leistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
           }
         }
       }
@@ -12624,22 +12425,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trotzdem speichern"
-          }
-        }
-      }
-    },
-    "Save As...": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichern unter..."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichern als..."
           }
         }
       }
@@ -12927,7 +12712,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gspeicherde Rechnunga und Jahresrechnunga senn dann do."
+            "value": "Gspeicherde Rechnunga und Johresrechnunga senn dann do."
           }
         }
       }
@@ -12976,6 +12761,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gspeicherte Werte"
+          }
+        }
+      }
+    },
+    "Saves an empty list: there are none. The report then says so, and the change is logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichert eine leere Aufstellung: Es gibt keine. Die Jahresrechnung hält das dann fest, und die Änderung wird protokolliert."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung wird protokolliert."
           }
         }
       }
@@ -13044,38 +12845,6 @@
         }
       }
     },
-    "Search by description or category": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suche nach Beschreibung oder Kategorie"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Such noch Beschreibung oder Kategorie"
-          }
-        }
-      }
-    },
-    "Search by name or client": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suche nach Name oder Kunde"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Such noch Nam' oder Kundn"
-          }
-        }
-      }
-    },
     "Search description, category, voucher, amount, date": {
       "localizations": {
         "de": {
@@ -13120,22 +12889,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Änderungsprotokoll durchsuchn"
-          }
-        }
-      }
-    },
-    "Select PDF": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF auswählen"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF auswähln"
           }
         }
       }
@@ -13391,7 +13144,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Dateia azeign"
+            "value": "Alle Datein azeign"
           }
         }
       }
@@ -13588,7 +13341,7 @@
         }
       }
     },
-    "Simplified bookkeeping (Art. 957 para. 2 CO) · %@": {
+    "Simplified bookkeeping (Art. 957 Abs. 2 OR) · %@": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -13615,7 +13368,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übersprunga Dateia"
+            "value": "Übersprunga Datein"
           }
         }
       }
@@ -13748,6 +13501,38 @@
         }
       }
     },
+    "Start Over Without Figures?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Werte neu beginnen?"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Werte vo vorn anfanga?"
+          }
+        }
+      }
+    },
+    "Start Over…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu beginnen…"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vo vorn anfanga…"
+          }
+        }
+      }
+    },
     "Start With an Empty Database?": {
       "localizations": {
         "de": {
@@ -13855,7 +13640,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warn- und Materialvorrät"
+            "value": "Waar- und Materialvorrät"
           }
         }
       }
@@ -13871,7 +13656,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warn- und Materialvorrät zum 1. Januar"
+            "value": "Waar- und Materialvorrät zum 1. Januar"
           }
         }
       }
@@ -14004,38 +13789,6 @@
         }
       }
     },
-    "Summary for %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zusammenfassung für %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zammfassung für %@"
-          }
-        }
-      }
-    },
-    "Summary for %d": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zusammenfassung für %d"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zammfassung für %d"
-          }
-        }
-      }
-    },
     "Supplier": {
       "localizations": {
         "de": {
@@ -14048,22 +13801,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lieferant"
-          }
-        }
-      }
-    },
-    "Supplier invoices received but not yet paid on 1 January.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am 1. Januar erhaltene, aber noch nicht bezahlte Lieferantenrechnungen."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am 1. Januar kriegte, aber nu ned zahlte Rechnunga."
           }
         }
       }
@@ -14255,7 +13992,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die IBAN steht auf de Rechnungen und in der QR-Rechnung. A Konto mit QR-IBAN nimmt immer a QR-Referenz aus der Rechnungsnummer."
+            "value": "Die IBAN steht auf de Rechnunga und in der QR-Rechnung. A Konto mit QR-IBAN nimmt immer a QR-Referenz aus der Rechnungsnummer."
           }
         }
       }
@@ -14324,18 +14061,18 @@
         }
       }
     },
-    "The PDF differs from the copy that was archived. It was changed outside the app.": {
+    "The PDF differs from the checksum recorded when it was archived. It was changed outside the app.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das PDF weicht von der archivierten Kopie ab. Es wurde ausserhalb der App verändert."
+            "value": "Das PDF weicht von der Prüfsumme ab, die bei der Archivierung erfasst wurde. Es wurde ausserhalb der App verändert."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des PDF weichd vo da archivierdn Kopie ab. Es worn ausserhalb vo da App verändert."
+            "value": "Des PDF weichd vo da Prüfsumm ab, die bei da Archivierung erfasst worn is. Es worn ausserhalb vo da App verändert."
           }
         }
       }
@@ -14372,34 +14109,18 @@
         }
       }
     },
-    "The PDF is unchanged since it was archived.": {
+    "The PDF matches the checksum recorded when it was archived.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das PDF ist seit der Archivierung unverändert."
+            "value": "Das PDF stimmt mit der Prüfsumme überein, die bei der Archivierung erfasst wurde."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des PDF is seit da Archivierung unverändert."
-          }
-        }
-      }
-    },
-    "The PDF shows them as “nicht erfasst”. Enter 0 if there are none.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das PDF zeigt sie als «nicht erfasst». Gib 0 ein, wenn es keine gibt."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des PDF zeicht's als «nicht erfasst». Gib 0 ei, wenn's kaane gibt."
+            "value": "Des PDF stimmd mid da Prüfsumm überein, die bei da Archivierung erfasst worn is."
           }
         }
       }
@@ -14500,6 +14221,38 @@
         }
       }
     },
+    "The VAT turnover of %@ reached CHF 100’000 (%@): the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der MWST-Umsatz %@ hat CHF 100’000 erreicht (%@): Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der MWST-Umsatz %@ hot CHF 100’000 erreicht (%@): Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."
+          }
+        }
+      }
+    },
+    "The VAT turnover of %@ was %@. Converted to a full year, it is %@ (Art. 9 Abs. 3 MWSTV) and reached CHF 100’000: the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der MWST-Umsatz %@ betrug %@. Auf ein volles Jahr umgerechnet sind es %@ (Art. 9 Abs. 3 MWSTV), und damit sind CHF 100’000 erreicht: Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der MWST-Umsatz %@ wor %@. Auf a volls Johr umgrechnet san's %@ (Art. 9 Abs. 3 MWSTV), und dodermit san CHF 100’000 erreicht: Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."
+          }
+        }
+      }
+    },
     "The amount must be greater than zero.": {
       "localizations": {
         "de": {
@@ -14532,6 +14285,22 @@
         }
       }
     },
+    "The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App trennt die Vorsteuer nicht ab: Die Zahlungen (b) und die Schulden (c, d) zählen mit der MWST, die sie enthalten."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App trennt die Vorsteuer ned raus: Die Zahlunga (b) und die Schuldn (c, d) zähln mit der MWST, die wo drin is."
+          }
+        }
+      }
+    },
     "The archive already holds the %@ report as %@, saved on %@. It stays in the archive; this PDF is added as %@.": {
       "localizations": {
         "de": {
@@ -14543,7 +14312,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Archiv is die Jahresrechnung %@ scho als %@, gspeichert am %@. Die bleibt im Archiv; des PDF kummt als %@ dazu."
+            "value": "Im Archiv is die Johresrechnung %@ scho als %@, gspeichert am %@. Die bleibt im Archiv; des PDF kummt als %@ dazu."
           }
         }
       }
@@ -14560,22 +14329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Des Archiv führd dieses Dokument auf, aber sei Datei liechd nimmer im Archivordner. Stell die Datei aus a Sicherung oder aam Export widda her oder lösch den Eintrach."
-          }
-        }
-      }
-    },
-    "The balance of every business bank and postal account plus cash on 31 December, as on the year-end statements. A negative bank balance is entered with a minus sign.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Saldo aller Geschäftskonten bei Bank und Post plus Bargeld per 31. Dezember, wie auf den Jahresauszügen. Ein negativer Kontostand wird mit Minuszeichen erfasst."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Saldo vo alle Gschäftskontn bei Bank und Post plus Bargeld zum 31. Dezember, wie auf de Johresauszüch. A negativer Kontostand wird mit'm Minus eigebn."
           }
         }
       }
@@ -14644,6 +14397,54 @@
         }
       }
     },
+    "The change could not be recorded in the change log, and it could not be undone completely. Check the archive before you continue.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und liess sich nicht vollständig rückgängig machen. Prüfe das Archiv, bevor du weitermachst."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und hot si ned ganz rückgängig machn lassn. Schau dir des Archiv o, bevor'st weitermachst."
+          }
+        }
+      }
+    },
+    "The change could not be recorded in the change log, so it was not saved. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb nicht gespeichert. Bitte versuche es noch einmal."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum ned gspeichert worn. Probier's bittschön nochamol."
+          }
+        }
+      }
+    },
+    "The change could not be recorded in the change log, so it was undone. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb rückgängig gemacht. Bitte versuche es noch einmal."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum rückgängig gmacht worn. Probier's bittschön nochamol."
+          }
+        }
+      }
+    },
     "The change in the stock of goods and materials, the stock at the start of the year minus that at its end, is part of the cost of goods.": {
       "localizations": {
         "de": {
@@ -14655,7 +14456,71 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Bestandsänderung vo de Warn- und Materialvorrät, also der Bestand am Johresanfang minus der am Johresend, ghört zum Warn- und Materialaufwand."
+            "value": "Die Bestandsänderung vo de Waar- und Materialvorrät, also der Bestand am Johresanfang minus der am Johresend, ghört zum Waar- und Materialaufwand."
+          }
+        }
+      }
+    },
+    "The change log could not record the closing, so %@ stays open. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Änderungsprotokoll konnte das Abschliessen nicht erfassen, deshalb bleibt %@ offen. Bitte versuche es noch einmal."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des Änderungsprotokoll hot des Abschliessn ned erfassn könna, drum bleibt %@ offn. Probier's bittschön nochamol."
+          }
+        }
+      }
+    },
+    "The change log could not record the reopening, so %@ stays closed. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Änderungsprotokoll konnte das Wiederöffnen nicht erfassen, deshalb bleibt %@ abgeschlossen. Bitte versuche es noch einmal."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des Änderungsprotokoll hot des Wiederaufmachn ned erfassn könna, drum bleibt %@ abgschlossn. Probier's bittschön nochamol."
+          }
+        }
+      }
+    },
+    "The change log could not record the start-over, so the stored figures of %@ stay as they were. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Änderungsprotokoll konnte den Neubeginn nicht erfassen, deshalb bleiben die gespeicherten Werte von %@ unverändert. Bitte versuche es noch einmal."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des Änderungsprotokoll hot des Vo-vorn-Anfanga ned erfassn könna, drum bleibn die gspeicherten Werte vo %@, wie's sin. Probier's bittschön nochamol."
+          }
+        }
+      }
+    },
+    "The change log could not record this export.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Änderungsprotokoll konnte diesen Export nicht erfassen."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des Änderungsprotokoll hot den Export ned erfassn könna."
           }
         }
       }
@@ -14863,7 +14728,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Export is a Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
+            "value": "Der Export is a Ordner mit allen Buchunga, Anlagn, Belega, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
           }
         }
       }
@@ -14880,6 +14745,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Wert is dann wieder «ned erfasst»."
+          }
+        }
+      }
+    },
+    "The figures on 31 December %@ stay locked, because %@ starts from them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Werte per 31. Dezember %@ bleiben gesperrt, weil %@ von ihnen ausgeht."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Werte zum 31. Dezember %@ bleibn gsperrt, weil %@ vo dene ausgeht."
           }
         }
       }
@@ -14927,7 +14808,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjahr %@ is abgschlossn."
+            "value": "Des Gschäftsjohr %@ is abgschlossn."
           }
         }
       }
@@ -14943,7 +14824,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjohr, des die Jahresrechnung abdeckt"
+            "value": "Des Gschäftsjohr, des die Johresrechnung abdeckt"
           }
         }
       }
@@ -15140,18 +15021,18 @@
         }
       }
     },
-    "The payment date is after 31.12.%@. The invoice then counts as an open receivable at the end of that year.": {
+    "The payment date is after 31.12.%@. The invoice then counts as a customer receivable at the end of that year.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Zahlungsdatum liegt nach dem 31.12.%@. Die Rechnung zählt dann am Ende dieses Jahres als offene Forderung."
+            "value": "Das Zahlungsdatum liegt nach dem 31.12.%@. Die Rechnung zählt dann am Ende dieses Jahres als Kundenguthaben."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Zahlungsdatum liegd nach em 31.12.%@. Die Rechnung zähld dann am End vo dem Johr als offne Forderung."
+            "value": "Des Zahlungsdatum liegd nach em 31.12.%@. Die Rechnung zähld dann am End vo dem Johr als Kundnguthabn."
           }
         }
       }
@@ -15236,7 +15117,7 @@
         }
       }
     },
-    "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income booking that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.": {
+    "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income transaction that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -15252,6 +15133,22 @@
         }
       }
     },
+    "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufzeichnungen der Ausgaben nennen den Empfänger jeder Ausgabe (ESTV-Wegleitung 15b). Ergänze den Kunden oder Lieferanten in den Buchungen."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufzeichnunga vo de Ausgabn nenna den Empfänger vo jeder Ausgab (ESTV-Wegleitung 15b). Ergänz den Kundn oder Lieferantn in dä Buchunga."
+          }
+        }
+      }
+    },
     "The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.": {
       "localizations": {
         "de": {
@@ -15263,7 +15160,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Jahresrechnung is nu ned archiviert. Mach erst des PDF und speicher's im Archiv, dass die eigreichte Fassung bleibt."
+            "value": "Die Johresrechnung is nu ned archiviert. Mach erst des PDF und speicher's im Archiv, dass die eigreichte Fassung bleibt."
           }
         }
       }
@@ -15279,7 +15176,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Ergebnis is Einnahma minus Ausgabn vor Abschreibunga. Die richtige Zahl stehd in da Jahresrechnung."
+            "value": "Des Ergebnis is Einnahma minus Ausgabn vor Abschreibunga. Die richtige Zahl stehd in da Johresrechnung."
           }
         }
       }
@@ -15311,7 +15208,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Aufbewahrungsfrist vo da Jahresrechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+            "value": "Die Aufbewahrungsfrist vo da Johresrechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
           }
         }
       }
@@ -15375,7 +15272,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Warn- und Materialvorrät am 1. Januar, bewert wie am 31. Dezember vom Johr davor."
+            "value": "Die Waar- und Materialvorrät am 1. Januar, bewert wie am 31. Dezember vom Johr davor."
           }
         }
       }
@@ -15391,7 +15288,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vorrät zum 31. Dezember %@ sin ned eigebn, drum drückt der ganze Bestand am End vo dem Johr sein Warn- und Materialaufwand, und der Gwinn is zu hoch. Hot's Gschäft damals Waar oder Material ghabt, dann gib's in de Bilanzwerte vo dem Johr als Vorrät zum 1. Januar ei."
+            "value": "Die Vorrät zum 31. Dezember %@ sin ned eigebn, drum drückt der ganze Bestand am End vo dem Johr sein Waar- und Materialaufwand, und der Gwinn is zu hoch. Hot's Gschäft damals Waar oder Material ghabt, dann gib's in de Bilanzwerte vo dem Johr als Vorrät zum 1. Januar ei."
           }
         }
       }
@@ -15456,22 +15353,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn. Die Bilanz zeicht's als «ned lesbar»; die Veränderunga vo de Guthabn, vo de angfangne Arbeitn, vo de Vorrät und vo de Schuldn, und die Naturalbezüch fehln, drum sin Ergebnis und Umsatz ned vollständich."
-          }
-        }
-      }
-    },
-    "The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Steuerverwaltung kann die zu hohe Abschreibung aufrechnen (ESTV-Merkblatt A 1995)."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Steuerverwaltung konn die z'hohe Abschreibung aufrechna (ESTV-Merkblatt A 1995)."
           }
         }
       }
@@ -15551,23 +15432,39 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Belegnummer ändert sich, weil des Datum ins Gschäftsjahr %@ wechselt."
+            "value": "Die Belegnummer ändert sich, weil des Datum ins Gschäftsjohr %@ wechselt."
           }
         }
       }
     },
-    "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.": {
+    "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Speichere eine leere Aufstellung, wenn nichts übrig ist."
+            "value": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Wenn nichts übrig ist, wähle «Keine erfassen»."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Johr hot mit Warn- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Warn- und Materialaufwand als ganz verbraucht. Speicher a leere Aufstellung, wenn nix übrich is."
+            "value": "Des Johr hot mit Waar- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Waar- und Materialaufwand als ganz verbraucht. Wenn nix übrich is, nimm «Kane erfassn»."
+          }
+        }
+      }
+    },
+    "The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Jahresendwerte sind nicht lesbar, darum sind der Waren- und Materialaufwand (e) und der Bruttogewinn (3) nicht ermittelt."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Johresendwerte san ned lesbar, drum san der Waar- und Materialaufwand (e) und der Bruttogwinn (3) ned ermittelt."
           }
         }
       }
@@ -15583,7 +15480,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "In de Johresendwerte %@ sin kaane Warn- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
+            "value": "In de Johresendwerte %@ sin kaane Waar- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
           }
         }
       }
@@ -15615,7 +15512,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Jahressatz derf net über 100 % lieng."
+            "value": "Der Johressatz derf ned über 100 % lieng."
           }
         }
       }
@@ -15647,7 +15544,39 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Angabn stehn auf de Rechnungen, in der QR-Rechnung und in der Jahresrechnung."
+            "value": "Die Angabn stehn auf de Rechnunga, in der QR-Rechnung und in der Johresrechnung."
+          }
+        }
+      }
+    },
+    "These later years stay closed: %@. Changes in %@ that carry over into them are treated as changes in a closed year.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese späteren Jahre bleiben abgeschlossen: %@. Änderungen in %@, die sich auf sie auswirken, werden wie Änderungen in einem abgeschlossenen Jahr behandelt."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die spätern Johr bleibn abgschlossn: %@. Ändrunga in %@, die si auf die auswirkn, wern wie Ändrunga in am abgschlossna Johr behandlt."
+          }
+        }
+      }
+    },
+    "These parts of your address from version 1.2 were not taken over into the fields above: %@. Check that the address is complete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Teile deiner Adresse aus Version 1.2 wurden nicht in die Felder oben übernommen: %@. Prüfe, ob die Adresse vollständig ist."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Teil vo deiner Adress aus Version 1.2 sin ned in die Felder obn übernomma worn: %@. Schau, ob die Adress vollständich is."
           }
         }
       }
@@ -15663,7 +15592,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die fehln in dä Jahresrechnung. Mach's unter «Buchunga» auf und wähl a Art."
+            "value": "Die fehln in dä Johresrechnung. Mach's unter «Buchunga» auf und wähl a Art."
           }
         }
       }
@@ -15743,7 +15672,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Jahresrechnung ab, um sie zu schützn."
+            "value": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
           }
         }
       }
@@ -15764,34 +15693,34 @@
         }
       }
     },
-    "This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
+    "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder."
+            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Johresrechnung wieder auf."
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
           }
         }
       }
     },
-    "This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log.": {
+    "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offenen Rechnungen am Ende der abgeschlossenen Geschäftsjahre %@. Deren Debitorenliste und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll."
+            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offna Rechnunga am End vo dä abgschlossna Gschäftsjahr %@. Deren Debitorenliste und Umsatzzahla ändern sich, und die Ändrung erscheind im Ändrungsprotokoll."
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Ändrung erscheind im Änderungsprotokoll."
           }
         }
       }
@@ -15844,22 +15773,6 @@
         }
       }
     },
-    "This file (%@) will be permanently deleted.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Datei (%@) wird permanent gelöscht."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Datei (%@) wird für immer glöscht."
-          }
-        }
-      }
-    },
     "This fiscal year is closed. Changes are allowed and are logged.": {
       "localizations": {
         "de": {
@@ -15871,7 +15784,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjahr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
+            "value": "Des Gschäftsjohr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
           }
         }
       }
@@ -15924,7 +15837,7 @@
         }
       }
     },
-    "This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.": {
+    "This invoice was saved as VAT-registered without a valid VAT number. Art. 26 MWSTG requires it on the invoice.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -16004,18 +15917,18 @@
         }
       }
     },
-    "This rate is above the ESTV standard rate for the class. The tax office may add the excess back.": {
+    "This rate is above the ESTV standard rate for the class. A higher rate is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechnen."
+            "value": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Ein höherer Satz ist nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG)."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. Die Steuerverwaltung kann den Mehrbetrag aufrechna."
+            "value": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
           }
         }
       }
@@ -16031,23 +15944,23 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn net rückgängich gmacht wern."
+            "value": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn ned rückgängich gmacht wern."
           }
         }
       }
     },
-    "This transaction will be permanently deleted.": {
+    "This version of the app cannot read the stored year-end figures of %@. They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. %@ then starts without year-end figures, and the change is logged.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Buchung wird endgültig gelöscht."
+            "value": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben als Kopie gespeichert, die «Alle Daten exportieren…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ beginnt danach ohne Jahresendwerte, und die Änderung wird protokolliert."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Buchung wird für immer glöscht."
+            "value": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn als Kopie gspeichert, die «Alle Daten exportiern…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ fängt dann ohne Johresendwerte o, und die Ändrung werd protokolliert."
           }
         }
       }
@@ -16084,22 +15997,6 @@
         }
       }
     },
-    "Timeframe": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitraum"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitraum"
-          }
-        }
-      }
-    },
     "To review: %@": {
       "localizations": {
         "de": {
@@ -16112,6 +16009,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zum Prüfn: %@"
+          }
+        }
+      }
+    },
+    "To start %@ over without figures, reopen %@ first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ ohne Werte neu zu beginnen, öffne zuerst %@ wieder."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wennst %@ ohne Werte vo vorn anfanga willst, mach erst %@ wieder auf."
+          }
+        }
+      }
+    },
+    "To start %@ over without figures, reopen it first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ ohne Werte neu zu beginnen, öffne das Jahr zuerst wieder."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wennst %@ ohne Werte vo vorn anfanga willst, mach des Johr erst wieder auf."
           }
         }
       }
@@ -16180,22 +16109,6 @@
         }
       }
     },
-    "Total Amount": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesamtbetrag"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gsamtbetrach"
-          }
-        }
-      }
-    },
     "Total Aufwand": {
       "localizations": {
         "de": {
@@ -16224,22 +16137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gsamt Ertrach"
-          }
-        }
-      }
-    },
-    "Total Kilometers Driven": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total gefahrene Kilometer"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gsamt gfahrne Kilomeda"
           }
         }
       }
@@ -16308,22 +16205,6 @@
         }
       }
     },
-    "Total gefahrene Kilometer": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total gefahrene Kilometer"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gsamt gfahrne Kilomeda"
-          }
-        }
-      }
-    },
     "Total in CHF": {
       "localizations": {
         "de": {
@@ -16336,22 +16217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Total in CHF"
-          }
-        }
-      }
-    },
-    "Total in CHF:": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total in CHF:"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gsamt in CHF:"
           }
         }
       }
@@ -16496,22 +16361,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Behalt dei Kameras, Objektive und IT im Blick für automatische Abschreibunga."
-          }
-        }
-      }
-    },
-    "Trade receivables": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forderungen aus Lieferungen und Leistungen"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forderunga aus Lieferunga und Leistunga"
           }
         }
       }
@@ -16688,38 +16537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "UID"
-          }
-        }
-      }
-    },
-    "UID (CHE-...)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UID (CHE-...)"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UID (CHE-...)"
-          }
-        }
-      }
-    },
-    "UID: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UID: %@"
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UID: %@"
           }
         }
       }
@@ -16948,22 +16765,6 @@
         }
       }
     },
-    "Use the ‘+’ button to add your first income or expense entry for this year.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nutze den ‘+’ Knopf, um die erste Buchung für dieses Jahr zu erstellen."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimm den ‘+’ Knopf für dei erschte Buchung in dem Johr."
-          }
-        }
-      }
-    },
     "Use this title and fill in its usual type, category and currency": {
       "localizations": {
         "de": {
@@ -16991,7 +16792,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+            "value": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
           }
         }
       }
@@ -17007,7 +16808,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Jahresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+            "value": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
           }
         }
       }
@@ -17044,18 +16845,18 @@
         }
       }
     },
-    "VAT Exemption": {
+    "VAT liability from 1 January %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehrwertsteuerbefreiung"
+            "value": "MWST-Pflicht ab 1. Januar %@"
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerbefreiung"
+            "value": "MWST-Pflicht ab'm 1. Januar %@"
           }
         }
       }
@@ -17136,6 +16937,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kaane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
+          }
+        }
+      }
+    },
+    "VAT turnover %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@"
+          }
+        }
+      }
+    },
+    "VAT turnover %@: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@: %@."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@: %@."
+          }
+        }
+      }
+    },
+    "VAT turnover %@: %@; threshold %@ (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@: %@; Schwelle %@ (%@)."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MWST-Umsatz %@: %@; Schwelln %@ (%@)."
           }
         }
       }
@@ -17343,23 +17192,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Buchung erscheind die Zahlung wedder im Journal noch in da Jahresrechnung."
-          }
-        }
-      }
-    },
-    "Without input-tax deduction the price including VAT is the cost that is depreciated, so enter it. The tax office takes the private share from the price excluding VAT; the share shown here uses the price entered, so it comes out slightly high.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Vorsteuerabzug wird der Preis inklusive MWST abgeschrieben, gib ihn daher ein. Die Steuerverwaltung berechnet den Privatanteil vom Preis ohne MWST; der hier gezeigte Anteil verwendet den eingegebenen Preis und fällt daher etwas zu hoch aus."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Vorsteuerabzuch wird der Preis inklusive MWST abgschriebn, gib'n drum ei. Die Steuerverwaltung rechnet den Privatanteil vom Preis ohne MWST; der Anteil do nimmt den eingegebna Preis und is drum a weng zu hoch."
+            "value": "Ohne Buchung erscheind die Zahlung wedder im Journal noch in da Johresrechnung."
           }
         }
       }
@@ -17540,7 +17373,7 @@
         }
       }
     },
-    "You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.": {
+    "You are VAT-registered, but Settings has no valid VAT number. Art. 26 MWSTG requires it on the invoice.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17631,7 +17464,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dei bestehende Datenbank werd als Sicherung beiseitglechd, ned glöscht, und die App fängd leer o. Deine archivierdn Rechnunga und Jahresrechnunga sin ned betroffn."
+            "value": "Dei bestehende Datenbank werd als Sicherung beiseitglechd, ned glöscht, und die App fängd leer o. Deine archivierdn Rechnunga und Johresrechnunga sin ned betroffn."
           }
         }
       }
@@ -17732,6 +17565,38 @@
         }
       }
     },
+    "a) Stock of goods and materials at the start of the year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a) Waren- und Materialvorräte am Anfang des Jahres"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a) Waar- und Materialvorrät am Anfang vom Johr"
+          }
+        }
+      }
+    },
+    "b) Payments for goods and materials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "b) Zahlungen für Waren- und Materialeinkäufe"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "b) Zahlunga für Waar- und Materialeikäuf"
+          }
+        }
+      }
+    },
     "bought": {
       "localizations": {
         "de": {
@@ -17744,6 +17609,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "kaaft"
+          }
+        }
+      }
+    },
+    "c) Debts for goods and materials at the end of the year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "c) Waren- und Materialschulden am Ende des Jahres"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "c) Waar- und Materialschuldn am End vom Johr"
+          }
+        }
+      }
+    },
+    "d) Less the debts for goods and materials at the start of the year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Abzüglich Waren- und Materialschulden am Anfang des Jahres"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Minus Waar- und Materialschuldn am Anfang vom Johr"
+          }
+        }
+      }
+    },
+    "d) Less the input VAT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Abzüglich MWST (Vorsteuerabzug)"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Minus MWST (Vorsteuerabzug)"
+          }
+        }
+      }
+    },
+    "d) Less the stock of goods and materials at the end of the year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Abzüglich Waren- und Materialvorräte am Ende des Jahres"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d) Minus Waar- und Materialvorrät am End vom Johr"
           }
         }
       }
@@ -17776,6 +17705,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "abgegangn"
+          }
+        }
+      }
+    },
+    "e) Cost of goods and materials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e) Waren- und Materialaufwand"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e) Waar- und Materialaufwand"
           }
         }
       }
@@ -17844,6 +17789,22 @@
         }
       }
     },
+    "not determined": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht ermittelt"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ned ermittelt"
+          }
+        }
+      }
+    },
     "not entered": {
       "localizations": {
         "de": {
@@ -17856,6 +17817,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ned erfasst"
+          }
+        }
+      }
+    },
+    "not itemised": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht aufgeschlüsselt"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ned aufgschlüsselt"
+          }
+        }
+      }
+    },
+    "not split off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht abgetrennt"
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ned rausgetrennt"
           }
         }
       }
