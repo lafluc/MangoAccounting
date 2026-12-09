@@ -503,21 +503,27 @@ struct InvoiceGeneratorView: View {
         draft.lineItems.append(line)
     }
 
+    /// Runs a line's action once the field being edited has committed:
+    /// otherwise its text would reach the line after the lines moved (into
+    /// another line, or a removed one), and a duplicate would copy the line
+    /// as it was before the edit.
     private func lineAction(_ action: InvoiceLineItemRow.Action, on id: UUID) {
-        guard let index = draft.lineItems.firstIndex(where: { $0.id == id }) else { return }
-        switch action {
-        case .moveUp where index > 0:
-            draft.lineItems.swapAt(index, index - 1)
-        case .moveDown where index < draft.lineItems.count - 1:
-            draft.lineItems.swapAt(index, index + 1)
-        case .duplicate:
-            var copy = draft.lineItems[index]
-            copy.id = UUID()
-            draft.lineItems.insert(copy, at: index + 1)
-        case .remove:
-            draft.lineItems.remove(at: index)
-        default:
-            break
+        PendingEdits.commit {
+            guard let index = draft.lineItems.firstIndex(where: { $0.id == id }) else { return }
+            switch action {
+            case .moveUp where index > 0:
+                draft.lineItems.swapAt(index, index - 1)
+            case .moveDown where index < draft.lineItems.count - 1:
+                draft.lineItems.swapAt(index, index + 1)
+            case .duplicate:
+                var copy = draft.lineItems[index]
+                copy.id = UUID()
+                draft.lineItems.insert(copy, at: index + 1)
+            case .remove:
+                draft.lineItems.remove(at: index)
+            default:
+                break
+            }
         }
     }
 
