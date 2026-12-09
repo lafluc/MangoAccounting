@@ -232,6 +232,9 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "settings-full", size: CGSize(width: 1280, height: 2300)) { _ in
                 AnyView(NavigationStack { SettingsView() })
             },
+            Screen(name: "settings-address-notice", size: CGSize(width: 900, height: 820)) { fixture in
+                SettingsSnapshots.addressNotice(for: fixture)
+            },
             Screen(name: "change-log") { _ in AnyView(NavigationStack { AuditLogView() }) },
             Screen(name: "tab-order", size: sheetSize) { _ in AnyView(NavigationStack { TabOrderSettingsView() }) },
         ]
@@ -315,6 +318,9 @@ final class ScreenSnapshotTests: XCTestCase {
             },
             Screen(name: "annual-report-unreadable-year", size: CGSize(width: 1000, height: 800)) { fixture in
                 ReportSnapshots.unreadableYear(for: fixture)
+            },
+            Screen(name: "annual-report-following-year-closed", size: CGSize(width: 760, height: 1150)) { fixture in
+                ReportSnapshots.followingYearClosedCard(for: fixture)
             },
             Screen(name: "annual-report-closed-without-date", size: CGSize(width: 1280, height: 1000)) { fixture in
                 ReportSnapshots.closedWithoutDate(for: fixture)
