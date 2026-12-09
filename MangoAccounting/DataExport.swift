@@ -10,7 +10,8 @@
 //   balance-sheet-lists.csv  the year-end lists behind those figures, line by line
 //   closed-years.csv      the fiscal years marked as closed
 //   business.json         the business identity and the bookkeeping settings
-//   categories.csv        the income and expense category lists
+//   categories.csv        the income and expense category lists, with their marks
+//   form-15a.csv          ESTV Form 15a, Ziffern 2 and 3 of each year with goods
 //   receipts/             receipt files, named "<voucher>-<original name>"
 //   audit-attachments/    receipts and other files kept in the change log
 //   archive/              the archived PDFs, invoice sidecars and metadata.json
@@ -71,6 +72,8 @@ struct ExportSummary: Equatable {
     /// Rows of the year-end lists file.
     var balanceSheetLineCount = 0
     var closedYearCount = 0
+    /// Rows of form-15a.csv: the years with goods.
+    var form15aYearCount = 0
     /// Files that could not be read or copied, as "path: reason". The export
     /// is incomplete when this is not empty.
     var skipped: [String] = []
@@ -117,6 +120,7 @@ enum DataExport {
     static let closedYearsFile = "closed-years.csv"
     static let businessFile = "business.json"
     static let categoriesFile = "categories.csv"
+    static let form15aFile = "form-15a.csv"
     static let readmeFile = "README.txt"
     static let receiptsFolder = "receipts"
     static let auditAttachmentsFolder = "audit-attachments"
@@ -233,6 +237,58 @@ enum DataExport {
             ]
         }
         return CSVFormat.data(header: balanceSheetHeader, rows: rows)
+    }
+
+    // MARK: - Form 15a
+
+    static let form15aHeader = [
+        "Jahr", "1 f Umsatz (Erlös) CHF", "2 a Waren- und Materialvorräte am Anfang CHF",
+        "2 b Zahlungen für Waren- und Materialeinkäufe CHF", "2 c Waren- und Materialschulden am Ende CHF",
+        "Zusammen CHF", "2 d Waren- und Materialvorräte am Ende CHF", "2 d Waren- und Materialschulden am Anfang CHF",
+        "2 e Waren- und Materialaufwand CHF", "3 Bruttogewinn CHF", "Kategorien Waren und Material",
+    ]
+
+    /// One row per year with goods (`AnnualReport.showsCostOfGoods`): the
+    /// figures of ESTV Form 15a, Ziffern 2 and 3, as the annual report of
+    /// that year prints them. A blank cell is a figure not entered, or not
+    /// determined: without a category marked "Goods and materials" the app
+    /// does not know the payments (2 b), and against year-end figures that
+    /// cannot be read it does not know the stock and the debts.
+    static func form15aRows(
+        bookings: [ReportTransaction], assets: [DepreciableAsset], documents: [SavedDocument],
+        balanceStore: BalanceSheetStore, marks: CategoryMarks, identity: ReportIdentity
+    ) -> [[String]] {
+        func cell(_ value: Double?) -> String { value.map(CSVFormat.amount) ?? "" }
+        let years = Set(bookings.map(\.fiscalYear)).union(balanceStore.storedYears()).sorted()
+        return years.compactMap { year -> [String]? in
+            var builder = AnnualReportBuilder(
+                year: year, bookings: bookings, assets: assets, invoices: documents,
+                balanceStore: balanceStore, identity: identity
+            )
+            builder.categoryMarks = marks
+            let report = builder.build()
+            guard report.showsCostOfGoods else { return nil }
+            let figures = report.costOfGoods
+            let knowsPayments = figures.hasMarkedCategories
+            let isComputed = knowsPayments && !figures.isUnreadable
+            return [
+                FiscalCalendar.yearText(year), cell(figures.revenue), cell(figures.stockAtStart),
+                cell(knowsPayments ? figures.payments : nil), cell(figures.goodsDebtsAtEnd),
+                cell(isComputed ? figures.subtotal : nil), cell(figures.stockAtEnd), cell(figures.goodsDebtsAtStart),
+                cell(isComputed ? figures.costOfGoods : nil), cell(isComputed ? figures.grossProfit : nil),
+                figures.paymentCategories.joined(separator: ", "),
+            ]
+        }
+    }
+
+    /// The archived documents listed in the archive folder's index; none
+    /// when it cannot be read (the export lists the folder's files anyway).
+    static func archivedDocuments(in directory: URL?) -> [SavedDocument] {
+        guard let directory,
+              let data = try? Data(contentsOf: directory.appendingPathComponent(DocumentStore.indexFileName)),
+              !data.isEmpty
+        else { return [] }
+        return (try? DocumentStore.decodeIndex(data)) ?? []
     }
 
     static let balanceSheetListsHeader = [
@@ -403,6 +459,7 @@ enum DataExport {
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchführung.
           categories.csv      Die Kategorien für Einnahmen und Ausgaben, mit ihrer Kennzeichnung (Waren und Material; kein MWST-Umsatz).
+          form-15a.csv        ESTV-Formular 15a, Ziffern 2 und 3, für jedes Jahr mit Waren (\(summary.form15aYearCount) Jahre), wie in der Jahresrechnung: Waren- und Materialaufwand und Bruttogewinn. Leer heisst nicht eingegeben oder nicht ermittelt.
           receipts/           Belegdateien (\(summary.receiptCount)), benannt "<Beleg-Nr.>-<Originalname>".
           audit-attachments/  Belege und Dateien, die im Änderungsprotokoll aufbewahrt werden.
           archive/            Archivierte PDF-Dokumente (Rechnungen, Jahresrechnungen), Rechnungsdaten (.invoice.json) und metadata.json (\(summary.archiveFileCount) Dateien).
@@ -422,6 +479,7 @@ enum DataExport {
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.
           categories.csv      The income and expense categories, with their marks (goods and materials; not VAT turnover).
+          form-15a.csv        ESTV Form 15a, items 2 and 3, for each year with goods (\(summary.form15aYearCount) years), as in the annual report: cost of goods and materials and gross profit. Blank means not entered or not determined.
           receipts/           Receipt files (\(summary.receiptCount)), named "<voucher>-<original name>".
           audit-attachments/  Receipts and files kept in the change log.
           archive/            Archived PDF documents, invoice data (.invoice.json) and metadata.json (\(summary.archiveFileCount) files).
@@ -469,10 +527,11 @@ enum DataExport {
         var failure: Error?
         let archiveFiles = archiveDirectory.map(archiveFileURLs(in:))
         let archiveCount = archiveFiles?.files.count ?? 0
+        let documents = archivedDocuments(in: archiveDirectory)
 
         context.performAndWait {
             do {
-                try writeStore(context: context, defaults: defaults, now: now, sink: sink,
+                try writeStore(context: context, defaults: defaults, now: now, sink: sink, documents: documents,
                                summary: &summary, archiveCount: archiveCount, progress: progress)
             } catch {
                 failure = error
@@ -556,10 +615,12 @@ enum DataExport {
         return CSVFormat.data(header: balanceSheetListsHeader, rows: rows)
     }
 
-    /// The store-backed files: bookings with their receipts, assets, change log.
+    /// The store-backed files: bookings with their receipts, assets, change
+    /// log, and the Form 15a figures worked out from them.
     private static func writeStore(
         context: NSManagedObjectContext, defaults: UserDefaults, now: Date, sink: ExportSink,
-        summary: inout ExportSummary, archiveCount: Int, progress: ((Int, Int) -> Void)?
+        documents: [SavedDocument], summary: inout ExportSummary, archiveCount: Int,
+        progress: ((Int, Int) -> Void)?
     ) throws {
         let transactionRequest = NSFetchRequest<TransactionItem>(entityName: "TransactionItem")
         transactionRequest.sortDescriptors = [
@@ -580,8 +641,10 @@ enum DataExport {
 
         var receiptNames = Set<String>()
         var rows: [[String]] = []
+        var bookings: [ReportTransaction] = []
         for item in transactions {
             autoreleasepool {
+                if let booking = ReportTransaction(item) { bookings.append(booking) }
                 var receiptName = ""
                 if let bytes = item.billImage, !bytes.isEmpty {
                     receiptName = receiptFileName(
@@ -610,6 +673,16 @@ enum DataExport {
             .sorted { ($0.purchaseDate ?? .distantPast) < ($1.purchaseDate ?? .distantPast) }
         try sink.write(assetsCSV(for: assets, currentYear: FiscalCalendar.year(of: now)), to: assetsFile)
         summary.assetCount = assets.count
+
+        let form15a = form15aRows(
+            bookings: bookings, assets: assets.map { $0.depreciable() }, documents: documents,
+            balanceStore: BalanceSheetStore(defaults: defaults),
+            marks: CategoryMarks(data: defaults.data(forKey: CategoryMarks.storageKey) ?? Data("{}".utf8))
+                ?? CategoryMarks(),
+            identity: ReportIdentity(isVATRegistered: defaults.bool(forKey: "vatRegistered"))
+        )
+        try sink.write(CSVFormat.data(header: form15aHeader, rows: form15a), to: form15aFile)
+        summary.form15aYearCount = form15a.count
 
         var attachmentNames = Set<String>()
         var eventRows: [[String]] = []

@@ -659,6 +659,9 @@ struct AnnualReport {
     /// The previous year's; nil when it has nothing to compare with.
     let previousStanding: ThresholdYearStanding?
 
+    /// ESTV Form 15a, Ziffern 2 and 3 of the year.
+    let costOfGoods: Form15aCostOfGoods
+
     let checks: [ReportCheck]
     /// When the year was closed; nil while it is open, and for a closed
     /// year whose stored closing date cannot be read.
@@ -687,6 +690,19 @@ struct AnnualReport {
         (balance.stock ?? 0) != 0 || !yearEndLists.stock.lines.isEmpty
             || (showsPreviousBalance && (openingBalance.stock ?? 0) != 0)
             || current.stockChange != 0 || (previous?.stockChange ?? 0) != 0
+    }
+
+    /// Whether either date of the balance sheet has debts for goods and
+    /// materials.
+    var showsGoodsDebts: Bool {
+        (balance.goodsDebts ?? 0) != 0 || (openingBalance.goodsDebts ?? 0) != 0
+    }
+
+    /// Whether the year has goods, so the report shows Form 15a, Ziffern 2
+    /// and 3: payments in a category marked "Goods and materials", a stock,
+    /// or goods debts.
+    var showsCostOfGoods: Bool {
+        costOfGoods.payments != 0 || showsStock || showsGoodsDebts
     }
 
     /// Whether either year of the income statement has goods taken for

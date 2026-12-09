@@ -30,6 +30,8 @@ struct ReportStatementRow: Identifiable {
         case notEntered
         /// A balance-sheet figure whose stored value cannot be read.
         case unreadable
+        /// A word in place of an amount ("not determined").
+        case note(LocalizedStringKey)
         /// Nothing to show in this column.
         case empty
     }
@@ -128,6 +130,9 @@ struct ReportStatementTable: View {
         case .unreadable:
             Text("unreadable")
                 .foregroundStyle(.orange)
+        case .note(let text):
+            Text(text)
+                .foregroundStyle(AppTheme.textSecondary)
         case .empty:
             Text(verbatim: "–")
                 .foregroundStyle(AppTheme.textSecondary)
@@ -142,6 +147,84 @@ struct ReportStatementTable: View {
         case .total: return .body.weight(.semibold)
         case .result: return .title3.weight(.semibold)
         }
+    }
+}
+
+// MARK: - Form 15a, items 2 and 3
+
+/// ESTV Form 15a, items 2 (cost of goods and materials) and 3 (gross
+/// profit) of a year with goods, as the PDF prints them
+/// (`Form15aCostOfGoods`). A breakdown: the income statement does not change.
+struct ReportCostOfGoodsTable: View {
+    let report: AnnualReport
+
+    var body: some View {
+        let figures = report.costOfGoods
+        let knowsPayments = figures.hasMarkedCategories
+        let isComputed = knowsPayments && !figures.isUnreadable
+
+        /// A stock or goods debt: goods debts are not itemised, rather than
+        /// not entered, when the supplier invoices are one total.
+        func balance(_ value: Double?, isDebt: Bool = false, payables: Double? = nil) -> ReportStatementRow.Value {
+            if figures.isUnreadable { return .unreadable }
+            if let value { return .amount(value) }
+            return isDebt && payables != nil ? .note("not itemised") : .notEntered
+        }
+        func computed(_ value: Double) -> ReportStatementRow.Value {
+            isComputed ? .amount(value) : .note("not determined")
+        }
+
+        var rows = [
+            ReportStatementRow(id: "a", label: Text("a) Stock of goods and materials at the start of the year"),
+                               values: [balance(figures.stockAtStart)], indent: 12),
+            ReportStatementRow(id: "b", label: Text("b) Payments for goods and materials"),
+                               values: [knowsPayments ? .amount(figures.payments) : .note("not determined")], indent: 12),
+            ReportStatementRow(id: "c", label: Text("c) Debts for goods and materials at the end of the year"),
+                               values: [balance(figures.goodsDebtsAtEnd, isDebt: true, payables: report.balance.payables)],
+                               indent: 12),
+            ReportStatementRow(id: "subtotal", label: Text("Subtotal"), values: [computed(figures.subtotal)], style: .subtotal),
+            ReportStatementRow(id: "d-stock", label: Text("d) Less the stock of goods and materials at the end of the year"),
+                               values: [balance(figures.stockAtEnd)], indent: 12),
+            ReportStatementRow(id: "d-debts", label: Text("d) Less the debts for goods and materials at the start of the year"),
+                               values: [balance(figures.goodsDebtsAtStart, isDebt: true,
+                                                payables: report.openingBalance.payables)],
+                               indent: 12),
+        ]
+        if report.identity.isVATRegistered {
+            rows.append(ReportStatementRow(id: "d-vat", label: Text("d) Less the input VAT"),
+                                           values: [.note("not split off")], indent: 12))
+        }
+        rows += [
+            ReportStatementRow(id: "e", label: Text("e) Cost of goods and materials"),
+                               values: [computed(figures.costOfGoods)], style: .total),
+            ReportStatementRow(id: "1f", label: Text("Revenue (item 1 f)"), values: [.amount(figures.revenue)], indent: 12),
+            ReportStatementRow(id: "3", label: Text("Gross profit (item 3: 1 f minus 2 e)"),
+                               values: [computed(figures.grossProfit)], style: .total),
+        ]
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("ESTV Form 15a, items 2 and 3")
+                .font(.subheadline.weight(.semibold))
+            ReportStatementTable(columns: [Text(verbatim: FiscalCalendar.yearText(report.year))], rows: rows)
+            Group {
+                if !knowsPayments {
+                    Text("No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.")
+                } else if figures.paymentCategories.isEmpty {
+                    Text("Payments (b): the expenses in the categories marked “Goods and materials”; none in \(FiscalCalendar.yearText(report.year)).")
+                } else {
+                    Text("Payments (b): the expenses in the categories marked “Goods and materials”: \(figures.paymentCategories.joined(separator: ", ")).")
+                }
+                Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                Text("Revenue (1 f): the income transactions, the goods taken for private use and the change in customer receivables and work in progress. Other business income, which the form asks for in item 4, is included if it is booked as income.")
+                if figures.isUnreadable {
+                    Text("The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("report-form15a-cost-of-goods")
     }
 }
 
@@ -712,6 +795,10 @@ struct ReportStatementSections: View {
                         footnote("VAT shown on the invoices from the app dated \(yearText), cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: \(SwissFormat.count(vat.unknownCount))).")
                     }
                 }
+            }
+            if report.showsCostOfGoods {
+                ReportCostOfGoodsTable(report: report)
+                    .padding(.top, 8)
             }
         }
     }

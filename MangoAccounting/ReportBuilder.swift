@@ -182,6 +182,10 @@ struct AnnualReportBuilder {
             )
         }
 
+        // Form 15a, Ziffern 2 and 3, from the balance sheets the income
+        // statement used.
+        let costOfGoods = Form15aCostOfGoods(figures: current, opening: opening, closing: balance, marks: categoryMarks)
+
         let archivedVersions = ReportArchive.versions(of: year, in: invoices)
 
         let checks = makeChecks(
@@ -209,6 +213,7 @@ struct AnnualReportBuilder {
             journal: yearBookings.filter { $0.kind != nil },
             standing: standing,
             previousStanding: previousStanding,
+            costOfGoods: costOfGoods,
             checks: ReportCheck.sorted(checks),
             closedOn: isClosed ? closedOn : nil,
             isClosed: isClosed,
