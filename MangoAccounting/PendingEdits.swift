@@ -8,10 +8,12 @@ import AppKit
 /// Ends the editing of the text field being typed in before a confirm action
 /// reads the form.
 ///
-/// On macOS a `TextField(value:format:)` passes typed text to its binding only
-/// on Return, Tab or when it loses the focus, and a click on a toolbar or bar
-/// button does not always take the focus. Without this, an amount changed and
-/// then saved with a click could be saved with its old value.
+/// On some versions of macOS a `TextField(value:format:)` passes typed text to
+/// its binding only on Return, Tab or when it loses the focus (newer ones pass
+/// it while typing), and a click on a toolbar or bar button does not always
+/// take the focus. Without this, an amount changed and then saved with a click
+/// could be saved with its old value. Use `commit(then:)` for every action
+/// that reads typed numbers, not only for the ones that save.
 enum PendingEdits {
 
     /// Ends editing in the key window, then runs `action` on the next turn of

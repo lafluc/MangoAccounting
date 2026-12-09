@@ -336,7 +336,10 @@ struct AddTransactionView: View {
                       prompt: Text("From – to, purpose (e.g. Zurich – Lucerne, client shoot)"), axis: .vertical)
 
             HStack {
-                Button(action: applyKilometreAmount) {
+                // The kilometres may still be typed in their field: commit them first.
+                Button {
+                    PendingEdits.commit { applyKilometreAmount() }
+                } label: {
                     Text("Amount = km × CHF \(SwissFormat.decimal(userSettings.kilometreRate))")
                 }
                 .disabled(form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate) == nil || form.currency != "CHF")
