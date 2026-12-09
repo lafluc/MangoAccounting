@@ -42,6 +42,15 @@ struct AlertPresentationTests {
         view.layoutSubtreeIfNeeded()
     }
 
+    /// Waits until `condition` holds, for at most `seconds`: a suite that
+    /// keeps the main thread busy can delay an alert well past a fixed wait.
+    private func wait(_ view: NSView, seconds: Double = 5, until condition: () -> Bool) async throws {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end {
+            try await settle(view, milliseconds: 50)
+        }
+    }
+
     private func views(in view: NSView) -> [NSView] {
         [view] + view.subviews.flatMap(views(in:))
     }
@@ -88,12 +97,12 @@ struct AlertPresentationTests {
             // As a failed save does: the error is set inside the action.
             model.request = .error("Could Not Save", "The disk is full.")
         }
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { alertTexts(window).contains("Saving changes the closed books.") }
         #expect(alertTexts(window).contains("Saving changes the closed books."))
         let confirm = try #require(button("Save Anyway", near: window))
 
         confirm.performClick(nil)
-        try await settle(hosting, milliseconds: 800)
+        try await wait(hosting) { alertTexts(window).contains("The disk is full.") }
         #expect(confirmed == 1)
         #expect(model.request != nil, "the error was cleared by the dismissal of the confirmation")
         #expect(model.request?.confirm == nil)
@@ -101,7 +110,7 @@ struct AlertPresentationTests {
 
         let ok = try #require(button("OK", near: window))
         ok.performClick(nil)
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { model.request == nil && window.attachedSheet == nil }
         #expect(model.request == nil)
         #expect(confirmed == 1)
     }
@@ -129,16 +138,16 @@ struct AlertPresentationTests {
             deleted += 1
         }
         model.request = request
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { alertTexts(window).contains("Gone for good.") }
         try #require(button("Cancel", near: window)).performClick(nil)
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { model.request == nil && window.attachedSheet == nil }
         #expect(deleted == 0)
         #expect(model.request == nil)
 
         model.request = request
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { alertTexts(window).contains("Gone for good.") }
         try #require(button("Delete", near: window)).performClick(nil)
-        try await settle(hosting, milliseconds: 500)
+        try await wait(hosting) { deleted == 1 && window.attachedSheet == nil }
         #expect(deleted == 1)
         #expect(model.request == nil)
         #expect(alertTexts(window).isEmpty)
