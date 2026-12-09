@@ -661,6 +661,19 @@ struct AnnualReport {
 
     /// ESTV Form 15a, Ziffern 2 and 3 of the year.
     let costOfGoods: Form15aCostOfGoods
+    /// The year is expected to have a stock on 31 December: the year
+    /// started with one, or goods and materials were paid for during it.
+    /// A stock that is then not entered is a warning; otherwise it is only
+    /// not entered.
+    let stockIsExpected: Bool
+    /// The year is expected to have a stock on 1 January: there is one on
+    /// 31 December and the business existed before.
+    let openingStockIsExpected: Bool
+    /// Goods were taken for private use in the latest earlier year that has
+    /// the figure entered.
+    let ownGoodsUseIsExpected: Bool
+    /// The goods taken for private use during the year, as entered.
+    let ownGoodsUseFigure: BalanceSheetFigure
 
     let checks: [ReportCheck]
     /// When the year was closed; nil while it is open, and for a closed

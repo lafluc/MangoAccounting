@@ -563,6 +563,8 @@ struct ReportBlockBuilder {
                 "Naturalbezüge: Waren aus dem eigenen Geschäft für den Privatbedarf; in der Erfolgsrechnung "
                     + "(Abschnitt 1) als Ertrag (vgl. ESTV-Formular 15a, Ziffer 1 b)."
             )
+        } else if report.ownGoodsUseFigure == .itemised([]), !report.balance.isUnreadable {
+            notes.append("Naturalbezüge aus dem eigenen Geschäft \(yearText): keine.")
         }
 
         return [sectionTitleBlock(entry, title: "Privatentnahmen und Privateinlagen",
@@ -906,6 +908,11 @@ struct ReportBlockBuilder {
                 + "\(sectionNumber(.receivables))); Sachanlagen: Anlageverzeichnis (Abschnitt "
                 + "\(sectionNumber(.assetSchedule))).",
         ]
+        // A stock stated as none is part of the complete year-end lists
+        // (ESTV Wegleitung 15b); one not entered is left out, as before.
+        if !showsStock, !lists.isUnreadable, lists.stock == .itemised([]) {
+            notes.append("Waren- und Materialvorräte per \(yearEndText): keine.")
+        }
         if !lists.notItemised.isEmpty { notes.append(Self.notItemisedNote) }
         if hasMissing { notes.append("«nicht erfasst»: Wert nicht eingegeben, in der Bilanz mit 0 gerechnet.") }
         if lists.isUnreadable { notes.append(Self.unreadableNote) }

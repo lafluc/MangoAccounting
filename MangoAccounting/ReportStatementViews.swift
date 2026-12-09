@@ -164,11 +164,15 @@ struct ReportCostOfGoodsTable: View {
         let isComputed = knowsPayments && !figures.isUnreadable
 
         /// A stock or goods debt: goods debts are not itemised, rather than
-        /// not entered, when the supplier invoices are one total.
-        func balance(_ value: Double?, isDebt: Bool = false, payables: Double? = nil) -> ReportStatementRow.Value {
+        /// not entered, when the supplier invoices are one total. A stock
+        /// that the year is not expected to have is only "not entered", in
+        /// grey (`AnnualReport.stockIsExpected`).
+        func balance(_ value: Double?, isDebt: Bool = false, payables: Double? = nil,
+                     isExpected: Bool = true) -> ReportStatementRow.Value {
             if figures.isUnreadable { return .unreadable }
             if let value { return .amount(value) }
-            return isDebt && payables != nil ? .note("not itemised") : .notEntered
+            if isDebt, payables != nil { return .note("not itemised") }
+            return isExpected ? .notEntered : .note("not entered")
         }
         func computed(_ value: Double) -> ReportStatementRow.Value {
             isComputed ? .amount(value) : .note("not determined")
@@ -176,7 +180,8 @@ struct ReportCostOfGoodsTable: View {
 
         var rows = [
             ReportStatementRow(id: "a", label: Text("a) Stock of goods and materials at the start of the year"),
-                               values: [balance(figures.stockAtStart)], indent: 12),
+                               values: [balance(figures.stockAtStart, isExpected: report.openingStockIsExpected)],
+                               indent: 12),
             ReportStatementRow(id: "b", label: Text("b) Payments for goods and materials"),
                                values: [knowsPayments ? .amount(figures.payments) : .note("not determined")], indent: 12),
             ReportStatementRow(id: "c", label: Text("c) Debts for goods and materials at the end of the year"),
@@ -184,7 +189,7 @@ struct ReportCostOfGoodsTable: View {
                                indent: 12),
             ReportStatementRow(id: "subtotal", label: Text("Subtotal"), values: [computed(figures.subtotal)], style: .subtotal),
             ReportStatementRow(id: "d-stock", label: Text("d) Less the stock of goods and materials at the end of the year"),
-                               values: [balance(figures.stockAtEnd)], indent: 12),
+                               values: [balance(figures.stockAtEnd, isExpected: report.stockIsExpected)], indent: 12),
             ReportStatementRow(id: "d-debts", label: Text("d) Less the debts for goods and materials at the start of the year"),
                                values: [balance(figures.goodsDebtsAtStart, isDebt: true,
                                                 payables: report.openingBalance.payables)],
@@ -490,7 +495,11 @@ struct ReportCheckText {
             detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
         case .stockNotEntered:
             title = Text("Stock on 31 December not entered")
-            detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. Save an empty list if nothing is left.")
+            if (report.openingBalance.stock ?? 0) != 0 {
+                detail = Text("The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.")
+            } else {
+                detail = Text("Goods and materials were paid for during the year. Enter what was left of them on 31 December, or choose “Enter None” if nothing was left: without the stock, all of them count as used up in the cost of goods.")
+            }
         case .openingStockNotEntered(let previousYear):
             title = Text("Stock on 1 January not entered")
             detail = Text("The stock on 31 December \(FiscalCalendar.yearText(previousYear)) is not entered, so the whole stock at the end of this year lowers its cost of goods and the profit is too high. If the business had goods or materials then, enter them in this year's balance-sheet figures as the stock on 1 January.")

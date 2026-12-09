@@ -185,13 +185,18 @@ struct AnnualReportBuilder {
         // Form 15a, Ziffern 2 and 3, from the balance sheets the income
         // statement used.
         let costOfGoods = Form15aCostOfGoods(figures: current, opening: opening, closing: balance, marks: categoryMarks)
+        // A business without goods never enters a stock, so a stock that is
+        // not entered matters only where one is expected.
+        let stockIsExpected = (opening.stock ?? 0) != 0 || costOfGoods.payments != 0
+        let openingStockIsExpected = (balance.stock ?? 0) != 0 && existedBefore(opening: opening)
 
         let archivedVersions = ReportArchive.versions(of: year, in: invoices)
 
         let checks = makeChecks(
             balance: balance, opening: opening, equity: equity, schedule: schedule,
             receivables: receivables, yearEndLists: yearEndLists, standing: standing,
-            previousStanding: previousStanding, archivedVersions: archivedVersions
+            previousStanding: previousStanding, stockIsExpected: stockIsExpected,
+            openingStockIsExpected: openingStockIsExpected, archivedVersions: archivedVersions
         )
 
         return AnnualReport(
@@ -214,6 +219,10 @@ struct AnnualReportBuilder {
             standing: standing,
             previousStanding: previousStanding,
             costOfGoods: costOfGoods,
+            stockIsExpected: stockIsExpected,
+            openingStockIsExpected: openingStockIsExpected,
+            ownGoodsUseIsExpected: ownGoodsUseEnteredBefore(),
+            ownGoodsUseFigure: inputs.figure(.ownGoodsUse),
             checks: ReportCheck.sorted(checks),
             closedOn: isClosed ? closedOn : nil,
             isClosed: isClosed,
@@ -456,6 +465,18 @@ struct AnnualReportBuilder {
             }
     }
 
+    /// Whether the latest earlier year that has goods taken for private use
+    /// entered had any: a year after one with goods taken is expected to
+    /// have them too, one after an explicit "none" is not.
+    private func ownGoodsUseEnteredBefore() -> Bool {
+        let earlier = balanceStore.storedYears().filter { $0 < year }.sorted(by: >)
+        for earlierYear in earlier {
+            let figure = balanceStore.inputs(for: earlierYear)?.figure(.ownGoodsUse) ?? .notEntered
+            if let total = figure.total { return total != 0 }
+        }
+        return false
+    }
+
     // MARK: - Equity difference
 
     /// Whether the business has a past before `year` that its opening balance
@@ -525,6 +546,8 @@ struct AnnualReportBuilder {
         yearEndLists: YearEndLists,
         standing: ThresholdYearStanding,
         previousStanding: ThresholdYearStanding?,
+        stockIsExpected: Bool,
+        openingStockIsExpected: Bool,
         archivedVersions: [SavedDocument]
     ) -> [ReportCheck] {
         var checks: [ReportCheck] = []
@@ -578,17 +601,18 @@ struct AnnualReportBuilder {
         }
 
         // Only a business that keeps goods or materials enters a stock, so a
-        // stock that is not entered is flagged only next to one that is: at
-        // the start without the end, the whole stock counts as used up; at
-        // the end without the start, as bought this year.
+        // stock that is not entered is flagged only where one is expected:
+        // next to one that is entered, or in a year with payments for goods
+        // and materials. At the start without the end, the whole stock counts
+        // as used up; at the end without the start, as bought this year.
         if !balance.isUnreadable, !opening.isUnreadable {
-            if balance.stock == nil, (opening.stock ?? 0) != 0 {
+            if balance.stock == nil, stockIsExpected {
                 checks.append(ReportCheck(.stockNotEntered, isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }
             // While the year is open, a warning: without the stock on 1
             // January, the year's profit is too high by that stock.
-            if opening.stock == nil, (balance.stock ?? 0) != 0, existedBefore(opening: opening) {
+            if opening.stock == nil, openingStockIsExpected {
                 checks.append(ReportCheck(.openingStockNotEntered(previousYear: year - 1), isClosed ? .info : .warning,
                                           action: .enterBalanceSheet))
             }

@@ -47,6 +47,10 @@
     "de": "e) Waren- und Materialaufwand",
     "frk": "e) Warn- und Materialaufwand"
   },
+  "Enter None": {
+    "de": "Keine erfassen",
+    "frk": "Kane erfassn"
+  },
   "ESTV Form 15a, items 2 and 3": {
     "de": "ESTV-Formular 15a, Ziffern 2 und 3",
     "frk": "ESTV-Formular 15a, Ziffern 2 und 3"
@@ -54,6 +58,10 @@
   "From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.": {
     "de": "Ab CHF 100’000 endet die Befreiung mit dem Geschäftsjahr, das Geschäft ist also ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Melde dich innert 30 Tagen schriftlich bei der ESTV an (Art. 66 Abs. 1 MWSTG) und erfasse die Registrierung dann in den Einstellungen.",
     "frk": "Ab CHF 100’000 hört die Befreiung mit'm Gschäftsjohr auf, des Gschäft is also ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Meld di innerhalb vo 30 Tag schriftlich bei der ESTV o (Art. 66 Abs. 1 MWSTG) und trach die Registrierung dann in die Eistellunga ei."
+  },
+  "Goods and materials were paid for during the year. Enter what was left of them on 31 December, or choose “Enter None” if nothing was left: without the stock, all of them count as used up in the cost of goods.": {
+    "de": "Im Jahr wurden Waren und Material bezahlt. Erfasse, was davon am 31. Dezember übrig war, oder wähle «Keine erfassen», wenn nichts übrig war: Ohne die Vorräte gelten sie im Waren- und Materialaufwand als ganz verbraucht.",
+    "frk": "Im Johr san Waar und Material zahlt worn. Erfass, was davo am 31. Dezember übrich woar, oder nimm «Kane erfassn», wenn nix übrich woar: Ohne die Vorrät gelten's im Warn- und Materialaufwand als ganz verbraucht."
   },
   "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, item 2 b, and works out the cost of goods and the gross profit.": {
     "de": "Waren und Material: Mit den Zahlungen in dieser Kategorie kauft das Geschäft Waren oder Material, die es verkauft oder für seine Produkte braucht. Die Jahresrechnung zählt sie für Formular 15a, Ziffer 2 b, zusammen und ermittelt daraus den Waren- und Materialaufwand und den Bruttogewinn.",
@@ -139,6 +147,10 @@
     "de": "Als Umsatz zählen die im Jahr erhaltenen Zahlungen plus die Kundenguthaben und angefangenen Arbeiten am Jahresende (offene Rechnungen und die Aufstellungen per 31. Dezember in der Jahresrechnung) minus jene am Jahresanfang. Naturalbezüge zählen nicht: Die MWST-Schwelle zählt nur Leistungen an andere, und die App zählt die Schwellen für Handelsregister und Buchführung gleich. Die MWST-Schwelle zählt zudem nur den Umsatz aus steuerbaren Leistungen: Von der Steuer ausgenommene Leistungen, etwa Heilbehandlungen oder Unterricht, und Subventionen oder Spenden zählen nicht, darum zählen die Einnahmen der als «Kein MWST-Umsatz» gekennzeichneten Kategorien nicht zum MWST-Umsatz. Bei Geschäftsbeginn entscheidet der Umsatz, der in den nächsten 12 Monaten zu erwarten ist (Art. 9 Abs. 1 MWSTV); ein erstes Jahr, das kein volles Jahr ist, wird auf ein volles Jahr umgerechnet (Art. 9 Abs. 3 MWSTV). Wer im Jahr für mehr als CHF 10’000 Leistungen von ausländischen Unternehmen bezieht, die nicht im Schweizer MWST-Register eingetragen sind, wird ebenfalls steuerpflichtig, für die Bezugsteuer (Art. 45 MWSTG); das prüft die App nicht. Bist du MWST-pflichtig, enthalten die Zahlen die MWST: Die App trennt sie nicht ab, Zahlungen zählen also wie erfasst und offene Rechnungen aus der App mit ihrem Rechnungsbetrag einschliesslich MWST. Ab CHF 100’000 sind MWST-Pflicht und Handelsregister zu prüfen. Erreicht der Umsatz in einem Geschäftsjahr CHF 500’000, gilt ab dem folgenden Geschäftsjahr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App weist nur darauf hin; entscheiden tut deine Steuerberatung.",
     "frk": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Die MWST-Schwelln zählt aa bloss den Umsatz aus steuerbare Leistunga: Ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned, drum zähln die Einnahma vo de als «Ka MWST-Umsatz» kennzeichnetn Kategorien ned zum MWST-Umsatz. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Johr für mehr als CHF 10’000 Leistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
   },
+  "Saves an empty list: there are none. The report then says so, and the change is logged.": {
+    "de": "Speichert eine leere Aufstellung: Es gibt keine. Die Jahresrechnung hält das dann fest, und die Änderung wird protokolliert.",
+    "frk": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung wird protokolliert."
+  },
   "The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.": {
     "de": "Die App trennt die Vorsteuer nicht ab: Die Zahlungen (b) und die Schulden (c, d) zählen mit der MWST, die sie enthalten.",
     "frk": "Die App trennt die Vorsteuer ned raus: Die Zahlunga (b) und die Schuldn (c, d) zähln mit der MWST, die wo drin is."
@@ -146,6 +158,10 @@
   "The VAT turnover of %@ reached CHF 100’000 (%@): the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
     "de": "Der MWST-Umsatz %@ hat CHF 100’000 erreicht (%@): Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist.",
     "frk": "Der MWST-Umsatz %@ hot CHF 100’000 erreicht (%@): Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."
+  },
+  "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.": {
+    "de": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Wenn nichts übrig ist, wähle «Keine erfassen».",
+    "frk": "Des Johr hot mit Warn- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Warn- und Materialaufwand als ganz verbraucht. Wenn nix übrich is, nimm «Kane erfassn»."
   },
   "The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.": {
     "de": "Die Jahresendwerte sind nicht lesbar, darum sind der Waren- und Materialaufwand (e) und der Bruttogewinn (3) nicht ermittelt.",

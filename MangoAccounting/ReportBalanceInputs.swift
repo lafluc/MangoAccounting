@@ -539,7 +539,7 @@ struct ReportBalanceInputsCard: View {
                         AmountText(total)
                     } else {
                         Text("not entered")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(isExpected(target) ? Color.orange : AppTheme.textSecondary)
                     }
                 }
                 .frame(width: 150, alignment: .trailing)
@@ -551,13 +551,39 @@ struct ReportBalanceInputsCard: View {
             }
             lines(of: figure, list: target.list)
             if !editor.isLocked, !editor.isUnreadable {
-                Button(editTitle(for: figure)) { editing = target }
-                    .buttonStyle(.link)
-                    .font(.callout)
-                    .accessibilityIdentifier("balance-list-\(target.id)")
+                HStack(spacing: 16) {
+                    Button(editTitle(for: figure)) { editing = target }
+                        .buttonStyle(.link)
+                        .accessibilityIdentifier("balance-list-\(target.id)")
+                    if figure == .notEntered, Self.offersNone(target.list) {
+                        Button("Enter None") { _ = editor.setLines([], for: target.list, opening: target.opening) }
+                            .buttonStyle(.link)
+                            .help(Text("Saves an empty list: there are none. The report then says so, and the change is logged."))
+                            .accessibilityIdentifier("balance-list-none-\(target.id)")
+                    }
+                }
+                .font(.callout)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// The figures a business may simply not have, which one click states
+    /// as none (an empty list).
+    static func offersNone(_ list: BalanceSheetList) -> Bool {
+        list == .stock || list == .ownGoodsUse
+    }
+
+    /// Whether the year is expected to have the figure. A stock or goods
+    /// taken for private use that the business does not keep is only "not
+    /// entered", in grey; the report warns only where one is expected
+    /// (`AnnualReport.stockIsExpected`). Every other figure is expected.
+    private func isExpected(_ target: BalanceListTarget) -> Bool {
+        switch target.list {
+        case .stock: return target.opening ? report.openingStockIsExpected : report.stockIsExpected
+        case .ownGoodsUse: return report.ownGoodsUseIsExpected
+        default: return true
+        }
     }
 
     /// The lines under a figure, or what stands in for them.
