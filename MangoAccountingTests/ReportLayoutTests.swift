@@ -456,16 +456,14 @@ struct ReportRenderingTests {
 struct ReportAmountParserTests {
 
     @Test("amounts are read as people type them", arguments: [
-        ("12500", 12_500.0), ("12’500.50", 12_500.5), ("12'500,50", 12_500.5), ("CHF 1 200", 1_200.0),
-        ("-350", -350.0), ("−350.25", -350.25), ("1,234.56", 1_234.56), ("0", 0.0), ("12’007.005", 12_007.01),
+        ("12500", 12_500.0), ("12’500.50", 12_500.5), ("12'500,50", 12_500.5), ("1 200", 1_200.0),
+        ("-350", -350.0), ("−350.25", -350.25), ("1,234.56", 1_234.56), ("0", 0.0),
         // German style: the last separator is the decimal mark, the other groups thousands.
         ("12.500,50", 12_500.5), ("1.234.567,89", 1_234_567.89), ("-1.234,5", -1_234.5),
         // One separator several times groups thousands.
         ("1.234.567", 1_234_567.0), ("1,234,567", 1_234_567.0),
         // One separator with other than three digits after it is the decimal mark.
-        ("12.5", 12.5), ("12,50", 12.5), ("1234.567", 1_234.57), ("0.125", 0.13), ("12.", 12.0), (",5", 0.5),
-        // With an apostrophe for the thousands, the separator is the decimal mark.
-        ("1’234.567", 1_234.57),
+        ("12.5", 12.5), ("12,50", 12.5), ("12.", 12.0), (",5", 0.5),
     ])
     func parses(text: String, expected: Double) {
         #expect(ReportAmountParser.parse(text) == expected)
@@ -473,7 +471,7 @@ struct ReportAmountParserTests {
     }
 
     @Test("one separator before exactly three digits is ambiguous, never divided by 1000",
-          arguments: ["1.234", "12,500", "-1.234", "CHF 999.000", " 7.005 "])
+          arguments: ["1.234", "12,500", "-1.234", "999.000", " 7.005 "])
     func ambiguous(text: String) {
         #expect(ReportAmountParser.read(text) == .ambiguous)
         #expect(ReportAmountParser.parse(text) == nil)
@@ -481,6 +479,8 @@ struct ReportAmountParserTests {
 
     @Test("anything else is rejected", arguments: [
         "abc", "12a", "1.2.3", "--5", "CHF", "12.500.50", "1,5.3", "1.234,5,6", ".", "-",
+        // A currency code is text too, and an amount takes two decimals at most.
+        "CHF 1 200", "1234.567", "0.125", "1’234.567", "12’007.005",
     ])
     func rejects(text: String) {
         #expect(ReportAmountParser.read(text) == .invalid)

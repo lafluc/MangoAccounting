@@ -19,15 +19,11 @@ enum PaymentRecording {
     }
 
     /// An amount typed by the user: "1234.50", "1’234.50", "1'234.50",
-    /// "1 234,50". Nil when it is not a number. Rounded to whole rappen.
+    /// "1 234,50", read by the rule of every number field
+    /// (`SwissNumberParser`) with at most two decimals. Nil when it is not
+    /// such a number.
     static func parseAmount(_ text: String) -> Double? {
-        let cleaned = text
-            .replacingOccurrences(of: SwissFormat.groupingSeparator, with: "")
-            .replacingOccurrences(of: "'", with: "")
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "\u{00A0}", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-        guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }
+        guard let value = try? SwissNumberParser.parse(text, maxFractionDigits: 2) else { return nil }
         return Money.roundToCents(value)
     }
 

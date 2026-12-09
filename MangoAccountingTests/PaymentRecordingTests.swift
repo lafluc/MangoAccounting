@@ -42,7 +42,12 @@ struct PaymentRecordingTests {
         #expect(PaymentRecording.parseAmount("4’200.50") == 4_200.5)
         #expect(PaymentRecording.parseAmount("4'200.50") == 4_200.5)
         #expect(PaymentRecording.parseAmount("4 200,50") == 4_200.5)
-        #expect(PaymentRecording.parseAmount("1.005") == 1.01, "rounded half up to whole rappen")
+        #expect(PaymentRecording.parseAmount("12,50") == 12.5, "a lone comma is the decimal mark")
+        // More decimals than an amount has are refused, not rounded: "1.005"
+        // or "12,500" may be meant as thousands.
+        #expect(PaymentRecording.parseAmount("1.005") == nil)
+        #expect(PaymentRecording.parseAmount("12,500") == nil)
+        #expect(PaymentRecording.parseAmount("1.234,50") == 1_234.5)
         #expect(PaymentRecording.parseAmount("") == nil)
         #expect(PaymentRecording.parseAmount("abc") == nil)
         #expect(PaymentRecording.parseAmount("12abc") == nil)

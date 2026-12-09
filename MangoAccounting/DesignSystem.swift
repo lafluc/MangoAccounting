@@ -38,28 +38,30 @@ extension View {
 /// The format of a number field in the app's Swiss locale.
 ///
 /// A format style that is not given a locale uses the system's, so a Mac set to
-/// German (Germany) would show and parse "9.550,50" in a field next to
-/// "9’550.50" elsewhere. The system's Swiss locale groups with the typewriter
-/// apostrophe ('), while every displayed amount (`SwissFormat`) uses the
-/// typographic one (’). This style shows the typographic one in fields too, and
-/// reads ', ’ and spaces as grouping when a text is parsed.
+/// German (Germany) would show "9.550,50" in a field next to "9’550.50"
+/// elsewhere. The system's Swiss locale groups with the typewriter apostrophe
+/// ('), while every displayed amount (`SwissFormat`) uses the typographic one
+/// (’). This style shows the typographic one in fields too.
+///
+/// Typed text is read by `SwissNumberParser`, the rule of every number field,
+/// not by the system's parser: that one reads "12,50" as 1250 and "1,5" as 1.
+/// Text the rule refuses leaves the field at its last valid value.
 struct SwissNumberFormatStyle: ParseableFormatStyle {
     var base: FloatingPointFormatStyle<Double>
+    /// The most decimals the field shows; more are refused when typed.
+    var maxFractionDigits: Int?
 
     func format(_ value: Double) -> String {
         base.format(value).replacingOccurrences(of: "'", with: SwissFormat.groupingSeparator)
     }
 
-    var parseStrategy: Strategy { Strategy(base: base.parseStrategy) }
+    var parseStrategy: Strategy { Strategy(maxFractionDigits: maxFractionDigits) }
 
-    /// Removes the grouping marks, then lets the system parse the number. A text
-    /// that the system rejects ("1,5", "1.2.3") stays rejected.
     struct Strategy: ParseStrategy {
-        var base: FloatingPointParseStrategy<FloatingPointFormatStyle<Double>>
+        var maxFractionDigits: Int?
 
         func parse(_ value: String) throws -> Double {
-            let grouping: Set<Character> = ["'", "\u{2019}", "\u{2018}", " ", "\u{00A0}", "\u{202F}"]
-            return try base.parse(String(value.filter { !grouping.contains($0) }))
+            try SwissNumberParser.parse(value, maxFractionDigits: maxFractionDigits)
         }
     }
 }
@@ -70,9 +72,12 @@ extension FormatStyle where Self == SwissNumberFormatStyle {
         fractionDigits: ClosedRange<Int> = 0...6,
         language: String = AppLanguage.current
     ) -> SwissNumberFormatStyle {
-        SwissNumberFormatStyle(base: .number
-            .precision(.fractionLength(fractionDigits))
-            .locale(SwissFormat.uiLocale(for: language)))
+        SwissNumberFormatStyle(
+            base: .number
+                .precision(.fractionLength(fractionDigits))
+                .locale(SwissFormat.uiLocale(for: language)),
+            maxFractionDigits: fractionDigits.upperBound
+        )
     }
 
     /// A number with exactly `fractionDigits` decimals.
@@ -81,6 +86,33 @@ extension FormatStyle where Self == SwissNumberFormatStyle {
         language: String = AppLanguage.current
     ) -> SwissNumberFormatStyle {
         swissNumber(fractionDigits: fractionDigits...fractionDigits, language: language)
+    }
+}
+
+/// A whole number in a field (days), shown without grouping and read by the
+/// same rule as every other number field, without decimals.
+struct SwissIntegerFormatStyle: ParseableFormatStyle {
+    var locale: Locale
+
+    func format(_ value: Int) -> String {
+        value.formatted(.number.grouping(.never).locale(locale))
+    }
+
+    var parseStrategy: Strategy { Strategy() }
+
+    struct Strategy: ParseStrategy {
+        func parse(_ value: String) throws -> Int {
+            let number = try SwissNumberParser.parse(value, maxFractionDigits: 0)
+            guard let whole = Int(exactly: number) else { throw SwissNumberParser.Failure.invalid }
+            return whole
+        }
+    }
+}
+
+extension FormatStyle where Self == SwissIntegerFormatStyle {
+    /// A whole number in the app's Swiss locale.
+    static func swissInteger(language: String = AppLanguage.current) -> SwissIntegerFormatStyle {
+        SwissIntegerFormatStyle(locale: SwissFormat.uiLocale(for: language))
     }
 }
 

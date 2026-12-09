@@ -17,13 +17,13 @@
 import CoreData
 import SwiftUI
 
-/// Reads an amount as people type it: "12500", "12’500.50", "12'500,50",
-/// "12.500,50", "1,234.56", "CHF 1 200", "-350".
+/// Reads an amount of a year-end list as people type it: "12500",
+/// "12’500.50", "12'500,50", "12.500,50", "1,234.56", "-350", by the rule of
+/// every number field (`SwissNumberParser`) with at most two decimals.
 ///
-/// When both "." and "," occur, the last one is the decimal mark and the
-/// other groups thousands; one of them several times groups thousands. A
-/// single "." or "," followed by exactly three digits ("1.234", "12,500")
-/// could be either, so it is reported as ambiguous instead of guessed.
+/// A single "." or "," before exactly three digits ("1.234", "12,500") could
+/// mean thousands or decimals, so it is reported as ambiguous instead of
+/// guessed.
 enum ReportAmountParser {
 
     enum Reading: Equatable {
@@ -43,71 +43,15 @@ enum ReportAmountParser {
     }
 
     static func read(_ text: String) -> Reading {
-        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return .empty }
-        if cleaned.uppercased().hasPrefix("CHF") { cleaned.removeFirst(3) }
-        if cleaned.uppercased().hasSuffix("CHF") { cleaned.removeLast(3) }
-        // Apostrophes and spaces only ever group thousands.
-        let apostrophes: Set<Character> = ["’", "'", "‘"]
-        let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}", "_"]
-        let hasApostrophe = cleaned.contains { apostrophes.contains($0) }
-        cleaned = String(cleaned.filter { !apostrophes.contains($0) && !spaces.contains($0) })
-        cleaned = cleaned.replacingOccurrences(of: SwissFormat.minusSign, with: "-")
-
-        var sign = ""
-        if cleaned.first == "-" {
-            sign = "-"
-            cleaned.removeFirst()
+        do {
+            return .amount(Money.roundToCents(try SwissNumberParser.parse(text, maxFractionDigits: 2)))
+        } catch SwissNumberParser.Failure.empty {
+            return .empty
+        } catch SwissNumberParser.Failure.ambiguous {
+            return .ambiguous
+        } catch {
+            return .invalid
         }
-        guard !cleaned.isEmpty,
-              cleaned.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == ",") })
-        else { return .invalid }
-
-        let separators = cleaned.filter { $0 == "." || $0 == "," }
-        var integerPart = Substring(cleaned)
-        var fraction = Substring("")
-        if let last = separators.last {
-            let other: Character = last == "." ? "," : "."
-            let lastCount = separators.filter { $0 == last }.count
-            if separators.contains(other) || lastCount == 1 {
-                // The last separator is the decimal mark …
-                guard lastCount == 1, let mark = cleaned.lastIndex(of: last) else { return .invalid }
-                integerPart = cleaned[..<mark]
-                fraction = cleaned[cleaned.index(after: mark)...]
-                if !separators.contains(other), !hasApostrophe, fraction.count == 3, isLeadingGroup(integerPart) {
-                    return .ambiguous
-                }
-                // … and the other one, if there is one, groups thousands.
-                guard let digits = ungrouped(integerPart, by: other) else { return .invalid }
-                integerPart = digits
-            } else {
-                // One kind several times: thousands ("1.234.567").
-                guard let digits = ungrouped(integerPart, by: last) else { return .invalid }
-                integerPart = digits
-            }
-        }
-        guard !(integerPart.isEmpty && fraction.isEmpty) else { return .invalid }
-        let normalised = sign + (integerPart.isEmpty ? "0" : String(integerPart))
-            + (fraction.isEmpty ? "" : "." + fraction)
-        guard let value = Double(normalised), value.isFinite else { return .invalid }
-        return .amount(Money.roundToCents(value))
-    }
-
-    /// `text` without its thousands separators; nil unless it is a group of
-    /// one to three digits followed by groups of exactly three.
-    private static func ungrouped(_ text: Substring, by separator: Character) -> Substring? {
-        guard text.contains(separator) else { return text }
-        let groups = text.split(separator: separator, omittingEmptySubsequences: false)
-        guard let first = groups.first, (1...3).contains(first.count),
-              groups.dropFirst().allSatisfy({ $0.count == 3 })
-        else { return nil }
-        return Substring(groups.joined())
-    }
-
-    /// Whether `digits` could begin a number grouped in thousands: one to
-    /// three digits, not starting with 0 ("0.125" can only be decimals).
-    private static func isLeadingGroup(_ digits: Substring) -> Bool {
-        (1...3).contains(digits.count) && digits.first != "0" && digits.allSatisfy(\.isNumber)
     }
 }
 

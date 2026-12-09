@@ -323,8 +323,7 @@ struct InvoiceGeneratorView: View {
 
             LabeledContent("Payment term") {
                 HStack(spacing: 6) {
-                    TextField("Payment term", value: paymentTermDays,
-                              format: .number.grouping(.never).locale(SwissFormat.uiLocale))
+                    TextField("Payment term", value: paymentTermDays, format: .swissInteger())
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 56)

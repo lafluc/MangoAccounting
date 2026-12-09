@@ -113,6 +113,51 @@ struct SwissNumberFieldTests {
         }
         #expect(ReportAmountParser.read("1.234") == .ambiguous)
     }
+
+    @Test("a decimal comma is a decimal mark in every field, never a thousands mark", arguments: ["en", "de", "frk"])
+    func decimalComma(language: String) throws {
+        let amount = SwissNumberFormatStyle.swissNumber(exactFractionDigits: 2, language: language).parseStrategy
+        let rate = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...6, language: language).parseStrategy
+        let kilometres = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...1, language: language).parseStrategy
+        // The system's lenient parser read these as 1250, 9540, 93 and 1.
+        #expect(try amount.parse("12,50") == 12.5)
+        #expect(try amount.parse("95,40") == 95.4)
+        #expect(try rate.parse("0,93") == 0.93)
+        #expect(try rate.parse("0.93") == 0.93)
+        #expect(try kilometres.parse("1,5") == 1.5)
+        // Both marks: the last one is the decimal mark (it read "1.234,50" as 1.234).
+        #expect(try amount.parse("1.234,50") == 1_234.5)
+        #expect(try amount.parse("1,234.50") == 1_234.5)
+        #expect(try amount.parse("−12.50") == -12.5)
+        #expect(try amount.parse("1’234’567.89") == 1_234_567.89)
+    }
+
+    @Test("text that is not one number is refused, so the field keeps its value", arguments: ["en", "de", "frk"])
+    func refusals(language: String) throws {
+        let amount = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...2, language: language).parseStrategy
+        let rate = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...6, language: language).parseStrategy
+        // The system read "1.2.3" as 1.2.
+        for text in ["1.2.3", "12,3,4", "1.234,5,6", "12.50abc", "12a", "abc", "CHF 12", "1,5.3", "12’50", "’1234",
+                     "1234’", "1’’234", "12 ,50", "--5", "+5", "1e3", "", "  ", ".", "-"] {
+            #expect(throws: (any Error).self, "\(language): \(text)") { try amount.parse(text) }
+            #expect(throws: (any Error).self, "\(language): \(text)") { try rate.parse(text) }
+        }
+        // An amount takes two decimals: "12,500" may be meant as twelve thousand.
+        #expect(throws: SwissNumberParser.Failure.ambiguous) { try amount.parse("12,500") }
+        #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try amount.parse("0.125") }
+        // An exchange rate takes six.
+        #expect(try rate.parse("1,234") == 1.234)
+    }
+
+    @Test("a whole number of days is read by the same rule", arguments: ["en", "de", "frk"])
+    func wholeNumbers(language: String) throws {
+        let days = SwissIntegerFormatStyle.swissInteger(language: language)
+        #expect(days.format(30) == "30")
+        #expect(try days.parseStrategy.parse("30") == 30)
+        #expect(try days.parseStrategy.parse(" 45 ") == 45)
+        #expect(throws: (any Error).self) { try days.parseStrategy.parse("30,5") }
+        #expect(throws: (any Error).self) { try days.parseStrategy.parse("30 days") }
+    }
 }
 
 @Suite("Letterhead cut-off")
