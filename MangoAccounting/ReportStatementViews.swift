@@ -513,7 +513,7 @@ struct ReportCheckText {
         case .balanceFiguresUnreadable(let years):
             let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
             title = Text("Year-end figures cannot be read")
-            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
+            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in customer receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
         case .stockNotEntered:
             title = Text("Stock on 31 December not entered")
             if (report.openingBalance.stock ?? 0) != 0 {
