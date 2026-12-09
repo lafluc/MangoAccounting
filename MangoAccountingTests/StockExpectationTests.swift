@@ -114,4 +114,18 @@ struct StockExpectationTests {
         #expect(balance.store.inputs(for: 2026)?.figure(.stock) == .itemised([]))
         #expect(log.changes.count == 1)
     }
+
+    @Test("'Enter None' is taken back, and says so, when the change log cannot record it")
+    func enterNoneNotLogged() {
+        let balance = IsolatedBalanceStore()
+        let target = BalanceListTarget(list: .ownGoodsUse, opening: false)
+
+        let refused = ReportBalanceEditor(year: 2026, store: balance.store, isLocked: false, recordingTo: { _ in false })
+        #expect(ReportBalanceInputsCard.enterNone(target, editor: refused) != nil)
+        #expect(refused.figure(.ownGoodsUse) == .notEntered)
+
+        let logged = ReportBalanceEditor(year: 2026, store: balance.store, isLocked: false)
+        #expect(ReportBalanceInputsCard.enterNone(target, editor: logged) == nil)
+        #expect(logged.figure(.ownGoodsUse) == .itemised([]))
+    }
 }

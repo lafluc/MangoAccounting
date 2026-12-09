@@ -480,6 +480,8 @@ struct ReportBalanceInputsCard: View {
     let editor: ReportBalanceEditor
 
     @State private var editing: BalanceListTarget?
+    /// Says that "Enter None" could not be saved.
+    @State private var alert: AlertRequest?
 
     private var yearText: String { FiscalCalendar.yearText(report.year) }
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
@@ -587,6 +589,18 @@ struct ReportBalanceInputsCard: View {
                 )
             }
         }
+        .appAlert($alert)
+    }
+
+    /// Saves an empty list for `target` ("Enter None"). Returns the alert to
+    /// show when the change log could not record the change, which is then
+    /// taken back, as the list's editor and the equity switch report it.
+    static func enterNone(_ target: BalanceListTarget, editor: ReportBalanceEditor) -> AlertRequest? {
+        guard editor.setLines([], for: target.list, opening: target.opening) == .notLogged else { return nil }
+        return .error(
+            "Could Not Save",
+            AppLanguage.localized("The change could not be recorded in the change log, so it was not saved. Please try again.")
+        )
     }
 
     @ViewBuilder
@@ -681,7 +695,7 @@ struct ReportBalanceInputsCard: View {
                         .buttonStyle(.link)
                         .accessibilityIdentifier("balance-list-\(target.id)")
                     if figure == .notEntered, Self.offersNone(target.list) {
-                        Button("Enter None") { _ = editor.setLines([], for: target.list, opening: target.opening) }
+                        Button("Enter None") { alert = Self.enterNone(target, editor: editor) }
                             .buttonStyle(.link)
                             .help(Text("Saves an empty list: there are none. The report then says so, and the change is logged."))
                             .accessibilityIdentifier("balance-list-none-\(target.id)")
