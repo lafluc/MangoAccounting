@@ -322,6 +322,12 @@ final class ScreenSnapshotTests: XCTestCase {
             Screen(name: "annual-report-following-year-closed", size: CGSize(width: 760, height: 1150)) { fixture in
                 ReportSnapshots.followingYearClosedCard(for: fixture)
             },
+            Screen(name: "annual-report-previous-year-closed", size: CGSize(width: 760, height: 1250)) { fixture in
+                ReportSnapshots.previousYearClosedCard(for: fixture)
+            },
+            Screen(name: "annual-report-previous-year-blocks-start-over", size: CGSize(width: 760, height: 800)) { fixture in
+                ReportSnapshots.previousYearBlocksStartOverCard(for: fixture)
+            },
             Screen(name: "annual-report-closed-without-date", size: CGSize(width: 1280, height: 1000)) { fixture in
                 ReportSnapshots.closedWithoutDate(for: fixture)
             },
