@@ -109,7 +109,7 @@
   },
   "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
     "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Jahresrechnungen stimmen möglicherweise nicht mehr mit deinen Aufzeichnungen überein.",
-    "frk": "Änderungen in am wieder aufgmachtn Johr wern protokolliert. Schon eingereichte Johresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+    "frk": "Änderunga in am wieder aufgmachtn Johr wern protokolliert. Schon eingereichte Johresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
   },
   "Changes to %@ need a confirmation and are logged.": {
     "de": "Änderungen an %@ müssen bestätigt werden und werden protokolliert.",
@@ -462,10 +462,6 @@
   "Pages: %lld": {
     "de": "Seiten: %lld",
     "frk": "Seitn: %lld"
-  },
-  "Payables or loans not entered": {
-    "de": "Unbezahlte Lieferantenrechnungen oder Darlehen nicht erfasst",
-    "frk": "Unbezahlte Lieferantenrechnunga oder Darlehn ned erfasst"
   },
   "Print the report": {
     "de": "Jahresrechnung drucken",

@@ -108,6 +108,27 @@ struct BalanceSheetStoreSafetyTests {
         #expect(storedText(balance) == Self.stored)
     }
 
+    @Test("a snapshot reads as the store did when it was taken, and never writes")
+    func snapshot() {
+        let balance = seeded()
+        let snapshot = balance.store.snapshot()
+        #expect(snapshot.contents() == balance.store.contents())
+        #expect(snapshot.inputs(for: 2025)?.liquidAssets == 12_345.67 && snapshot.isUnreadable(2024))
+
+        // A later change is not in it.
+        #expect(balance.store.set(BalanceSheetInputs(liquidAssets: 1), for: 2026))
+        #expect(balance.store.inputs(for: 2026)?.liquidAssets == 1)
+        #expect(snapshot.inputs(for: 2026) == nil)
+
+        // It refuses every write, which the store itself would make.
+        let written = storedText(balance)
+        #expect(!snapshot.set(BalanceSheetInputs(liquidAssets: 2), for: 2027))
+        #expect(snapshot.startOver(2024) == nil)
+        #expect(!snapshot.putBack(2030, raw: Data(Self.damagedYear.utf8)))
+        #expect(storedText(balance) == written)
+        #expect(balance.defaults.data(forKey: BalanceSheetStore.keptUnreadableKey) == nil)
+    }
+
     @Test("a stored value that is not a JSON object: every year is unreadable and nothing is written")
     func damagedValue() {
         let balance = IsolatedBalanceStore()

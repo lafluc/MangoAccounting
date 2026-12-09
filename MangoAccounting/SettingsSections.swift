@@ -25,12 +25,20 @@ struct BusinessSettingsSection: View {
     /// "2026-03-16", empty when not set (`BusinessStart`).
     @AppStorage(BusinessStart.storageKey) private var businessStartText = ""
 
-    /// The start in the picker's calendar, so the stored day is the day the
-    /// picker shows in any time zone.
     private var businessStart: Binding<Date> {
+        Self.startDate($businessStartText)
+    }
+
+    /// The date that the picker shows for the stored text ("2026-03-16"),
+    /// and the text that it stores for the day picked. The picker shows
+    /// Swiss time (`swissDateFormatting`), so both directions convert in
+    /// Swiss time (`FiscalCalendar.calendar`). Converting in the Mac's own
+    /// time zone instead would store the day before or after the day shown
+    /// when a date is picked near midnight.
+    static func startDate(_ text: Binding<String>) -> Binding<Date> {
         Binding(
-            get: { BusinessStart.date(from: businessStartText, in: .current) ?? .now },
-            set: { businessStartText = BusinessStart.text(of: $0, in: .current) }
+            get: { BusinessStart.date(from: text.wrappedValue) ?? .now },
+            set: { text.wrappedValue = BusinessStart.text(of: $0) }
         )
     }
 
@@ -103,18 +111,25 @@ struct BusinessSettingsSection: View {
         }
     }
 
-    /// Optional; only the first year needs it, for the VAT threshold.
+    /// Optional; only the first year needs it, for the VAT threshold. The
+    /// label is the row's, in the app's language: a label inside the picker
+    /// would be looked up in the picker's Swiss locale, German for frk.
     @ViewBuilder private var businessStartRow: some View {
-        if BusinessStart.date(from: businessStartText, in: .current) != nil {
-            HStack {
-                DatePicker("Business started on", selection: businessStart, displayedComponents: .date)
-                Button("Remove Date") { businessStartText = "" }
-                    .accessibilityIdentifier("settings-business-start-remove")
+        if BusinessStart.date(from: businessStartText) != nil {
+            LabeledContent("Business started on") {
+                HStack {
+                    DatePicker("Business started on", selection: businessStart, displayedComponents: .date)
+                        .labelsHidden()
+                        .swissDateFormatting()
+                        .accessibilityIdentifier("settings-business-start-date")
+                    Button("Remove Date") { businessStartText = "" }
+                        .accessibilityIdentifier("settings-business-start-remove")
+                }
             }
             FieldMessage("In the year the business started, the VAT threshold counts the turnover converted to a full year (Art. 9 Abs. 3 MWSTV).", kind: .info)
         } else {
             LabeledContent("Business started on") {
-                Button("Add Date") { businessStartText = BusinessStart.text(of: .now, in: .current) }
+                Button("Add Date") { businessStartText = BusinessStart.text(of: .now) }
                     .accessibilityIdentifier("settings-business-start-add")
             }
         }
@@ -208,7 +223,7 @@ struct VATSettingsSection: View {
         } header: {
             Text("VAT")
         } footer: {
-            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. A business must register once its turnover from taxable supplies reaches CHF 100’000 a year. Exempt supplies, such as medical treatment or teaching, and subsidies or donations do not count; mark their income categories as “Not VAT turnover” in Manage Categories. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 a year of services from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this.")
+            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. A business must register once its turnover from supplies in Switzerland and abroad reaches CHF 100’000 a year (Art. 10 Abs. 2 MWSTG). Supplies exempt under Art. 21 Abs. 2 MWSTG, such as medical treatment or teaching, and subsidies or donations do not count; mark their income categories as “Not VAT turnover” in Manage Categories. Services to foreign clients and exports count; do not mark them. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year (Art. 9 Abs. 3 MWSTV). Buying more than CHF 10’000 of services in a calendar year from foreign companies that are not in the Swiss VAT register also makes a business liable, for the acquisition tax (Art. 45 MWSTG); the app does not check this.")
         }
     }
 }
@@ -220,6 +235,7 @@ struct InvoiceSettingsSection: View {
     @AppStorage("paymentTermDays") private var paymentTermDays = 30
     @AppStorage("showNotVATRegisteredNote") private var showNote = true
     @AppStorage("vatRegistered") private var vatRegistered = false
+    @State private var paymentTermRefusal: NumberFieldRefusal?
 
     /// The term as typed, kept inside `SettingsValidation.paymentTermRange`.
     private var clampedPaymentTerm: Binding<Int> {
@@ -238,19 +254,11 @@ struct InvoiceSettingsSection: View {
                 Text("Italian").tag("it")
             }
             LabeledContent("Payment term") {
-                // As in the invoice form: the number is a field in the primary
-                // colour, "days" is secondary, then the stepper.
-                HStack(spacing: 6) {
-                    TextField("Payment term", value: clampedPaymentTerm,
-                              format: .number.grouping(.never).locale(SwissFormat.uiLocale))
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 56)
-                    Text("days").foregroundStyle(.secondary)
-                    Stepper("Payment term", value: $paymentTermDays, in: SettingsValidation.paymentTermRange)
-                        .labelsHidden()
-                }
+                // As in the invoice form. Refused text leaves the stored term
+                // as it was before the typing.
+                PaymentTermField(days: clampedPaymentTerm, refusal: $paymentTermRefusal)
             }
+            NumberFieldMessage(refusal: paymentTermRefusal)
             Toggle("Note \"not VAT-registered\" on invoices", isOn: $showNote)
                 .disabled(vatRegistered)
         } header: {
@@ -267,6 +275,7 @@ struct BookkeepingSettingsSection: View {
     @AppStorage(FirstYearDepreciationRule.storageKey)
     private var ruleRaw = FirstYearDepreciationRule.defaultValue.rawValue
     @AppStorage("kilometreRate") private var kilometreRate = 0.75
+    @State private var kilometreRateRefusal: NumberFieldRefusal?
 
     var body: some View {
         Section {
@@ -283,14 +292,15 @@ struct BookkeepingSettingsSection: View {
             LabeledContent("Rate per kilometre") {
                 HStack(spacing: 4) {
                     Text(verbatim: "CHF")
-                    TextField("Rate per kilometre", value: $kilometreRate,
-                              format: .swissAmount(exactFractionDigits: 2))
+                    SwissNumberField("Rate per kilometre", value: $kilometreRate,
+                                     format: .swissAmount(exactFractionDigits: 2), refusal: $kilometreRateRefusal)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .frame(width: 70)
                         .labelsHidden()
                 }
             }
+            NumberFieldMessage(refusal: kilometreRateRefusal)
             if !SettingsValidation.isValidKilometreRate(kilometreRate) {
                 FieldMessage("Enter a rate between 0 and 5 CHF per kilometre.")
             }

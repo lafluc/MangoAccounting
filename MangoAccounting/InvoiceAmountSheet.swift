@@ -45,6 +45,7 @@ struct InvoiceAmountSheet: View {
     @ObservedObject private var yearLock = FiscalYearLock.shared
 
     @State private var amount: Double?
+    @State private var amountRefusal: NumberFieldRefusal?
     @State private var hasDueDate: Bool
     @State private var dueDate: Date
     @State private var errorMessage: String?
@@ -88,7 +89,7 @@ struct InvoiceAmountSheet: View {
         return ReceivableImpact.closedYearsChanged(from: proposed, to: proposed.afterTracking)
     }
 
-    private var canSave: Bool { validAmount != nil && blockedYears.isEmpty }
+    private var canSave: Bool { validAmount != nil && amountRefusal == nil && blockedYears.isEmpty }
 
     var body: some View {
         Form {
@@ -99,8 +100,8 @@ struct InvoiceAmountSheet: View {
             Section {
                 LabeledContent("Amount payable") {
                     HStack(spacing: 6) {
-                        TextField("Amount payable", value: $amount, format: .swissOptionalAmount(fractionDigits: 0...2),
-                                  prompt: Text(verbatim: "0.00"))
+                        SwissNumberField("Amount payable", value: $amount, format: .swissAmount(fractionDigits: 0...2),
+                                         prompt: Text(verbatim: "0.00"), refusal: $amountRefusal)
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 140)
@@ -108,6 +109,7 @@ struct InvoiceAmountSheet: View {
                     }
                 }
                 .help("The total of the invoice, as printed on its PDF")
+                NumberFieldMessage(refusal: amountRefusal)
                 if amount != nil && validAmount == nil {
                     FieldMessage("The amount must be greater than zero.", kind: .error)
                 }

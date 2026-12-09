@@ -20,8 +20,17 @@ enum JournalExport {
             .map(\.item)
     }
 
+    /// The journal of `year` as CSV. Its entries without a category read as
+    /// in the annual report's journal of the year: "(ohne Kategorie)" also
+    /// when only the year before has a category with that line's name
+    /// (`JournalCSV.Rows.countCategory(of:)`).
     static func csvData(for year: Int, transactions: [TransactionItem]) -> Data {
-        JournalCSV.data(for: bookings(of: year, in: transactions))
+        var rows = JournalCSV.Rows()
+        for item in transactions where item.date.map(FiscalCalendar.year(of:)) == year - 1 {
+            rows.countCategory(of: item)
+        }
+        for item in bookings(of: year, in: transactions) { rows.append(item) }
+        return CSVFormat.data(header: JournalCSV.header, rows: rows.finished)
     }
 
     static func fileName(for year: Int) -> String {

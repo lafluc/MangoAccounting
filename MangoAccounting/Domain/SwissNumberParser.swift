@@ -2,8 +2,8 @@
 //
 // The one rule by which every number field reads typed text: amounts, exchange
 // rates, kilometres, purchase prices, disposal proceeds, depreciation rates,
-// invoice quantities and unit prices, the invoice amount, payments, year-end
-// lists and the amounts in Settings.
+// invoice quantities and unit prices, the invoice amount, payment terms,
+// payments, year-end lists and the amounts in Settings.
 
 import Foundation
 
@@ -33,8 +33,9 @@ import Foundation
 ///
 /// Anything else is refused: letters, a currency code, two decimal marks,
 /// misplaced groups ("1.2.3", "12,3,4"), grouping marks at the start or end.
-/// A number field then keeps its last valid value and shows it again
-/// (`SwissNumberFormatStyle`, `SwissOptionalNumberFormatStyle`).
+/// A number field (`SwissNumberField`) then keeps the text, gives its value
+/// back the number it had before the typing, and reports the refusal, so the
+/// form does not save.
 enum SwissNumberParser {
 
     enum Failure: Error, Equatable {

@@ -28,6 +28,29 @@ struct ExpenseRecordCheckTests {
         #expect(check.action == .showTransactions)
     }
 
+    @Test("the recipient may stand in the description; a closed year is not asked to be edited")
+    func counterpartyDetail() throws {
+        let open = ReportCheckText.counterpartyDetail(isClosed: false).key
+        let closed = ReportCheckText.counterpartyDetail(isClosed: true).key
+        for text in [open, closed] {
+            #expect(text.contains("in the client / supplier field or in the description"))
+            #expect(text.contains("Entries from before version 2.0 have no client / supplier field"))
+        }
+        #expect(open.contains("Where the description does not name the recipient, add the client or supplier"))
+        #expect(!closed.contains("add the client"))
+        #expect(closed.contains("This year is closed"))
+        // Both have their German text in the translation files.
+        #expect(try germanTranslation(of: open)?.contains("im Feld Kunde / Lieferant oder in der Beschreibung") == true)
+        #expect(try germanTranslation(of: closed)?.contains("abgeschlossen") == true)
+
+        // The report of a closed year still counts them, with the same action.
+        let scenario = TwoYearScenario()
+        let report = scenario.report(2026, closedOn: ReportTestSupport.day(2027, 3, 1))
+        #expect(report.isClosed)
+        let check = try #require(report.checks.first { $0.id == "expensesWithoutCounterparty" })
+        #expect(check.action == .showTransactions)
+    }
+
     @Test("legacy expenses without a category are counted in an info check as well")
     func withoutCategory() throws {
         let scenario = TwoYearScenario()

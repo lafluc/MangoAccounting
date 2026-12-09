@@ -64,6 +64,20 @@ struct SwissNumberParserTests {
         #expect(throws: SwissNumberParser.Failure.self, "\(text)") { try SwissNumberParser.parse(text) }
     }
 
+    @Test("a currency or a unit beside the number is not a number, whatever decimals the field takes")
+    func unitsAndCurrencies() {
+        for text in ["CHF 12", "12 CHF", "120 km", "30 days", "3O"] {
+            for maxFractionDigits in [0, 1, 2, 6] {
+                #expect(throws: SwissNumberParser.Failure.invalid, "\(text), \(maxFractionDigits) decimals") {
+                    try SwissNumberParser.parse(text, maxFractionDigits: maxFractionDigits)
+                }
+            }
+            #expect(throws: SwissNumberParser.Failure.invalid, "\(text) in an amount") {
+                try SwissNumberParser.parse(text, maxFractionDigits: 2, isAmount: true)
+            }
+        }
+    }
+
     @Test("an empty text is reported as empty")
     func empty() {
         #expect(throws: SwissNumberParser.Failure.empty) { try SwissNumberParser.parse("") }
@@ -78,6 +92,9 @@ struct SwissNumberParserTests {
         #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try SwissNumberParser.parse("0.125", maxFractionDigits: 2) }
         #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try SwissNumberParser.parse("1’234.567", maxFractionDigits: 2) }
         #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try SwissNumberParser.parse("12.5", maxFractionDigits: 0) }
+        // Kilometres take one decimal.
+        #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try SwissNumberParser.parse("12.25", maxFractionDigits: 1) }
+        #expect(try SwissNumberParser.parse("1’500", maxFractionDigits: 1) == 1_500)
         // Thousands or decimals? Refused, never read as 12.5 or 1.23.
         #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("12,500", maxFractionDigits: 2) }
         #expect(throws: SwissNumberParser.Failure.ambiguous) { try SwissNumberParser.parse("12.345", maxFractionDigits: 2) }

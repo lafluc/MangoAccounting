@@ -52,6 +52,11 @@ struct AlertRequest: Identifiable {
 
 extension View {
     /// Presents whatever alert the view currently wants, through one modifier.
+    ///
+    /// A confirmed action runs on the next turn of the main run loop, once
+    /// the alert has been dismissed. Dismissing it sets the request to nil,
+    /// so an alert that the action raised at once (a failed save after "Save
+    /// Anyway") was cleared before it could appear.
     func appAlert(_ request: Binding<AlertRequest?>) -> some View {
         alert(
             request.wrappedValue?.title ?? "",
@@ -64,7 +69,7 @@ extension View {
             if let confirm = pending.confirm {
                 Button(confirm.label, role: confirm.role) {
                     request.wrappedValue = nil
-                    confirm.handler()
+                    DispatchQueue.main.async { confirm.handler() }
                 }
                 Button("Cancel", role: .cancel) { request.wrappedValue = nil }
             } else {

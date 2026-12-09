@@ -54,12 +54,15 @@ FRK_VARIANTS = {
     r"Geschäftsjahre?n?|Gschäftsjahre?n?|Geschäftsjohr": "Gschäftsjohr",
     r"[Jj]ahr": "Johr",
     r"[Rr]echnungen\b": "Rechnunga",
+    r"[Uu]nbezahlt|Lieferantenrechnung": "unzahlt / Lieferantnrechnung",
     r"[Bb]uchungen\b": "Buchunga",
     r"Dateien\b|Dateia\b": "Datein",
     r"Anlagen|Anlachen|Anlachn|Anlage(?!n)": "Anlagn",
     r"Geschäft": "Gschäft",
     r"\bnet\b": "ned",
     r"\bWarn-|\bWaren\b|\bWaren-": "Waar-",
+    r"[Ää]ndrung": "Änderung",
+    r"[Ää]nderungen\b": "Änderunga",
 }
 
 # printf-style specifiers as SwiftUI writes them into keys (%@, %lld, %.2f, %1$@).

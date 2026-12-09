@@ -9,15 +9,15 @@
   },
   "The change could not be recorded in the change log, so it was undone. Please try again.": {
     "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb rückgängig gemacht. Bitte versuche es noch einmal.",
-    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum rückgängig gmacht worn. Probier's bittschön nochamol."
+    "frk": "Die Änderung hot ned im Änderungsprotokoll erfasst wern könna und is drum rückgängig gmacht worn. Probier's bittschön nochamol."
   },
   "The change could not be recorded in the change log, and it could not be undone completely. Check the archive before you continue.": {
     "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und liess sich nicht vollständig rückgängig machen. Prüfe das Archiv, bevor du weitermachst.",
-    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und hot si ned ganz rückgängig machn lassn. Schau dir des Archiv o, bevor'st weitermachst."
+    "frk": "Die Änderung hot ned im Änderungsprotokoll erfasst wern könna und hot si ned ganz rückgängig machn lassn. Schau dir des Archiv o, bevor'st weitermachst."
   },
   "The change could not be recorded in the change log, so it was not saved. Please try again.": {
     "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb nicht gespeichert. Bitte versuche es noch einmal.",
-    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum ned gspeichert worn. Probier's bittschön nochamol."
+    "frk": "Die Änderung hot ned im Änderungsprotokoll erfasst wern könna und is drum ned gspeichert worn. Probier's bittschön nochamol."
   },
   "Could Not Reopen Year": {
     "de": "Jahr konnte nicht wieder geöffnet werden",
@@ -49,7 +49,7 @@
   },
   "These later years stay closed: %@. Changes in %@ that carry over into them are treated as changes in a closed year.": {
     "de": "Diese späteren Jahre bleiben abgeschlossen: %@. Änderungen in %@, die sich auf sie auswirken, werden wie Änderungen in einem abgeschlossenen Jahr behandelt.",
-    "frk": "Die spätern Johr bleibn abgschlossn: %@. Ändrunga in %@, die si auf die auswirkn, wern wie Ändrunga in am abgschlossna Johr behandlt."
+    "frk": "Die spätern Johr bleibn abgschlossn: %@. Änderunga in %@, die si auf die auswirkn, wern wie Änderunga in am abgschlossna Johr behandlt."
   },
   "The figures on 31 December %@ stay locked, because %@ starts from them.": {
     "de": "Die Werte per 31. Dezember %@ bleiben gesperrt, weil %@ von ihnen ausgeht.",
@@ -69,7 +69,7 @@
   },
   "This version of the app cannot read the stored year-end figures of %@. They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. %@ then starts without year-end figures, and the change is logged.": {
     "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben als Kopie gespeichert, die «Alle Daten exportieren…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ beginnt danach ohne Jahresendwerte, und die Änderung wird protokolliert.",
-    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn als Kopie gspeichert, die «Alle Daten exportiern…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ fängt dann ohne Johresendwerte o, und die Ändrung werd protokolliert."
+    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn als Kopie gspeichert, die «Alle Daten exportiern…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ fängt dann ohne Johresendwerte o, und die Änderung werd protokolliert."
   },
   "Could Not Start Over": {
     "de": "Neubeginn nicht möglich",

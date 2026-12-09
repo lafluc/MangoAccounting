@@ -453,13 +453,15 @@ extension BalanceSheetList {
         }
     }
 
-    /// What the note field of a line asks for.
+    /// What the note field of a line asks for. Beside the kind picker of
+    /// the receivables and the supplier invoices, the field has about 250
+    /// points at the sheet's smallest width, so their prompt is shorter.
     var notePrompt: LocalizedStringKey {
         switch self {
         case .stock: return "Note, e.g. quantity and unit cost (optional)"
         case .ownGoodsUse: return "Note, e.g. period or flat rate (optional)"
-        case .liquidAssets, .otherReceivables, .payables, .liabilities:
-            return "Note, e.g. account or invoice number (optional)"
+        case .otherReceivables, .payables: return "Note, e.g. invoice number"
+        case .liquidAssets, .liabilities: return "Note, e.g. account or invoice number (optional)"
         }
     }
 }

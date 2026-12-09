@@ -217,19 +217,19 @@
   },
   "Invoice %@ must be kept until %@ (Art. 958f OR). Deleting it removes it from the archive. A copy of the PDF is kept in the change log, and the invoice number stays reserved and is never issued again.": {
     "de": "Die Rechnung %@ ist bis zum %@ aufzubewahren (Art. 958f OR). Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll, und die Rechnungsnummer bleibt reserviert und wird nie wieder vergeben.",
-    "frk": "Die Rechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
+    "frk": "Die Rechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Änderungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
   },
   "Report %@ must be kept until %@ (Art. 958f OR). Deleting it removes it from the archive. A copy of the PDF is kept in the change log.": {
     "de": "Die Jahresrechnung %@ ist bis zum %@ aufzubewahren (Art. 958f OR). Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll.",
-    "frk": "Die Johresrechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+    "frk": "Die Johresrechnung %@ muss bis zum %@ aufghobn werdn (Art. 958f OR). Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Änderungsprotokoll."
   },
   "The retention period of invoice %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log, and the invoice number stays reserved and is never issued again.": {
     "de": "Die Aufbewahrungsfrist der Rechnung %@ ist am %@ abgelaufen. Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll, und die Rechnungsnummer bleibt reserviert und wird nie wieder vergeben.",
-    "frk": "Die Aufbewahrungsfrist vo da Rechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
+    "frk": "Die Aufbewahrungsfrist vo da Rechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Änderungsprotokoll, und die Rechnungsnummer bleibd reserviert und werd nie widda vergebn."
   },
   "The retention period of report %@ ended on %@. Deleting it removes it from the archive. A copy of the PDF is kept in the change log.": {
     "de": "Die Aufbewahrungsfrist der Jahresrechnung %@ ist am %@ abgelaufen. Beim Löschen wird sie aus dem Archiv entfernt. Eine Kopie des PDF bleibt im Änderungsprotokoll.",
-    "frk": "Die Aufbewahrungsfrist vo da Johresrechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Ändrungsprotokoll."
+    "frk": "Die Aufbewahrungsfrist vo da Johresrechnung %@ is am %@ abgloffn. Beim Löschn kummd sie aus_m Archiv. A Kopie vom PDF bleibd im Änderungsprotokoll."
   },
   "Archived": {
     "de": "Archiviert",
@@ -321,7 +321,7 @@
   },
   "Income category": {
     "de": "Einnahmenkategorie",
-    "frk": "Einnahmenkategorie"
+    "frk": "Einnahm-Kategorie"
   },
   "Record Payment": {
     "de": "Zahlung erfassen",
@@ -369,7 +369,7 @@
   },
   "Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income transaction in Transactions yourself. A cancellation cannot be undone.": {
     "de": "Die Rechnung %@ wird als storniert markiert. Ihr PDF bleibt im Archiv, ihre Nummer bleibt reserviert, und sie zählt ab dem Stornodatum nicht mehr als offene Rechnung. Die Änderung wird im Änderungsprotokoll festgehalten. Eine allfällige Einnahmenbuchung passt du selbst in den Buchungen an. Eine Stornierung kann nicht rückgängig gemacht werden.",
-    "frk": "Die Rechnung %@ werd als storniert markiert. Ihr PDF bleibd im Archiv, ihre Nummer bleibd reserviert, und sie zähld ab em Stornodatum nimmer als offne Rechnung. Die Ändrung werd im Änderungsprotokoll festghaltn. A eventuelle Einnahmenbuchung passt du selber in dä Buchunga o. A Stornierung ko ned rückgängig gmachd werdn."
+    "frk": "Die Rechnung %@ werd als storniert markiert. Ihr PDF bleibd im Archiv, ihre Nummer bleibd reserviert, und sie zähld ab em Stornodatum nimmer als offne Rechnung. Die Änderung werd im Änderungsprotokoll festghaltn. A eventuelle Einnahmenbuchung passt du selber in dä Buchunga o. A Stornierung ko ned rückgängig gmachd werdn."
   },
   "Unknown (archived before 2.0)": {
     "de": "Unbekannt (vor 2.0 archiviert)",
@@ -471,16 +471,12 @@
     "de": "Für diese Rechnung gibt es bereits eine Einnahmenbuchung. Eine weitere zählt die Zahlung doppelt.",
     "frk": "Für die Rechnung gibd's scho a Einnahmenbuchung. A weitere zähld die Zahlung doppelt."
   },
-  "An income transaction of the invoice total from this client exists without a link to an invoice. If it is this payment, switch the transaction off.": {
-    "de": "Es gibt eine Einnahmenbuchung über den Rechnungsbetrag von diesem Kunden ohne Verknüpfung zu einer Rechnung. Falls es diese Zahlung ist, schalte die Buchung aus.",
-    "frk": "Es gibd a Einnahmenbuchung über den Rechnungsbetrag vo dem Kunden ohne Verknüpfung zu ra Rechnung. Wenn des die Zahlung is, schalt die Buchung aus."
-  },
   "Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.": {
     "de": "Zahlungen vor Version 2.0 wurden von Hand erfasst. Schalte die Buchung nur ein, wenn diese Zahlung noch nicht im Journal steht.",
     "frk": "Zahlunga vor Version 2.0 sin vo Hand erfasst worn. Schalt die Buchung bloss ei, wenn die Zahlung no ned im Journal stehd."
   },
   "This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.": {
     "de": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und erscheint im Änderungsprotokoll.",
-    "frk": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und erscheind im Ändrungsprotokoll."
+    "frk": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und erscheind im Änderungsprotokoll."
   }
 }

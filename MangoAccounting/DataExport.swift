@@ -210,13 +210,14 @@ enum DataExport {
     /// invoiced in the app (customer receivables, work in progress and other
     /// receivables); balance-sheet-lists.csv splits them by kind. The stock
     /// and the goods taken for private use, added in 2.0, come last, so the
-    /// earlier columns keep their places; after them, the part of the
-    /// Kreditoren owed for goods and materials (ESTV Form 15a, Ziffer 2 c and
-    /// d), blank when the Kreditoren are not entered or not itemised.
+    /// earlier columns keep their places; after them, the part of the unpaid
+    /// supplier invoices owed for goods and materials (ESTV Form 15a, Ziffer
+    /// 2 c and d), blank when those invoices are not entered or not itemised.
     static let balanceSheetHeader = [
-        "Jahr", "Flüssige Mittel CHF", "Darlehen und übrige Verbindlichkeiten CHF", "Kreditoren CHF",
+        "Jahr", "Flüssige Mittel CHF", "Darlehen und übrige Verbindlichkeiten CHF",
+        "Unbezahlte Lieferantenrechnungen CHF",
         "Forderungen ohne Rechnung aus der App CHF", "Anfangsbestand Flüssige Mittel CHF",
-        "Anfangsbestand Verbindlichkeiten CHF", "Anfangsbestand Kreditoren CHF",
+        "Anfangsbestand Verbindlichkeiten CHF", "Anfangsbestand unbezahlte Lieferantenrechnungen CHF",
         "Anfangsbestand Forderungen ohne Rechnung aus der App CHF", "Differenz als Privatanteil",
         "Waren- und Materialvorräte CHF", "Anfangsbestand Waren- und Materialvorräte CHF",
         "Naturalbezüge aus dem eigenen Geschäft CHF",
@@ -459,7 +460,7 @@ enum DataExport {
           transactions.csv    Alle Buchungen aller Jahre (\(summary.transactionCount)), mit Beleg-Nr., Datum, Art, Text, Gegenpartei, Kategorie und Betrag.
           assets.csv          Alle Anlagen (\(summary.assetCount)), eine Zeile pro Anlage und Geschäftsjahr: Abschreibungstabelle mit Anfangs-, Zugangs-, Abgangs- und Endwerten.
           audit-log.csv       Änderungsprotokoll (\(summary.auditEventCount) Einträge): Änderungen an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren. «Änderungen» zeigt sie lesbar (Feld: alt → neu), «Details» die Rohdaten (JSON).
-          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (unbezahlte Lieferantenrechnungen für Waren und Material). Die Spalten «Kreditoren CHF» und «Anfangsbestand Kreditoren CHF» enthalten die unbezahlten Lieferantenrechnungen; die Spaltennamen sind aus Version 1.2 unverändert. Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
+          balance-sheet.csv   Bilanzangaben pro Jahr (\(summary.balanceSheetYearCount) Jahre), wie in der App eingegeben, mit den Naturalbezügen des Jahres und den Warenschulden (unbezahlte Lieferantenrechnungen für Waren und Material). Leer heisst nicht eingegeben. Änderungen ab Version 2.0 stehen im Änderungsprotokoll ("Bilanzwerte <Jahr>", "Naturalbezüge <Jahr>").
           balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, unbezahlte Lieferantenrechnungen, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchführung.
@@ -479,7 +480,7 @@ enum DataExport {
           transactions.csv    All transactions of all years (\(summary.transactionCount)).
           assets.csv          All assets (\(summary.assetCount)), one row per asset and fiscal year: the depreciation schedule.
           audit-log.csv       Change log (\(summary.auditEventCount) entries): changes to transactions, assets, archived documents and closed years. "Änderungen" shows them readably (field: old → new), "Details" holds the raw data (JSON).
-          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods and the unpaid bills for goods and materials. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
+          balance-sheet.csv   Balance-sheet figures per year (\(summary.balanceSheetYearCount) years) as typed into the app, with the year's private use of own goods and the unpaid supplier invoices for goods and materials. Blank means not entered. Edits since version 2.0 are in the change log ("Bilanzwerte <year>", "Naturalbezüge <year>").
           balance-sheet-lists.csv  The lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, stock of goods and materials, unpaid supplier invoices, loans and other debts, and the private use of own goods, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.
@@ -645,7 +646,7 @@ enum DataExport {
         var done = 0
 
         var receiptNames = Set<String>()
-        var rows: [[String]] = []
+        var rows = JournalCSV.Rows()
         var bookings: [ReportTransaction] = []
         for item in transactions {
             autoreleasepool {
@@ -664,14 +665,14 @@ enum DataExport {
                         receiptName = ""
                     }
                 }
-                rows.append(JournalCSV.row(for: item, receiptFileName: receiptName))
+                rows.append(item, receiptFileName: receiptName)
                 // Lets Core Data drop the receipt's bytes again.
                 context.refresh(item, mergeChanges: false)
             }
             done += 1
             progress?(done, total)
         }
-        try sink.write(CSVFormat.data(header: JournalCSV.header, rows: rows), to: transactionsFile)
+        try sink.write(CSVFormat.data(header: JournalCSV.header, rows: rows.finished), to: transactionsFile)
         summary.transactionCount = transactions.count
 
         let assets = try context.fetch(NSFetchRequest<AssetItem>(entityName: "AssetItem"))

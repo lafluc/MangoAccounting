@@ -45,9 +45,10 @@ extension View {
 ///
 /// Typed text is read by `SwissNumberParser`, the rule of every number field,
 /// not by the system's parser: that one reads "12,50" as 1250 and "1,5" as 1.
-/// Text the rule refuses leaves a field bound to a `Double` at its last valid
-/// value, which it shows again. A field bound to a `Double?` empties instead,
-/// so bind an optional value through `SwissOptionalNumberFormatStyle`.
+/// The app's number fields are `SwissNumberField`s, which show their value in
+/// this format and keep refused text. A `TextField` bound through this format
+/// would pass each key to its value on newer versions of macOS, so text the
+/// rule refuses leaves the value read from a part of it ("1.5" of "1.500").
 struct SwissNumberFormatStyle: ParseableFormatStyle {
     var base: FloatingPointFormatStyle<Double>
     /// The most decimals the field shows; more are refused when typed.
@@ -110,90 +111,6 @@ extension FormatStyle where Self == SwissNumberFormatStyle {
         language: String = AppLanguage.current
     ) -> SwissNumberFormatStyle {
         swissAmount(fractionDigits: fractionDigits...fractionDigits, language: language)
-    }
-}
-
-/// The format of a number field whose value may be missing: an amount not
-/// typed yet, kilometres, an exchange rate.
-///
-/// SwiftUI sets a `Double?` bound through a format of `Double` to nil
-/// whenever the format refuses the typed text, which empties the field: a
-/// distance typed as "120 km" would be saved as no distance. This style's
-/// input is the optional itself, so the field behaves like one bound to a
-/// `Double`: text the rule refuses leaves the last valid value, which the
-/// field shows again. Only an empty field means no value.
-struct SwissOptionalNumberFormatStyle: ParseableFormatStyle {
-    var number: SwissNumberFormatStyle
-
-    func format(_ value: Double?) -> String {
-        value.map(number.format) ?? ""
-    }
-
-    var parseStrategy: Strategy { Strategy(number: number.parseStrategy) }
-
-    struct Strategy: ParseStrategy {
-        var number: SwissNumberFormatStyle.Strategy
-
-        func parse(_ value: String) throws -> Double? {
-            do {
-                return try number.parse(value)
-            } catch SwissNumberParser.Failure.empty {
-                return nil
-            }
-        }
-    }
-}
-
-extension FormatStyle where Self == SwissOptionalNumberFormatStyle {
-    /// An optional number; see `swissNumber(fractionDigits:language:)`.
-    static func swissOptionalNumber(
-        fractionDigits: ClosedRange<Int> = 0...6,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        SwissOptionalNumberFormatStyle(number: .swissNumber(fractionDigits: fractionDigits, language: language))
-    }
-
-    /// An optional amount of money; see `swissAmount(fractionDigits:language:)`.
-    static func swissOptionalAmount(
-        fractionDigits: ClosedRange<Int>,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        SwissOptionalNumberFormatStyle(number: .swissAmount(fractionDigits: fractionDigits, language: language))
-    }
-
-    /// An optional amount of money with exactly `fractionDigits` decimals.
-    static func swissOptionalAmount(
-        exactFractionDigits fractionDigits: Int,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        swissOptionalAmount(fractionDigits: fractionDigits...fractionDigits, language: language)
-    }
-}
-
-/// A whole number in a field (days), shown without grouping and read by the
-/// same rule as every other number field, without decimals.
-struct SwissIntegerFormatStyle: ParseableFormatStyle {
-    var locale: Locale
-
-    func format(_ value: Int) -> String {
-        value.formatted(.number.grouping(.never).locale(locale))
-    }
-
-    var parseStrategy: Strategy { Strategy() }
-
-    struct Strategy: ParseStrategy {
-        func parse(_ value: String) throws -> Int {
-            let number = try SwissNumberParser.parse(value, maxFractionDigits: 0)
-            guard let whole = Int(exactly: number) else { throw SwissNumberParser.Failure.invalid }
-            return whole
-        }
-    }
-}
-
-extension FormatStyle where Self == SwissIntegerFormatStyle {
-    /// A whole number in the app's Swiss locale.
-    static func swissInteger(language: String = AppLanguage.current) -> SwissIntegerFormatStyle {
-        SwissIntegerFormatStyle(locale: SwissFormat.uiLocale(for: language))
     }
 }
 

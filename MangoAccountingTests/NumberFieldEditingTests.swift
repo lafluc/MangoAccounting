@@ -2,13 +2,15 @@
 //  NumberFieldEditingTests.swift
 //  MangoAccountingTests
 //
-//  Typing into a real number field: a SwiftUI TextField hosted in an
-//  offscreen window, text inserted through its field editor, then editing
-//  ended as `PendingEdits.endEditing` ends it. Text that the rule refuses
-//  must leave the field at its last valid value, shown again, also when the
-//  field is bound to an optional value (kilometres, an amount not typed yet):
-//  bound through a format of `Double`, SwiftUI set such a field to nil and
-//  emptied it, and the form then saved no distance.
+//  Pasting into a `SwissNumberField`, the app's number field: the whole
+//  text inserted at once through the field editor of a field hosted in an
+//  offscreen window, then editing ended as `PendingEdits.endEditing` ends
+//  it. Typing key by key is in NumberFieldTypingTests. Text that the rule
+//  refuses never reaches the value, also when the field is bound to an
+//  optional value (kilometres, an amount not typed yet): the field keeps
+//  the text and says why, and the value stays what it was. Bound through a
+//  format instead, SwiftUI set such a field to nil and emptied it, and the
+//  form then saved no distance.
 //
 
 import AppKit
@@ -19,15 +21,16 @@ import Testing
 @MainActor
 private final class FieldValue<Value>: ObservableObject {
     @Published var value: Value
+    @Published var refusal: NumberFieldRefusal?
     init(_ value: Value) { self.value = value }
 }
 
 private struct OptionalNumberField: View {
     @ObservedObject var model: FieldValue<Double?>
-    let format: SwissOptionalNumberFormatStyle
+    let format: SwissNumberFormatStyle
 
     var body: some View {
-        TextField("Number", value: $model.value, format: format)
+        SwissNumberField("Number", value: $model.value, format: format, refusal: $model.refusal)
             .frame(width: 200)
             .padding(20)
     }
@@ -38,7 +41,7 @@ private struct NumberField: View {
     let format: SwissNumberFormatStyle
 
     var body: some View {
-        TextField("Number", value: $model.value, format: format)
+        SwissNumberField("Number", value: $model.value, format: format, refusal: $model.refusal)
             .frame(width: 200)
             .padding(20)
     }
@@ -48,13 +51,13 @@ private final class OffscreenKeyWindow: NSWindow {
     override var canBecomeKey: Bool { true }
 }
 
-@Suite("Typing into a number field", .serialized)
+@Suite("Pasting into a number field", .serialized)
 @MainActor
 struct NumberFieldEditingTests {
 
-    /// Types `text` over the field's content and ends editing; returns what
-    /// the field shows afterwards.
-    private func type(_ text: String, into view: some View) throws -> String {
+    /// Pastes `text` over the field's content and ends editing; returns
+    /// what the field shows afterwards.
+    private func paste(_ text: String, into view: some View) throws -> String {
         let hosting = NSHostingView(rootView: view)
         hosting.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
         let window = OffscreenKeyWindow(
@@ -91,64 +94,81 @@ struct NumberFieldEditingTests {
         return view.subviews.lazy.compactMap(editableField(in:)).first
     }
 
-    private func typeOptional(_ text: String, startingAt start: Double?, format: SwissOptionalNumberFormatStyle)
-        throws -> (value: Double?, shown: String) {
+    /// What the field holds after a paste: the value, the text shown once
+    /// editing ended, and the refusal.
+    private struct Pasted<Value> {
+        let value: Value
+        let shown: String
+        let refusal: NumberFieldRefusal?
+    }
+
+    private func pasteOptional(_ text: String, startingAt start: Double?, format: SwissNumberFormatStyle)
+        throws -> Pasted<Double?> {
         let model = FieldValue<Double?>(start)
-        let shown = try type(text, into: OptionalNumberField(model: model, format: format))
-        return (model.value, shown)
+        let shown = try paste(text, into: OptionalNumberField(model: model, format: format))
+        return Pasted(value: model.value, shown: shown, refusal: model.refusal)
     }
 
-    private func typePlain(_ text: String, startingAt start: Double, format: SwissNumberFormatStyle)
-        throws -> (value: Double, shown: String) {
+    private func pastePlain(_ text: String, startingAt start: Double, format: SwissNumberFormatStyle)
+        throws -> Pasted<Double> {
         let model = FieldValue<Double>(start)
-        let shown = try type(text, into: NumberField(model: model, format: format))
-        return (model.value, shown)
+        let shown = try paste(text, into: NumberField(model: model, format: format))
+        return Pasted(value: model.value, shown: shown, refusal: model.refusal)
     }
 
-    @Test("an optional amount keeps its last value when the text is refused, and shows it again",
+    @Test("an optional amount keeps its value when the text is refused; the field keeps the text and says why",
           arguments: ["en", "de", "frk"])
     func optionalAmountRefused(language: String) throws {
-        let amount = SwissOptionalNumberFormatStyle.swissOptionalAmount(exactFractionDigits: 2, language: language)
-        // Before, each of these emptied the field and left no amount.
-        for text in ["1.500", "12,500", "CHF 12", "12.345", "1.2.3"] {
-            let typed = try typeOptional(text, startingAt: 100, format: amount)
-            #expect(typed.value == 100, "\(language): \(text)")
-            #expect(typed.shown == "100.00", "\(language): \(text)")
+        let amount = SwissNumberFormatStyle.swissAmount(exactFractionDigits: 2, language: language)
+        let refused: [(String, SwissNumberParser.Failure)] = [
+            ("1.500", .ambiguous), ("12,500", .ambiguous), ("CHF 12", .invalid), ("12.345", .ambiguous), ("1.2.3", .invalid),
+        ]
+        // Bound through a format, each of these emptied the field and left no amount.
+        for (text, failure) in refused {
+            let pasted = try pasteOptional(text, startingAt: 100, format: amount)
+            #expect(pasted.value == 100, "\(language): \(text)")
+            #expect(pasted.shown == text, "\(language): \(text)")
+            #expect(pasted.refusal == NumberFieldRefusal(failure: failure, isAmount: true, isShown: true), "\(language): \(text)")
         }
     }
 
     @Test("an optional amount takes a valid number, and an empty field means no amount",
           arguments: ["en", "de", "frk"])
     func optionalAmountAccepted(language: String) throws {
-        let amount = SwissOptionalNumberFormatStyle.swissOptionalAmount(exactFractionDigits: 2, language: language)
-        let grouped = try typeOptional("1250.50", startingAt: 100, format: amount)
+        let amount = SwissNumberFormatStyle.swissAmount(exactFractionDigits: 2, language: language)
+        let grouped = try pasteOptional("1250.50", startingAt: 100, format: amount)
         #expect(grouped.value == 1_250.5)
         #expect(grouped.shown == "1\u{2019}250.50")
-        let comma = try typeOptional("12,50", startingAt: 100, format: amount)
+        #expect(grouped.refusal == nil)
+        let comma = try pasteOptional("12,50", startingAt: 100, format: amount)
         #expect(comma.value == 12.5)
         #expect(comma.shown == "12.50")
-        let cleared = try typeOptional("", startingAt: 100, format: amount)
+        let cleared = try pasteOptional("", startingAt: 100, format: amount)
         #expect(cleared.value == nil)
         #expect(cleared.shown == "")
+        #expect(cleared.refusal == nil)
         // A new amount that is refused stays missing; the form then asks for it.
-        let refused = try typeOptional("abc", startingAt: nil, format: amount)
+        let refused = try pasteOptional("abc", startingAt: nil, format: amount)
         #expect(refused.value == nil)
-        #expect(refused.shown == "")
+        #expect(refused.shown == "abc")
+        #expect(refused.refusal?.failure == .invalid)
     }
 
-    @Test("the kilometres keep their last value when the text is refused", arguments: ["en", "de", "frk"])
+    @Test("the kilometres keep their value when the text is refused", arguments: ["en", "de", "frk"])
     func kilometres(language: String) throws {
-        let kilometres = SwissOptionalNumberFormatStyle.swissOptionalNumber(fractionDigits: 0...1, language: language)
-        // Before, each of these emptied the field, and the trip was saved with 0 km.
-        for text in ["12.25", "120 km", "1.500"] {
-            let typed = try typeOptional(text, startingAt: 120, format: kilometres)
-            #expect(typed.value == 120, "\(language): \(text)")
-            #expect(typed.shown == "120", "\(language): \(text)")
+        let kilometres = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...1, language: language)
+        // Bound through a format, each of these emptied the field, and the trip was saved with 0 km.
+        let refused: [(String, SwissNumberParser.Failure)] = [("12.25", .tooManyDecimals), ("120 km", .invalid), ("1.500", .ambiguous)]
+        for (text, failure) in refused {
+            let pasted = try pasteOptional(text, startingAt: 120, format: kilometres)
+            #expect(pasted.value == 120, "\(language): \(text)")
+            #expect(pasted.shown == text, "\(language): \(text)")
+            #expect(pasted.refusal?.failure == failure, "\(language): \(text)")
         }
-        let grouped = try typeOptional("1'500", startingAt: 120, format: kilometres)
+        let grouped = try pasteOptional("1'500", startingAt: 120, format: kilometres)
         #expect(grouped.value == 1_500)
         #expect(grouped.shown == "1\u{2019}500")
-        let decimal = try typeOptional("85,5", startingAt: 120, format: kilometres)
+        let decimal = try pasteOptional("85,5", startingAt: 120, format: kilometres)
         #expect(decimal.value == 85.5)
         #expect(decimal.shown == "85.5")
     }
@@ -156,21 +176,23 @@ struct NumberFieldEditingTests {
     @Test("a unit price is an amount: \"1.500\" is refused there too, \"1.1250\" is read", arguments: ["en", "de", "frk"])
     func unitPrice(language: String) throws {
         let unitPrice = SwissNumberFormatStyle.swissAmount(fractionDigits: 2...4, language: language)
-        let ambiguous = try typePlain("1.500", startingAt: 100, format: unitPrice)
+        let ambiguous = try pastePlain("1.500", startingAt: 100, format: unitPrice)
         #expect(ambiguous.value == 100)
-        #expect(ambiguous.shown == "100.00")
-        let fourDecimals = try typePlain("1.1250", startingAt: 100, format: unitPrice)
+        #expect(ambiguous.shown == "1.500")
+        #expect(ambiguous.refusal?.failure == .ambiguous)
+        let fourDecimals = try pastePlain("1.1250", startingAt: 100, format: unitPrice)
         #expect(fourDecimals.value == 1.125)
         #expect(fourDecimals.shown == "1.125")
-        let belowOne = try typePlain("0.125", startingAt: 100, format: unitPrice)
+        let belowOne = try pastePlain("0.125", startingAt: 100, format: unitPrice)
         #expect(belowOne.value == 0.125)
     }
 
     @Test("a quantity reads one mark before three digits as the decimal mark")
     func quantity() throws {
         let quantity = SwissNumberFormatStyle.swissNumber(fractionDigits: 0...3, language: "de")
-        let typed = try typePlain("1.500", startingAt: 1, format: quantity)
-        #expect(typed.value == 1.5)
-        #expect(typed.shown == "1.5")
+        let pasted = try pastePlain("1.500", startingAt: 1, format: quantity)
+        #expect(pasted.value == 1.5)
+        #expect(pasted.shown == "1.5")
+        #expect(pasted.refusal == nil)
     }
 }

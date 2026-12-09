@@ -24,6 +24,11 @@ struct AddAssetView: View {
     /// The currency to return to when "Other…" is cancelled.
     @State private var previousCurrency = "CHF"
     @State private var alert: AlertRequest?
+    /// Text that a number field refused (`SwissNumberField`).
+    @State private var priceRefusal: NumberFieldRefusal?
+    @State private var exchangeRateRefusal: NumberFieldRefusal?
+    @State private var rateRefusal: NumberFieldRefusal?
+    @State private var proceedsRefusal: NumberFieldRefusal?
 
     /// `startsWithDisposal` opens a saved asset with the disposal section
     /// already set to "Sold", for the list's "Mark as Disposed".
@@ -60,7 +65,15 @@ struct AddAssetView: View {
     private var openPastYearsText: String { openPastYears.map(FiscalCalendar.yearText).joined(separator: ", ") }
 
     private var ruleChangeBlocked: Bool { draft.ruleChanged && !closedYearsAffected.isEmpty }
-    private var canSave: Bool { draft.canSave && !ruleChangeBlocked }
+    private var canSave: Bool { draft.canSave && !ruleChangeBlocked && !hasRefusedNumber }
+
+    /// Whether a number field shown has text it refused: the editor saves
+    /// none of that text, so it does not save at all.
+    private var hasRefusedNumber: Bool {
+        priceRefusal != nil || rateRefusal != nil
+            || (draft.isForeignCurrency && !draft.currencyIsUnset && exchangeRateRefusal != nil)
+            || (draft.disposalKind != nil && proceedsRefusal != nil)
+    }
 
     private var closedYearsText: String {
         closedYearsAffected.map(FiscalCalendar.yearText).joined(separator: ", ")
@@ -127,22 +140,25 @@ struct AddAssetView: View {
             currencyRow
             LabeledContent("Purchase price") {
                 HStack(spacing: 6) {
-                    TextField("Purchase price", value: $draft.originalPrice, format: .swissOptionalAmount(fractionDigits: 0...2),
-                              prompt: Text(verbatim: "0.00"))
+                    SwissNumberField("Purchase price", value: $draft.originalPrice, format: .swissAmount(fractionDigits: 0...2),
+                                     prompt: Text(verbatim: "0.00"), refusal: $priceRefusal)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
                     Text(verbatim: draft.currencyIsUnset ? "" : draft.currency).foregroundStyle(.secondary)
                 }
             }
+            NumberFieldMessage(refusal: priceRefusal)
             fieldIssues(.priceMissing)
             if draft.isForeignCurrency && !draft.currencyIsUnset {
                 LabeledContent("Rate (1 \(draft.currency) = ? CHF)") {
-                    TextField("Rate", value: $draft.exchangeRate, format: .swissOptionalNumber(fractionDigits: 0...6), prompt: Text("e.g. 0.93"))
+                    SwissNumberField("Rate", value: $draft.exchangeRate, format: .swissNumber(fractionDigits: 0...6),
+                                     prompt: Text("e.g. 0.93"), refusal: $exchangeRateRefusal)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 140)
                 }
+                NumberFieldMessage(refusal: exchangeRateRefusal)
                 fieldIssues(.exchangeRateMissing, .exchangeRateInvalid)
                 if let chf = draft.priceCHF {
                     KeyValueRow("Total in CHF") { AmountText(chf) }
@@ -243,12 +259,13 @@ struct AddAssetView: View {
             Text(methodExplanation).font(.caption).foregroundStyle(.secondary)
 
             LabeledContent("Yearly rate (%)") {
-                TextField("Yearly rate (%)", value: $draft.rate,
-                          format: .swissOptionalNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"))
+                SwissNumberField("Yearly rate (%)", value: $draft.rate,
+                                 format: .swissNumber(fractionDigits: 0...3), prompt: Text("e.g. 40"), refusal: $rateRefusal)
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 100)
             }
+            NumberFieldMessage(refusal: rateRefusal)
             fieldIssues(.rateMissing, .rateTooHigh)
             if draft.exceedsNormalRate {
                 FieldMessage("This rate is above the ESTV standard rate for the class. A higher rate is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).", kind: .warning)
@@ -356,14 +373,16 @@ struct AddAssetView: View {
                 fieldIssues(.disposalBeforePurchase)
                 LabeledContent(proceedsLabel(kind)) {
                     HStack(spacing: 6) {
-                        TextField(proceedsLabel(kind), value: $draft.disposalProceeds, format: .swissOptionalAmount(fractionDigits: 0...2),
-                                  prompt: Text(verbatim: "0.00"))
+                        SwissNumberField(proceedsLabel(kind), value: $draft.disposalProceeds,
+                                         format: .swissAmount(fractionDigits: 0...2), prompt: Text(verbatim: "0.00"),
+                                         refusal: $proceedsRefusal)
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 140)
                         Text(verbatim: "CHF").foregroundStyle(.secondary)
                     }
                 }
+                NumberFieldMessage(refusal: proceedsRefusal)
                 fieldIssues(.proceedsMissing)
                 if let bookValue = current.bookValueAtDisposal() {
                     KeyValueRow("Book value at disposal") { AmountText(bookValue) }

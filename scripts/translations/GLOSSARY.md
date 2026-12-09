@@ -24,8 +24,8 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | change log | Änderungsprotokoll | Never "Änderungsverlauf". |
 | customer receivables | Kundenguthaben | The ESTV form's term for open customer claims. Used everywhere (income-statement row, balance-sheet line, section and list titles, app and PDF). Never "offene Forderungen", "Forderungen aus Lieferungen und Leistungen" or "Debitorenliste". |
 | other receivables | Forderungen | General term for money owed to the business. |
-| unpaid supplier invoices | Unbezahlte Lieferantenrechnungen | Singular: Lieferantenrechnung. Used everywhere, app and PDF. Never "Verbindlichkeiten aus Lieferungen und Leistungen" or "Kreditoren". Exception: the data-export column names "Kreditoren CHF" and "Anfangsbestand Kreditoren CHF" stay as in 1.2 so users' spreadsheets keep working; the export README says which columns they are. |
-| debts, liabilities | Schulden | Form text: "Fremdkapital (Schulden)". |
+| unpaid supplier invoices | Unbezahlte Lieferantenrechnungen | Singular: Lieferantenrechnung. Used everywhere: app, PDF, and the column names of the data export. Never "Verbindlichkeiten aus Lieferungen und Leistungen" or "Kreditoren". |
+| liabilities | Fremdkapital (Total Fremdkapital); the line Loans and other liabilities: Darlehen und übrige Verbindlichkeiten | Wording of Art. 959a OR. "Schulden" only in running text and in the title "Guthaben und Schulden", which follows ESTV Wegleitung 15b. |
 | private withdrawal | Privatentnahme | |
 | private share (of expenses) | Privatanteil | The ESTV form's term. |
 | depreciation | Abschreibung / Abschreibungen | |
@@ -57,9 +57,11 @@ One spelling per word in every `frk` value. These are the spellings of version 1
 | Jahr (also in compounds) | Johr (Johresanfang, Johresend) | Jahr, Jahres- |
 | Jahresrechnung | Johresrechnung / Johresrechnunga | Jahresrechnung, Jahresrechnungen |
 | Rechnung | Rechnung / Rechnunga (plural) | Rechnungen |
+| unbezahlt, Lieferantenrechnung | unzahlt (Unzahlte Lieferantnrechnunga); Lieferantnrechnung / Lieferantnrechnunga (plural) | unbezahlt, Lieferantenrechnung |
 | Buchung | Buchung / Buchunga (plural) | Buchungen |
 | Datei | Datei / Datein (plural) | Dateien, Dateia |
 | Anlage | Anlach / Anlagn (plural; also Anlagn for Anlagevermögen) | Anlage, Anlagen, Anlachen, Anlachn |
 | Geschäft (also in compounds) | Gschäft (Gschäftsbücher, Gschäftsfahrzeug) | Geschäft |
 | nicht | ned | net |
 | Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |
+| Änderung (also in compounds) | Änderung / Änderunga (plural); Änderungsprotokoll, Belegänderung | Ändrung, Ändrunga, Ändrungsprotokoll, Belegändrung, Änderungen |

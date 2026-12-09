@@ -162,7 +162,7 @@ struct CategoryManagementSheet: View {
     /// Sets or clears the mark; the badge beside the name shows it.
     private func markButton(_ mark: CategoryMark, name: String, isOn: Bool, disabled: Bool) -> some View {
         Button {
-            categoryManager.setMark(mark, on: name, !isOn, in: viewContext)
+            requestMark(mark, on: name, !isOn)
         } label: {
             Image(systemName: isOn ? "tag.fill" : "tag")
         }
@@ -223,6 +223,52 @@ struct CategoryManagementSheet: View {
         )
     }
 
+    /// The closed years whose Form 15a figures or VAT turnover a change of
+    /// `mark` on `name` would change (`CategoryMarkImpact`).
+    private func closedYearsChanged(by mark: CategoryMark, on name: String, _ isOn: Bool) -> [Int] {
+        CategoryMarkImpact.closedYears(
+            changing: mark, on: name, to: isOn, marks: categoryManager.marks, in: viewContext
+        )
+    }
+
+    /// The shared sentence of the editors that change a closed year.
+    private func closedYearsText(_ years: [Int]) -> Text {
+        Text("This changes the figures of the closed fiscal year(s) \(ReceivableImpact.yearsText(years)). The change is recorded in the change log.")
+    }
+
+    /// Sets or clears a mark; asks first when that changes a closed year.
+    private func requestMark(_ mark: CategoryMark, on name: String, _ isOn: Bool) {
+        let closed = closedYearsChanged(by: mark, on: name, isOn)
+        guard !closed.isEmpty else {
+            applyMark(mark, on: name, isOn, afterConfirmation: false)
+            return
+        }
+        alert = .confirm(
+            title: "Change a Closed Year?",
+            message: closedYearsText(closed),
+            label: "Save Anyway",
+            role: nil
+        ) { applyMark(mark, on: name, isOn, afterConfirmation: true) }
+    }
+
+    private func applyMark(_ mark: CategoryMark, on name: String, _ isOn: Bool, afterConfirmation: Bool) {
+        guard categoryManager.setMark(mark, on: name, isOn, in: viewContext) == .notLogged else { return }
+        showNotLogged(title: "Could Not Save", afterConfirmation: afterConfirmation)
+    }
+
+    /// The change log could not record a change, which was therefore not
+    /// made. After a confirmation, the alert waits until that one has gone.
+    private func showNotLogged(title: LocalizedStringKey, afterConfirmation: Bool) {
+        let request = AlertRequest.error(title, AppLanguage.localized(
+            "The change could not be recorded in the change log, so it was not saved. Please try again."
+        ))
+        if afterConfirmation {
+            DispatchQueue.main.async { alert = request }
+        } else {
+            alert = request
+        }
+    }
+
     private func commitRename() {
         guard let target = renaming else { return }
         renaming = nil
@@ -233,7 +279,7 @@ struct CategoryManagementSheet: View {
         guard !closed.isEmpty, newName != target.name,
               CategoryRules.validate(renamedText, existing: categoryManager.categories(for: target.kind),
                                      renaming: target.name) == .success(newName) else {
-            performRename(target)
+            performRename(target, afterConfirmation: false)
             return
         }
         let count = closed.values.reduce(0, +)
@@ -245,17 +291,25 @@ struct CategoryManagementSheet: View {
                 : Text("Renames \(SwissFormat.count(count)) transactions in closed fiscal year \(years). The change is logged."),
             label: "Rename",
             role: nil
-        ) { performRename(target) }
+        ) { performRename(target, afterConfirmation: true) }
     }
 
-    private func performRename(_ target: (kind: TransactionKind, name: String)) {
+    /// After a confirmation, a failure waits until that alert has gone.
+    private func performRename(_ target: (kind: TransactionKind, name: String), afterConfirmation: Bool) {
+        let failure: AlertRequest
         switch categoryManager.rename(target.name, to: renamedText, kind: target.kind, in: viewContext) {
         case .success:
             loadUsage()
+            return
         case .failure(.name(let error)):
-            alert = .error("Could Not Rename", message(for: error))
+            failure = .error("Could Not Rename", message(for: error))
         case .failure(.saveFailed(let message)):
-            alert = .error("Could Not Rename", message)
+            failure = .error("Could Not Rename", message)
+        }
+        if afterConfirmation {
+            DispatchQueue.main.async { alert = failure }
+        } else {
+            alert = failure
         }
     }
 
@@ -275,18 +329,31 @@ struct CategoryManagementSheet: View {
             ? Text("Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.")
             : Text("Used by \(SwissFormat.count(uses)) transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.")
         // The mark goes with the category: its entries then count as unmarked.
-        let markText: Text? = switch categoryManager.mark(of: name, kind: kind) {
-        case .goodsAndMaterials?: Text("Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, item 2 b.")
-        case .notVATTurnover?: Text("Its mark “Not VAT turnover” is removed, so its income counts towards the VAT threshold again.")
-        case nil: nil
+        let removedMark = categoryManager.markRemoved(byDeleting: name, kind: kind)
+        var message = usageText
+        switch removedMark {
+        case .goodsAndMaterials?:
+            message = message + Text(verbatim: " ")
+                + Text("Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, item 2 b.")
+        case .notVATTurnover?:
+            message = message + Text(verbatim: " ")
+                + Text("Its mark “Not VAT turnover” is removed, so its income counts towards the VAT threshold again.")
+        case nil:
+            break
+        }
+        if let removedMark {
+            let closed = closedYearsChanged(by: removedMark, on: name, false)
+            if !closed.isEmpty { message = message + Text(verbatim: " ") + closedYearsText(closed) }
         }
         alert = .confirm(
             title: "Delete Category?",
-            message: markText.map { usageText + Text(verbatim: " ") + $0 } ?? usageText,
+            message: message,
             label: "Delete"
         ) {
-            withAnimation { categoryManager.delete(name, kind: kind, in: viewContext) }
+            var result = CategoryManager.ChangeResult.done
+            withAnimation { result = categoryManager.delete(name, kind: kind, in: viewContext) }
             loadUsage()
+            if result == .notLogged { showNotLogged(title: "Could Not Delete", afterConfirmation: true) }
         }
     }
 

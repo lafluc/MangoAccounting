@@ -94,10 +94,11 @@ enum VoucherNumbering {
     /// On a SQLite store each row is numbered by a batch update in the store,
     /// so no row is loaded: a row carries its receipt inline, and loading a
     /// ledger of scans on the first launch after an update read gigabytes
-    /// before the window appeared. The numbered rows are then merged into
-    /// `context` and `observers`. Other store types (tests) load the rows in
-    /// batches of `batchSize`. Per-entry change-log events are suppressed; one
-    /// "migration" event records the count.
+    /// before the window appeared. The numbered rows that `context` and
+    /// `observers` hold are then refreshed with their numbers; the others
+    /// are read with them when first fetched. Other store types (tests) load
+    /// the rows in batches of `batchSize`. Per-entry change-log events are
+    /// suppressed; one "migration" event records the count.
     ///
     /// - Returns: How many transactions were numbered.
     @discardableResult
@@ -157,11 +158,10 @@ enum VoucherNumbering {
         }
         if let thrown { throw thrown }
 
-        if !updatedInStore.isEmpty {
-            NSManagedObjectContext.mergeChanges(
-                fromRemoteContextSave: [NSUpdatedObjectsKey: updatedInStore],
-                into: [context] + observers.filter { $0 !== context }
-            )
+        for target in [context] + observers.filter({ $0 !== context }) where !updatedInStore.isEmpty {
+            let held = heldObjectIDs(updatedInStore, in: target)
+            guard !held.isEmpty else { continue }
+            NSManagedObjectContext.mergeChanges(fromRemoteContextSave: [NSUpdatedObjectsKey: held], into: [target])
         }
 
         if assigned > 0 {
@@ -174,6 +174,19 @@ enum VoucherNumbering {
             )
         }
         return assigned
+    }
+
+    /// The ids among `ids` whose objects `context` holds: the only rows the
+    /// backfill merges into it. A merge of every numbered id read each row,
+    /// receipt included, and on the first launch after an update raised the
+    /// memory by gigabytes for a large ledger. A row that a context does not
+    /// hold is read from the store, with its number, when it is first fetched.
+    static func heldObjectIDs(_ ids: [NSManagedObjectID], in context: NSManagedObjectContext) -> [NSManagedObjectID] {
+        var held: [NSManagedObjectID] = []
+        context.performAndWait {
+            held = ids.filter { context.registeredObject(for: $0) != nil }
+        }
+        return held
     }
 
     private struct BackfillRow {

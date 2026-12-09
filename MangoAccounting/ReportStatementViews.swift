@@ -158,6 +158,12 @@ struct ReportStatementTable: View {
 struct ReportCostOfGoodsTable: View {
     let report: AnnualReport
 
+    /// The revenue of item 3: for a VAT-registered business it includes the
+    /// VAT that item 1 e deducts (`ReportBlockBuilder.costOfGoodsRevenueLabel`).
+    static func revenueLabel(isVATRegistered: Bool) -> LocalizedStringResource {
+        isVATRegistered ? "Revenue (item 1 f), including VAT" : "Revenue (item 1 f)"
+    }
+
     var body: some View {
         let figures = report.costOfGoods
         let knowsPayments = figures.hasMarkedCategories
@@ -202,7 +208,8 @@ struct ReportCostOfGoodsTable: View {
         rows += [
             ReportStatementRow(id: "e", label: Text("e) Cost of goods and materials"),
                                values: [computed(figures.costOfGoods)], style: .total),
-            ReportStatementRow(id: "1f", label: Text("Revenue (item 1 f)"), values: [.amount(figures.revenue)], indent: 12),
+            ReportStatementRow(id: "1f", label: Text(Self.revenueLabel(isVATRegistered: report.identity.isVATRegistered)),
+                               values: [.amount(figures.revenue)], indent: 12),
             ReportStatementRow(id: "3", label: Text("Gross profit (item 3: 1 f minus 2 e)"),
                                values: [computed(figures.grossProfit)], style: .total),
         ]
@@ -219,7 +226,11 @@ struct ReportCostOfGoodsTable: View {
                 } else {
                     Text("Payments (b): the expenses in the categories marked “Goods and materials”: \(figures.paymentCategories.joined(separator: ", ")).")
                 }
-                Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                if report.identity.isVATRegistered {
+                    Text("The app does not split off VAT: the revenue includes the VAT that item 1 e deducts, and the payments (b) and the debts (c, d) include the input VAT to deduct under d. The form asks for both without VAT; the cost of goods (e) and the gross profit (3) here include them.")
+                } else {
+                    Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                }
                 Text("Revenue (1 f): the income transactions, the goods taken for private use and the change in customer receivables and work in progress. Other business income, which the form asks for in item 4, is included if it is booked as income.")
                 if figures.isUnreadable {
                     Text("The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.")
@@ -465,7 +476,16 @@ struct ReportCheckText {
     let detail: Text
 
     /// What the VAT threshold counts, and how a first year counts.
-    static let vatTurnoverRule = Text("Only turnover from taxable supplies counts: income in categories marked “Not VAT turnover” is left out, and so are invoices open at a year end whose payment is booked in such a category, and lines of “Receivables not invoiced in the app” marked “Not VAT turnover”. All other open invoices and receivables count. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
+    static let vatTurnoverRule = Text("The turnover from supplies in Switzerland and abroad counts, except supplies exempt under Art. 21 Abs. 2 MWSTG: income in categories marked “Not VAT turnover” is left out, and so are lines of “Receivables not invoiced in the app” marked “Not VAT turnover” and invoices open at a year end whose payment is booked in such a category and linked to the invoice. All other open invoices and receivables count. If you booked the payment of an exempt invoice by hand, link it to the invoice in Record Payment: until then, the invoice counts in the year at whose end it was open, and the next year’s VAT turnover is too low by its amount. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
+
+    /// The records name the recipient of each expense (ESTV Wegleitung 15b),
+    /// in the client / supplier field or in the description; entries from
+    /// before 2.0 have no such field. Entries of a closed year are not edited.
+    static func counterpartyDetail(isClosed: Bool) -> LocalizedStringResource {
+        isClosed
+            ? "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b), in the client / supplier field or in the description. Entries from before version 2.0 have no client / supplier field. This year is closed: check that the descriptions or the receipts name the recipients."
+            : "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b), in the client / supplier field or in the description. Entries from before version 2.0 have no client / supplier field. Where the description does not name the recipient, add the client or supplier in Transactions."
+    }
 
     init(check: ReportCheck, report: AnnualReport) {
         let yearText = FiscalCalendar.yearText(report.year)
@@ -488,12 +508,12 @@ struct ReportCheckText {
             title = Text("Liquid assets not entered")
             detail = Text("Enter the bank and cash balance on 31 December; without it the balance sheet is incomplete.")
         case .debtsNotEntered:
-            title = Text("Payables or loans not entered")
+            title = Text("Unpaid supplier invoices or loans not entered")
             detail = Text("The PDF shows them as “nicht erfasst”. Save an empty list if there are none.")
         case .balanceFiguresUnreadable(let years):
             let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
             title = Text("Year-end figures cannot be read")
-            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
+            detail = Text("The stored year-end figures of \(yearsText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in customer receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.")
         case .stockNotEntered:
             title = Text("Stock on 31 December not entered")
             if (report.openingBalance.stock ?? 0) != 0 {
@@ -518,7 +538,7 @@ struct ReportCheckText {
             detail = Text("Every transaction needs a voucher (Art. 957a OR). Attach the receipts, or keep the paper ones.")
         case .expensesWithoutCounterparty(let count):
             title = Text("Expenses without client / supplier: \(SwissFormat.count(count))")
-            detail = Text("The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.")
+            detail = Text(Self.counterpartyDetail(isClosed: report.isClosed))
         case .expensesWithoutCategory(let count):
             title = Text("Expenses without a category: \(SwissFormat.count(count))")
             detail = Text("Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.")

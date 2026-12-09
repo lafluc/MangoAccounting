@@ -142,13 +142,29 @@ enum LedgerQuery {
     // MARK: - Search
 
     /// Whether `item` matches the search text. Case, accents and surrounding
-    /// spaces are ignored; every word must match one of: description, category,
-    /// counterparty, voucher number, amount (CHF or original, "88" and "88.00"
-    /// alike) or date (as "01.03.2026").
-    static func matches(_ item: TransactionItem, search: String) -> Bool {
+    /// spaces are ignored; every word must match one of: description, category
+    /// (stored, and as shown in `language`), counterparty, voucher number,
+    /// amount (CHF or original, "88" and "88.00" alike) or date (as
+    /// "01.03.2026").
+    static func matches(_ item: TransactionItem, search: String, language: String = AppLanguage.current) -> Bool {
+        matches(item, words: searchWords(search), language: language)
+    }
+
+    /// The entries of `items` that match `search`, in their order. The words
+    /// and the in-app language are read once for all entries: the language
+    /// is a defaults read, which per entry made each keystroke of a search
+    /// over every fiscal year take seconds in a large ledger.
+    static func filter<Items: Sequence>(
+        _ items: Items, search: String, language: String = AppLanguage.current
+    ) -> [TransactionItem] where Items.Element == TransactionItem {
         let words = searchWords(search)
+        guard !words.isEmpty else { return Array(items) }
+        return items.filter { matches($0, words: words, language: language) }
+    }
+
+    private static func matches(_ item: TransactionItem, words: [String], language: String) -> Bool {
         guard !words.isEmpty else { return true }
-        let haystack = searchableTexts(of: item)
+        let haystack = searchableTexts(of: item, language: language)
         return words.allSatisfy { word in
             haystack.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }
@@ -169,11 +185,11 @@ enum LedgerQuery {
         }
     }
 
-    static func searchableTexts(of item: TransactionItem) -> [String] {
+    static func searchableTexts(of item: TransactionItem, language: String = AppLanguage.current) -> [String] {
         var texts: [String] = []
         texts.append(item.details ?? "")
         texts.append(item.category ?? "")
-        texts.append(CategoryDisplay.uiName(item.category))
+        texts.append(CategoryDisplay.uiName(item.category, language: language))
         texts.append(item.counterparty ?? "")
         texts.append(item.voucherLabel ?? "")
         texts.append(item.kind.map { $0.germanLabel } ?? "")

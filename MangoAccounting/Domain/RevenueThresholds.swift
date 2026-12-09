@@ -17,16 +17,18 @@
 // so for a VAT-registered business this revenue includes the VAT that its
 // payments contained.
 //
-// The VAT threshold counts only the turnover from taxable supplies. Supplies
-// exempt under MWSTG Art. 21 Abs. 2 (medical treatment, teaching, renting
-// property) and money that is no consideration under Art. 18 Abs. 2
-// (subsidies, donations) do not count: the income of categories marked "Not
-// VAT turnover" (`CategoryMarks`) is left out of the VAT turnover only. The
-// commercial register (OR Art. 931) and full bookkeeping (OR Art. 957) count
-// the "Umsatzerlös", so their revenue keeps that income. Buying more than CHF
-// 10'000 a year of services from foreign companies that are not in the Swiss
-// VAT register makes a business liable for the acquisition tax (MWSTG Art. 45
-// Abs. 2 lit. b) whatever its turnover; the app does not check that.
+// The VAT threshold counts the turnover from supplies in Switzerland and
+// abroad (MWSTG Art. 10 Abs. 2 lit. a), so exports and services to foreign
+// clients count. Supplies exempt under Art. 21 Abs. 2 (medical treatment,
+// teaching, renting property) and money that is no consideration under Art.
+// 18 Abs. 2 (subsidies, donations) do not count: the income of categories
+// marked "Not VAT turnover" (`CategoryMarks`) is left out of the VAT turnover
+// only. The commercial register (OR Art. 931) and full bookkeeping (OR Art.
+// 957) count the "Umsatzerlös", so their revenue keeps that income. Buying
+// more than CHF 10'000 of services in a calendar year from foreign companies
+// that are not in the Swiss VAT register makes a business liable for the
+// acquisition tax (MWSTG Art. 45 Abs. 2 lit. b) whatever its turnover; the
+// app does not check that.
 //
 // The revenue counts a supply when it is invoiced, not when it is paid: the
 // payments plus the change in receivables (MWSTG Art. 10 Abs. 2bis counts the
@@ -139,7 +141,7 @@ enum BusinessStart {
     }
 
     /// "2026-03-16" for the day of `date` in `calendar` (Swiss time by
-    /// default; a date picker's own calendar for the day it shows).
+    /// default, the time a picker with `swissDateFormatting` shows).
     static func text(of date: Date, in calendar: Calendar = FiscalCalendar.calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
@@ -287,6 +289,8 @@ struct ThresholdYearStanding: Identifiable, Equatable {
             linkedRequest.predicate = NSPredicate(
                 format: "type == %@ AND linkedInvoiceNumber != nil", TransactionKind.income.rawValue
             )
+            // Without the receipts, which are stored in the row.
+            linkedRequest.propertiesToFetch = LedgerQuery.listedProperties
             linked = (try? context.fetch(linkedRequest)) ?? []
         }
         return ThresholdRevenue.standing(
@@ -299,6 +303,28 @@ struct ThresholdYearStanding: Identifiable, Equatable {
             businessStart: businessStart,
             isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
         )
+    }
+
+    /// `load` off the main thread, for the invoice form, which asks again
+    /// whenever the invoice's year changes: the bookings are read on a
+    /// context of their own on `coordinator` (what is saved), the archive
+    /// from `documentStore`.
+    static func loadInBackground(
+        year: Int, coordinator: NSPersistentStoreCoordinator, documentStore: DocumentStore,
+        balanceStore: BalanceSheetStore, marks: CategoryMarks, businessStart: Date?
+    ) async -> ThresholdYearStanding {
+        let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+        context.name = "threshold standing"
+        // Both are read from any thread: the archive under its lock, the
+        // year-end lists from UserDefaults, which is thread-safe.
+        nonisolated(unsafe) let documentStore = documentStore
+        nonisolated(unsafe) let balanceStore = balanceStore
+        // Runs on the context's own queue, not the main thread.
+        return await context.perform {
+            load(year: year, context: context, documents: documentStore.listDocuments(),
+                 balanceStore: balanceStore, marks: marks, businessStart: businessStart)
+        }
     }
 }
 

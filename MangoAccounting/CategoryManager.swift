@@ -203,6 +203,16 @@ final class CategoryManager: ObservableObject {
 
     // MARK: - Editing
 
+    /// The outcome of a change of a mark, or of a delete that removes one.
+    enum ChangeResult: Equatable {
+        /// Made, or there was nothing to change.
+        case done
+        /// The name is not in the list, or it is reserved.
+        case refused
+        /// The change log could not record the change, so it was not made.
+        case notLogged
+    }
+
     /// Adds a category to `kind`'s list; returns the stored (cleaned) name.
     func add(_ raw: String, kind: TransactionKind) -> Result<String, CategoryNameError> {
         let result = CategoryRules.validate(raw, existing: categories(for: kind))
@@ -212,19 +222,32 @@ final class CategoryManager: ObservableObject {
 
     /// Removes a category from `kind`'s list. Its entries keep the name; a
     /// mark it had is removed with it, logged in `context` when one is given.
-    func delete(_ name: String, kind: TransactionKind, in context: NSManagedObjectContext? = nil) {
-        guard !CategoryDisplay.isReserved(name) else { return }
+    /// The change log records the removed mark first: when it cannot, the
+    /// category stays in the list with its mark, and the result is
+    /// `.notLogged`.
+    @discardableResult
+    func delete(_ name: String, kind: TransactionKind, in context: NSManagedObjectContext? = nil) -> ChangeResult {
+        guard !CategoryDisplay.isReserved(name) else { return .refused }
+        let removedMark = markRemoved(byDeleting: name, kind: kind)
+        if let removedMark, let context,
+           !CategoryMarkLog.record(.deleted(name: name, mark: removedMark), kind: kind, in: context) {
+            return .notLogged
+        }
         switch kind {
         case .income: incomeCategories.removeAll { $0 == name }
         case .expense: expenseCategories.removeAll { $0 == name }
         case .privateWithdrawal, .privateContribution: break
         }
-        if let mark = marks.mark(of: name, kind: kind), !isListed(trimmedAs: name, kind: kind) {
-            marks.set(mark, name, false)
-            if let context {
-                CategoryMarkLog.record(.deleted(name: name, mark: mark), kind: kind, in: context)
-            }
-        }
+        if let removedMark { marks.set(removedMark, name, false) }
+        return .done
+    }
+
+    /// The mark that deleting the category `name` of `kind` removes: its
+    /// mark, unless another listed name still shares it (`isListed`).
+    func markRemoved(byDeleting name: String, kind: TransactionKind) -> CategoryMark? {
+        guard let mark = marks.mark(of: name, kind: kind) else { return nil }
+        let others = categories(for: kind).filter { $0 != name }
+        return others.contains { CategoryMarks.key($0) == CategoryMarks.key(name) } ? nil : mark
     }
 
     /// Whether `kind`'s list holds a name that marks compare as `name`
@@ -243,18 +266,19 @@ final class CategoryManager: ObservableObject {
 
     /// Sets or clears `mark` on the category `name`, which must be in the
     /// list of the mark's kind and not reserved. Logged in `context` when one
-    /// is given. Returns whether the mark is now as asked.
+    /// is given: the change log records the change first, and when it
+    /// cannot, the mark stays as it was and the result is `.notLogged`.
     @discardableResult
     func setMark(_ mark: CategoryMark, on name: String, _ isOn: Bool,
-                 in context: NSManagedObjectContext? = nil) -> Bool {
-        guard categories(for: mark.kind).contains(name), !CategoryDisplay.isReserved(name) else { return false }
-        guard marks.contains(mark, name) != isOn else { return true }
-        marks.set(mark, name, isOn)
+                 in context: NSManagedObjectContext? = nil) -> ChangeResult {
+        guard categories(for: mark.kind).contains(name), !CategoryDisplay.isReserved(name) else { return .refused }
+        guard marks.contains(mark, name) != isOn else { return .done }
         if let context {
-            CategoryMarkLog.record(isOn ? .set(name: name, mark: mark) : .cleared(name: name, mark: mark),
-                                   kind: mark.kind, in: context)
+            let change: CategoryMarkLog.Change = isOn ? .set(name: name, mark: mark) : .cleared(name: name, mark: mark)
+            guard CategoryMarkLog.record(change, kind: mark.kind, in: context) else { return .notLogged }
         }
-        return true
+        marks.set(mark, name, isOn)
+        return .done
     }
 
     func move(kind: TransactionKind, from offsets: IndexSet, to destination: Int) {
@@ -277,6 +301,10 @@ final class CategoryManager: ObservableObject {
     /// once that succeeded, so a failed save cannot leave the list renamed while
     /// the entries keep the old name. Entries of the other kind with the same
     /// name keep it — they are a different category.
+    ///
+    /// A mark goes with the entries to the new name. The change log records
+    /// its move in the same save as the entries, so a save that the log
+    /// cannot make changes nothing: not the entries, the list or the mark.
     func rename(_ old: String, to raw: String, kind: TransactionKind,
                 in context: NSManagedObjectContext) -> Result<String, RenameError> {
         guard !CategoryDisplay.isReserved(old) else { return .failure(.name(.reserved)) }
@@ -289,10 +317,20 @@ final class CategoryManager: ObservableObject {
 
         let request: NSFetchRequest<TransactionItem> = TransactionItem.fetchRequest()
         request.predicate = NSPredicate(format: "category == %@ AND type == %@", old, kind.rawValue)
+        let items: [TransactionItem]
         do {
-            for item in try context.fetch(request) { item.category = name }
+            items = try context.fetch(request)
         } catch {
             return .failure(.saveFailed((error as NSError).localizedDescription))
+        }
+        for item in items { item.category = name }
+        let mark = marks.mark(of: old, kind: kind)
+        if let mark, !CategoryMarkLog.record(.renamed(old: old, new: name, mark: mark), kind: kind,
+                                             in: context, save: false) {
+            for item in items { item.category = old }
+            return .failure(.saveFailed(AppLanguage.localized(
+                "The change could not be recorded in the change log, so it was not saved. Please try again."
+            )))
         }
         if let message = context.saveOrRollback() { return .failure(.saveFailed(message)) }
         renameLog.append(Rename(kind: kind, old: old, new: name))
@@ -303,12 +341,11 @@ final class CategoryManager: ObservableObject {
         case .privateWithdrawal, .privateContribution: break
         }
         // The entries now carry the new name, so the mark goes with them.
-        if let mark = marks.mark(of: old, kind: kind) {
+        if let mark {
             var moved = marks
             if !isListed(trimmedAs: old, kind: kind) { moved.set(mark, old, false) }
             moved.set(mark, name, true)
             marks = moved
-            CategoryMarkLog.record(.renamed(old: old, new: name, mark: mark), kind: kind, in: context)
         }
         return .success(name)
     }
@@ -446,10 +483,15 @@ enum CategoryMarkLog {
         }
     }
 
-    static func record(_ change: Change, kind: TransactionKind, in context: NSManagedObjectContext) {
+    /// Logs `change`; returns whether the log has it. By default the event
+    /// is saved at once; with `save: false` it goes out with the next save
+    /// of `context` (`AuditTrail.record`).
+    @discardableResult
+    static func record(_ change: Change, kind: TransactionKind, in context: NSManagedObjectContext,
+                       save: Bool = true) -> Bool {
         AuditTrail.record(
             action: .update, entityKind: .category, reference: reference(of: change),
-            summary: summary(of: change), details: details(of: change, kind: kind), in: context
-        )
+            summary: summary(of: change), details: details(of: change, kind: kind), in: context, save: save
+        ) != nil
     }
 }

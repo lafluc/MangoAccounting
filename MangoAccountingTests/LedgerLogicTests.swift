@@ -381,6 +381,29 @@ struct LedgerQueryTests {
         #expect(LedgerQuery.matches(item, search: "1234.50"))
     }
 
+    @Test("a search filters the rows with the language given once, and finds a category as it is shown")
+    func searchFilter() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        let car = insert("Tanken", amount: 95.4, kind: .expense, category: CategoryDisplay.carExpensesKey,
+                         date: zurich(2026, 3, 1), in: context)
+        let rent = insert("Miete Atelier", amount: 1_200, kind: .expense, category: "Rent",
+                          date: zurich(2026, 3, 2), in: context)
+        let rows = [car, rent]
+
+        let german = CategoryDisplay.uiName(CategoryDisplay.carExpensesKey, language: "de")
+        #expect(german == "Fahrzeugaufwand")
+        #expect(LedgerQuery.filter(rows, search: german, language: "de") == [car])
+        #expect(LedgerQuery.filter(rows, search: german, language: "en").isEmpty)
+        #expect(LedgerQuery.filter(rows, search: "car expenses", language: "en") == [car])
+        #expect(LedgerQuery.filter(rows, search: "  ", language: "de") == rows)
+        // The same rows, in the same order, as one match per row.
+        for search in ["tanken", "1200", "2026", "e", "atelier rent", "bus"] {
+            #expect(LedgerQuery.filter(rows, search: search, language: "de")
+                    == rows.filter { LedgerQuery.matches($0, search: search, language: "de") }, "\(search)")
+        }
+    }
+
     @Test("totals add the rounded rows by kind; private bookings stay out of the balance")
     func totals() throws {
         let container = try makeAuditedContainer()

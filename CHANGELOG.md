@@ -137,12 +137,16 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   app compares each year's figures with three thresholds and warns once one is
   reached:
   - CHF 100’000 of VAT turnover: from here, a business must register for VAT
-    (Art. 10 MWSTG). The VAT turnover is the revenue from taxable supplies. It
-    leaves out exempt supplies, such as medical treatment, teaching or renting
-    property (Art. 21 Abs. 2 MWSTG), and money that is not payment for a supply,
-    such as subsidies or donations (Art. 18 Abs. 2 MWSTG). Mark the income
-    categories of such income as "Not VAT turnover" in Manage Categories;
-    receivables in the year-end lists can carry the same mark.
+    (Art. 10 MWSTG). The VAT turnover is the revenue from supplies in
+    Switzerland and abroad, so exports and services to foreign clients count.
+    It leaves out supplies exempt under Art. 21 Abs. 2 MWSTG, such as medical
+    treatment, teaching or renting property, and money that is not payment for
+    a supply, such as subsidies or donations (Art. 18 Abs. 2 MWSTG). Mark the
+    income categories of such income as "Not VAT turnover" in Manage
+    Categories; receivables in the year-end lists can carry the same mark. An
+    invoice open at a year end is left out once its payment, booked in such a
+    category, is linked to it: Record Payment books the payment linked, or
+    links a payment that was booked by hand.
   - CHF 100’000 of revenue: from here, a sole proprietorship must be entered in
     the commercial register (Art. 931 Abs. 1 OR). Liberal professions and
     farmers are exempt unless they run their business in a commercial way.
@@ -227,7 +231,8 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
 - Invoices have a payment status: open, overdue, paid or cancelled. Record
   Payment records a payment; for a payment smaller than the invoice, you can
   write off the rest. Record Payment can also record the payment as an income
-  transaction at the same time. Open invoices count as customer receivables in
+  transaction at the same time, or link an income transaction of the same
+  amount that was booked by hand. Open invoices count as customer receivables in
   the report and on the dashboard.
 - Invoices from 1.x have the status "unknown" until you set it. For an invoice
   made with 1.1 or 1.2, the app reads the total, the dates and the currency from
@@ -320,7 +325,9 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   or a decimal comma (12.50 or 12,50), and an apostrophe or a space between the
   thousands. A number that can be read two ways, such as 1.500 in an amount (1.5
   or 1’500?), is refused, and so is a number with more decimals than the field
-  takes; the field then shows its last valid value again.
+  takes. The field then keeps the text and says why it was refused, and the
+  form does not save until the text is corrected; Settings keeps the value it
+  had before the typing.
 - Saving now first ends the editing of the field that you are typing in. On some
   versions of macOS, a value typed without Return or Tab could otherwise be
   saved with its old value.
@@ -379,10 +386,10 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
 
 - The app does not split VAT off the amounts, and it does not prepare the VAT
   return.
-- The app does not check the acquisition tax: buying more than CHF 10’000 a year
-  of services from foreign companies that are not in the Swiss VAT register
-  makes a business liable for VAT on these services, even when it is not
-  registered (Art. 45 MWSTG).
+- The app does not check the acquisition tax: buying more than CHF 10’000 of
+  services in a calendar year from foreign companies that are not in the Swiss
+  VAT register makes a business liable for VAT on these services, even when it
+  is not registered (Art. 45 MWSTG).
 - The app has no cash book. The ESTV guide to Form 15a asks that income and
   expenses be recorded every day without gaps, and that the balance be worked
   out as a check at least once a month, and every week for a cash book. If your

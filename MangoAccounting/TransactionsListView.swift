@@ -71,9 +71,12 @@ struct TransactionsListView: View {
 
     // MARK: - Derived state
 
+    /// The rows the list shows. A search runs over every fiscal year, so the
+    /// body filters once per update and hands the rows to every part that
+    /// shows them (`body`).
     private var visibleTransactions: [TransactionItem] {
         let query = searchQuery.trimmingCharacters(in: .whitespaces)
-        return query.isEmpty ? Array(transactions) : transactions.filter { LedgerQuery.matches($0, search: query) }
+        return query.isEmpty ? Array(transactions) : LedgerQuery.filter(transactions, search: query)
     }
 
     private var selectedTransactions: [TransactionItem] {
@@ -108,11 +111,12 @@ struct TransactionsListView: View {
     // MARK: - Body
 
     var body: some View {
+        let visible = visibleTransactions
         NavigationSplitView {
-            sidebar
+            sidebar(visible)
                 .navigationSplitViewColumnWidth(min: 380, ideal: 440, max: 560)
         } detail: {
-            detailColumn
+            detailColumn(selected: visible.filter { selection.contains($0.objectID) })
         }
         .onPendingCommand(.newTransaction, in: tabManager) {
             // Ignored while an editor is open: replacing it would drop unsaved work
@@ -179,23 +183,23 @@ struct TransactionsListView: View {
 
     // MARK: - Sidebar
 
-    private var sidebar: some View {
+    private func sidebar(_ visible: [TransactionItem]) -> some View {
         VStack(spacing: 0) {
             TabSearchField(text: $searchQuery, prompt: "Search description, category, voucher, amount, date")
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
-            fiscalYearHeader
+            fiscalYearHeader(count: visible.count)
             if hasActiveFilters { filterChips }
-            listBody
+            listBody(visible)
         }
         .navigationTitle("Transactions")
         .toolbar { mainToolbar }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !transactions.isEmpty { totalsBar }
+            if !transactions.isEmpty { totalsBar(visible) }
         }
     }
 
-    private var fiscalYearHeader: some View {
+    private func fiscalYearHeader(count: Int) -> some View {
         HStack(spacing: 8) {
             Text(isSearching ? "All fiscal years" : "Fiscal year:")
                 .font(.headline)
@@ -203,15 +207,13 @@ struct TransactionsListView: View {
 
             if !isSearching { yearMenu }
             Spacer()
-            entryCount
+            entryCount(count)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
 
-    @ViewBuilder
-    private var entryCount: some View {
-        let count = visibleTransactions.count
+    private func entryCount(_ count: Int) -> some View {
         Group {
             if count == 1 { Text("1 transaction") } else { Text("\(SwissFormat.count(count)) transactions") }
         }
@@ -263,7 +265,7 @@ struct TransactionsListView: View {
     }
 
     @ViewBuilder
-    private var listBody: some View {
+    private func listBody(_ visible: [TransactionItem]) -> some View {
         if transactions.isEmpty {
             if hasActiveFilters || !ledgerYears.isEmpty {
                 ContentUnavailableView {
@@ -284,7 +286,7 @@ struct TransactionsListView: View {
             }
         } else {
             List(selection: $selection) {
-                ForEach(visibleTransactions, id: \.objectID) { transaction in
+                ForEach(visible, id: \.objectID) { transaction in
                     TransactionRowView(transaction: transaction, receiptStatus: .init(receiptIDs: receiptIDs, for: transaction.objectID))
                 }
             }
@@ -299,7 +301,7 @@ struct TransactionsListView: View {
             .onDeleteCommand { requestDelete(selectedTransactions) }
             #endif
             .overlay {
-                if visibleTransactions.isEmpty { ContentUnavailableView.search(text: searchQuery) }
+                if visible.isEmpty { ContentUnavailableView.search(text: searchQuery) }
             }
         }
     }
@@ -327,8 +329,8 @@ struct TransactionsListView: View {
 
     /// Sums of the rows shown, so a filter or search immediately says what the
     /// matching entries add up to.
-    private var totalsBar: some View {
-        let totals = LedgerTotals(visibleTransactions)
+    private func totalsBar(_ visible: [TransactionItem]) -> some View {
+        let totals = LedgerTotals(visible)
         return VStack(spacing: 6) {
             HStack(alignment: .top, spacing: 12) {
                 totalColumn("Total income", totals.income, style: .income)
@@ -366,8 +368,7 @@ struct TransactionsListView: View {
     // MARK: - Detail
 
     @ViewBuilder
-    private var detailColumn: some View {
-        let selected = selectedTransactions
+    private func detailColumn(selected: [TransactionItem]) -> some View {
         if selected.count == 1, let transaction = selected.first {
             TransactionDetailView(transaction: transaction)
                 .id(transaction.objectID)
