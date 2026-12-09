@@ -87,6 +87,8 @@ struct AuditEntityKind: RawRepresentable, Hashable, Codable {
     static let report = AuditEntityKind("report")
     static let fiscalYear = AuditEntityKind("fiscalYear")
     static let app = AuditEntityKind("app")
+    /// A category of the income or expense list (its mark).
+    static let category = AuditEntityKind("category")
 
     var labelKey: String {
         switch self {
@@ -96,6 +98,7 @@ struct AuditEntityKind: RawRepresentable, Hashable, Codable {
         case .report: return "Annual Report"
         case .fiscalYear: return "Fiscal year"
         case .app: return "App"
+        case .category: return "Category"
         default: return rawValue
         }
     }
@@ -109,6 +112,7 @@ struct AuditEntityKind: RawRepresentable, Hashable, Codable {
         case .report: return "Jahresrechnung"
         case .fiscalYear: return "Geschäftsjahr"
         case .app: return "App"
+        case .category: return "Kategorie"
         default: return rawValue
         }
     }

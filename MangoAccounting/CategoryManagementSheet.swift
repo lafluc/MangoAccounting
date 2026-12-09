@@ -89,12 +89,29 @@ struct CategoryManagementSheet: View {
         } header: {
             Text(kind == .income ? "Income categories" : "Expense categories")
                 .font(.headline)
+        } footer: {
+            markFooter(kind)
         }
+    }
+
+    /// What the mark of `kind`'s categories is for, under the list.
+    private func markFooter(_ kind: TransactionKind) -> some View {
+        Label {
+            Text(kind == .income
+                ? "Mark the categories whose income is not VAT turnover, such as exempt supplies or subsidies: they are left out of the VAT threshold."
+                : "Mark the categories in which you book goods and materials: the annual report then works out the cost of goods for Form 15a.")
+        } icon: {
+            Image(systemName: "tag")
+        }
+        .font(.caption)
+        .foregroundStyle(AppTheme.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func row(_ name: String, kind: TransactionKind) -> some View {
         let reserved = CategoryDisplay.isReserved(name)
         let uses = usage[CategoryManager.usageKey(kind: kind.rawValue, name: name)] ?? 0
+        let mark = categoryManager.mark(of: name, kind: kind)
         return HStack(spacing: 10) {
             CategoryDisplay.text(name)
             if reserved {
@@ -103,12 +120,19 @@ struct CategoryManagementSheet: View {
                     .foregroundStyle(AppTheme.textSecondary)
                     .help("The car logbook depends on this category, so it cannot be renamed or deleted.")
             }
+            if let mark {
+                StatusBadge(mark.label, tone: .info, systemImage: "tag.fill")
+                    .help(Text(mark.help))
+            }
             Spacer()
             if uses > 0 {
                 Text(verbatim: SwissFormat.decimal(Double(uses), maxFractionDigits: 0))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textSecondary)
                     .help("Transactions using this category")
+            }
+            if let available = CategoryMark.available(for: kind) {
+                markButton(available, name: name, isOn: mark == available, disabled: reserved)
             }
             Button {
                 renaming = (kind, name)
@@ -126,6 +150,21 @@ struct CategoryManagementSheet: View {
                 .help("Delete category")
                 .accessibilityLabel("Delete category")
         }
+    }
+
+    /// Sets or clears the mark; the badge beside the name shows it.
+    private func markButton(_ mark: CategoryMark, name: String, isOn: Bool, disabled: Bool) -> some View {
+        Button {
+            categoryManager.setMark(mark, on: name, !isOn, in: viewContext)
+        } label: {
+            Image(systemName: isOn ? "tag.fill" : "tag")
+        }
+        .buttonStyle(.borderless)
+        .disabled(disabled)
+        .help(Text(mark.help))
+        .accessibilityLabel(Text(mark.label))
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
+        .accessibilityIdentifier("category-mark-\(name)")
     }
 
     private func addRow(_ kind: TransactionKind) -> some View {
@@ -222,16 +261,23 @@ struct CategoryManagementSheet: View {
     }
 
     private func requestDelete(_ name: String, kind: TransactionKind, uses: Int) {
+        let usageText = uses == 0
+            ? Text("No transactions use this category.")
+            : uses == 1
+            ? Text("Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.")
+            : Text("Used by \(SwissFormat.count(uses)) transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.")
+        // The mark goes with the category: its entries then count as unmarked.
+        let markText: Text? = switch categoryManager.mark(of: name, kind: kind) {
+        case .goodsAndMaterials?: Text("Its mark “Goods and materials” is removed, so its payments no longer count for Form 15a, Ziffer 2 b.")
+        case .notVATTurnover?: Text("Its mark “Not VAT turnover” is removed, so its income counts towards the VAT threshold again.")
+        case nil: nil
+        }
         alert = .confirm(
             title: "Delete Category?",
-            message: uses == 0
-                ? Text("No transactions use this category.")
-                : uses == 1
-                ? Text("Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.")
-                : Text("Used by \(SwissFormat.count(uses)) transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions."),
+            message: markText.map { usageText + Text(verbatim: " ") + $0 } ?? usageText,
             label: "Delete"
         ) {
-            withAnimation { categoryManager.delete(name, kind: kind) }
+            withAnimation { categoryManager.delete(name, kind: kind, in: viewContext) }
             loadUsage()
         }
     }

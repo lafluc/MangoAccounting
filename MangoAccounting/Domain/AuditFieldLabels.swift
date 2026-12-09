@@ -117,6 +117,8 @@ enum AuditField {
         "stockLines": ("List of the stock of goods and materials", "Aufstellung Waren- und Materialvorräte"),
         "openingStockLines": ("List of the stock of goods and materials on 1 January", "Aufstellung Waren- und Materialvorräte per 1. Januar"),
         "ownGoodsUseLines": ("List of own goods for private use", "Aufstellung Naturalbezüge"),
+        // The mark of a category (Manage Categories).
+        "categoryMark": ("Category mark", "Kennzeichnung der Kategorie"),
     ]
 
     /// The English localisation key for `key`, or nil for a key without a
@@ -256,6 +258,7 @@ extension AuditEvent {
             case nil: return raw
             }
         case "category": return CategoryDisplay.germanName(raw)
+        case "categoryMark": return CategoryMark(rawValue: raw)?.germanLabel ?? raw
         case "change": return receiptChangeText(raw)
         default: return raw
         }

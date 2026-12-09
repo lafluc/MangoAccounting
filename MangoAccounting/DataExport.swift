@@ -105,6 +105,7 @@ enum DataExport {
     static let keptUnreadableValues: [(key: String, file: String)] = [
         (CategoryManager.incomeStorageKey + "-unreadable", "income-categories-unreadable.json"),
         (CategoryManager.expenseStorageKey + "-unreadable", "expense-categories-unreadable.json"),
+        (CategoryMarks.storageKey + "-unreadable", "category-marks-unreadable.json"),
         (InvoiceFormAutosave.unreadableKey, "invoice-in-progress-unreadable.json"),
         (FiscalYearLock.damagedValueKey, "closed-years-unreadable.json"),
     ]
@@ -282,9 +283,14 @@ enum DataExport {
         return CSVFormat.data(header: ["Geschäftsjahr", "Abgeschlossen am"], rows: rows)
     }
 
-    static func categoriesCSV(income: [String], expense: [String]) -> Data {
-        let rows = income.map { ["Einnahme", $0] } + expense.map { ["Ausgabe", $0] }
-        return CSVFormat.data(header: ["Art", "Kategorie"], rows: rows)
+    /// One row per category, with its mark (`CategoryMark.germanLabel`) in
+    /// a column after the earlier ones; empty for a category without one.
+    static func categoriesCSV(income: [String], expense: [String], marks: CategoryMarks = CategoryMarks()) -> Data {
+        func row(_ name: String, _ kind: TransactionKind) -> [String] {
+            [kind.germanLabel, name, marks.mark(of: name, kind: kind)?.germanLabel ?? ""]
+        }
+        let rows = income.map { row($0, .income) } + expense.map { row($0, .expense) }
+        return CSVFormat.data(header: ["Art", "Kategorie", "Kennzeichnung"], rows: rows)
     }
 
     /// The UserDefaults keys that make up the business identity and the
@@ -395,7 +401,7 @@ enum DataExport {
           balance-sheet-lists.csv  Die Aufstellungen hinter diesen Angaben (\(summary.balanceSheetLineCount) Zeilen): Bank und Kasse, Forderungen ohne Rechnung aus der App, Waren- und Materialvorräte, Kreditoren, Darlehen und übrige Verbindlichkeiten sowie die Naturalbezüge, je Position mit Betrag.
           closed-years.csv    Abgeschlossene Geschäftsjahre (\(summary.closedYearCount)).
           business.json       Geschäftsangaben (Name, Adresse, UID, MWST, IBAN) und Einstellungen der Buchführung.
-          categories.csv      Die Kategorien für Einnahmen und Ausgaben.
+          categories.csv      Die Kategorien für Einnahmen und Ausgaben, mit ihrer Kennzeichnung (Waren und Material; kein MWST-Umsatz).
           receipts/           Belegdateien (\(summary.receiptCount)), benannt "<Beleg-Nr.>-<Originalname>".
           audit-attachments/  Belege und Dateien, die im Änderungsprotokoll aufbewahrt werden.
           archive/            Archivierte PDF-Dokumente (Rechnungen, Jahresrechnungen), Rechnungsdaten (.invoice.json) und metadata.json (\(summary.archiveFileCount) Dateien).
@@ -414,7 +420,7 @@ enum DataExport {
           balance-sheet-lists.csv  The lists behind those figures (\(summary.balanceSheetLineCount) rows): bank and cash, receivables not invoiced in the app, stock of goods and materials, unpaid supplier invoices, loans and other debts, and the private use of own goods, item by item.
           closed-years.csv    Closed fiscal years (\(summary.closedYearCount)).
           business.json       Business details (name, address, UID, VAT, IBAN) and bookkeeping settings.
-          categories.csv      The income and expense categories.
+          categories.csv      The income and expense categories, with their marks (goods and materials; not VAT turnover).
           receipts/           Receipt files (\(summary.receiptCount)), named "<voucher>-<original name>".
           audit-attachments/  Receipts and files kept in the change log.
           archive/            Archived PDF documents, invoice data (.invoice.json) and metadata.json (\(summary.archiveFileCount) files).
@@ -511,7 +517,9 @@ enum DataExport {
         try sink.write(
             categoriesCSV(
                 income: storedCategories("income_categories", defaults: defaults),
-                expense: storedCategories("expense_categories", defaults: defaults)
+                expense: storedCategories("expense_categories", defaults: defaults),
+                marks: CategoryMarks(data: defaults.data(forKey: CategoryMarks.storageKey) ?? Data("{}".utf8))
+                    ?? CategoryMarks()
             ),
             to: categoriesFile
         )
