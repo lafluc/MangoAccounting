@@ -47,7 +47,7 @@ struct InvoicePaginationTests {
         if introduction { items.append(.init(block: .introduction, height: 30, keepWithNext: true)) }
         if rows > 0 { items.append(.init(block: .tableHeader, height: headerHeight, keepWithNext: true)) }
         for row in 0..<rows {
-            items.append(.init(block: .row(row), height: rowHeight, keepWithNext: row == rows - 1))
+            items.append(.init(block: .row(row), height: rowHeight, keepWithNext: row >= rows - 2))
         }
         items.append(.init(block: .totals, height: 40, keepWithNext: true))
         items.append(.init(block: .vatNote, height: 10))
@@ -111,12 +111,12 @@ struct InvoicePaginationTests {
         }
     }
 
-    @Test("the last line item stays with the total")
+    @Test("the last two line items stay with the total")
     func lastRowWithTotals() {
         for rows in [9, 10, 11, 12, 30, 31, 32] {
             let pages = Self.paginate(Self.items(rows: rows))
             let withTotals = pages.first { $0.blocks.contains(.totals) }
-            #expect(withTotals?.rowIndices.last == rows - 1, "\(rows) rows")
+            #expect(withTotals?.rowIndices.suffix(2) == [rows - 2, rows - 1], "\(rows) rows")
         }
     }
 
@@ -125,8 +125,8 @@ struct InvoicePaginationTests {
         // 340 points fit page 1 (400) but not beside the slip (250).
         let pages = Self.paginate(Self.items(rows: 10))
         #expect(pages.count == 2)
-        #expect(pages[0].rowIndices == Array(0..<9))
-        #expect(pages[1].blocks == [.tableHeader, .row(9), .totals, .vatNote, .paymentTerms, .closing])
+        #expect(pages[0].rowIndices == Array(0..<8))
+        #expect(pages[1].blocks == [.tableHeader, .row(8), .row(9), .totals, .vatNote, .paymentTerms, .closing])
         #expect(pages[1].carriesQRBill)
     }
 

@@ -333,6 +333,18 @@ final class ScreenSnapshotTests: XCTestCase {
             },
         ]
         list += DashboardPanelSnapshots.screens
+        // The text pass: the ledger rows at the narrowest widths a list column can have.
+        for width in [380, 440, 560] {
+            list.append(Screen(name: "ledger-rows-\(width)", size: CGSize(width: CGFloat(width), height: 520)) { fixture in
+                AnyView(VStack(spacing: 0) {
+                    ForEach(["Fuel", "Adobe Creative Cloud", "Website relaunch", "Coffee with client"], id: \.self) { title in
+                        TransactionRowView(transaction: fixture.transactions[title]!)
+                            .padding(.horizontal, 12)
+                        Divider()
+                    }
+                })
+            })
+        }
         return list
     }()
 

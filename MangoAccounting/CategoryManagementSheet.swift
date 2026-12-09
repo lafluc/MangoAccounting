@@ -69,6 +69,9 @@ struct CategoryManagementSheet: View {
         // to keep its own slot, so results are reported through this one.
         .appAlert($alert)
         .task { loadUsage() }
+        // Escape closes the sheet like Return on Done; a text field being
+        // edited takes the key first, so Escape still cancels that edit.
+        .onExitCommand { dismiss() }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 500, minHeight: 520, idealHeight: 620)
         #endif

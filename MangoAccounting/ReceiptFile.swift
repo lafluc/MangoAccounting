@@ -109,8 +109,13 @@ struct ReceiptDocument: FileDocument {
 /// A receipt shown inline: the image scaled to fit, or the PDF's pages.
 struct ReceiptPreview: View {
     let file: ReceiptFile
-    /// Height of the PDF viewer and the largest height of an image.
-    var maxHeight: CGFloat = 200
+    /// Height of the PDF viewer and the largest height of an image. `nil` is
+    /// the large preview of the detail pane: an image fits the width of its
+    /// card with no height cap, and a PDF is at least `largePDFHeight` high.
+    var maxHeight: CGFloat? = 200
+
+    /// Height of a PDF in the large preview, as in version 1.2.
+    static let largePDFHeight: CGFloat = 500
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -125,7 +130,9 @@ struct ReceiptPreview: View {
             switch file.kind {
             case .pdf:
                 PDFKitView(data: file.data)
-                    .frame(height: maxHeight)
+                    .frame(minHeight: maxHeight ?? Self.largePDFHeight,
+                           idealHeight: maxHeight ?? Self.largePDFHeight,
+                           maxHeight: maxHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AppTheme.separator))
             case .image:
