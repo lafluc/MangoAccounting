@@ -657,7 +657,7 @@ struct ReportBlockBuilder {
 
     /// The years whose stored balance-sheet figures this report cannot read.
     static func unreadableYearsText(_ report: AnnualReport) -> String {
-        Set([report.balance, report.openingBalance].filter(\.isUnreadable).map(\.year))
+        Set([report.balance, report.openingBalance].filter(\.isUnreadable).map(\.storedYear))
             .sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
     }
     static let notItemisedLabel = "nicht aufgeschlüsselt"

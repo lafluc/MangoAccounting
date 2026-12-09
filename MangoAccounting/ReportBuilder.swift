@@ -40,6 +40,10 @@ struct AnnualReportBuilder {
     /// from the archive (`InvoicedVAT.of`); the report states it for a
     /// VAT-registered business.
     var invoicedVAT: InvoicedVAT? = nil
+    /// Every closed year (`FiscalYearLock.closedYears`). Year-end figures
+    /// that cannot be read can be started over only when neither their year
+    /// nor the following one, which starts from them, is closed.
+    var closedYears: Set<Int> = []
 
     /// `isClosed` defaults to whether there is a closing date.
     init(
@@ -67,7 +71,10 @@ struct AnnualReportBuilder {
     }
 
     /// From the stored entries; each asset keeps the first-year rule it was
-    /// recorded with.
+    /// recorded with. Which entries carry a receipt is read as object IDs
+    /// (`LedgerQuery.receiptIDsRequest`): SQLite tests the receipt column
+    /// itself, so no receipt is loaded and rows saved by 1.x without a
+    /// receipt type count too.
     init(
         year: Int,
         transactions: [TransactionItem],
@@ -80,9 +87,13 @@ struct AnnualReportBuilder {
         closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
+        let withReceipt = transactions.first?.managedObjectContext
+            .flatMap { try? Set($0.fetch(LedgerQuery.receiptIDsRequest())) }
         self.init(
             year: year,
-            bookings: transactions.compactMap(ReportTransaction.init),
+            bookings: transactions.compactMap { item in
+                ReportTransaction(item, hasReceipt: withReceipt.map { $0.contains(item.objectID) })
+            },
             assets: assets.map { $0.depreciable() },
             invoices: invoices,
             balanceStore: balanceStore,
@@ -454,6 +465,18 @@ struct AnnualReportBuilder {
         bookings.contains { $0.fiscalYear < year } || opening.fixedAssets != 0 || opening.invoiceReceivables != 0
     }
 
+    /// Starting over the unreadable `years`, offered only when the stored
+    /// value is not damaged as a whole and no closed year depends on their
+    /// figures (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
+    private func startOverAction(for years: [Int]) -> ReportCheck.Action? {
+        guard !balanceStore.contents().isDamaged else { return nil }
+        let isClosed = { (year: Int) in self.closedYears.contains(year) || (year == self.year && self.isClosed) }
+        guard years.allSatisfy({ balanceStore.yearsBlockingStartOver(of: $0, isClosed: isClosed).isEmpty }) else {
+            return nil
+        }
+        return .startOver(years: years)
+    }
+
     /// Whether the year starts from opening values of which none are entered,
     /// although the business existed before.
     private func isOpeningBalanceMissing(_ opening: BalanceSheet) -> Bool {
@@ -536,10 +559,11 @@ struct AnnualReportBuilder {
 
         // Figures that cannot be read are unknown, not missing: one error
         // instead of the checks for figures not entered.
-        let unreadableYears = (balance.isUnreadable ? [balance.year] : []) + (opening.isUnreadable ? [opening.year] : [])
+        let unreadableYears = [balance, opening].filter(\.isUnreadable).map(\.storedYear)
         if !unreadableYears.isEmpty {
+            let years = Array(Set(unreadableYears)).sorted()
             checks.append(ReportCheck(
-                .balanceFiguresUnreadable(years: Array(Set(unreadableYears)).sorted()), .error, action: .enterBalanceSheet
+                .balanceFiguresUnreadable(years: years), .error, action: startOverAction(for: years)
             ))
         }
 

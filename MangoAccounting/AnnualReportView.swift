@@ -104,13 +104,24 @@ struct AnnualReportView: View {
                     HStack(alignment: .top, spacing: 20) {
                         ReportBalanceInputsCard(report: report, editor: editor)
                             // A new year, or closing and reopening, starts with fresh fields.
-                            .id(BalanceCardIdentity(year: report.year, isLocked: editor.isLocked))
+                            .id(BalanceCardIdentity(
+                                year: report.year, isLocked: editor.isLocked,
+                                isFollowingYearClosed: editor.isFollowingYearClosed,
+                                isPreviousYearClosed: editor.isPreviousYearClosed
+                            ))
                             .id(ScrollTarget.figures)
                         ReportEquityCard(
                             report: report,
                             treatsDifferenceAsPrivate: Binding(
                                 get: { report.equity.isDifferenceTreatedAsPrivate },
-                                set: { editor.setTreatsDifferenceAsPrivate($0) }
+                                set: { isOn in
+                                    if editor.setTreatsDifferenceAsPrivate(isOn) == .notLogged {
+                                        alert = .error(
+                                            "Could Not Save",
+                                            AppLanguage.localized("The change could not be recorded in the change log, so it was not saved. Please try again.")
+                                        )
+                                    }
+                                }
                             ),
                             isLocked: editor.isLocked
                         )
@@ -257,8 +268,10 @@ struct AnnualReportView: View {
 
     // MARK: - Data
 
-    /// Years with bookings, assets, invoices, reports or balance figures,
-    /// plus the current and the selected year; newest first.
+    /// Every year from the earliest to the latest year with bookings, assets,
+    /// invoices, reports or balance figures, the current and the selected
+    /// year; newest first. A quiet year in between stays selectable, because
+    /// its assets keep depreciating and it can still be closed.
     private var availableYears: [Int] {
         var years = Set(transactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
         years.formUnion(assets.compactMap(\.purchaseYear))
@@ -266,7 +279,7 @@ struct AnnualReportView: View {
         years.formUnion(balanceStore.storedYears())
         years.insert(FiscalCalendar.year(of: .now))
         years.insert(selectedYear)
-        return years.sorted(by: >)
+        return TransactionYears.newestFirst(spanning: years)
     }
 
     private func makeReport() -> AnnualReport {
@@ -284,6 +297,7 @@ struct AnnualReportView: View {
             isClosed: yearLock.isClosed(selectedYear),
             closedYearsUnreadable: yearLock.isStoredValueDamaged
         )
+        builder.closedYears = Set(yearLock.closedYears)
         if identity.isVATRegistered {
             builder.invoicedVAT = InvoicedVAT.of(year: selectedYear, documents: documents) { invoiceDrafts[$0.id] }
         }
@@ -310,14 +324,24 @@ struct AnnualReportView: View {
 
     /// Writes the year's balance-sheet figures and logs each change; read-only
     /// once the year is closed.
+    /// The following year starts from this year's figures on 31 December,
+    /// so they are locked while it is closed; a closed previous year without
+    /// year-end figures of its own ends on this year's opening receivables,
+    /// so those are locked while it is closed.
     private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
-        .logging(year: report.year, store: balanceStore, isLocked: report.isClosed, context: viewContext)
+        .logging(
+            year: report.year, store: balanceStore, isLocked: report.isClosed,
+            isFollowingYearClosed: yearLock.isClosed(report.year + 1),
+            isPreviousYearClosed: yearLock.isClosed(report.year - 1), context: viewContext
+        )
     }
 
     /// Fresh fields per year and lock state.
     private struct BalanceCardIdentity: Hashable {
         let year: Int
         let isLocked: Bool
+        let isFollowingYearClosed: Bool
+        let isPreviousYearClosed: Bool
     }
 
     // MARK: - Actions
@@ -325,6 +349,7 @@ struct AnnualReportView: View {
     private func perform(_ action: ReportCheck.Action) {
         switch action {
         case .enterBalanceSheet: scrollTarget = .figures
+        case .startOver(let years): requestStartOver(years)
         case .reviewEquity: scrollTarget = .equity
         case .showTransactions: tabManager.selectedTab = .transactions
         case .showAssets: tabManager.selectedTab = .assets
@@ -367,12 +392,13 @@ struct AnnualReportView: View {
                 ?? Text("\(yearText) is closed; its closing date cannot be read.")
             alert = .confirm(
                 title: "Reopen This Fiscal Year?",
-                message: closed + Text(verbatim: " ")
-                    + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+                message: closed + Text(verbatim: " ") + ReopenYearDialog.message(year: year, lock: yearLock),
                 label: "Reopen",
                 role: nil
             ) {
-                yearLock.reopen(year, context: viewContext)
+                if !yearLock.reopen(year, context: viewContext) {
+                    ReopenYearDialog.showFailure(reopening: true, year: year) { alert = $0 }
+                }
             }
             return
         }
@@ -385,7 +411,38 @@ struct AnnualReportView: View {
                 + Text("The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.")
         }
         alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
-            yearLock.close(year, context: viewContext)
+            if !yearLock.close(year, context: viewContext) {
+                ReopenYearDialog.showFailure(reopening: false, year: year) { alert = $0 }
+            }
+        }
+    }
+
+    /// Starts year-end figures that this version cannot read over without
+    /// figures, after a confirmation. Their stored JSON stays as a copy that
+    /// Export All Data includes, and each year's start-over is logged. Not
+    /// while a closed year depends on the figures
+    /// (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
+    private func requestStartOver(_ years: [Int]) {
+        let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
+        alert = .confirm(
+            title: "Start Over Without Figures?",
+            message: Text("This version of the app cannot read the stored year-end figures of \(yearsText). They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. \(yearsText) then starts without year-end figures, and the change is logged."),
+            label: "Start Over"
+        ) {
+            let log = BalanceSheetStore.startOverLog(context: viewContext)
+            var notLogged: [Int] = []
+            for year in years where balanceStore.yearsBlockingStartOver(of: year, isClosed: yearLock.isClosed).isEmpty {
+                if balanceStore.startOver(year, recordingTo: log) == .notLogged { notLogged.append(year) }
+            }
+            guard !notLogged.isEmpty else { return }
+            let notLoggedText = notLogged.map(FiscalCalendar.yearText).joined(separator: ", ")
+            DispatchQueue.main.async {
+                alert = AlertRequest(
+                    title: "Could Not Start Over",
+                    message: Text("The change log could not record the start-over, so the stored figures of \(notLoggedText) stay as they were. Please try again."),
+                    confirm: nil
+                )
+            }
         }
     }
 
@@ -398,5 +455,47 @@ struct AnnualReportView: View {
                 withAnimation { toast = nil }
             }
         }
+    }
+}
+
+/// Texts of the dialogs that close and reopen a fiscal year, shared by the
+/// annual report and the settings.
+enum ReopenYearDialog {
+
+    /// What reopening `year` means. Closed later years are named: the
+    /// following year starts from the figures on 31 December, which stay
+    /// locked while it is closed, and later years carry over the book values
+    /// of the assets.
+    static func message(year: Int, lock: FiscalYearLock) -> Text {
+        let yearText = FiscalCalendar.yearText(year)
+        var message = Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.")
+        let later = lock.closedYears.filter { $0 > year }
+        guard !later.isEmpty else { return message }
+        let laterText = later.map(FiscalCalendar.yearText).joined(separator: ", ")
+        message = message + Text(verbatim: "\n\n")
+            + Text("These later years stay closed: \(laterText). Changes in \(yearText) that carry over into them are treated as changes in a closed year.")
+        if later.contains(year + 1) {
+            message = message + Text(verbatim: " ")
+                + Text("The figures on 31 December \(yearText) stay locked, because \(FiscalCalendar.yearText(year + 1)) starts from them.")
+        }
+        return message
+    }
+
+    /// Shows that the change log could not record the closing or reopening,
+    /// once the confirmation has gone.
+    static func showFailure(reopening: Bool, year: Int, present: @escaping (AlertRequest) -> Void) {
+        let yearText = FiscalCalendar.yearText(year)
+        let request = reopening
+            ? AlertRequest(
+                title: "Could Not Reopen Year",
+                message: Text("The change log could not record the reopening, so \(yearText) stays closed. Please try again."),
+                confirm: nil
+            )
+            : AlertRequest(
+                title: "Could Not Close Year",
+                message: Text("The change log could not record the closing, so \(yearText) stays open. Please try again."),
+                confirm: nil
+            )
+        DispatchQueue.main.async { present(request) }
     }
 }

@@ -127,7 +127,8 @@ struct AddTransactionView: View {
             // macOS renders it in the sheet's bottom bar, which cannot be clipped
             // at any window size — the original bug was a Save button that could be.
             ToolbarItem(placement: .confirmationAction) {
-                Button(isEditing ? "Update" : "Save") { requestSave() }
+                // Commits an amount still being typed before the form is read.
+                Button(isEditing ? "Update" : "Save") { PendingEdits.commit { requestSave() } }
                     .disabled(!form.canSave || isEnteringCurrency)
                     .keyboardShortcut(.defaultAction)
             }
@@ -256,7 +257,7 @@ struct AddTransactionView: View {
 
             if isEnteringCurrency { customCurrencyRow }
 
-            TextField("Amount", value: $form.amount, format: .swissNumber(exactFractionDigits: 2), prompt: Text("Amount"))
+            TextField("Amount", value: $form.amount, format: .swissOptionalAmount(exactFractionDigits: 2), prompt: Text("Amount"))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.amountNotPositive) {
@@ -267,7 +268,7 @@ struct AddTransactionView: View {
                 TextField(
                     "Rate (1 \(form.currency) = ? CHF)",
                     value: $form.rate,
-                    format: .swissNumber(fractionDigits: 0...6),
+                    format: .swissOptionalNumber(fractionDigits: 0...6),
                     prompt: Text("Rate")
                 )
                 .multilineTextAlignment(.trailing)
@@ -325,7 +326,7 @@ struct AddTransactionView: View {
 
     private var carSection: some View {
         Section("Car expenses") {
-            TextField("Kilometres", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1))
+            TextField("Kilometres", value: $form.kilometres, format: .swissOptionalNumber(fractionDigits: 0...1))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
             if form.problems.contains(.kilometresNegative) {
@@ -335,7 +336,10 @@ struct AddTransactionView: View {
                       prompt: Text("From – to, purpose (e.g. Zurich – Lucerne, client shoot)"), axis: .vertical)
 
             HStack {
-                Button(action: applyKilometreAmount) {
+                // The kilometres may still be typed in their field: commit them first.
+                Button {
+                    PendingEdits.commit { applyKilometreAmount() }
+                } label: {
                     Text("Amount = km × CHF \(SwissFormat.decimal(userSettings.kilometreRate))")
                 }
                 .disabled(form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate) == nil || form.currency != "CHF")

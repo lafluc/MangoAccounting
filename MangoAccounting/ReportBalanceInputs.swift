@@ -17,13 +17,13 @@
 import CoreData
 import SwiftUI
 
-/// Reads an amount as people type it: "12500", "12’500.50", "12'500,50",
-/// "12.500,50", "1,234.56", "CHF 1 200", "-350".
+/// Reads an amount of a year-end list as people type it: "12500",
+/// "12’500.50", "12'500,50", "12.500,50", "1,234.56", "-350", by the rule of
+/// every number field (`SwissNumberParser`) with at most two decimals.
 ///
-/// When both "." and "," occur, the last one is the decimal mark and the
-/// other groups thousands; one of them several times groups thousands. A
-/// single "." or "," followed by exactly three digits ("1.234", "12,500")
-/// could be either, so it is reported as ambiguous instead of guessed.
+/// A single "." or "," before exactly three digits ("1.234", "12,500") could
+/// mean thousands or decimals, so it is reported as ambiguous instead of
+/// guessed.
 enum ReportAmountParser {
 
     enum Reading: Equatable {
@@ -43,71 +43,15 @@ enum ReportAmountParser {
     }
 
     static func read(_ text: String) -> Reading {
-        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return .empty }
-        if cleaned.uppercased().hasPrefix("CHF") { cleaned.removeFirst(3) }
-        if cleaned.uppercased().hasSuffix("CHF") { cleaned.removeLast(3) }
-        // Apostrophes and spaces only ever group thousands.
-        let apostrophes: Set<Character> = ["’", "'", "‘"]
-        let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}", "_"]
-        let hasApostrophe = cleaned.contains { apostrophes.contains($0) }
-        cleaned = String(cleaned.filter { !apostrophes.contains($0) && !spaces.contains($0) })
-        cleaned = cleaned.replacingOccurrences(of: SwissFormat.minusSign, with: "-")
-
-        var sign = ""
-        if cleaned.first == "-" {
-            sign = "-"
-            cleaned.removeFirst()
+        do {
+            return .amount(Money.roundToCents(try SwissNumberParser.parse(text, maxFractionDigits: 2, isAmount: true)))
+        } catch SwissNumberParser.Failure.empty {
+            return .empty
+        } catch SwissNumberParser.Failure.ambiguous {
+            return .ambiguous
+        } catch {
+            return .invalid
         }
-        guard !cleaned.isEmpty,
-              cleaned.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == ",") })
-        else { return .invalid }
-
-        let separators = cleaned.filter { $0 == "." || $0 == "," }
-        var integerPart = Substring(cleaned)
-        var fraction = Substring("")
-        if let last = separators.last {
-            let other: Character = last == "." ? "," : "."
-            let lastCount = separators.filter { $0 == last }.count
-            if separators.contains(other) || lastCount == 1 {
-                // The last separator is the decimal mark …
-                guard lastCount == 1, let mark = cleaned.lastIndex(of: last) else { return .invalid }
-                integerPart = cleaned[..<mark]
-                fraction = cleaned[cleaned.index(after: mark)...]
-                if !separators.contains(other), !hasApostrophe, fraction.count == 3, isLeadingGroup(integerPart) {
-                    return .ambiguous
-                }
-                // … and the other one, if there is one, groups thousands.
-                guard let digits = ungrouped(integerPart, by: other) else { return .invalid }
-                integerPart = digits
-            } else {
-                // One kind several times: thousands ("1.234.567").
-                guard let digits = ungrouped(integerPart, by: last) else { return .invalid }
-                integerPart = digits
-            }
-        }
-        guard !(integerPart.isEmpty && fraction.isEmpty) else { return .invalid }
-        let normalised = sign + (integerPart.isEmpty ? "0" : String(integerPart))
-            + (fraction.isEmpty ? "" : "." + fraction)
-        guard let value = Double(normalised), value.isFinite else { return .invalid }
-        return .amount(Money.roundToCents(value))
-    }
-
-    /// `text` without its thousands separators; nil unless it is a group of
-    /// one to three digits followed by groups of exactly three.
-    private static func ungrouped(_ text: Substring, by separator: Character) -> Substring? {
-        guard text.contains(separator) else { return text }
-        let groups = text.split(separator: separator, omittingEmptySubsequences: false)
-        guard let first = groups.first, (1...3).contains(first.count),
-              groups.dropFirst().allSatisfy({ $0.count == 3 })
-        else { return nil }
-        return Substring(groups.joined())
-    }
-
-    /// Whether `digits` could begin a number grouped in thousands: one to
-    /// three digits, not starting with 0 ("0.125" can only be decimals).
-    private static func isLeadingGroup(_ digits: Substring) -> Bool {
-        (1...3).contains(digits.count) && digits.first != "0" && digits.allSatisfy(\.isNumber)
     }
 }
 
@@ -227,15 +171,63 @@ struct ReportBalanceChange: Hashable {
 /// Reads and writes the balance-sheet figures of one year. A closed year's
 /// figures cannot be changed; every change of an open year is handed to `log`.
 struct ReportBalanceEditor {
+    /// What became of a change.
+    enum Outcome: Equatable {
+        /// Stored and logged, or there was nothing to change.
+        case saved
+        /// The year is closed, or its figures cannot be read: nothing stored.
+        case refused
+        /// A figure on 31 December while the following year is closed: that
+        /// year starts from it. Nothing stored.
+        case lockedByFollowingYear
+        /// The receivables on 1 January while the previous year is closed
+        /// without year-end figures of its own: its revenue counts them as
+        /// unpaid on its 31 December (`BalanceSheetStore.figuresOnDecember31`).
+        /// Nothing stored.
+        case lockedByPreviousYear
+        /// The change log could not record the change, so it was taken back.
+        case notLogged
+    }
+
     let year: Int
     let store: BalanceSheetStore
     let isLocked: Bool
-    let log: (ReportBalanceChange) -> Void
+    /// The following year is closed. It starts from this year's figures on
+    /// 31 December, so those are locked as well; the opening values, the
+    /// goods taken for private use and the equity switch stay editable.
+    let isFollowingYearClosed: Bool
+    /// The previous year is closed. When it has no year-end figures of its
+    /// own, this year's opening values stand for its 31 December, and its
+    /// revenue counts the receivables among them, so those are locked.
+    let isPreviousYearClosed: Bool
+    private let log: (ReportBalanceChange) -> Bool
 
-    init(year: Int, store: BalanceSheetStore, isLocked: Bool, log: @escaping (ReportBalanceChange) -> Void = { _ in }) {
+    /// An editor whose log cannot fail, as in tests and previews.
+    init(
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
+        isPreviousYearClosed: Bool = false, log: @escaping (ReportBalanceChange) -> Void = { _ in }
+    ) {
+        self.init(
+            year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
+            isPreviousYearClosed: isPreviousYearClosed,
+            recordingTo: { change in
+                log(change)
+                return true
+            }
+        )
+    }
+
+    /// `log` returns whether the change log saved the change; a change it
+    /// could not save is taken back.
+    init(
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
+        isPreviousYearClosed: Bool = false, recordingTo log: @escaping (ReportBalanceChange) -> Bool
+    ) {
         self.year = year
         self.store = store
         self.isLocked = isLocked
+        self.isFollowingYearClosed = isFollowingYearClosed
+        self.isPreviousYearClosed = isPreviousYearClosed
         self.log = log
     }
 
@@ -249,40 +241,73 @@ struct ReportBalanceEditor {
         inputs.figure(list, opening: opening)
     }
 
+    /// Why a figure cannot be changed now, or nil when it can.
+    func lock(for list: BalanceSheetList, opening: Bool = false) -> Outcome? {
+        if isLocked || isUnreadable { return .refused }
+        if isFollowingYearClosed, list.isYearEndList, !opening { return .lockedByFollowingYear }
+        if isPreviousYearClosed, opening, list == .otherReceivables, store.usesOpeningValues(for: year) {
+            // Of the opening values, only the receivables enter a figure of
+            // the previous year: its revenue (`ThresholdRevenue`).
+            return .lockedByPreviousYear
+        }
+        return nil
+    }
+
+    /// The closed years that keep this year from being started over
+    /// (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
+    var yearsBlockingStartOver: [Int] {
+        store.yearsBlockingStartOver(of: year) { other in
+            switch other {
+            case year: return isLocked
+            case year + 1: return isFollowingYearClosed
+            case year - 1: return isPreviousYearClosed
+            default: return false
+            }
+        }
+    }
+
     /// Replaces the lines of `list`; the figure becomes their sum, and no
     /// lines means there are none (CHF 0). Stored and logged at once.
-    /// Refused in a closed year.
+    /// Refused in a closed year, on 31 December while the following year is
+    /// closed, and for the receivables on 1 January that a closed previous
+    /// year ends on.
     @discardableResult
-    func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Bool {
-        update { $0.setLines(lines, for: list, opening: opening) }
+    func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Outcome {
+        if let lock = lock(for: list, opening: opening) { return lock }
+        return update { $0.setLines(lines, for: list, opening: opening) }
     }
 
     /// Takes the figure of `list` back to "not entered", list and all.
-    /// Stored and logged at once. Refused in a closed year.
+    /// Stored and logged at once. Refused as `setLines` is.
     @discardableResult
-    func clearFigure(_ list: BalanceSheetList, opening: Bool = false) -> Bool {
-        update { $0.clearFigure(list, opening: opening) }
+    func clearFigure(_ list: BalanceSheetList, opening: Bool = false) -> Outcome {
+        if let lock = lock(for: list, opening: opening) { return lock }
+        return update { $0.clearFigure(list, opening: opening) }
     }
 
     /// Shows the unexplained equity difference as private, or stops; logged
     /// at once. Refused in a closed year.
     @discardableResult
-    func setTreatsDifferenceAsPrivate(_ isOn: Bool) -> Bool {
+    func setTreatsDifferenceAsPrivate(_ isOn: Bool) -> Outcome {
         update { $0.treatDifferenceAsPrivate = isOn }
     }
 
     /// Refused, and nothing logged, in a closed year and in a year whose
-    /// figures cannot be read; logged only once stored.
-    private func update(_ change: (inout BalanceSheetInputs) -> Void) -> Bool {
-        guard !isLocked, !isUnreadable else { return false }
+    /// figures cannot be read; logged only once stored, and taken back when
+    /// the change log cannot record it.
+    private func update(_ change: (inout BalanceSheetInputs) -> Void) -> Outcome {
+        guard !isLocked, !isUnreadable else { return .refused }
         let before = inputs
         var after = before
         change(&after)
         let logged = ReportBalanceChange(year: year, before: before, after: after)
-        guard !logged.isEmpty else { return true }
-        guard store.set(after, for: year) else { return false }
-        log(logged)
-        return true
+        guard !logged.isEmpty else { return .saved }
+        guard store.set(after, for: year) else { return .refused }
+        guard log(logged) else {
+            store.set(before, for: year)
+            return .notLogged
+        }
+        return .saved
     }
 }
 
@@ -290,14 +315,70 @@ extension ReportBalanceEditor {
     /// An editor whose changes go to the app's change log, as an update of
     /// the fiscal year (the same entity the year's closing is logged on).
     static func logging(
-        year: Int, store: BalanceSheetStore, isLocked: Bool, context: NSManagedObjectContext
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
+        isPreviousYearClosed: Bool = false, context: NSManagedObjectContext
     ) -> ReportBalanceEditor {
-        ReportBalanceEditor(year: year, store: store, isLocked: isLocked) { change in
-            AuditTrail.record(
+        ReportBalanceEditor(
+            year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
+            isPreviousYearClosed: isPreviousYearClosed,
+            recordingTo: { change in
+                AuditTrail.record(
+                    action: .update, entityKind: .fiscalYear,
+                    entityID: change.yearText, reference: change.yearText,
+                    summary: change.summary, details: change.details, in: context
+                ) != nil
+            }
+        )
+    }
+}
+
+extension BalanceSheetStore {
+    /// What became of starting a year over.
+    enum StartOverOutcome: Equatable {
+        case startedOver
+        /// The year's figures can be read, or the stored value is damaged as
+        /// a whole: nothing changed.
+        case notPossible
+        /// The change log could not record it, so the year was put back.
+        case notLogged
+    }
+
+    /// The closed years that starting `year` over would change, so the
+    /// start-over waits until they are reopened: the year itself; the
+    /// following year, which starts from its year-end figures; and the
+    /// previous year when it has no year-end figures of its own, because
+    /// `year`'s opening values then stand for its 31 December
+    /// (`figuresOnDecember31(of:)`).
+    func yearsBlockingStartOver(of year: Int, isClosed: (Int) -> Bool) -> [Int] {
+        var years = [year, year + 1]
+        if usesOpeningValues(for: year) { years.append(year - 1) }
+        return years.filter(isClosed).sorted()
+    }
+
+    /// Starts the unreadable `year` over (`startOver(_:)`) and hands its
+    /// stored JSON to `log`; when `log` returns false, the year is put back
+    /// as it was.
+    func startOver(_ year: Int, recordingTo log: (_ year: Int, _ storedEntry: Data) -> Bool) -> StartOverOutcome {
+        guard let raw = startOver(year) else { return .notPossible }
+        guard log(year, raw) else {
+            putBack(year, raw: raw)
+            return .notLogged
+        }
+        return .startedOver
+    }
+
+    /// Logs a start-over in the change log of `context`, as a change of the
+    /// fiscal year that keeps the stored JSON.
+    static func startOverLog(context: NSManagedObjectContext) -> (Int, Data) -> Bool {
+        { year, raw in
+            let yearText = FiscalCalendar.yearText(year)
+            return AuditTrail.record(
                 action: .update, entityKind: .fiscalYear,
-                entityID: change.yearText, reference: change.yearText,
-                summary: change.summary, details: change.details, in: context
-            )
+                entityID: yearText, reference: yearText,
+                summary: "Bilanzwerte \(yearText) neu begonnen",
+                details: AuditTrail.json(["reason": "startedOver", "storedEntry": String(decoding: raw, as: UTF8.self)]),
+                in: context
+            ) != nil
         }
     }
 }
@@ -400,6 +481,15 @@ struct ReportBalanceInputsCard: View {
 
     private var yearText: String { FiscalCalendar.yearText(report.year) }
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
+    private var nextYearText: String { FiscalCalendar.yearText(report.year + 1) }
+
+    /// Why the receivables on 1 January of `year` are locked
+    /// (`ReportBalanceEditor.Outcome.lockedByPreviousYear`); the list's
+    /// editor says the same.
+    static func previousYearLockText(year: Int) -> LocalizedStringKey {
+        let previous = FiscalCalendar.yearText(year - 1)
+        return "\(previous) is closed and has no year-end figures of its own, so its revenue counts the receivables on 1 January \(FiscalCalendar.yearText(year)) as unpaid on 31 December \(previous). Reopen \(previous) to change them."
+    }
 
     /// The stock on 1 January, for a year whose other opening values come
     /// from the previous year's year-end figures while that year has no stock
@@ -444,6 +534,16 @@ struct ReportBalanceInputsCard: View {
                         title: "Opening values",
                         message: "\(previousYearText) has no year-end figures in the app, so \(yearText) starts from these values. Once \(previousYearText) has its own figures, they are used instead and these lists disappear."
                     )
+                }
+                if editor.lock(for: .otherReceivables, opening: true) == .lockedByPreviousYear {
+                    Label {
+                        Text(Self.previousYearLockText(year: report.year))
+                    } icon: {
+                        Image(systemName: "lock.fill")
+                    }
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(BalanceSheetList.yearEndLists) { list in
                     figureRow(BalanceListTarget(list: list, opening: true))
@@ -490,7 +590,19 @@ struct ReportBalanceInputsCard: View {
     private var intro: some View {
         if editor.isUnreadable {
             Label {
-                Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
+                    // The checklist offers to start the year over only while
+                    // no closed year depends on its figures.
+                    if !editor.store.contents().isDamaged {
+                        let blocking = editor.yearsBlockingStartOver
+                        if blocking.contains(report.year) {
+                            Text("To start \(yearText) over without figures, reopen it first.")
+                        } else if !blocking.isEmpty {
+                            Text("To start \(yearText) over without figures, reopen \(blocking.map(FiscalCalendar.yearText).joined(separator: ", ")) first.")
+                        }
+                    }
+                }
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
@@ -512,6 +624,16 @@ struct ReportBalanceInputsCard: View {
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if editor.isFollowingYearClosed {
+                Label {
+                    Text("\(nextYearText) is closed and starts from the figures on 31 December \(yearText). Reopen \(nextYearText) to change them.")
+                } icon: {
+                    Image(systemName: "lock.fill")
+                }
+                .font(.callout)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -549,8 +671,8 @@ struct ReportBalanceInputsCard: View {
                     ? Text("unreadable")
                     : figure.total.map { Text(verbatim: SwissFormat.chf($0)) } ?? Text("not entered"))
             }
-            lines(of: figure, list: target.list)
-            if !editor.isLocked, !editor.isUnreadable {
+            lines(of: figure, target: target)
+            if editor.lock(for: target.list, opening: target.opening) == nil {
                 Button(editTitle(for: figure)) { editing = target }
                     .buttonStyle(.link)
                     .font(.callout)
@@ -562,15 +684,21 @@ struct ReportBalanceInputsCard: View {
 
     /// The lines under a figure, or what stands in for them.
     @ViewBuilder
-    private func lines(of figure: BalanceSheetFigure, list: BalanceSheetList) -> some View {
+    private func lines(of figure: BalanceSheetFigure, target: BalanceListTarget) -> some View {
+        let list = target.list
         switch figure {
         case .notEntered:
             EmptyView()
         case .notItemised:
             Group {
-                if editor.isLocked {
+                switch editor.lock(for: list, opening: target.opening) {
+                case .lockedByFollowingYear:
+                    Text("Entered as one total before lists existed. Reopen \(nextYearText) to itemise it.")
+                case .lockedByPreviousYear:
+                    Text("Entered as one total before lists existed. Reopen \(previousYearText) to itemise it.")
+                case .some:
                     Text("Entered as one total before lists existed. Reopen the year to itemise it.")
-                } else {
+                case .none:
                     Text("Entered as one total before lists existed. Itemise it so the report lists each item.")
                 }
             }

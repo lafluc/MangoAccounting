@@ -177,6 +177,30 @@ struct AppearanceMigrationTests {
         AppAppearance.migrateLegacyDefault(defaults: freshDefaults)
         #expect(freshDefaults.string(forKey: AppAppearance.storageKey) == nil)
     }
+
+    @Test("a 1.x install that only ever showed the ledger keeps the dark look")
+    func ledgerOnlyInstall() throws {
+        // 1.x writes the category lists the first time the ledger or the
+        // transaction form appears, and nothing else until a setting changes.
+        let name = "appearance-ledger-only-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(["Office", "Travel"], forKey: "expense_categories")
+        AppAppearance.migrateLegacyDefault(defaults: defaults)
+        #expect(defaults.string(forKey: AppAppearance.storageKey) == "dark")
+    }
+
+    @Test("every key that 1.x writes counts as an existing install", arguments: [
+        "income_categories", "expense_categories", "uid", "usedCurrencies", "balanceSheetInputs",
+    ])
+    func legacyKeys(key: String) throws {
+        let name = "appearance-key-\(key)-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("x", forKey: key)
+        AppAppearance.migrateLegacyDefault(defaults: defaults)
+        #expect(defaults.string(forKey: AppAppearance.storageKey) == "dark", "\(key)")
+    }
 }
 
 @Suite("Shell helpers")

@@ -42,6 +42,30 @@ enum DashboardTimeframe: String, CaseIterable, Identifiable {
             return nil
         }
     }
+
+    /// First instant after the window: the start of tomorrow in Zurich for
+    /// the bounded windows, so that an entry dated in the future (rent paid in
+    /// advance, a booking for next January) counts in none of them; nil for
+    /// all time, which keeps future-dated entries.
+    ///
+    /// Calendar arithmetic rather than 86’400 seconds, because a day with a
+    /// clock change is 23 or 25 hours long.
+    func end(now: Date) -> Date? {
+        guard self != .allTime else { return nil }
+        let calendar = FiscalCalendar.calendar
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    }
+
+    /// The items dated inside the window: the one rule behind every figure
+    /// and list on the dashboard. An undated item belongs to "All Time" only.
+    func filter<Item>(_ items: some Sequence<Item>, now: Date, date: (Item) -> Date?) -> [Item] {
+        guard let start = start(now: now) else { return Array(items) }
+        let end = end(now: now) ?? .distantFuture
+        return items.filter { item in
+            guard let itemDate = date(item) else { return false }
+            return itemDate >= start && itemDate < end
+        }
+    }
 }
 
 /// The part of a booking the dashboard needs.
@@ -111,8 +135,7 @@ enum DashboardMetrics {
 
     /// The entries inside the window. An undated entry belongs to "All Time" only.
     static func entries(_ entries: [DashboardEntry], in timeframe: DashboardTimeframe, now: Date = .now) -> [DashboardEntry] {
-        guard let start = timeframe.start(now: now) else { return entries }
-        return entries.filter { ($0.date ?? .distantPast) >= start }
+        timeframe.filter(entries, now: now, date: \.date)
     }
 
     static func totals(_ entries: [DashboardEntry]) -> Totals {

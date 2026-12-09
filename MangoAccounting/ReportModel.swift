@@ -169,6 +169,14 @@ struct ReportTransaction: Identifiable, Hashable {
 
     /// Nil for an entry without a date (the data model requires one).
     init?(_ item: TransactionItem) {
+        self.init(item, hasReceipt: nil)
+    }
+
+    /// Nil for an entry without a date. `hasReceipt` comes from the object-ID
+    /// fetch of the entries with receipt data (`LedgerQuery.receiptIDsRequest`);
+    /// without it, a recorded receipt type or file name counts, which rows
+    /// saved before the type existed do not carry.
+    init?(_ item: TransactionItem, hasReceipt: Bool?) {
         guard let date = item.date else { return nil }
         self.init(
             id: item.id?.uuidString ?? item.objectID.uriRepresentation().absoluteString,
@@ -185,9 +193,8 @@ struct ReportTransaction: Identifiable, Hashable {
             originalAmount: item.originalAmount,
             kilometres: item.carKilometers,
             tripDetails: item.tripDetails ?? "",
-            // The receipt bytes are not read: a type or file name is recorded
-            // with every attached receipt.
-            hasReceipt: item.billType != nil || !(item.billFilename ?? "").isEmpty
+            // The receipt bytes are never read here.
+            hasReceipt: hasReceipt ?? (item.billType != nil || !(item.billFilename ?? "").isEmpty)
         )
     }
 
@@ -381,6 +388,12 @@ struct BalanceSheet: Hashable {
     /// ESTV Form 15a, Ziffer 2 c and d); nil when the payables are not
     /// entered or are one total without lines.
     var goodsDebts: Double? = nil
+
+    /// The year under which the figures behind this date are stored: the
+    /// year itself for its own 31 December figures, the following year for
+    /// that year's opening values. A start-over or an unreadable mark
+    /// concerns this year.
+    var storedYear: Int { source == .openingInputs ? year + 1 : year }
 
     /// Forderungen aus Lieferungen und Leistungen: open invoices from the
     /// archive plus the customer receivables on the list.

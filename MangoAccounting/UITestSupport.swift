@@ -54,7 +54,7 @@ enum UITestSupport {
         // Business details
         "name", "address", "iban", "uid",
         "firmName", "street", "buildingNumber", "postalCode", "town", "countryCode",
-        "email", "phone", "website", "structuredAddressMigrated",
+        "email", "phone", "website", "structuredAddressMigrated", "legacyAddressPartsLeftOut",
         // VAT and invoicing
         "vatRegistered", "vatNumber", "qrReferenceMode", "qrrPrefix",
         "defaultInvoiceLanguage", "paymentTermDays", "showNotVATRegisteredNote",
@@ -64,7 +64,7 @@ enum UITestSupport {
         "kilometreRate",
         // Copies of stored values that could not be read
         "income_categories-unreadable", "expense_categories-unreadable",
-        "invoiceFormInProgress-unreadable", "closedFiscalYears-unreadable",
+        "invoiceFormInProgress-unreadable", "closedFiscalYears-unreadable", "balanceSheetInputs-unreadable",
     ]
 
     /// Clears the archived-document folder and the defaults the tests assert on.

@@ -1,0 +1,106 @@
+{
+  "The PDF matches the checksum recorded when it was archived.": {
+    "de": "Das PDF stimmt mit der Prüfsumme überein, die bei der Archivierung erfasst wurde.",
+    "frk": "Des PDF stimmd mid da Prüfsumm überein, die bei da Archivierung erfasst worn is."
+  },
+  "The PDF differs from the checksum recorded when it was archived. It was changed outside the app.": {
+    "de": "Das PDF weicht von der Prüfsumme ab, die bei der Archivierung erfasst wurde. Es wurde ausserhalb der App verändert.",
+    "frk": "Des PDF weichd vo da Prüfsumm ab, die bei da Archivierung erfasst worn is. Es worn ausserhalb vo da App verändert."
+  },
+  "The change could not be recorded in the change log, so it was undone. Please try again.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb rückgängig gemacht. Bitte versuche es noch einmal.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum rückgängig gmacht worn. Probier's bittschön nochamol."
+  },
+  "The change could not be recorded in the change log, and it could not be undone completely. Check the archive before you continue.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und liess sich nicht vollständig rückgängig machen. Prüfe das Archiv, bevor du weitermachst.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und hot si ned ganz rückgängig machn lassn. Schau dir des Archiv o, bevor'st weitermachst."
+  },
+  "The change could not be recorded in the change log, so it was not saved. Please try again.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb nicht gespeichert. Bitte versuche es noch einmal.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum ned gspeichert worn. Probier's bittschön nochamol."
+  },
+  "Could Not Reopen Year": {
+    "de": "Jahr konnte nicht wieder geöffnet werden",
+    "frk": "Johr hot ned wieder aufgmacht wern könna"
+  },
+  "Could Not Close Year": {
+    "de": "Jahr konnte nicht abgeschlossen werden",
+    "frk": "Johr hot ned abgschlossn wern könna"
+  },
+  "The change log could not record the reopening, so %@ stays closed. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte das Wiederöffnen nicht erfassen, deshalb bleibt %@ abgeschlossen. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Wiederaufmachn ned erfassn könna, drum bleibt %@ abgschlossn. Probier's bittschön nochamol."
+  },
+  "The change log could not record the closing, so %@ stays open. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte das Abschliessen nicht erfassen, deshalb bleibt %@ offen. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Abschliessn ned erfassn könna, drum bleibt %@ offn. Probier's bittschön nochamol."
+  },
+  "The change log could not record this export.": {
+    "de": "Das Änderungsprotokoll konnte diesen Export nicht erfassen.",
+    "frk": "Des Änderungsprotokoll hot den Export ned erfassn könna."
+  },
+  "%@ is closed and starts from the figures on 31 December %@. Reopen %@ to change them.": {
+    "de": "%@ ist abgeschlossen und geht von den Werten per 31. Dezember %@ aus. Öffne %@ wieder, um sie zu ändern.",
+    "frk": "%@ is abgschlossn und geht vo de Werte zum 31. Dezember %@ aus. Mach %@ wieder auf, wennst die ändern willst."
+  },
+  "Entered as one total before lists existed. Reopen %@ to itemise it.": {
+    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne %@ wieder, um ihn aufzuschlüsseln.",
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Mach %@ wieder auf, wennst'n aufschlüssln willst."
+  },
+  "These later years stay closed: %@. Changes in %@ that carry over into them are treated as changes in a closed year.": {
+    "de": "Diese späteren Jahre bleiben abgeschlossen: %@. Änderungen in %@, die sich auf sie auswirken, werden wie Änderungen in einem abgeschlossenen Jahr behandelt.",
+    "frk": "Die spätern Johr bleibn abgschlossn: %@. Ändrunga in %@, die si auf die auswirkn, wern wie Ändrunga in am abgschlossna Johr behandlt."
+  },
+  "The figures on 31 December %@ stay locked, because %@ starts from them.": {
+    "de": "Die Werte per 31. Dezember %@ bleiben gesperrt, weil %@ von ihnen ausgeht.",
+    "frk": "Die Werte zum 31. Dezember %@ bleibn gsperrt, weil %@ vo dene ausgeht."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Ändrung erscheind im Änderungsprotokoll."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Jahresrechnung wieder auf."
+  },
+  "Start Over…": {
+    "de": "Neu beginnen…",
+    "frk": "Vo vorn anfanga…"
+  },
+  "Start Over Without Figures?": {
+    "de": "Ohne Werte neu beginnen?",
+    "frk": "Ohne Werte vo vorn anfanga?"
+  },
+  "This version of the app cannot read the stored year-end figures of %@. They stay saved as a copy, which Export All Data… includes as the file balance-sheet-kept-unreadable.json. %@ then starts without year-end figures, and the change is logged.": {
+    "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben als Kopie gespeichert, die «Alle Daten exportieren…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ beginnt danach ohne Jahresendwerte, und die Änderung wird protokolliert.",
+    "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn als Kopie gspeichert, die «Alle Daten exportiern…» als Datei balance-sheet-kept-unreadable.json mitnimmt. %@ fängt dann ohne Johresendwerte o, und die Ändrung werd protokolliert."
+  },
+  "Could Not Start Over": {
+    "de": "Neubeginn nicht möglich",
+    "frk": "Vo vorn anfanga is ned ganga"
+  },
+  "The change log could not record the start-over, so the stored figures of %@ stay as they were. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte den Neubeginn nicht erfassen, deshalb bleiben die gespeicherten Werte von %@ unverändert. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Vo-vorn-Anfanga ned erfassn könna, drum bleibn die gspeicherten Werte vo %@, wie's sin. Probier's bittschön nochamol."
+  },
+  "To start %@ over without figures, reopen it first.": {
+    "de": "Um %@ ohne Werte neu zu beginnen, öffne das Jahr zuerst wieder.",
+    "frk": "Wennst %@ ohne Werte vo vorn anfanga willst, mach des Johr erst wieder auf."
+  },
+  "To start %@ over without figures, reopen %@ first.": {
+    "de": "Um %@ ohne Werte neu zu beginnen, öffne zuerst %@ wieder.",
+    "frk": "Wennst %@ ohne Werte vo vorn anfanga willst, mach erst %@ wieder auf."
+  },
+  "These parts of your address from version 1.2 were not taken over into the fields above: %@. Check that the address is complete.": {
+    "de": "Diese Teile deiner Adresse aus Version 1.2 wurden nicht in die Felder oben übernommen: %@. Prüfe, ob die Adresse vollständig ist.",
+    "frk": "Die Teil vo deiner Adress aus Version 1.2 sin ned in die Felder obn übernomma worn: %@. Schau, ob die Adress vollständich is."
+  },
+  "Hide Notice": {
+    "de": "Hinweis ausblenden",
+    "frk": "Hinweis ausblendn"
+  },
+  "%@ is closed and has no year-end figures of its own, so its revenue counts the receivables on 1 January %@ as unpaid on 31 December %@. Reopen %@ to change them.": {
+    "de": "%@ ist abgeschlossen und hat keine eigenen Jahresendwerte. Sein Umsatz zählt darum die Forderungen per 1. Januar %@ als am 31. Dezember %@ offen. Öffne %@ wieder, um sie zu ändern.",
+    "frk": "%@ is abgschlossn und hot ka eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
+  }
+}

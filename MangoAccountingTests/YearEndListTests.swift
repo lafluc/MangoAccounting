@@ -157,7 +157,7 @@ struct YearEndListStorageTests {
         #expect(editor.setLines([
             BalanceSheetLine(name: "UBS Geschäftskonto", amount: 40_000),
             BalanceSheetLine(name: "Kasse", amount: 2_225),
-        ], for: .liquidAssets))
+        ], for: .liquidAssets) == .saved)
 
         let after = [2025, 2026].map { scenario.report($0) }
         for (old, new) in zip(before, after) {

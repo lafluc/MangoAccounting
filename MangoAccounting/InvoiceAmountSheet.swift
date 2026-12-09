@@ -99,7 +99,7 @@ struct InvoiceAmountSheet: View {
             Section {
                 LabeledContent("Amount payable") {
                     HStack(spacing: 6) {
-                        TextField("Amount payable", value: $amount, format: .swissNumber(fractionDigits: 0...2),
+                        TextField("Amount payable", value: $amount, format: .swissOptionalAmount(fractionDigits: 0...2),
                                   prompt: Text(verbatim: "0.00"))
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
@@ -128,7 +128,7 @@ struct InvoiceAmountSheet: View {
                 if !openingClosedYears.isEmpty {
                     FieldMessage(
                         Text(verbatim: String(
-                            format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log."),
+                            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log."),
                             ReceivableImpact.yearsText(openingClosedYears)
                         )),
                         kind: .warning
@@ -149,7 +149,9 @@ struct InvoiceAmountSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(purpose == .amountThenOpen ? "Save and Set Open" : "Save Amount") { save() }
+                Button(purpose == .amountThenOpen ? "Save and Set Open" : "Save Amount") {
+                    PendingEdits.commit { save() }
+                }
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
                     .help(purpose == .amountThenOpen

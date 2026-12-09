@@ -175,10 +175,12 @@ private struct DataSettingsSection: View {
     private func confirmReopen(_ year: Int) {
         alert = .confirm(
             title: "Reopen This Fiscal Year?",
-            message: Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+            message: ReopenYearDialog.message(year: year, lock: lock),
             label: "Reopen"
         ) {
-            lock.reopen(year, context: viewContext)
+            if !lock.reopen(year, context: viewContext) {
+                ReopenYearDialog.showFailure(reopening: true, year: year) { alert = $0 }
+            }
         }
     }
 
@@ -260,12 +262,14 @@ private struct DataSettingsSection: View {
         case .success(let exported):
             let summary = exported.summary
             // A permanent record, so it is in German like the other fixed audit texts.
-            AuditTrail.record(
+            let logged = AuditTrail.record(
                 action: .exportData, entityKind: .app,
                 summary: "Datenexport: \(summary.transactionCount) Buchungen, \(summary.assetCount) Anlagen, \(summary.receiptCount) Belege, \(summary.archiveFileCount) Archivdateien",
                 details: summary.auditDetails,
                 in: viewContext
-            )
+            ) != nil
+            // The files are written either way; the user learns that the log has no entry for them.
+            let logNote = logged ? "" : " " + AppLanguage.localized("The change log could not record this export.")
             if summary.skipped.isEmpty {
                 alert = .info(
                     "Export Complete",
@@ -273,7 +277,7 @@ private struct DataSettingsSection: View {
                         format: AppLanguage.localized("%@ transactions, %@ assets, %@ receipts and %@ archive files were exported."),
                         SwissFormat.count(summary.transactionCount), SwissFormat.count(summary.assetCount),
                         SwissFormat.count(summary.receiptCount), SwissFormat.count(summary.archiveFileCount)
-                    )
+                    ) + logNote
                 )
             } else {
                 alert = .error(
@@ -281,7 +285,7 @@ private struct DataSettingsSection: View {
                     String(
                         format: AppLanguage.localized("%@ files could not be read and are missing from the export. They are listed in README.txt: %@"),
                         SwissFormat.count(summary.skipped.count), summary.skipped.prefix(3).joined(separator: "; ")
-                    )
+                    ) + logNote
                 )
             }
         case .failure(let error):

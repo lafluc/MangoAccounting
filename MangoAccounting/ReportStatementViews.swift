@@ -360,6 +360,7 @@ struct ReportChecklistCard: View {
     static func label(for action: ReportCheck.Action) -> LocalizedStringKey {
         switch action {
         case .enterBalanceSheet: return "Enter Figures"
+        case .startOver: return "Start Over…"
         case .reviewEquity: return "Review"
         case .showTransactions: return "Show Transactions"
         case .showAssets: return "Show Assets"

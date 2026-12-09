@@ -54,7 +54,10 @@ against the law. Check the figures with your tax adviser or your tax office.
   CHF 100,000 (VAT liability, MWSTG Art. 10; commercial register entry,
   OR Art. 931) or CHF 500,000 (full bookkeeping, OR Art. 957).
 - A fiscal year can be closed. A closed year refuses edits to its bookings,
-  assets, year-end figures and archived documents until you reopen it.
+  assets, year-end figures and archived documents until you reopen it. It also
+  keeps the figures it starts from: the year-end figures of the year before
+  stay locked, and a change to an invoice that was open on that 31 December
+  asks first or is refused.
 - The 10-year retention period (OR Art. 958f, DBG Art. 126) is shown per
   document and per year.
 
@@ -80,8 +83,8 @@ against the law. Check the figures with your tax adviser or your tax office.
 
 ### Archive
 
-- Every archived document stores a SHA-256 fingerprint, and the app can
-  verify that the file is unchanged.
+- Every archived document stores a SHA-256 fingerprint, in the archive and in
+  the change log, and the app checks that the file still matches both.
 - Invoices have a payment status (open, overdue, paid, cancelled). You can
   record a payment, a short payment or a cancellation. Open invoices feed the
   receivables on the report and on the dashboard.
@@ -164,7 +167,15 @@ against the law. Check the figures with your tax adviser or your tax office.
 - A stored value that 2.0 cannot read (for example a year-end figure) is kept
   as it is, shown as unreadable, never as zero, and written back unchanged.
   That fixes a 1.x fault in which one unreadable year made the app read every
-  year as empty.
+  year as empty. For an open year, the report offers to start the year-end
+  figures over; the stored value stays as a copy that Export All Data
+  includes.
+- A change to the archive, to a year-end figure or to whether a year is
+  closed is kept only once the change log has recorded it. When the log
+  cannot record it, the change is undone and the app says so.
+- The free-text business address of 1.x is split into the structured fields
+  that the QR-bill needs. Settings names any part that did not fit, such as a
+  contact line or a post box, until you edit the address or hide the notice.
 - Debug builds and automated tests use their own data container, so they can
   never touch the data of the released app. The released app keeps its bundle
   identifier, which is what keeps your data in place.

@@ -19,15 +19,11 @@ enum PaymentRecording {
     }
 
     /// An amount typed by the user: "1234.50", "1’234.50", "1'234.50",
-    /// "1 234,50". Nil when it is not a number. Rounded to whole rappen.
+    /// "1 234,50", read by the rule of every number field
+    /// (`SwissNumberParser`) with at most two decimals. Nil when it is not
+    /// such a number.
     static func parseAmount(_ text: String) -> Double? {
-        let cleaned = text
-            .replacingOccurrences(of: SwissFormat.groupingSeparator, with: "")
-            .replacingOccurrences(of: "'", with: "")
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "\u{00A0}", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-        guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }
+        guard let value = try? SwissNumberParser.parse(text, maxFractionDigits: 2, isAmount: true) else { return nil }
         return Money.roundToCents(value)
     }
 
@@ -143,9 +139,10 @@ enum PaymentRecording {
 /// year (they feed the Debitorenliste and the Form 15a revenue of that year).
 enum ReceivableImpact {
 
-    /// The closed years at whose 31.12. `old` and `new` add different amounts
-    /// to the open receivables (see `SavedDocument.receivableYearsChanged`).
-    /// `new` is nil for a deletion. `isClosed` says whether a year is closed.
+    /// The closed years whose receivables `old` and `new` change: at their
+    /// 31 December, or at the 31 December before them, which they start from
+    /// (see `SavedDocument.receivableYearsChanged`). `new` is nil for a
+    /// deletion. `isClosed` says whether a year is closed.
     static func closedYearsChanged(
         from old: SavedDocument, to new: SavedDocument?, isClosed: (Int) -> Bool, now: Date = .now
     ) -> [Int] {
@@ -309,7 +306,7 @@ struct RecordPaymentSheet: View {
                 }
                 if !closedYearsAffected.isEmpty {
                     FieldMessage(
-                        text("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
+                        text("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
                         kind: .warning
                     )
                 }
@@ -356,7 +353,7 @@ struct RecordPaymentSheet: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Record Payment") { record() }
+                Button("Record Payment") { PendingEdits.commit { record() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canRecord)
             }

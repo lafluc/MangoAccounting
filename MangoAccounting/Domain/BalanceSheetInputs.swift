@@ -190,6 +190,12 @@ struct BalanceSheetStore {
 
     static let storageKey = "balanceSheetInputs"
 
+    /// Where `startOver(_:)` keeps the stored JSON of years this version
+    /// could not read, unchanged: `{ "2024": … }`, with a later copy of the
+    /// same year under "2024-2". Export All Data writes it out
+    /// (`DataExport.keptUnreadableValues`).
+    static let keptUnreadableKey = "balanceSheetInputs-unreadable"
+
     var defaults: UserDefaults = .standard
 
     /// What the stored JSON holds, year by year.
@@ -277,6 +283,66 @@ struct BalanceSheetStore {
             stored.years.removeValue(forKey: key)
         }
         guard let data = Self.encode(stored) else { return false }
+        defaults.set(data, forKey: Self.storageKey)
+        return true
+    }
+
+    /// Starts a year whose stored figures cannot be read over without
+    /// figures: its stored JSON moves, unchanged, to the copies kept under
+    /// `keptUnreadableKey`, and the year then reads as empty. Returns the
+    /// moved JSON; nil, with nothing changed, when the year can be read, when
+    /// the stored value is damaged as a whole, or when the kept copies cannot
+    /// be read (they are never written over).
+    @discardableResult
+    func startOver(_ year: Int) -> Data? {
+        var stored = contents()
+        let key = FiscalCalendar.yearText(year)
+        guard !stored.isDamaged, let raw = stored.unreadable[key] else { return nil }
+        var kept: [String: Data] = [:]
+        if let existing = defaults.data(forKey: Self.keptUnreadableKey), !existing.isEmpty {
+            guard let members = JSONObjectSlices.members(of: existing) else { return nil }
+            kept = Dictionary(members.map { ($0.key, $0.value) }, uniquingKeysWith: { first, _ in first })
+        }
+        var name = key
+        var copy = 2
+        while kept[name] != nil {
+            name = "\(key)-\(copy)"
+            copy += 1
+        }
+        kept[name] = raw
+        stored.unreadable.removeValue(forKey: key)
+        guard let keptData = JSONObjectSlices.object(kept), let data = Self.encode(stored) else { return nil }
+        defaults.set(keptData, forKey: Self.keptUnreadableKey)
+        defaults.set(data, forKey: Self.storageKey)
+        return raw
+    }
+
+    /// Takes back `startOver(_:)` of `year`, whose stored JSON was `raw`: the
+    /// JSON returns as the year's stored figures, and its latest kept copy
+    /// goes. Refused (false) once the year has figures again.
+    @discardableResult
+    func putBack(_ year: Int, raw: Data) -> Bool {
+        var stored = contents()
+        let key = FiscalCalendar.yearText(year)
+        guard !stored.isDamaged, stored.years[key] == nil, stored.unreadable[key] == nil else { return false }
+        stored.unreadable[key] = raw
+        guard let data = Self.encode(stored) else { return false }
+        if let existing = defaults.data(forKey: Self.keptUnreadableKey),
+           let members = JSONObjectSlices.members(of: existing) {
+            var kept = Dictionary(members.map { ($0.key, $0.value) }, uniquingKeysWith: { first, _ in first })
+            let copyNumber = { (name: String) in name == key ? 1 : Int(name.dropFirst(key.count + 1)) ?? 0 }
+            let copies = kept.filter { name, value in
+                value == raw && (name == key || name.hasPrefix(key + "-"))
+            }
+            if let latest = copies.keys.max(by: { copyNumber($0) < copyNumber($1) }) {
+                kept.removeValue(forKey: latest)
+                if kept.isEmpty {
+                    defaults.removeObject(forKey: Self.keptUnreadableKey)
+                } else if let keptData = JSONObjectSlices.object(kept) {
+                    defaults.set(keptData, forKey: Self.keptUnreadableKey)
+                }
+            }
+        }
         defaults.set(data, forKey: Self.storageKey)
         return true
     }

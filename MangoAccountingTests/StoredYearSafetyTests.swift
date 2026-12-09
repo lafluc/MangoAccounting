@@ -153,15 +153,15 @@ struct BalanceSheetStoreSafetyTests {
         let editor = ReportBalanceEditor(year: 2024, store: balance.store, isLocked: false) { logged.append($0) }
         #expect(editor.isUnreadable)
         for list in BalanceSheetList.allCases {
-            #expect(!editor.setLines([BalanceSheetLine(name: "X", amount: 1)], for: list))
-            #expect(!editor.clearFigure(list))
+            #expect(editor.setLines([BalanceSheetLine(name: "X", amount: 1)], for: list) == .refused)
+            #expect(editor.clearFigure(list) == .refused)
         }
-        #expect(!editor.setTreatsDifferenceAsPrivate(true))
+        #expect(editor.setTreatsDifferenceAsPrivate(true) == .refused)
         #expect(logged.isEmpty)
         #expect(storedText(balance) == Self.stored)
 
         let neighbour = ReportBalanceEditor(year: 2025, store: balance.store, isLocked: false) { logged.append($0) }
-        #expect(neighbour.setLines([BalanceSheetLine(name: "UBS", amount: 3)], for: .liquidAssets))
+        #expect(neighbour.setLines([BalanceSheetLine(name: "UBS", amount: 3)], for: .liquidAssets) == .saved)
         #expect(logged.count == 1)
         #expect(storedText(balance).contains(Self.damagedYear))
     }

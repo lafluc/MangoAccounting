@@ -101,12 +101,14 @@ enum DataExport {
     /// Stored values this version could not read, each kept unchanged under a
     /// key of its own so that the next save does not write over it
     /// (`CategoryManager.keepUnreadableList`, `InvoiceFormAutosave.load`,
-    /// `FiscalYearLock`), and the file the export writes it to.
+    /// `FiscalYearLock`, `BalanceSheetStore.startOver`), and the file the
+    /// export writes it to.
     static let keptUnreadableValues: [(key: String, file: String)] = [
         (CategoryManager.incomeStorageKey + "-unreadable", "income-categories-unreadable.json"),
         (CategoryManager.expenseStorageKey + "-unreadable", "expense-categories-unreadable.json"),
         (InvoiceFormAutosave.unreadableKey, "invoice-in-progress-unreadable.json"),
         (FiscalYearLock.damagedValueKey, "closed-years-unreadable.json"),
+        (BalanceSheetStore.keptUnreadableKey, "balance-sheet-kept-unreadable.json"),
     ]
 
     /// The kept values `defaults` holds, by export file, in the order above.

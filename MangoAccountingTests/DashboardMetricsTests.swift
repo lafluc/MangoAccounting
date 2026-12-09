@@ -69,6 +69,43 @@ struct DashboardMetricsTests {
         #expect(kept == [early])
     }
 
+    @Test("bounded windows end at the start of tomorrow; all time keeps future-dated entries")
+    func windowsEndToday() {
+        let now = zurichDate(2026, 12, 9, hour: 15)
+        #expect(DashboardTimeframe.last30Days.end(now: now) == zurichDate(2026, 12, 10, hour: 0))
+        #expect(DashboardTimeframe.yearToDate.end(now: now) == zurichDate(2026, 12, 10, hour: 0))
+        #expect(DashboardTimeframe.allTime.end(now: now) == nil)
+
+        let today = entry(.expense, 50, zurichDate(2026, 12, 9, hour: 23))
+        let tomorrow = entry(.expense, 400, zurichDate(2026, 12, 10, hour: 0))
+        let nextJanuary = entry(.expense, 2_000, zurichDate(2027, 1, 15))
+        let all = [today, tomorrow, nextJanuary]
+        for timeframe in [DashboardTimeframe.last30Days, .last90Days, .yearToDate] {
+            #expect(DashboardMetrics.entries(all, in: timeframe, now: now) == [today], "\(timeframe)")
+        }
+        #expect(DashboardMetrics.entries(all, in: .allTime, now: now) == all)
+        #expect(DashboardMetrics.totals(DashboardMetrics.entries(all, in: .yearToDate, now: now)).expense == 50)
+    }
+
+    @Test("the end of a day with a clock change is found by the calendar, not by adding 24 hours")
+    func windowEndOnClockChange() {
+        // 25 October 2026 has 25 hours in Zurich: clocks go back at 03:00.
+        let now = zurichDate(2026, 10, 25, hour: 12)
+        #expect(DashboardTimeframe.last30Days.end(now: now) == zurichDate(2026, 10, 26, hour: 0))
+        var lateEvening = DateComponents()
+        (lateEvening.year, lateEvening.month, lateEvening.day, lateEvening.hour, lateEvening.minute) = (2026, 10, 25, 23, 30)
+        let late = entry(.income, 1, FiscalCalendar.calendar.date(from: lateEvening))
+        #expect(DashboardMetrics.entries([late], in: .last30Days, now: now) == [late])
+    }
+
+    @Test("the recent-transactions list and the figures use the same rule")
+    func sharedFilter() {
+        let now = zurichDate(2026, 12, 9, hour: 15)
+        let dates: [Date?] = [zurichDate(2026, 12, 1), zurichDate(2026, 12, 20), zurichDate(2027, 1, 15), nil]
+        #expect(DashboardTimeframe.last30Days.filter(dates, now: now) { $0 } == [zurichDate(2026, 12, 1)])
+        #expect(DashboardTimeframe.allTime.filter(dates, now: now) { $0 }.count == 4)
+    }
+
     @Test("an undated entry belongs to all time only")
     func undatedEntries() {
         let undated = entry(.income, 5, nil)

@@ -187,6 +187,9 @@ final class PersistenceController: ObservableObject {
         // The archive is a single shared folder; only the real store logs it.
         if !isInMemory {
             DocumentStore.shared.auditHandler = AuditTrail.documentAuditHandler(context: viewContext)
+            DocumentStore.shared.loggedChecksum = AuditTrail.loggedChecksumLookup(
+                coordinator: container.persistentStoreCoordinator
+            )
             // Before anything can delete or renumber an invoice archived by an
             // earlier version, its number is written to the issued-number
             // registry, so it is never offered again.

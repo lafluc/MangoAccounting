@@ -136,11 +136,13 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         isOpenReceivable(asOf: asOf) ? Money.roundToCents(total ?? 0) : 0
     }
 
-    /// The fiscal years at whose 31 December `old` and `new` add different
-    /// amounts to the open receivables: a change of status or of the amount.
-    /// Checked from the earlier invoice year through the current year (`now`)
-    /// or the last year a payment or cancellation date falls in. `new` is nil
-    /// for a deletion.
+    /// The fiscal years whose receivables `old` and `new` change: each year
+    /// at whose 31 December they add different amounts to the open
+    /// receivables (a change of status or of the amount), and the year after
+    /// it, which starts from those receivables. Checked from the earlier
+    /// invoice year through the current year (`now`) or the last year a
+    /// payment or cancellation date falls in; a following year after that
+    /// has not started and is left out. `new` is nil for a deletion.
     static func receivableYearsChanged(from old: SavedDocument, to new: SavedDocument?, now: Date = .now) -> [Int] {
         let versions = [old] + (new.map { [$0] } ?? [])
         let invoiceYears = versions.map { FiscalCalendar.year(of: $0.invoiceDate ?? $0.date) }
@@ -148,10 +150,12 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         let first = invoiceYears.min() ?? FiscalCalendar.year(of: now)
         let last = max(FiscalCalendar.year(of: now), eventYears.max() ?? first, invoiceYears.max() ?? first)
         guard first <= last else { return [] }
-        return (first...last).filter { year in
+        let yearEnds = (first...last).filter { year in
             let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
             return old.openReceivableAmount(asOf: end) != (new?.openReceivableAmount(asOf: end) ?? 0)
         }
+        let following = yearEnds.map { $0 + 1 }.filter { $0 <= last }
+        return Set(yearEnds + following).sorted()
     }
 
     /// The fiscal year the document belongs to: for an invoice the year of its
@@ -179,14 +183,27 @@ struct SavedDocument: Identifiable, Codable, Hashable {
 
 /// Whether an archived PDF is still the file that was archived.
 enum IntegrityStatus: Equatable {
-    /// The file matches the hash recorded when it was archived.
+    /// The file matches every checksum recorded when it was archived.
     case verified
-    /// The file differs from what was archived.
+    /// The file differs from a checksum recorded when it was archived.
     case modified
     /// Archived before hashes were recorded; nothing to compare with.
     case noHash
     /// The PDF is not in the archive folder.
     case missingFile
+
+    /// The status of a file with the checksum `actual`, compared with the
+    /// checksum in the archive's index and the one in the change log (nil
+    /// where none was recorded). Either one that differs makes the file
+    /// modified: whoever edits the PDF and the index alike still differs
+    /// from the change log.
+    static func of(actual: String, indexed: String?, logged: String?) -> IntegrityStatus {
+        let recorded = [indexed, logged]
+            .compactMap { $0?.lowercased() }
+            .filter { !$0.isEmpty }
+        guard !recorded.isEmpty else { return .noHash }
+        return recorded.allSatisfy { $0 == actual.lowercased() } ? .verified : .modified
+    }
 }
 
 /// An archive change for the change log. Passed to `DocumentStore.auditHandler`
@@ -218,6 +235,9 @@ enum DocumentStoreError: LocalizedError {
     /// The change would alter the open receivables at the end of these closed
     /// fiscal years.
     case closedYears([Int])
+    /// The change log could not record the change. The change was undone;
+    /// `undone` is false when part of it could not be put back.
+    case changeLogFailed(undone: Bool)
 
     var errorDescription: String? { message(language: AppLanguage.current) }
 
@@ -244,9 +264,13 @@ enum DocumentStoreError: LocalizedError {
             return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.", language: language)
         case .closedYears(let years):
             return String(
-                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
+                format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
                 years.map(FiscalCalendar.yearText).joined(separator: ", ")
             )
+        case .changeLogFailed(let undone):
+            return undone
+                ? AppLanguage.localized("The change could not be recorded in the change log, so it was undone. Please try again.", language: language)
+                : AppLanguage.localized("The change could not be recorded in the change log, and it could not be undone completely. Check the archive before you continue.", language: language)
         }
     }
 }
@@ -284,9 +308,19 @@ final class DocumentStore {
     /// exercise the real read/write paths without touching the user's documents.
     private let rootOverride: URL?
 
-    /// Receives every archive change (save, delete, payment, cancellation) after
-    /// it has been written. Installed at launch to write the change log.
-    var auditHandler: ((DocumentAuditRecord) -> Void)?
+    /// Receives the change-log records of every archive change (save, delete,
+    /// payment, cancellation) after it has been written, and returns whether
+    /// they were saved. When they were not, the change is undone and the
+    /// caller gets `DocumentStoreError.changeLogFailed`. Installed at launch
+    /// to write the change log; called outside the store's lock, because it
+    /// waits for the view context's queue.
+    var auditHandler: (([DocumentAuditRecord]) -> Bool)?
+
+    /// The SHA-256 that the change log recorded when the document was last
+    /// archived; nil when the log has no such event (documents archived by
+    /// 1.x, or a change log that was started over). Installed at launch;
+    /// called off the main thread.
+    var loggedChecksum: ((SavedDocument) -> String?)?
 
     private init() {
         self.rootOverride = nil
@@ -452,6 +486,93 @@ final class DocumentStore {
         }
     }
 
+    /// What a write changes in the archive folder: files and index rows as
+    /// they were before the write and as it left them. When the change log
+    /// cannot record the write, `undoLocked(_:)` puts them back.
+    private struct Undo {
+        var files: [(url: URL, before: Data?, after: Data?)] = []
+        var rows: [(id: String, before: SavedDocument?, after: SavedDocument?)] = []
+
+        /// Notes a file before the write changes it.
+        mutating func keep(_ url: URL?) {
+            guard let url, !files.contains(where: { $0.url == url }) else { return }
+            files.append((url, try? Data(contentsOf: url), nil))
+        }
+
+        /// Notes the rows with these ids as `index` holds them before the write.
+        mutating func keepRows(_ ids: [String], of index: [SavedDocument]) {
+            for id in ids where !rows.contains(where: { $0.id == id }) {
+                rows.append((id, index.first { $0.id == id }, nil))
+            }
+        }
+
+        /// Notes what the write left: the files as they are now, and the rows
+        /// as in `index`, the index it wrote.
+        mutating func written(index: [SavedDocument]) {
+            files = files.map { ($0.url, $0.before, try? Data(contentsOf: $0.url)) }
+            rows = rows.map { row in (row.id, row.before, index.first { $0.id == row.id }) }
+        }
+    }
+
+    /// Puts back the files and index rows of `undo` that are still as the
+    /// write left them. Returns false when one of them changed since, or
+    /// could not be put back.
+    private func undoLocked(_ undo: Undo) -> Bool {
+        var complete = true
+        let rows = undo.rows.filter { $0.before != $0.after }
+        if !rows.isEmpty {
+            do {
+                var index = try loadIndexLocked()
+                for row in rows {
+                    guard index.first(where: { $0.id == row.id }) == row.after else {
+                        complete = false
+                        continue
+                    }
+                    index.removeAll { $0.id == row.id }
+                    if let before = row.before { index.append(before) }
+                }
+                try writeIndexLocked(index)
+            } catch {
+                complete = false
+            }
+        }
+        for file in undo.files where file.before != file.after {
+            guard (try? Data(contentsOf: file.url)) == file.after else {
+                complete = false
+                continue
+            }
+            do {
+                if let before = file.before {
+                    try before.write(to: file.url, options: .atomic)
+                } else {
+                    try FileManager.default.removeItem(at: file.url)
+                }
+            } catch {
+                complete = false
+            }
+        }
+        return complete
+    }
+
+    /// Hands `records` to the change log. True when they were saved, and
+    /// when the store has no change log (`auditHandler` is nil, as in tests).
+    private func log(_ records: [DocumentAuditRecord]) -> Bool {
+        guard !records.isEmpty, let auditHandler else { return true }
+        return auditHandler(records)
+    }
+
+    /// Takes back a write whose change-log records could not be saved, and
+    /// returns the error to throw. The issued-number registry keeps a number
+    /// the write added: the PDF may already have been printed or sent.
+    private func rollBack(_ undo: Undo) -> DocumentStoreError {
+        lock.lock()
+        let undone = undoLocked(undo)
+        lock.unlock()
+        if !undone { NSLog("DocumentStore: a change the change log could not record was not undone completely") }
+        postChange()
+        return .changeLogFailed(undone: undone)
+    }
+
     /// The document exactly as a later read returns it: the index stores
     /// dates without fractional seconds, so a value returned straight from a
     /// save would otherwise not compare equal to the same row read back.
@@ -543,14 +664,18 @@ final class DocumentStore {
         return try? Data(contentsOf: url)
     }
 
-    /// Compares the archived PDF with the hash recorded when it was saved.
+    /// Compares the archived PDF with the checksums recorded when it was
+    /// archived: the one in the archive's index and the one in the change log
+    /// (`loggedChecksum`). A document the change log has no checksum for is
+    /// compared with the index alone.
     func verifyIntegrity(of document: SavedDocument) -> IntegrityStatus {
         guard let url = try? fileURL(for: document),
               FileManager.default.fileExists(atPath: url.path),
               let data = try? Data(contentsOf: url)
         else { return .missingFile }
-        guard let expected = document.sha256?.lowercased(), !expected.isEmpty else { return .noHash }
-        return Self.sha256Hex(data) == expected ? .verified : .modified
+        return IntegrityStatus.of(
+            actual: Self.sha256Hex(data), indexed: document.sha256, logged: loggedChecksum?(document)
+        )
     }
 
     // MARK: - Writing
@@ -571,9 +696,11 @@ final class DocumentStore {
         var stored = document
         let previous: SavedDocument?
         var previousPDF: Data?
+        var undo = Undo()
         do {
             var index = try loadIndexLocked()
             previous = index.first { $0.id == document.id }
+            undo.keepRows([document.id], of: index)
             if document.type == .invoice { syncIssuedNumbersLocked(with: index) }
 
             stored.fileName = Self.uniqueFileName(
@@ -590,10 +717,12 @@ final class DocumentStore {
 
             let url = try fileURL(for: stored)
             let bytesAtTarget = try? Data(contentsOf: url)
+            undo.keep(url)
             if let previous {
                 previousPDF = Self.fileKey(of: previous) == Self.fileKey(of: stored)
                     ? bytesAtTarget
                     : storedFilesLocked(of: previous).pdf
+                undo.keep(try? fileURL(for: previous))
             }
             do {
                 try data.write(to: url, options: .atomic)
@@ -617,6 +746,7 @@ final class DocumentStore {
                !Self.sharesPDF(previous, with: index), let oldURL = try? fileURL(for: previous) {
                 try? FileManager.default.removeItem(at: oldURL)
             }
+            undo.written(index: index)
         } catch {
             lock.unlock()
             throw error
@@ -631,7 +761,9 @@ final class DocumentStore {
             if previous.fileName != stored.fileName { details["previousFileName"] = previous.fileName }
             if let previousPDF, previousPDF != data { attachment = (previousPDF, previous.fileName) }
         }
-        audit(.archiveDocument, stored, details: details, attachment: attachment)
+        guard log([record(.archiveDocument, stored, details: details, attachment: attachment)]) else {
+            throw rollBack(undo)
+        }
         postChange()
         return stored
     }
@@ -649,6 +781,7 @@ final class DocumentStore {
     func delete(document: SavedDocument) throws {
         lock.lock()
         var record: DocumentAuditRecord
+        var undo = Undo()
         do {
             var index = try loadIndexLocked()
             guard let entry = index.first(where: { $0.id == document.id }) else {
@@ -657,6 +790,9 @@ final class DocumentStore {
             // Its number stays issued, also when this archive had no registry yet.
             if entry.type == .invoice { syncIssuedNumbersLocked(with: index) }
             let removed = storedFilesLocked(of: entry)
+            undo.keepRows([entry.id], of: index)
+            undo.keep(try? fileURL(for: entry))
+            if entry.type == .invoice { undo.keep(try? draftURL(for: entry)) }
 
             index.removeAll { $0.id == entry.id }
             try writeIndexLocked(index)
@@ -684,12 +820,13 @@ final class DocumentStore {
             )
             record.attachmentData = removed.pdf
             record.attachmentFilename = removed.pdf == nil ? nil : entry.fileName
+            undo.written(index: index)
         } catch {
             lock.unlock()
             throw error
         }
         lock.unlock()
-        auditHandler?(record)
+        guard log([record]) else { throw rollBack(undo) }
         postChange()
     }
 
@@ -866,17 +1003,20 @@ final class DocumentStore {
         let before: SavedDocument
         let updated: SavedDocument
         var details = details
+        var undo = Undo()
         do {
             var index = try loadIndexLocked()
             guard let position = index.firstIndex(where: { $0.id == document.id }) else {
                 throw DocumentStoreError.documentNotFound
             }
+            undo.keepRows([document.id], of: index)
             before = index[position]
             mutate(&index[position])
             index[position] = Self.persisted(index[position])
             updated = index[position]
             details.merge(try review(before, updated)) { _, reviewed in reviewed }
             try writeIndexLocked(index)
+            undo.written(index: index)
         } catch {
             lock.unlock()
             throw error
@@ -885,21 +1025,20 @@ final class DocumentStore {
 
         details["fiscalYear"] = updated.fiscalYear
         details["affectedYears"] = SavedDocument.receivableYearsChanged(from: before, to: updated)
-        audit(action, updated, details: details)
+        guard log([record(action, updated, details: details)]) else { throw rollBack(undo) }
         postChange()
         return updated
     }
 
-    private func audit(
+    private func record(
         _ action: AuditAction, _ document: SavedDocument, details: [String: Any],
         attachment: (data: Data, name: String)? = nil
-    ) {
-        guard let auditHandler else { return }
-        auditHandler(DocumentAuditRecord(
+    ) -> DocumentAuditRecord {
+        DocumentAuditRecord(
             action: action, document: document,
             summary: Self.summary(of: document), details: AuditTrail.json(details),
             attachmentData: attachment?.data, attachmentFilename: attachment?.name
-        ))
+        )
     }
 
     /// Announces a written change (`Notification.Name.archiveDidChange`).
@@ -931,21 +1070,58 @@ final class DocumentStore {
 
 extension AuditTrail {
 
-    /// Adapter for `DocumentStore.auditHandler`: logs archive events in `context`.
-    static func documentAuditHandler(context: NSManagedObjectContext) -> (DocumentAuditRecord) -> Void {
-        { [weak context] record in
-            guard let context else { return }
-            AuditTrail.record(
-                action: record.action,
-                entityKind: record.document.type == .invoice ? .invoice : .report,
-                entityID: record.document.id,
-                reference: record.document.number,
-                summary: record.summary,
-                details: record.details,
-                attachmentData: record.attachmentData,
-                attachmentFilename: record.attachmentFilename,
-                in: context
+    /// Adapter for `DocumentStore.loggedChecksum`: the SHA-256 in the latest
+    /// "saved to archive" event of the document, read through a context of
+    /// its own, so it can be called from any thread.
+    static func loggedChecksumLookup(coordinator: NSPersistentStoreCoordinator) -> (SavedDocument) -> String? {
+        { [weak coordinator] document in
+            guard let coordinator else { return nil }
+            return archivedChecksum(entityID: document.id, coordinator: coordinator)
+        }
+    }
+
+    /// The SHA-256 recorded by the latest `archiveDocument` event of
+    /// `entityID`; nil when there is none, or it records no checksum.
+    static func archivedChecksum(entityID: String, coordinator: NSPersistentStoreCoordinator) -> String? {
+        let reader = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        reader.persistentStoreCoordinator = coordinator
+        var checksum: String?
+        reader.performAndWait {
+            let request = NSFetchRequest<NSDictionary>(entityName: "AuditEvent")
+            request.resultType = .dictionaryResultType
+            request.propertiesToFetch = ["details"]
+            request.predicate = NSPredicate(
+                format: "entityID == %@ AND action == %@", entityID, AuditAction.archiveDocument.rawValue
             )
+            request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+            request.fetchLimit = 1
+            guard let details = (try? reader.fetch(request))?.first?["details"] as? String,
+                  let object = try? JSONSerialization.jsonObject(with: Data(details.utf8)) as? [String: Any],
+                  let value = object["sha256"] as? String, !value.isEmpty
+            else { return }
+            checksum = value.lowercased()
+        }
+        return checksum
+    }
+
+    /// Adapter for `DocumentStore.auditHandler`: logs the events of one
+    /// archive change in one save on the store of `context`, and returns
+    /// whether they were saved.
+    static func documentAuditHandler(context: NSManagedObjectContext) -> ([DocumentAuditRecord]) -> Bool {
+        { [weak context] records in
+            guard let context else { return false }
+            return AuditTrail.record(records.map { record in
+                PendingEvent(
+                    action: record.action,
+                    entityKind: record.document.type == .invoice ? .invoice : .report,
+                    entityID: record.document.id,
+                    reference: record.document.number,
+                    summary: record.summary,
+                    details: record.details,
+                    attachmentData: record.attachmentData,
+                    attachmentFilename: record.attachmentFilename
+                )
+            }, in: context)
         }
     }
 }
@@ -1180,13 +1356,7 @@ extension DocumentStore {
     /// written, the files this save overwrote are put back.
     @discardableResult
     func save(invoice draft: InvoiceDraft, pdf: Data, replacing previous: SavedDocument?) throws -> SavedDocument {
-        var document = SavedDocument(
-            number: draft.number,
-            fileName: Self.invoiceFileName(for: draft.number),
-            date: draft.invoiceDate,
-            type: .invoice,
-            clientName: draft.clientName
-        )
+        var document = Self.invoiceEntry(for: draft, editing: nil)
 
         let source: Data
         do {
@@ -1199,11 +1369,13 @@ extension DocumentStore {
         }
 
         var records: [DocumentAuditRecord] = []
+        var undo = Undo()
         lock.lock()
         do {
             var index = try loadIndexLocked()
             // The invoice being edited as stored now; the caller's copy may be stale.
             let edited = previous.flatMap { old in index.first { $0.id == old.id } }
+            document = Self.invoiceEntry(for: draft, editing: edited)
             // A different archived invoice that already has the new number.
             let overwritten = index.first { $0.id == document.id && $0.id != edited?.id }
 
@@ -1212,25 +1384,14 @@ extension DocumentStore {
 
             var ownIDs: Set<String> = [document.id]
             if let edited { ownIDs.insert(edited.id) }
+            undo.keepRows(ownIDs.sorted(), of: index)
             // An edit that keeps its number keeps its file.
             let preferredName = edited.flatMap { $0.id == document.id ? $0.fileName : nil } ?? document.fileName
             document.fileName = Self.uniqueFileName(
                 preferredName, for: ownIDs, in: index, existingFiles: existingFileNamesLocked()
             )
-            document.total = draft.total
-            document.currency = "CHF"
-            document.invoiceDate = draft.invoiceDate
-            document.dueDate = draft.dueDate
             document.sha256 = Self.sha256Hex(pdf)
             document.archivedAt = Date()
-            if let edited {
-                document.paidDate = edited.paidDate
-                document.paidAmount = edited.paidAmount
-                document.cancelledDate = edited.cancelledDate
-                document.paymentStatusTracked = edited.paymentStatusTracked
-            } else {
-                document.paymentStatusTracked = true
-            }
 
             let pdfURL = try fileURL(for: document)
             let sourceURL = try draftURL(for: document)
@@ -1240,6 +1401,12 @@ extension DocumentStore {
             let sourceAtTarget = try? Data(contentsOf: sourceURL)
             let editedFiles = edited.map { storedFilesLocked(of: $0) }
             let overwrittenFiles = overwritten.map { storedFilesLocked(of: $0) }
+            undo.keep(pdfURL)
+            undo.keep(sourceURL)
+            for replaced in [edited, overwritten].compactMap({ $0 }) {
+                undo.keep(try? fileURL(for: replaced))
+                undo.keep(try? draftURL(for: replaced))
+            }
 
             do {
                 try pdf.write(to: pdfURL, options: .atomic)
@@ -1301,20 +1468,85 @@ extension DocumentStore {
                 if let old = files.pdf, old != pdf { attachment = old }
             }
             if let overwritten { details["overwrote"] = overwritten.number }
+            details["affectedYears"] = Self.receivableYearsChanged(
+                saving: document, edited: edited, overwritten: overwritten
+            )
             records.append(DocumentAuditRecord(
                 action: .archiveDocument, document: document,
                 summary: Self.summary(of: document), details: AuditTrail.json(details),
                 attachmentData: attachment, attachmentFilename: attachment == nil ? nil : edited?.fileName
             ))
+            undo.written(index: index)
         } catch {
             lock.unlock()
             throw error
         }
         lock.unlock()
 
-        for record in records { auditHandler?(record) }
+        guard log(records) else { throw rollBack(undo) }
         postChange()
         return document
+    }
+
+    /// The index entry `save(invoice:pdf:replacing:)` stores for `draft`,
+    /// apart from its file name, checksum and archive time: the amount, the
+    /// invoice date and the due date of the draft, and the payment status of
+    /// `edited`, the stored invoice being edited. A new invoice is tracked
+    /// and unpaid.
+    static func invoiceEntry(for draft: InvoiceDraft, editing edited: SavedDocument?) -> SavedDocument {
+        var document = SavedDocument(
+            number: draft.number,
+            fileName: invoiceFileName(for: draft.number),
+            date: draft.invoiceDate,
+            type: .invoice,
+            clientName: draft.clientName
+        )
+        document.total = draft.total
+        document.currency = "CHF"
+        document.invoiceDate = draft.invoiceDate
+        document.dueDate = draft.dueDate
+        if let edited {
+            document.paidDate = edited.paidDate
+            document.paidAmount = edited.paidAmount
+            document.cancelledDate = edited.cancelledDate
+            document.paymentStatusTracked = edited.paymentStatusTracked
+        } else {
+            document.paymentStatusTracked = true
+        }
+        return document
+    }
+
+    /// The fiscal years whose receivables saving the invoice `entry` changes
+    /// (see `SavedDocument.receivableYearsChanged`): compared with `edited`,
+    /// the stored invoice being edited, or for a new invoice with an
+    /// untracked placeholder, which adds nothing; and `overwritten`, another
+    /// stored invoice with the same number, which the save removes.
+    static func receivableYearsChanged(
+        saving entry: SavedDocument, edited: SavedDocument?, overwritten: SavedDocument?, now: Date = .now
+    ) -> [Int] {
+        var years = Set<Int>()
+        if let edited {
+            years.formUnion(SavedDocument.receivableYearsChanged(from: edited, to: entry, now: now))
+        } else {
+            var placeholder = entry
+            placeholder.paymentStatusTracked = false
+            years.formUnion(SavedDocument.receivableYearsChanged(from: placeholder, to: entry, now: now))
+        }
+        if let overwritten {
+            years.formUnion(SavedDocument.receivableYearsChanged(from: overwritten, to: nil, now: now))
+        }
+        return years.sorted()
+    }
+
+    /// The fiscal years whose receivables saving `draft` in place of
+    /// `previous` would change, from the archive as it is stored now; as
+    /// `save(invoice:pdf:replacing:)` will log them.
+    func receivableYearsChanged(saving draft: InvoiceDraft, replacing previous: SavedDocument?, now: Date = .now) throws -> [Int] {
+        let index = try documents()
+        let edited = previous.flatMap { old in index.first { $0.id == old.id } }
+        let entry = Self.persisted(Self.invoiceEntry(for: draft, editing: edited))
+        let overwritten = index.first { $0.id == entry.id && $0.id != edited?.id }
+        return Self.receivableYearsChanged(saving: entry, edited: edited, overwritten: overwritten, now: now)
     }
 
     fileprivate func removeDraftFileLocked(for document: SavedDocument) {
