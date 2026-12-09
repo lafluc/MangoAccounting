@@ -54,6 +54,7 @@ FRK_VARIANTS = {
     r"Geschäftsjahre?n?|Gschäftsjahre?n?|Geschäftsjohr": "Gschäftsjohr",
     r"[Jj]ahr": "Johr",
     r"[Rr]echnungen\b": "Rechnunga",
+    r"[Uu]nbezahlt|Lieferantenrechnung": "unzahlt / Lieferantnrechnung",
     r"[Bb]uchungen\b": "Buchunga",
     r"Dateien\b|Dateia\b": "Datein",
     r"Anlagen|Anlachen|Anlachn|Anlage(?!n)": "Anlagn",

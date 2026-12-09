@@ -365,7 +365,7 @@ struct ReportBlockBuilder {
         let markName = "«\(CategoryMark.goodsAndMaterials.germanName)»"
         if !knowsPayments {
             notes.append(
-                "Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgaben-Kategorie ist als \(markName) "
+                "Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgabenkategorie ist als \(markName) "
                     + "gekennzeichnet, darum kennt die App diese Zahlungen nicht. Der Waren- und Materialaufwand (e) "
                     + "und der Bruttogewinn (Ziffer 3) sind nicht ermittelt."
             )

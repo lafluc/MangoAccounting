@@ -922,7 +922,7 @@ struct GoodsDebtTests {
             #expect(printedRows.contains(row), "\(row)")
         }
         #expect(PrintedReport.paragraphs(report).contains {
-            $0.hasPrefix("Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet")
+            $0.hasPrefix("Zahlungen für Waren- und Materialeinkäufe (b): Keine Ausgabenkategorie ist als «Waren und Material» gekennzeichnet")
         })
         // a + c - d is what the stock and the goods debts add to the cost of
         // goods: the stock change plus the change in goods debts.
