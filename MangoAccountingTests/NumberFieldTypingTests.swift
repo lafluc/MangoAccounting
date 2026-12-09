@@ -197,7 +197,7 @@ private final class TypingHost {
     }
 }
 
-// Nested in the suite that types the whole text at once, so the two never
+// Nested in the suite that pastes the whole text at once, so the two never
 // run at the same time: that one turns the main run loop while it waits,
 // which ran these tests' steps in between its own.
 extension NumberFieldEditingTests {

@@ -114,63 +114,6 @@ extension FormatStyle where Self == SwissNumberFormatStyle {
     }
 }
 
-/// The format of a number field whose value may be missing: an amount not
-/// typed yet, kilometres, an exchange rate.
-///
-/// SwiftUI sets a `Double?` bound through a format of `Double` to nil
-/// whenever the format refuses the typed text, which empties the field: a
-/// distance typed as "120 km" would be saved as no distance. This style's
-/// input is the optional itself, so the field behaves like one bound to a
-/// `Double`: text the rule refuses leaves the last valid value, which the
-/// field shows again. Only an empty field means no value.
-struct SwissOptionalNumberFormatStyle: ParseableFormatStyle {
-    var number: SwissNumberFormatStyle
-
-    func format(_ value: Double?) -> String {
-        value.map(number.format) ?? ""
-    }
-
-    var parseStrategy: Strategy { Strategy(number: number.parseStrategy) }
-
-    struct Strategy: ParseStrategy {
-        var number: SwissNumberFormatStyle.Strategy
-
-        func parse(_ value: String) throws -> Double? {
-            do {
-                return try number.parse(value)
-            } catch SwissNumberParser.Failure.empty {
-                return nil
-            }
-        }
-    }
-}
-
-extension FormatStyle where Self == SwissOptionalNumberFormatStyle {
-    /// An optional number; see `swissNumber(fractionDigits:language:)`.
-    static func swissOptionalNumber(
-        fractionDigits: ClosedRange<Int> = 0...6,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        SwissOptionalNumberFormatStyle(number: .swissNumber(fractionDigits: fractionDigits, language: language))
-    }
-
-    /// An optional amount of money; see `swissAmount(fractionDigits:language:)`.
-    static func swissOptionalAmount(
-        fractionDigits: ClosedRange<Int>,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        SwissOptionalNumberFormatStyle(number: .swissAmount(fractionDigits: fractionDigits, language: language))
-    }
-
-    /// An optional amount of money with exactly `fractionDigits` decimals.
-    static func swissOptionalAmount(
-        exactFractionDigits fractionDigits: Int,
-        language: String = AppLanguage.current
-    ) -> SwissOptionalNumberFormatStyle {
-        swissOptionalAmount(fractionDigits: fractionDigits...fractionDigits, language: language)
-    }
-}
-
 // MARK: - Amounts
 
 /// An amount in Swiss format ("CHF 1’234.50") with tabular digits, for

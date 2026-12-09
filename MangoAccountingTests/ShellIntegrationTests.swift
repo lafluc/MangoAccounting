@@ -102,6 +102,7 @@ struct SwissNumberFieldTests {
         for language in ["en", "de", "frk"] {
             let style = SwissNumberFormatStyle.swissNumber(exactFractionDigits: 2, language: language)
             #expect(try style.parseStrategy.parse(style.format(1_234_567.89)) == 1_234_567.89)
+            #expect(try style.parseStrategy.parse(style.format(-1_234_567.89)) == -1_234_567.89)
         }
     }
 
@@ -176,30 +177,6 @@ struct SwissNumberFieldTests {
         #expect(try SwissNumberFormatStyle.swissNumber(fractionDigits: 0...3, language: language).parseStrategy.parse("1,500") == 1.5)
         // An amount is shown as before.
         #expect(SwissNumberFormatStyle.swissAmount(exactFractionDigits: 2, language: language).format(9_550.5) == "9\u{2019}550.50")
-    }
-
-    @Test("an optional field shows nothing as empty, reads empty text as no value and refuses what the rule refuses",
-          arguments: ["en", "de", "frk"])
-    func optionalFields(language: String) throws {
-        let amount = SwissOptionalNumberFormatStyle.swissOptionalAmount(exactFractionDigits: 2, language: language)
-        #expect(amount.format(nil) == "")
-        #expect(amount.format(9_550.5) == "9\u{2019}550.50")
-        #expect(try amount.parseStrategy.parse("") == nil)
-        #expect(try amount.parseStrategy.parse("  ") == nil)
-        #expect(try amount.parseStrategy.parse("12,50") == 12.5)
-        #expect(try amount.parseStrategy.parse(amount.format(-1_234_567.89)) == -1_234_567.89)
-        #expect(throws: SwissNumberParser.Failure.ambiguous) { try amount.parseStrategy.parse("1.500") }
-        #expect(throws: SwissNumberParser.Failure.invalid) { try amount.parseStrategy.parse("CHF 12") }
-        #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try amount.parseStrategy.parse("0.125") }
-
-        let kilometres = SwissOptionalNumberFormatStyle.swissOptionalNumber(fractionDigits: 0...1, language: language)
-        #expect(kilometres.format(85.5) == "85.5")
-        #expect(try kilometres.parseStrategy.parse("1’500") == 1_500)
-        #expect(throws: SwissNumberParser.Failure.tooManyDecimals) { try kilometres.parseStrategy.parse("12.25") }
-        #expect(throws: SwissNumberParser.Failure.invalid) { try kilometres.parseStrategy.parse("120 km") }
-        let rate = SwissOptionalNumberFormatStyle.swissOptionalNumber(fractionDigits: 0...6, language: language)
-        #expect(try rate.parseStrategy.parse("0,93") == 0.93)
-        #expect(try rate.parseStrategy.parse("1.125") == 1.125)
     }
 
     @Test("a whole number of days is read by the same rule", arguments: ["en", "de", "frk"])
