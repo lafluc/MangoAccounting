@@ -171,10 +171,6 @@
     "de": "Die App trennt die Vorsteuer nicht ab: Die Zahlungen (b) und die Schulden (c, d) zählen mit der MWST, die sie enthalten.",
     "frk": "Die App trennt die Vorsteuer ned raus: Die Zahlunga (b) und die Schuldn (c, d) zähln mit der MWST, die wo drin is."
   },
-  "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.": {
-    "de": "Die Aufzeichnungen der Ausgaben nennen den Empfänger jeder Ausgabe (ESTV-Wegleitung 15b). Ergänze den Kunden oder Lieferanten in den Buchungen.",
-    "frk": "Die Aufzeichnunga vo de Ausgabn nenna den Empfänger vo jeder Ausgab (ESTV-Wegleitung 15b). Ergänz den Kundn oder Lieferantn in dä Buchunga."
-  },
   "The VAT turnover of %@ reached CHF 100’000 (%@): the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
     "de": "Der MWST-Umsatz %@ hat CHF 100’000 erreicht (%@): Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist.",
     "frk": "Der MWST-Umsatz %@ hot CHF 100’000 erreicht (%@): Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."

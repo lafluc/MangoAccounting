@@ -467,6 +467,15 @@ struct ReportCheckText {
     /// What the VAT threshold counts, and how a first year counts.
     static let vatTurnoverRule = Text("The turnover from supplies in Switzerland and abroad counts, except supplies exempt under Art. 21 Abs. 2 MWSTG: income in categories marked “Not VAT turnover” is left out, and so are lines of “Receivables not invoiced in the app” marked “Not VAT turnover” and invoices open at a year end whose payment is booked in such a category and linked to the invoice. All other open invoices and receivables count. If you booked the payment of an exempt invoice by hand, link it to the invoice in Record Payment: until then, the invoice counts in the year at whose end it was open, and the next year’s VAT turnover is too low by its amount. When a business starts, the turnover expected in the next 12 months decides (Art. 9 Abs. 1 MWSTV); a first year that is not a full year is converted to a full year.")
 
+    /// The records name the recipient of each expense (ESTV Wegleitung 15b),
+    /// in the client / supplier field or in the description; entries from
+    /// before 2.0 have no such field. Entries of a closed year are not edited.
+    static func counterpartyDetail(isClosed: Bool) -> LocalizedStringResource {
+        isClosed
+            ? "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b), in the client / supplier field or in the description. Entries from before version 2.0 have no client / supplier field. This year is closed: check that the descriptions or the receipts name the recipients."
+            : "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b), in the client / supplier field or in the description. Entries from before version 2.0 have no client / supplier field. Where the description does not name the recipient, add the client or supplier in Transactions."
+    }
+
     init(check: ReportCheck, report: AnnualReport) {
         let yearText = FiscalCalendar.yearText(report.year)
         switch check.kind {
@@ -518,7 +527,7 @@ struct ReportCheckText {
             detail = Text("Every transaction needs a voucher (Art. 957a OR). Attach the receipts, or keep the paper ones.")
         case .expensesWithoutCounterparty(let count):
             title = Text("Expenses without client / supplier: \(SwissFormat.count(count))")
-            detail = Text("The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.")
+            detail = Text(Self.counterpartyDetail(isClosed: report.isClosed))
         case .expensesWithoutCategory(let count):
             title = Text("Expenses without a category: \(SwissFormat.count(count))")
             detail = Text("Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.")
