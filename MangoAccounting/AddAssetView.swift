@@ -96,7 +96,8 @@ struct AddAssetView: View {
                     .keyboardShortcut(.cancelAction)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(assetToEdit == nil ? "Save Asset" : "Update Asset") { requestSave() }
+                // Commits a price still being typed before the form is read.
+                Button(assetToEdit == nil ? "Save Asset" : "Update Asset") { PendingEdits.commit { requestSave() } }
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
             }

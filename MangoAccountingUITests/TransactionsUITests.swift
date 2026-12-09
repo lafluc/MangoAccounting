@@ -195,6 +195,34 @@ final class TransactionsUITests: UITestCase {
         dismissSheet()
     }
 
+    /// A changed amount is saved when Update is clicked straight away, without
+    /// Return or Tab: a click on a toolbar button does not end the field's
+    /// editing by itself, so the form ends it before it is read.
+    func testAnEditedAmountIsSavedWithoutReturnOrTab() throws {
+        let row = rowElement(containing: "Studio rent")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.click()
+        app.buttons["Edit"].firstMatch.click()
+        _ = sheet()
+
+        let amount = field(placeholder: "Amount")
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), "the amount field is missing")
+        amount.doubleClick()
+        amount.typeKey("a", modifierFlags: .command)
+        amount.typeText("1250.50")
+        // No Return and no Tab.
+        app.buttons["Update"].firstMatch.click()
+        let saveAnyway = waitForConfirmation("Save Anyway", timeout: 2)
+        if saveAnyway.exists { saveAnyway.click() }
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "the sheet did not close after Update")
+
+        let shown = app.staticTexts.matching(
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "1\u{2019}250.50", "1\u{2019}250.50")
+        ).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 5), "the detail pane does not show the amount typed before Update")
+        attachScreenshot("amount-saved-without-return")
+    }
+
     /// The second reported regression: Duplicate did nothing, because its sheet
     /// was attached to a view that no longer existed once a row was selected.
     func testDuplicateOpensAPrefilledSheet() throws {

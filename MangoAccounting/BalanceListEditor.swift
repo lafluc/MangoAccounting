@@ -237,7 +237,7 @@ struct BalanceListEditorSheet: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save List") { saveDraft() }
+                Button("Save List") { PendingEdits.commit { saveDraft() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!draft.isValid)
             }

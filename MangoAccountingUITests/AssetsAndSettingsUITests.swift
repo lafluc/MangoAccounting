@@ -93,6 +93,32 @@ final class AssetsUITests: UITestCase {
         attachScreenshot("asset-after-roundtrip")
     }
 
+    /// A changed purchase price is saved when Update Asset is clicked straight
+    /// away, without Return or Tab.
+    func testAnEditedPurchasePriceIsSavedWithoutReturnOrTab() throws {
+        let row = rowButton(containing: UITestCase.seededAssetName)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.click()
+        _ = sheet()
+
+        let price = field(placeholder: "0.00")
+        XCTAssertTrue(price.waitForExistence(timeout: 5), "the purchase price field is missing")
+        price.doubleClick()
+        price.typeKey("a", modifierFlags: .command)
+        price.typeText("12000")
+        // No Return and no Tab.
+        app.buttons["Update Asset"].firstMatch.click()
+        let saveAnyway = waitForConfirmation("Save Anyway", timeout: 2)
+        if saveAnyway.exists { saveAnyway.click() }
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "the sheet did not close after Update Asset")
+
+        let updated = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", UITestCase.seededAssetName, "12\u{2019}000.00")
+        ).firstMatch
+        XCTAssertTrue(updated.waitForExistence(timeout: 5), "the asset list does not show the price typed before Update Asset")
+        attachScreenshot("price-saved-without-return")
+    }
+
     func testDeleteAssetAsksFirst() throws {
         let row = rowButton(containing: UITestCase.seededAssetName)
         XCTAssertTrue(row.waitForExistence(timeout: 10))

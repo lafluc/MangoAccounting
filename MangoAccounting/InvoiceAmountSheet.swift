@@ -149,7 +149,9 @@ struct InvoiceAmountSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(purpose == .amountThenOpen ? "Save and Set Open" : "Save Amount") { save() }
+                Button(purpose == .amountThenOpen ? "Save and Set Open" : "Save Amount") {
+                    PendingEdits.commit { save() }
+                }
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
                     .help(purpose == .amountThenOpen

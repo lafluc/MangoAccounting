@@ -352,7 +352,7 @@ struct RecordPaymentSheet: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Record Payment") { record() }
+                Button("Record Payment") { PendingEdits.commit { record() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canRecord)
             }

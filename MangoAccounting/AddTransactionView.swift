@@ -127,7 +127,8 @@ struct AddTransactionView: View {
             // macOS renders it in the sheet's bottom bar, which cannot be clipped
             // at any window size — the original bug was a Save button that could be.
             ToolbarItem(placement: .confirmationAction) {
-                Button(isEditing ? "Update" : "Save") { requestSave() }
+                // Commits an amount still being typed before the form is read.
+                Button(isEditing ? "Update" : "Save") { PendingEdits.commit { requestSave() } }
                     .disabled(!form.canSave || isEnteringCurrency)
                     .keyboardShortcut(.defaultAction)
             }

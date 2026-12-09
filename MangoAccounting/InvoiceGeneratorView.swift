@@ -664,7 +664,9 @@ struct InvoiceGeneratorView: View {
                     .help(Text("Discard this invoice and start a new one"))
             }
             Button {
-                generate()
+                // Commits a quantity or price still being typed before the
+                // invoice is read.
+                PendingEdits.commit { generate() }
             } label: {
                 Label("Generate & Preview PDF", systemImage: "doc.richtext")
             }
