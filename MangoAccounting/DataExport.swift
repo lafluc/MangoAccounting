@@ -646,7 +646,7 @@ enum DataExport {
         var done = 0
 
         var receiptNames = Set<String>()
-        var rows: [[String]] = []
+        var rows = JournalCSV.Rows()
         var bookings: [ReportTransaction] = []
         for item in transactions {
             autoreleasepool {
@@ -665,14 +665,14 @@ enum DataExport {
                         receiptName = ""
                     }
                 }
-                rows.append(JournalCSV.row(for: item, receiptFileName: receiptName))
+                rows.append(item, receiptFileName: receiptName)
                 // Lets Core Data drop the receipt's bytes again.
                 context.refresh(item, mergeChanges: false)
             }
             done += 1
             progress?(done, total)
         }
-        try sink.write(CSVFormat.data(header: JournalCSV.header, rows: rows), to: transactionsFile)
+        try sink.write(CSVFormat.data(header: JournalCSV.header, rows: rows.finished), to: transactionsFile)
         summary.transactionCount = transactions.count
 
         let assets = try context.fetch(NSFetchRequest<AssetItem>(entityName: "AssetItem"))

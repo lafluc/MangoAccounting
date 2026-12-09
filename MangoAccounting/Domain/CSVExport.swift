@@ -120,7 +120,53 @@ enum JournalCSV {
 
     /// The journal of `items` in the order given.
     static func data(for items: [TransactionItem]) -> Data {
-        CSVFormat.data(header: header, rows: items.map { row(for: $0) })
+        var rows = Rows()
+        for item in items { rows.append(item) }
+        return CSVFormat.data(header: header, rows: rows.finished)
+    }
+
+    /// The column of "Kategorie".
+    static let categoryColumn = 5
+
+    /// The rows of one journal file. As in the annual report, the entries
+    /// without a category read "Sonstige Ausgaben (ohne Kategorie)" when the
+    /// file also holds entries of a category of the user with that line's
+    /// name (`CategoryDisplay.collidesWithUncategorizedLine`), which version
+    /// 1.2 allowed; otherwise both would read "Sonstige Ausgaben".
+    struct Rows {
+        private var rows: [[String]] = []
+        /// The rows of the entries without a category, by kind.
+        private var uncategorized: [TransactionKind: [Int]] = [:]
+        /// The kinds with a category that reads like their line.
+        private var collidingKinds: Set<TransactionKind> = []
+        /// The categories checked already, so each name is checked once.
+        private var checked: [TransactionKind: Set<String>] = [:]
+
+        mutating func append(_ item: TransactionItem, receiptFileName: String? = nil) {
+            // An unknown kind reads as an expense (`CategoryDisplay.germanName`).
+            let kind = item.kind ?? .expense
+            if kind.usesCategory {
+                let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if category.isEmpty {
+                    uncategorized[kind, default: []].append(rows.count)
+                } else if !collidingKinds.contains(kind), checked[kind, default: []].insert(category).inserted,
+                          CategoryDisplay.collidesWithUncategorizedLine(category, kind: kind) {
+                    collidingKinds.insert(kind)
+                }
+            }
+            rows.append(JournalCSV.row(for: item, receiptFileName: receiptFileName))
+        }
+
+        /// The rows in the order appended.
+        var finished: [[String]] {
+            var result = rows
+            for kind in collidingKinds {
+                for index in uncategorized[kind] ?? [] {
+                    result[index][categoryColumn] += CategoryDisplay.germanNoCategorySuffix
+                }
+            }
+            return result
+        }
     }
 
     /// The receipt's file name, a placeholder for a receipt without one, or
