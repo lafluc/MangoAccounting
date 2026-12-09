@@ -333,13 +333,15 @@ final class ScreenSnapshotTests: XCTestCase {
             },
         ]
         list += DashboardPanelSnapshots.screens
+        list += TaxRuleSnapshots.screens
         return list
     }()
 
     /// The screens of the 2.0 workstreams merged into this branch, in the
     /// order they are rendered: the app before 2.0 and the shell, the domain
     /// (invoice amount, vehicle VAT), the year-end lists, the private
-    /// share's rate before 2022, and the stock of goods and the own goods. A merge that drops, renames or reorders one
+    /// share's rate before 2022, the stock of goods and the own goods, and the
+    /// tax rules (`TaxRuleSnapshots`). A merge that drops, renames or reorders one
     /// fails `testRegistryCoversEveryWorkstreamOnceInOrder`, which runs
     /// without TEST_RUNNER_MANGO_SNAPSHOTS.
     static let workstreamScreens = [
@@ -356,7 +358,7 @@ final class ScreenSnapshotTests: XCTestCase {
         "annual-report-pdf-legacy-lists",
         "annual-report-stock", "annual-report-pdf-stock-1", "annual-report-list-editor-stock",
         "annual-report-list-editor-own-goods",
-    ]
+    ] + TaxRuleSnapshots.names
 
     func testRegistryCoversEveryWorkstreamOnceInOrder() {
         let names = Self.screens.map(\.name)
