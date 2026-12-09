@@ -132,7 +132,9 @@ enum JournalCSV {
     /// without a category read "Sonstige Ausgaben (ohne Kategorie)" when the
     /// file also holds entries of a category of the user with that line's
     /// name (`CategoryDisplay.collidesWithUncategorizedLine`), which version
-    /// 1.2 allowed; otherwise both would read "Sonstige Ausgaben".
+    /// 1.2 allowed; otherwise both would read "Sonstige Ausgaben". The
+    /// journal of one year counts the year before's categories too
+    /// (`countCategory(of:)`).
     struct Rows {
         private var rows: [[String]] = []
         /// The rows of the entries without a category, by kind.
@@ -146,15 +148,39 @@ enum JournalCSV {
             // An unknown kind reads as an expense (`CategoryDisplay.germanName`).
             let kind = item.kind ?? .expense
             if kind.usesCategory {
-                let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let category = Self.category(of: item)
                 if category.isEmpty {
                     uncategorized[kind, default: []].append(rows.count)
-                } else if !collidingKinds.contains(kind), checked[kind, default: []].insert(category).inserted,
-                          CategoryDisplay.collidesWithUncategorizedLine(category, kind: kind) {
-                    collidingKinds.insert(kind)
+                } else {
+                    check(category, kind: kind)
                 }
             }
             rows.append(JournalCSV.row(for: item, receiptFileName: receiptFileName))
+        }
+
+        /// Counts the category of `item` as if the file held the entry, but
+        /// writes no row. The journal of one year does this with the entries
+        /// of the year before: the annual report's income statement shows
+        /// that year's categories beside the year's own, and its journal
+        /// labels the entries without a category by both
+        /// (`AnnualReport.germanCategory(of:)`). As there, an entry of an
+        /// unknown kind counts for neither line.
+        mutating func countCategory(of item: TransactionItem) {
+            guard let kind = item.kind, kind.usesCategory else { return }
+            let category = Self.category(of: item)
+            guard !category.isEmpty else { return }
+            check(category, kind: kind)
+        }
+
+        private mutating func check(_ category: String, kind: TransactionKind) {
+            if !collidingKinds.contains(kind), checked[kind, default: []].insert(category).inserted,
+               CategoryDisplay.collidesWithUncategorizedLine(category, kind: kind) {
+                collidingKinds.insert(kind)
+            }
+        }
+
+        private static func category(of item: TransactionItem) -> String {
+            item.category?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         }
 
         /// The rows in the order appended.

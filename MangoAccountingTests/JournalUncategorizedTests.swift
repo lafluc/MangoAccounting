@@ -5,7 +5,9 @@
 //  The journal CSV, of one year and in the full data export, labels the
 //  entries without a category as the annual report does: "Sonstige Ausgaben
 //  (ohne Kategorie)" when the file also holds a category of the user with
-//  that name, which version 1.2 allowed.
+//  that name, which version 1.2 allowed. The journal of one year also counts
+//  the year before, as the report's income statement shows it beside the
+//  year.
 //
 
 import CoreData
@@ -92,5 +94,36 @@ struct JournalUncategorizedTests {
         #expect(try categoryCells(JournalCSV.data(for: [items[1], items[2]])) == [
             "Sonstige Einnahmen", "Sonstige Ausgaben",
         ])
+    }
+
+    @Test("the journal of a year counts the year before's categories, as the annual report's journal does")
+    func previousYear() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        // "Sonstige Ausgaben" has entries in 2025 only.
+        entry(.expense, "Sonstige Ausgaben", on: day(2025, 5, 1), in: context)
+        entry(.expense, "", on: day(2025, 6, 1), in: context)
+        entry(.expense, "", on: day(2026, 3, 1), in: context)
+        entry(.income, "", on: day(2026, 3, 2), in: context)
+        entry(.expense, "", on: day(2027, 2, 1), in: context)
+        try context.save()
+        let all = try context.fetch(TransactionItem.fetchRequest())
+        let balance = IsolatedBalanceStore()
+
+        let expected = [
+            2025: ["Sonstige Ausgaben", "Sonstige Ausgaben (ohne Kategorie)"],
+            // Only the year before counts, and only for its own kind.
+            2026: ["Sonstige Ausgaben (ohne Kategorie)", "Sonstige Einnahmen"],
+            2027: ["Sonstige Ausgaben"],
+        ]
+        for (year, cells) in expected.sorted(by: { $0.key < $1.key }) {
+            #expect(try categoryCells(JournalExport.csvData(for: year, transactions: all)) == cells, "CSV \(year)")
+            let report = AnnualReportBuilder(
+                year: year, transactions: all, assets: [], invoices: [], balanceStore: balance.store,
+                identity: ReportIdentity()
+            ).build()
+            #expect(report.journal.map { report.germanCategory(of: $0) } == cells, "PDF \(year)")
+        }
     }
 }
