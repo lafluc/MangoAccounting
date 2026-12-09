@@ -676,6 +676,35 @@ struct Form15aTieOutTests {
         ))
     }
 
+    @Test("for a VAT-registered business, item 3 says that its revenue includes the VAT of item 1 e")
+    func registeredRevenueIncludesVAT() {
+        let unregistered = goodsScenario().report(2026)
+        let scenario = goodsScenario()
+        scenario.identity.isVATRegistered = true
+        scenario.identity.vatNumber = "CHE-123.456.788 MWST"
+        let registered = scenario.report(2026)
+        // The same figures: only the label and the note change.
+        #expect(registered.costOfGoods == unregistered.costOfGoods)
+
+        let rows = PrintedReport.rows(registered)
+        #expect(rows.contains(["Umsatz (Erlös), Ziffer 1 f, inklusive MWST (Ziffer 1 e nicht abgezogen)", "47’350.00"]))
+        #expect(!rows.contains { $0.first == "Umsatz (Erlös), Ziffer 1 f" })
+        #expect(PrintedReport.rows(unregistered).contains(["Umsatz (Erlös), Ziffer 1 f", "47’350.00"]))
+
+        let note = ReportBlockBuilder.costOfGoodsVATNote
+        #expect(note.contains("Der Umsatz enthält die MWST, die Ziffer 1 e abzieht"))
+        #expect(PrintedReport.paragraphs(registered).contains(note))
+        #expect(!PrintedReport.paragraphs(unregistered).contains(note))
+        #expect(PrintedReport.paragraphs(unregistered).contains(
+            "MWST: Die App trennt die Vorsteuer nicht ab. Die Zahlungen (b) und die Warenschulden (c, d) zählen mit "
+                + "der MWST, die sie enthalten; ohne MWST-Registrierung gibt es keinen Vorsteuerabzug."
+        ))
+
+        // The app's label.
+        #expect(ReportCostOfGoodsTable.revenueLabel(isVATRegistered: true).key == "Revenue (item 1 f), including VAT")
+        #expect(ReportCostOfGoodsTable.revenueLabel(isVATRegistered: false).key == "Revenue (item 1 f)")
+    }
+
     @Test("the marks add a breakdown and change no figure of the statements")
     func marksChangeNoFigure() {
         let marked = goodsScenario()

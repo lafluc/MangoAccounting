@@ -158,6 +158,12 @@ struct ReportStatementTable: View {
 struct ReportCostOfGoodsTable: View {
     let report: AnnualReport
 
+    /// The revenue of item 3: for a VAT-registered business it includes the
+    /// VAT that item 1 e deducts (`ReportBlockBuilder.costOfGoodsRevenueLabel`).
+    static func revenueLabel(isVATRegistered: Bool) -> LocalizedStringResource {
+        isVATRegistered ? "Revenue (item 1 f), including VAT" : "Revenue (item 1 f)"
+    }
+
     var body: some View {
         let figures = report.costOfGoods
         let knowsPayments = figures.hasMarkedCategories
@@ -202,7 +208,8 @@ struct ReportCostOfGoodsTable: View {
         rows += [
             ReportStatementRow(id: "e", label: Text("e) Cost of goods and materials"),
                                values: [computed(figures.costOfGoods)], style: .total),
-            ReportStatementRow(id: "1f", label: Text("Revenue (item 1 f)"), values: [.amount(figures.revenue)], indent: 12),
+            ReportStatementRow(id: "1f", label: Text(Self.revenueLabel(isVATRegistered: report.identity.isVATRegistered)),
+                               values: [.amount(figures.revenue)], indent: 12),
             ReportStatementRow(id: "3", label: Text("Gross profit (item 3: 1 f minus 2 e)"),
                                values: [computed(figures.grossProfit)], style: .total),
         ]
@@ -219,7 +226,11 @@ struct ReportCostOfGoodsTable: View {
                 } else {
                     Text("Payments (b): the expenses in the categories marked “Goods and materials”: \(figures.paymentCategories.joined(separator: ", ")).")
                 }
-                Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                if report.identity.isVATRegistered {
+                    Text("The app does not split off VAT: the revenue includes the VAT that item 1 e deducts, and the payments (b) and the debts (c, d) include the input VAT to deduct under d. The form asks for both without VAT; the cost of goods (e) and the gross profit (3) here include them.")
+                } else {
+                    Text("The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.")
+                }
                 Text("Revenue (1 f): the income transactions, the goods taken for private use and the change in customer receivables and work in progress. Other business income, which the form asks for in item 4, is included if it is booked as income.")
                 if figures.isUnreadable {
                     Text("The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.")

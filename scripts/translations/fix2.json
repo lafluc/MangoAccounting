@@ -50,5 +50,13 @@
   "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b), in the client / supplier field or in the description. Entries from before version 2.0 have no client / supplier field. This year is closed: check that the descriptions or the receipts name the recipients.": {
     "de": "Die Aufzeichnungen der Ausgaben nennen den Empfänger jeder Ausgabe (ESTV-Wegleitung 15b), im Feld Kunde / Lieferant oder in der Beschreibung. Einträge aus der Zeit vor Version 2.0 haben kein Feld Kunde / Lieferant. Dieses Jahr ist abgeschlossen: Prüfe, ob die Beschreibungen oder die Belege die Empfänger nennen.",
     "frk": "Die Aufzeichnunga vo de Ausgabn nenna den Empfänger vo jeder Ausgab (ESTV-Wegleitung 15b), im Feld Kund / Lieferant oder in der Beschreibung. Einträch vo vor der Version 2.0 ham ka Feld Kund / Lieferant. Des Johr is abgschlossn: Schau nach, ob die Beschreibunga oder die Beleg die Empfänger nenna."
+  },
+  "Revenue (item 1 f), including VAT": {
+    "de": "Umsatz (Ziffer 1 f), inklusive MWST",
+    "frk": "Umsatz (Ziffer 1 f), mit MWST"
+  },
+  "The app does not split off VAT: the revenue includes the VAT that item 1 e deducts, and the payments (b) and the debts (c, d) include the input VAT to deduct under d. The form asks for both without VAT; the cost of goods (e) and the gross profit (3) here include them.": {
+    "de": "Die App trennt die MWST nicht ab: Der Umsatz enthält die MWST, die Ziffer 1 e abzieht, und die Zahlungen (b) und die Schulden (c, d) enthalten die Vorsteuer, die unter d abzuziehen ist. Das Formular verlangt beide ohne MWST; der Waren- und Materialaufwand (e) und der Bruttogewinn (3) hier enthalten sie.",
+    "frk": "Die App trennt die MWST ned raus: Im Umsatz is die MWST drin, die wo Ziffer 1 e abziecht, und in de Zahlunga (b) und de Schuldn (c, d) is die Vorsteuer drin, die wo unter d abzuziehn is. Des Formular will beide ohne MWST; im Waar- und Materialaufwand (e) und im Bruttogwinn (3) do san's drin."
   }
 }

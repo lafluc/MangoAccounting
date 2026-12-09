@@ -278,6 +278,19 @@ struct ReportBlockBuilder {
     /// statement and change none. As in every table of the report, a total
     /// row is the sum of the lines above it ("Zusammen"); the figures the
     /// form subtracts to (2 e, 3) are result rows.
+    /// The revenue of item 3. The app records no VAT on bookings, so for a
+    /// VAT-registered business it is the revenue before item 1 e deducts
+    /// the VAT, not item 1 f itself.
+    static func costOfGoodsRevenueLabel(isVATRegistered: Bool) -> String {
+        isVATRegistered ? "Umsatz (Erlös), Ziffer 1 f, inklusive MWST (Ziffer 1 e nicht abgezogen)" : "Umsatz (Erlös), Ziffer 1 f"
+    }
+
+    /// The VAT note of items 2 and 3 for a VAT-registered business.
+    static let costOfGoodsVATNote = "MWST: Die App trennt die MWST nicht ab. Der Umsatz enthält die MWST, die "
+        + "Ziffer 1 e abzieht, und die Zahlungen (b) und die Warenschulden (c, d) enthalten die Vorsteuer, die "
+        + "unter d abzuziehen ist. Das Formular verlangt beide ohne MWST; der Waren- und Materialaufwand (e) und "
+        + "der Bruttogewinn (Ziffer 3) hier enthalten sie."
+
     private func costOfGoodsBlocks() -> [ReportBlock] {
         let figures = report.costOfGoods
         let table = statementTable(amountColumns: 1)
@@ -335,8 +348,8 @@ struct ReportBlockBuilder {
             kept.keepsWithNext = true
             return kept
         }
-        var revenueRow = amountRow("Umsatz (Erlös), Ziffer 1 f", texts: [SwissFormat.amount(figures.revenue)],
-                                   style: .line, indent: 10)
+        var revenueRow = amountRow(Self.costOfGoodsRevenueLabel(isVATRegistered: report.identity.isVATRegistered),
+                                   texts: [SwissFormat.amount(figures.revenue)], style: .line, indent: 10)
         revenueRow.keepsWithNext = true
         rows += [
             amountRow("e) Waren- und Materialaufwand", texts: [computed(figures.costOfGoods)], style: .result),
@@ -369,11 +382,10 @@ struct ReportBlockBuilder {
             )
         }
         notes.append(
-            "MWST: Die App trennt die Vorsteuer nicht ab. Die Zahlungen (b) und die Warenschulden (c, d) zählen mit "
-                + "der MWST, die sie enthalten; "
-                + (report.identity.isVATRegistered
-                    ? "der Vorsteuerabzug unter d ist darum nicht abgezogen."
-                    : "ohne MWST-Registrierung gibt es keinen Vorsteuerabzug.")
+            report.identity.isVATRegistered
+                ? Self.costOfGoodsVATNote
+                : "MWST: Die App trennt die Vorsteuer nicht ab. Die Zahlungen (b) und die Warenschulden (c, d) zählen "
+                    + "mit der MWST, die sie enthalten; ohne MWST-Registrierung gibt es keinen Vorsteuerabzug."
         )
         notes.append(
             "Umsatz (Erlös), Ziffer 1 f: die Einnahmen-Buchungen, die Naturalbezüge und die Veränderung der "
