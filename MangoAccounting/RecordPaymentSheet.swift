@@ -139,9 +139,10 @@ enum PaymentRecording {
 /// year (they feed the Debitorenliste and the Form 15a revenue of that year).
 enum ReceivableImpact {
 
-    /// The closed years at whose 31.12. `old` and `new` add different amounts
-    /// to the open receivables (see `SavedDocument.receivableYearsChanged`).
-    /// `new` is nil for a deletion. `isClosed` says whether a year is closed.
+    /// The closed years whose receivables `old` and `new` change: at their
+    /// 31 December, or at the 31 December before them, which they start from
+    /// (see `SavedDocument.receivableYearsChanged`). `new` is nil for a
+    /// deletion. `isClosed` says whether a year is closed.
     static func closedYearsChanged(
         from old: SavedDocument, to new: SavedDocument?, isClosed: (Int) -> Bool, now: Date = .now
     ) -> [Int] {
@@ -305,7 +306,7 @@ struct RecordPaymentSheet: View {
                 }
                 if !closedYearsAffected.isEmpty {
                     FieldMessage(
-                        text("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
+                        text("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
                         kind: .warning
                     )
                 }

@@ -177,6 +177,9 @@ struct ReportBalanceEditor {
         case saved
         /// The year is closed, or its figures cannot be read: nothing stored.
         case refused
+        /// A figure on 31 December while the following year is closed: that
+        /// year starts from it. Nothing stored.
+        case lockedByFollowingYear
         /// The change log could not record the change, so it was taken back.
         case notLogged
     }
@@ -184,15 +187,19 @@ struct ReportBalanceEditor {
     let year: Int
     let store: BalanceSheetStore
     let isLocked: Bool
+    /// The following year is closed. It starts from this year's figures on
+    /// 31 December, so those are locked as well; the opening values, the
+    /// goods taken for private use and the equity switch stay editable.
+    let isFollowingYearClosed: Bool
     private let log: (ReportBalanceChange) -> Bool
 
     /// An editor whose log cannot fail, as in tests and previews.
     init(
-        year: Int, store: BalanceSheetStore, isLocked: Bool,
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
         log: @escaping (ReportBalanceChange) -> Void = { _ in }
     ) {
         self.init(
-            year: year, store: store, isLocked: isLocked,
+            year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
             recordingTo: { change in
                 log(change)
                 return true
@@ -203,12 +210,13 @@ struct ReportBalanceEditor {
     /// `log` returns whether the change log saved the change; a change it
     /// could not save is taken back.
     init(
-        year: Int, store: BalanceSheetStore, isLocked: Bool,
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
         recordingTo log: @escaping (ReportBalanceChange) -> Bool
     ) {
         self.year = year
         self.store = store
         self.isLocked = isLocked
+        self.isFollowingYearClosed = isFollowingYearClosed
         self.log = log
     }
 
@@ -222,19 +230,29 @@ struct ReportBalanceEditor {
         inputs.figure(list, opening: opening)
     }
 
+    /// Why a figure cannot be changed now, or nil when it can.
+    func lock(for list: BalanceSheetList, opening: Bool = false) -> Outcome? {
+        if isLocked || isUnreadable { return .refused }
+        if isFollowingYearClosed, list.isYearEndList, !opening { return .lockedByFollowingYear }
+        return nil
+    }
+
     /// Replaces the lines of `list`; the figure becomes their sum, and no
     /// lines means there are none (CHF 0). Stored and logged at once.
-    /// Refused in a closed year.
+    /// Refused in a closed year, and on 31 December while the following year
+    /// is closed.
     @discardableResult
     func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Outcome {
-        update { $0.setLines(lines, for: list, opening: opening) }
+        if let lock = lock(for: list, opening: opening) { return lock }
+        return update { $0.setLines(lines, for: list, opening: opening) }
     }
 
     /// Takes the figure of `list` back to "not entered", list and all.
-    /// Stored and logged at once. Refused in a closed year.
+    /// Stored and logged at once. Refused as `setLines` is.
     @discardableResult
     func clearFigure(_ list: BalanceSheetList, opening: Bool = false) -> Outcome {
-        update { $0.clearFigure(list, opening: opening) }
+        if let lock = lock(for: list, opening: opening) { return lock }
+        return update { $0.clearFigure(list, opening: opening) }
     }
 
     /// Shows the unexplained equity difference as private, or stops; logged
@@ -267,10 +285,11 @@ extension ReportBalanceEditor {
     /// An editor whose changes go to the app's change log, as an update of
     /// the fiscal year (the same entity the year's closing is logged on).
     static func logging(
-        year: Int, store: BalanceSheetStore, isLocked: Bool, context: NSManagedObjectContext
+        year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
+        context: NSManagedObjectContext
     ) -> ReportBalanceEditor {
         ReportBalanceEditor(
-            year: year, store: store, isLocked: isLocked,
+            year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
             recordingTo: { change in
                 AuditTrail.record(
                     action: .update, entityKind: .fiscalYear,
@@ -380,6 +399,7 @@ struct ReportBalanceInputsCard: View {
 
     private var yearText: String { FiscalCalendar.yearText(report.year) }
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
+    private var nextYearText: String { FiscalCalendar.yearText(report.year + 1) }
 
     /// The stock on 1 January, for a year whose other opening values come
     /// from the previous year's year-end figures while that year has no stock
@@ -492,6 +512,16 @@ struct ReportBalanceInputsCard: View {
                 .font(.callout)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if editor.isFollowingYearClosed {
+                Label {
+                    Text("\(nextYearText) is closed and starts from the figures on 31 December \(yearText). Reopen \(nextYearText) to change them.")
+                } icon: {
+                    Image(systemName: "lock.fill")
+                }
+                .font(.callout)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -529,8 +559,8 @@ struct ReportBalanceInputsCard: View {
                     ? Text("unreadable")
                     : figure.total.map { Text(verbatim: SwissFormat.chf($0)) } ?? Text("not entered"))
             }
-            lines(of: figure, list: target.list)
-            if !editor.isLocked, !editor.isUnreadable {
+            lines(of: figure, target: target)
+            if editor.lock(for: target.list, opening: target.opening) == nil {
                 Button(editTitle(for: figure)) { editing = target }
                     .buttonStyle(.link)
                     .font(.callout)
@@ -542,15 +572,19 @@ struct ReportBalanceInputsCard: View {
 
     /// The lines under a figure, or what stands in for them.
     @ViewBuilder
-    private func lines(of figure: BalanceSheetFigure, list: BalanceSheetList) -> some View {
+    private func lines(of figure: BalanceSheetFigure, target: BalanceListTarget) -> some View {
+        let list = target.list
         switch figure {
         case .notEntered:
             EmptyView()
         case .notItemised:
             Group {
-                if editor.isLocked {
+                switch editor.lock(for: list, opening: target.opening) {
+                case .lockedByFollowingYear:
+                    Text("Entered as one total before lists existed. Reopen \(nextYearText) to itemise it.")
+                case .some:
                     Text("Entered as one total before lists existed. Reopen the year to itemise it.")
-                } else {
+                case .none:
                     Text("Entered as one total before lists existed. Itemise it so the report lists each item.")
                 }
             }

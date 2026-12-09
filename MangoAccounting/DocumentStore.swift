@@ -136,11 +136,13 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         isOpenReceivable(asOf: asOf) ? Money.roundToCents(total ?? 0) : 0
     }
 
-    /// The fiscal years at whose 31 December `old` and `new` add different
-    /// amounts to the open receivables: a change of status or of the amount.
-    /// Checked from the earlier invoice year through the current year (`now`)
-    /// or the last year a payment or cancellation date falls in. `new` is nil
-    /// for a deletion.
+    /// The fiscal years whose receivables `old` and `new` change: each year
+    /// at whose 31 December they add different amounts to the open
+    /// receivables (a change of status or of the amount), and the year after
+    /// it, which starts from those receivables. Checked from the earlier
+    /// invoice year through the current year (`now`) or the last year a
+    /// payment or cancellation date falls in; a following year after that
+    /// has not started and is left out. `new` is nil for a deletion.
     static func receivableYearsChanged(from old: SavedDocument, to new: SavedDocument?, now: Date = .now) -> [Int] {
         let versions = [old] + (new.map { [$0] } ?? [])
         let invoiceYears = versions.map { FiscalCalendar.year(of: $0.invoiceDate ?? $0.date) }
@@ -148,10 +150,12 @@ struct SavedDocument: Identifiable, Codable, Hashable {
         let first = invoiceYears.min() ?? FiscalCalendar.year(of: now)
         let last = max(FiscalCalendar.year(of: now), eventYears.max() ?? first, invoiceYears.max() ?? first)
         guard first <= last else { return [] }
-        return (first...last).filter { year in
+        let yearEnds = (first...last).filter { year in
             let end = FiscalCalendar.yearBounds(year).end.addingTimeInterval(-1)
             return old.openReceivableAmount(asOf: end) != (new?.openReceivableAmount(asOf: end) ?? 0)
         }
+        let following = yearEnds.map { $0 + 1 }.filter { $0 <= last }
+        return Set(yearEnds + following).sorted()
     }
 
     /// The fiscal year the document belongs to: for an invoice the year of its
@@ -260,7 +264,7 @@ enum DocumentStoreError: LocalizedError {
             return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.", language: language)
         case .closedYears(let years):
             return String(
-                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
+                format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
                 years.map(FiscalCalendar.yearText).joined(separator: ", ")
             )
         case .changeLogFailed(let undone):

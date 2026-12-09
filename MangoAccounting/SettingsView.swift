@@ -175,7 +175,7 @@ private struct DataSettingsSection: View {
     private func confirmReopen(_ year: Int) {
         alert = .confirm(
             title: "Reopen This Fiscal Year?",
-            message: Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+            message: ReopenYearDialog.message(year: year, lock: lock),
             label: "Reopen"
         ) {
             if !lock.reopen(year, context: viewContext) {

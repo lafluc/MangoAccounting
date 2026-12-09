@@ -38,5 +38,29 @@
   "The change log could not record this export.": {
     "de": "Das Änderungsprotokoll konnte diesen Export nicht erfassen.",
     "frk": "Des Änderungsprotokoll hot den Export ned erfassn könna."
+  },
+  "%@ is closed and starts from the figures on 31 December %@. Reopen %@ to change them.": {
+    "de": "%@ ist abgeschlossen und geht von den Werten per 31. Dezember %@ aus. Öffne %@ wieder, um sie zu ändern.",
+    "frk": "%@ is abgschlossn und geht vo de Werte zum 31. Dezember %@ aus. Mach %@ wieder auf, wennst die ändern willst."
+  },
+  "Entered as one total before lists existed. Reopen %@ to itemise it.": {
+    "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Öffne %@ wieder, um ihn aufzuschlüsseln.",
+    "frk": "Als a Betrach erfasst, bevor's Aufstellunga gebn hot. Mach %@ wieder auf, wennst'n aufschlüssln willst."
+  },
+  "These later years stay closed: %@. Changes in %@ that carry over into them are treated as changes in a closed year.": {
+    "de": "Diese späteren Jahre bleiben abgeschlossen: %@. Änderungen in %@, die sich auf sie auswirken, werden wie Änderungen in einem abgeschlossenen Jahr behandelt.",
+    "frk": "Die spätern Johr bleibn abgschlossn: %@. Ändrunga in %@, die si auf die auswirkn, wern wie Ändrunga in am abgschlossna Johr behandlt."
+  },
+  "The figures on 31 December %@ stay locked, because %@ starts from them.": {
+    "de": "Die Werte per 31. Dezember %@ bleiben gesperrt, weil %@ von ihnen ausgeht.",
+    "frk": "Die Werte zum 31. Dezember %@ bleibn gsperrt, weil %@ vo dene ausgeht."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Ändrung erscheind im Änderungsprotokoll."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Öffne sie zuerst in der Jahresrechnung wieder.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjahr %@. Mach's erst in der Jahresrechnung wieder auf."
   }
 }

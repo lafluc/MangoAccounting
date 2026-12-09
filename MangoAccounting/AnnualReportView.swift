@@ -104,7 +104,10 @@ struct AnnualReportView: View {
                     HStack(alignment: .top, spacing: 20) {
                         ReportBalanceInputsCard(report: report, editor: editor)
                             // A new year, or closing and reopening, starts with fresh fields.
-                            .id(BalanceCardIdentity(year: report.year, isLocked: editor.isLocked))
+                            .id(BalanceCardIdentity(
+                                year: report.year, isLocked: editor.isLocked,
+                                isFollowingYearClosed: editor.isFollowingYearClosed
+                            ))
                             .id(ScrollTarget.figures)
                         ReportEquityCard(
                             report: report,
@@ -319,14 +322,20 @@ struct AnnualReportView: View {
 
     /// Writes the year's balance-sheet figures and logs each change; read-only
     /// once the year is closed.
+    /// The following year starts from this year's figures on 31 December,
+    /// so they are locked while it is closed.
     private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
-        .logging(year: report.year, store: balanceStore, isLocked: report.isClosed, context: viewContext)
+        .logging(
+            year: report.year, store: balanceStore, isLocked: report.isClosed,
+            isFollowingYearClosed: yearLock.isClosed(report.year + 1), context: viewContext
+        )
     }
 
     /// Fresh fields per year and lock state.
     private struct BalanceCardIdentity: Hashable {
         let year: Int
         let isLocked: Bool
+        let isFollowingYearClosed: Bool
     }
 
     // MARK: - Actions
@@ -376,8 +385,7 @@ struct AnnualReportView: View {
                 ?? Text("\(yearText) is closed; its closing date cannot be read.")
             alert = .confirm(
                 title: "Reopen This Fiscal Year?",
-                message: closed + Text(verbatim: " ")
-                    + Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records."),
+                message: closed + Text(verbatim: " ") + ReopenYearDialog.message(year: year, lock: yearLock),
                 label: "Reopen",
                 role: nil
             ) {
@@ -417,6 +425,25 @@ struct AnnualReportView: View {
 /// Texts of the dialogs that close and reopen a fiscal year, shared by the
 /// annual report and the settings.
 enum ReopenYearDialog {
+
+    /// What reopening `year` means. Closed later years are named: the
+    /// following year starts from the figures on 31 December, which stay
+    /// locked while it is closed, and later years carry over the book values
+    /// of the assets.
+    static func message(year: Int, lock: FiscalYearLock) -> Text {
+        let yearText = FiscalCalendar.yearText(year)
+        var message = Text("Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.")
+        let later = lock.closedYears.filter { $0 > year }
+        guard !later.isEmpty else { return message }
+        let laterText = later.map(FiscalCalendar.yearText).joined(separator: ", ")
+        message = message + Text(verbatim: "\n\n")
+            + Text("These later years stay closed: \(laterText). Changes in \(yearText) that carry over into them are treated as changes in a closed year.")
+        if later.contains(year + 1) {
+            message = message + Text(verbatim: " ")
+                + Text("The figures on 31 December \(yearText) stay locked, because \(FiscalCalendar.yearText(year + 1)) starts from them.")
+        }
+        return message
+    }
 
     /// Shows that the change log could not record the closing or reopening,
     /// once the confirmation has gone.

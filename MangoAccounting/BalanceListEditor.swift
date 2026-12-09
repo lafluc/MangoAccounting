@@ -210,6 +210,8 @@ struct BalanceListEditorSheet: View {
                 switch refusal {
                 case .refused:
                     FieldMessage("\(yearText) is closed. Reopen the year to change these figures.")
+                case .lockedByFollowingYear:
+                    FieldMessage("\(FiscalCalendar.yearText(year + 1)) is closed and starts from the figures on 31 December \(yearText). Reopen \(FiscalCalendar.yearText(year + 1)) to change them.")
                 case .notLogged:
                     FieldMessage("The change could not be recorded in the change log, so it was not saved. Please try again.")
                 case .saved, nil:
