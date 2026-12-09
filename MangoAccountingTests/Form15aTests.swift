@@ -941,8 +941,10 @@ struct GoodsDebtTests {
         let paragraphs = PrintedReport.paragraphs(report)
         #expect(paragraphs.contains("«nicht erfasst»: mit 0 gerechnet, wie in der Erfolgsrechnung."))
         #expect(paragraphs.contains(ReportBlockBuilder.goodsDebtsNotItemisedNote))
-        #expect(ReportBlockBuilder.goodsDebtsNotItemisedNote.hasPrefix("«nicht aufgeschlüsselt»: Die Kreditoren"))
-        // The income statement counts the whole Kreditoren: 120 at the end minus 400 at the start.
+        #expect(ReportBlockBuilder.goodsDebtsNotItemisedNote.hasPrefix("«nicht aufgeschlüsselt»: Die unbezahlten Lieferantenrechnungen"))
+        // The glossary's one term for the payables (GLOSSARY.md), in the PDF too.
+        #expect(!ReportBlockBuilder.goodsDebtsNotItemisedNote.contains("Kreditoren"))
+        // The income statement counts all unpaid supplier invoices: 120 at the end minus 400 at the start.
         #expect(report.current.payablesChange == -280)
 
         // With the goods debts itemised at both ends, neither note is printed for them.

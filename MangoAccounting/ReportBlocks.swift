@@ -265,11 +265,11 @@ struct ReportBlockBuilder {
 
     static let costOfGoodsTitle = "Für ESTV-Formular 15a, Ziffern 2 und 3"
     static let notDeterminedText = "nicht ermittelt"
-    /// Why goods debts (c, d) read «nicht aufgeschlüsselt»: the Kreditoren are
-    /// one total, so the goods debts in it are unknown.
-    static let goodsDebtsNotItemisedNote = "«\(notItemisedLabel)»: Die Kreditoren sind als ein Betrag erfasst, "
-        + "darum sind die Warenschulden darin nicht bekannt; sie sind hier mit 0 gerechnet. Die Erfolgsrechnung "
-        + "zählt die Veränderung der ganzen Kreditoren."
+    /// Why goods debts (c, d) read «nicht aufgeschlüsselt»: the unpaid
+    /// supplier invoices are one total, so the goods debts in it are unknown.
+    static let goodsDebtsNotItemisedNote = "«\(notItemisedLabel)»: Die unbezahlten Lieferantenrechnungen sind als "
+        + "ein Betrag erfasst, darum sind die Warenschulden darin nicht bekannt; sie sind hier mit 0 gerechnet. "
+        + "Die Erfolgsrechnung zählt die Veränderung aller unbezahlten Lieferantenrechnungen."
 
     /// Ziffer 2 (Waren- und Materialaufwand) and Ziffer 3 (Bruttogewinn) of
     /// ESTV Form 15a, worked out as the form does (`Form15aCostOfGoods`),
