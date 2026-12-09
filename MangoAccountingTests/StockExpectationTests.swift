@@ -110,7 +110,7 @@ struct StockExpectationTests {
         let balance = IsolatedBalanceStore()
         let log = Log()
         let editor = ReportBalanceEditor(year: 2026, store: balance.store, isLocked: false) { log.changes.append($0) }
-        #expect(editor.setLines([], for: .stock))
+        #expect(editor.setLines([], for: .stock) == .saved)
         #expect(balance.store.inputs(for: 2026)?.figure(.stock) == .itemised([]))
         #expect(log.changes.count == 1)
     }

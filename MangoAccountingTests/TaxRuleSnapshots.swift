@@ -348,7 +348,7 @@ enum TaxRuleSnapshots {
         ].map(BalanceSheetList.otherReceivables.normalised)
         return AnyView(BalanceListEditorSheet(
             list: .otherReceivables, opening: false, year: fixture.year, figure: .itemised(lines),
-            offersVATMark: true, save: { _ in true }, delete: { true }
+            offersVATMark: true, save: { _ in .saved }, delete: { .saved }
         ))
     }
 }
