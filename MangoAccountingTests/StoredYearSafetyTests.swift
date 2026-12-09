@@ -293,7 +293,7 @@ struct UnreadableYearReportTests {
         let rows = pdfRows(report)
         let liquid = try #require(rows.first { $0.first == "Flüssige Mittel" && $0.count > 1 })
         #expect(liquid[1] == "nicht lesbar")
-        let fixed = try #require(rows.first { $0.first == "Sachanlagen gemäss Anlageverzeichnis" })
+        let fixed = try #require(rows.first { $0.first == "Anlagen gemäss Anlageverzeichnis" })
         #expect(fixed[1] != "nicht lesbar", "the asset register is still known")
         #expect(pdfParagraphs(report).contains(ReportBlockBuilder.unreadableNote))
     }

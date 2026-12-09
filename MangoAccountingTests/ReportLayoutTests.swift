@@ -133,7 +133,7 @@ struct ReportPrintedFiguresTests {
         let rows = printedRows(ReportDocumentLayout(report: report, includesJournal: true))
 
         for section in ["Erfolgsrechnung", "Privatentnahmen und Privateinlagen", "Anlageverzeichnis und Abschreibungstabelle",
-                        "Debitorenliste", "Guthaben und Schulden", "Fahrtenbuch", "Journal \(year)"] {
+                        "Kundenguthaben", "Guthaben und Schulden", "Fahrtenbuch", "Journal \(year)"] {
             expectLinesSumToTotals(rows, section: section)
         }
 
@@ -153,12 +153,12 @@ struct ReportPrintedFiguresTests {
             func v(_ label: String) -> Double { value(rows, bilanz, label, column: column) ?? .nan }
             // Printed only where there are any.
             func optional(_ label: String) -> Double { value(rows, bilanz, label, column: column) ?? 0 }
-            #expect(Money.roundToCents(v("Flüssige Mittel") + v("Forderungen aus Lieferungen und Leistungen")
+            #expect(Money.roundToCents(v("Flüssige Mittel") + v("Kundenguthaben")
                                        + optional("Angefangene Arbeiten") + optional("Übrige Forderungen"))
                     == v("Total Umlaufvermögen"))
-            #expect(v("Sachanlagen gemäss Anlageverzeichnis") == v("Total Anlagevermögen"))
+            #expect(v("Anlagen gemäss Anlageverzeichnis") == v("Total Anlagevermögen"))
             #expect(Money.roundToCents(v("Total Umlaufvermögen") + v("Total Anlagevermögen")) == v("Total Aktiven"))
-            #expect(Money.roundToCents(v("Verbindlichkeiten aus Lieferungen und Leistungen")
+            #expect(Money.roundToCents(v("Unbezahlte Lieferantenrechnungen")
                                        + v("Darlehen und übrige Verbindlichkeiten")) == v("Total Fremdkapital"))
             #expect(Money.roundToCents(v("Total Fremdkapital") + v("Eigenkapital")) == v("Total Passiven"))
             #expect(v("Total Aktiven") == v("Total Passiven"))
@@ -175,7 +175,7 @@ struct ReportPrintedFiguresTests {
             $0.section == "Erfolgsrechnung" && $0.label == "Abschreibungen gemäss Abschreibungstabelle"
         }
         #expect(scheduleTotal?.values[4] == depreciationLine?.values[1])
-        #expect(scheduleTotal?.values[5] == value(rows, bilanz, "Sachanlagen gemäss Anlageverzeichnis"))
+        #expect(scheduleTotal?.values[5] == value(rows, bilanz, "Anlagen gemäss Anlageverzeichnis"))
     }
 
     @Test("an unentered figure prints as «nicht erfasst», not as 0")
@@ -184,7 +184,7 @@ struct ReportPrintedFiguresTests {
         scenario.updateInputs(of: 2026) { $0.payables = nil }
         let layout = ReportDocumentLayout(report: scenario.report(2026), includesJournal: false)
         let texts = layout.pages.flatMap(\.blocks).compactMap { block -> [String]? in
-            if case .row(let row, _) = block.content, row.cells.first?.text == "Verbindlichkeiten aus Lieferungen und Leistungen" {
+            if case .row(let row, _) = block.content, row.cells.first?.text == "Unbezahlte Lieferantenrechnungen" {
                 return row.cells.map(\.text)
             }
             return nil
@@ -376,7 +376,7 @@ struct ReportRenderingTests {
         #expect(pages[0].contains("Seite 1 von \(layout.pageCount)"))
         #expect(pages[1].contains("Mango Studio"), "running header from page 2")
         let all = pages.joined(separator: "\n")
-        for text in ["Flüssige Mittel", "Anlagevermögen", "Veränderung Forderungen aus Lieferungen und Leistungen",
+        for text in ["Flüssige Mittel", "Anlagevermögen", "Veränderung Kundenguthaben",
                      "Die Richtigkeit und Vollständigkeit der Angaben bezeugt:", "Ort und Datum", "Unterschrift",
                      "Erstellt am 15.02.2027"] {
             #expect(all.contains(text), "missing: \(text)")
@@ -521,19 +521,19 @@ struct ReportPrintedListsTests {
                 == layout.contents.map(\.section).firstIndex(of: .receivables).map { $0 + 1 })
 
         expectLinesSumToTotals(rows, section: section)
-        expectLinesSumToTotals(rows, section: "Debitorenliste")
+        expectLinesSumToTotals(rows, section: "Kundenguthaben")
         for (list, line) in [
             ("Flüssige Mittel", "Flüssige Mittel"),
             ("Angefangene Arbeiten", "Angefangene Arbeiten"),
             ("Übrige Forderungen", "Übrige Forderungen"),
-            ("Verbindlichkeiten aus Lieferungen und Leistungen", "Verbindlichkeiten aus Lieferungen und Leistungen"),
+            ("Unbezahlte Lieferantenrechnungen", "Unbezahlte Lieferantenrechnungen"),
             ("Darlehen und übrige Verbindlichkeiten", "Darlehen und übrige Verbindlichkeiten"),
         ] {
             let total = try #require(value(rows, section, "Total \(list)"), "no total for \(list)")
             #expect(total == value(rows, "Bilanz", line), "\(list)")
         }
-        let debtors = rows.first { $0.section == "Debitorenliste" && $0.style == .total }
-        #expect(debtors?.values[4] == value(rows, "Bilanz", "Forderungen aus Lieferungen und Leistungen"))
+        let debtors = rows.first { $0.section == "Kundenguthaben" && $0.style == .total }
+        #expect(debtors?.values[4] == value(rows, "Bilanz", "Kundenguthaben"))
         #expect(value(rows, "Bilanz", "Angefangene Arbeiten") == 800)
         #expect(value(rows, "Bilanz", "Übrige Forderungen") == 3_000)
         #expect(value(rows, "Bilanz", "Total Aktiven") == value(rows, "Bilanz", "Total Passiven"))
@@ -547,7 +547,7 @@ struct ReportPrintedListsTests {
         let layout = ReportDocumentLayout(report: report, includesJournal: false)
         let rows = printedRows(layout)
         #expect(value(rows, section, "Flüssige Mittel, nicht aufgeschlüsselt") == 12_605)
-        #expect(value(rows, "Debitorenliste", "Kundenguthaben ohne Rechnung aus der App, nicht aufgeschlüsselt",
+        #expect(value(rows, "Kundenguthaben", "Kundenguthaben ohne Rechnung aus der App, nicht aufgeschlüsselt",
                       column: 4) == 250)
         let notes = layout.pages.flatMap(\.blocks).compactMap { block -> String? in
             if case .paragraph(let paragraph) = block.content { return paragraph.text }
@@ -556,15 +556,15 @@ struct ReportPrintedListsTests {
         #expect(notes.contains { $0.hasPrefix("«nicht aufgeschlüsselt»") })
     }
 
-    @Test("customer receivables listed by hand follow the invoices in the Debitorenliste")
+    @Test("customer receivables listed by hand follow the invoices in the Kundenguthaben section")
     func customerLines() {
         let scenario = TwoYearScenario()
         scenario.itemiseFigures()
         let rows = printedRows(ReportDocumentLayout(report: scenario.report(2025), includesJournal: false))
-        let debtors = rows.filter { $0.section == "Debitorenliste" }
+        let debtors = rows.filter { $0.section == "Kundenguthaben" }
         #expect(debtors.map(\.label) == [
             "RE-2025-1", "Kundenguthaben ohne Rechnung aus der App", "Hotel Alpenblick",
-            "Total Forderungen aus Lieferungen und Leistungen",
+            "Total Kundenguthaben",
         ])
         #expect(debtors.last?.values[4] == 3_250)
     }
@@ -577,12 +577,12 @@ struct ReportPrintedListsTests {
         let layout = ReportDocumentLayout(report: scenario.report(2026), includesJournal: false)
         let texts = layout.pages.flatMap(\.blocks).compactMap { block -> [String]? in
             if case .row(let row, _) = block.content,
-               row.cells.first?.text == "Total Verbindlichkeiten aus Lieferungen und Leistungen" {
+               row.cells.first?.text == "Total Unbezahlte Lieferantenrechnungen" {
                 return row.cells.map(\.text)
             }
             return nil
         }
-        #expect(texts == [["Total Verbindlichkeiten aus Lieferungen und Leistungen", "nicht erfasst"]])
+        #expect(texts == [["Total Unbezahlte Lieferantenrechnungen", "nicht erfasst"]])
     }
 
     /// The index of the table row whose first cell is `text`.
@@ -645,8 +645,8 @@ struct ReportPrintedListsTests {
         #expect(blocks[(title + 1)..<(total - 1)].allSatisfy { !$0.keepWithNext })
         #expect(blocks[total - 1].keepWithNext, "the last line stays with the total")
 
-        let payablesTitle = try #require(rowIndex(blocks, "Verbindlichkeiten aus Lieferungen und Leistungen", .group))
-        let payablesTotal = try #require(rowIndex(blocks, "Total Verbindlichkeiten aus Lieferungen und Leistungen", .total))
+        let payablesTitle = try #require(rowIndex(blocks, "Unbezahlte Lieferantenrechnungen", .group))
+        let payablesTotal = try #require(rowIndex(blocks, "Total Unbezahlte Lieferantenrechnungen", .total))
         #expect(blocks[payablesTitle..<payablesTotal].allSatisfy { $0.keepWithNext })
     }
 }

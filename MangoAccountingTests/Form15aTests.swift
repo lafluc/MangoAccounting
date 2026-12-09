@@ -245,7 +245,7 @@ struct StockReportTests {
         let paragraphs = PrintedReport.paragraphs(report)
         #expect(paragraphs.contains { $0.contains("der angefangenen Arbeiten, der Waren- und Materialvorräte und der unbezahlten") })
         #expect(paragraphs.contains { $0.hasPrefix("Die Bestandesänderung der Waren- und Materialvorräte (Abschnitt 6) gehört zum Waren- und Materialaufwand") })
-        #expect(paragraphs.contains { $0.contains("Flüssige Mittel, Waren- und Materialvorräte, Verbindlichkeiten und Darlehen") })
+        #expect(paragraphs.contains { $0.contains("Flüssige Mittel, Waren- und Materialvorräte, unbezahlte Lieferantenrechnungen und Darlehen") })
     }
 
     @Test("a stock at the start without one at the end is flagged and counts as used up")
@@ -762,7 +762,7 @@ struct GoodsDebtTests {
 
         let rows = PrintedReport.rows(report)
         #expect(rows.contains(["davon Warenschulden (ESTV-Formular 15a, Ziffer 2 c)", "120.00"]))
-        #expect(rows.contains(["Total Verbindlichkeiten aus Lieferungen und Leistungen", "150.00"]))
+        #expect(rows.contains(["Total Unbezahlte Lieferantenrechnungen", "150.00"]))
     }
 
     @Test("without a stock or goods debts, the report has no Form 15a note")
@@ -794,9 +794,9 @@ struct GoodsDebtTests {
         let text = String(decoding: DataExport.balanceSheetCSV(["2026": inputs]), as: UTF8.self)
         #expect(text.contains(";120.00;300.00"))
         let rows = DataExport.balanceSheetListsRows(["2026": inputs])
-        #expect(rows.contains(["2026", "31.12.2026", "Verbindlichkeiten aus Lieferungen und Leistungen", "Warenschulden",
+        #expect(rows.contains(["2026", "31.12.2026", "Unbezahlte Lieferantenrechnungen", "Warenschulden",
                                "Papeterie AG", "Fotopapier", "120.00"]))
-        #expect(rows.contains(["2026", "31.12.2026", "Verbindlichkeiten aus Lieferungen und Leistungen", "",
+        #expect(rows.contains(["2026", "31.12.2026", "Unbezahlte Lieferantenrechnungen", "",
                                "Druckerei", "", "30.00"]))
     }
 }

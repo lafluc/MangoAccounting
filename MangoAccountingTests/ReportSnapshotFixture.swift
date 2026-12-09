@@ -201,7 +201,7 @@ enum ReportSnapshots {
 
     /// The previous year's printed report, whose figures were typed in as
     /// totals before the lists existed: the page with its year-end lists as
-    /// the screen's image, and the Debitorenliste's page, when another one,
+    /// the screen's image, and the customer-receivables page, when another one,
     /// attached as "NN-<screen>-<page>-light".
     static func legacyListPages(for fixture: SnapshotFixture, screenName: String) -> AnyView {
         let stores = stores(for: fixture)
@@ -219,7 +219,7 @@ enum ReportSnapshots {
         let index = ScreenSnapshotTests.screens.firstIndex { $0.name == screenName } ?? 0
         if let receivablesPage = layout.sectionPages[.receivables], receivablesPage != listsPage,
            let png = ScreenSnapshotTests.renderPage(AnnualReportPDFView(layout: layout, pageNumber: receivablesPage)) {
-            XCTContext.runActivity(named: "Debitorenliste of the previous year") { activity in
+            XCTContext.runActivity(named: "Kundenguthaben of the previous year") { activity in
                 let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
                 attachment.name = String(format: "%02d-%@-%d-light", index, screenName, receivablesPage)
                 attachment.lifetime = .keepAlways
