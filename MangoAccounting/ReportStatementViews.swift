@@ -488,7 +488,7 @@ struct ReportCheckText {
             title = Text("Liquid assets not entered")
             detail = Text("Enter the bank and cash balance on 31 December; without it the balance sheet is incomplete.")
         case .debtsNotEntered:
-            title = Text("Payables or loans not entered")
+            title = Text("Unpaid supplier invoices or loans not entered")
             detail = Text("The PDF shows them as “nicht erfasst”. Save an empty list if there are none.")
         case .balanceFiguresUnreadable(let years):
             let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")

@@ -546,7 +546,7 @@ struct YearEndListExportTests {
             ["2026", "01.01.2026", "Darlehen und übrige Verbindlichkeiten", "", "Darlehen Eltern", "", "5000.00"],
         ])
         let figures = String(data: DataExport.balanceSheetCSV(["2026": inputs]), encoding: .utf8) ?? ""
-        #expect(figures.contains("Kreditoren CHF;Forderungen ohne Rechnung aus der App CHF;"),
+        #expect(figures.contains("Unbezahlte Lieferantenrechnungen CHF;Forderungen ohne Rechnung aus der App CHF;"),
                 "the receivables column is the whole list")
         let csv = String(data: DataExport.balanceSheetListsCSV(["2026": inputs]), encoding: .utf8) ?? ""
         #expect(csv.contains(#""Rechnung; 2026-03""#), "a field with the separator is quoted")
