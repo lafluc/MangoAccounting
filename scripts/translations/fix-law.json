@@ -55,6 +55,14 @@
     "de": "ESTV-Formular 15a, Ziffern 2 und 3",
     "frk": "ESTV-Formular 15a, Ziffern 2 und 3"
   },
+  "Expenses without a category: %@": {
+    "de": "Ausgaben ohne Kategorie: %@",
+    "frk": "Ausgabn ohne Kategorie: %@"
+  },
+  "Expenses without client / supplier: %@": {
+    "de": "Ausgaben ohne Kunde / Lieferant: %@",
+    "frk": "Ausgabn ohne Kund / Lieferant: %@"
+  },
   "From CHF 100’000, the exemption ends with the fiscal year, so the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Register with the ESTV in writing within 30 days (Art. 66 Abs. 1 MWSTG), then set the registration in Settings.": {
     "de": "Ab CHF 100’000 endet die Befreiung mit dem Geschäftsjahr, das Geschäft ist also ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Melde dich innert 30 Tagen schriftlich bei der ESTV an (Art. 66 Abs. 1 MWSTG) und erfasse die Registrierung dann in den Einstellungen.",
     "frk": "Ab CHF 100’000 hört die Befreiung mit'm Gschäftsjohr auf, des Gschäft is also ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Meld di innerhalb vo 30 Tag schriftlich bei der ESTV o (Art. 66 Abs. 1 MWSTG) und trach die Registrierung dann in die Eistellunga ei."
@@ -90,6 +98,14 @@
   "Mark the categories whose income is not VAT turnover, such as exempt supplies or subsidies: they are left out of the VAT threshold.": {
     "de": "Kennzeichne die Kategorien, deren Einnahmen kein MWST-Umsatz sind, etwa ausgenommene Leistungen oder Subventionen: Sie zählen nicht für die MWST-Schwelle.",
     "frk": "Kennzeichn die Kategorien, deren Einnahma ka MWST-Umsatz san, etwa ausgnommene Leistunga oder Subventiona: Die zähln ned für die MWST-Schwelln."
+  },
+  "Miscellaneous expenses": {
+    "de": "Sonstige Ausgaben",
+    "frk": "Sonstiche Ausgabn"
+  },
+  "Miscellaneous income": {
+    "de": "Sonstige Einnahmen",
+    "frk": "Sonstiche Einnahma"
   },
   "No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.": {
     "de": "Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet, darum kennt die App die Zahlungen für Waren- und Materialeinkäufe (b) nicht: Der Waren- und Materialaufwand (e) und der Bruttogewinn (3) sind nicht ermittelt. Kennzeichne die Kategorien unter «Kategorien verwalten».",
@@ -131,6 +147,10 @@
     "de": "Zahlungen (b): die Ausgaben der als «Waren und Material» gekennzeichneten Kategorien; %@ keine.",
     "frk": "Zahlunga (b): die Ausgabn vo de als «Waar und Material» kennzeichnetn Kategorien; %@ kane."
   },
+  "Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.": {
+    "de": "Erfasst, bevor eine Kategorie Pflicht war. Sie zählen als sonstige Ausgaben; die Aufzeichnungen nennen die Art jeder Ausgabe (ESTV-Wegleitung 15b). Wähle in den Buchungen eine Kategorie.",
+    "frk": "Erfasst, bevor a Kategorie Pflicht woar. Die zähln als sonstiche Ausgabn; die Aufzeichnunga nenna die Art vo jeder Ausgab (ESTV-Wegleitung 15b). Wähl in dä Buchunga a Kategorie."
+  },
   "Remove Date": {
     "de": "Datum entfernen",
     "frk": "Datum wegmachn"
@@ -154,6 +174,10 @@
   "The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.": {
     "de": "Die App trennt die Vorsteuer nicht ab: Die Zahlungen (b) und die Schulden (c, d) zählen mit der MWST, die sie enthalten.",
     "frk": "Die App trennt die Vorsteuer ned raus: Die Zahlunga (b) und die Schuldn (c, d) zähln mit der MWST, die wo drin is."
+  },
+  "The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.": {
+    "de": "Die Aufzeichnungen der Ausgaben nennen den Empfänger jeder Ausgabe (ESTV-Wegleitung 15b). Ergänze den Kunden oder Lieferanten in den Buchungen.",
+    "frk": "Die Aufzeichnunga vo de Ausgabn nenna den Empfänger vo jeder Ausgab (ESTV-Wegleitung 15b). Ergänz den Kundn oder Lieferantn in dä Buchunga."
   },
   "The VAT turnover of %@ reached CHF 100’000 (%@): the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
     "de": "Der MWST-Umsatz %@ hat CHF 100’000 erreicht (%@): Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist.",

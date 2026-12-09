@@ -515,6 +515,12 @@ struct ReportCheckText {
         case .expensesWithoutReceipt(let count):
             title = Text("Expenses without a receipt: \(SwissFormat.count(count))")
             detail = Text("Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
+        case .expensesWithoutCounterparty(let count):
+            title = Text("Expenses without client / supplier: \(SwissFormat.count(count))")
+            detail = Text("The records of the expenses name the recipient of each expense (ESTV Wegleitung 15b). Add the client or supplier in Transactions.")
+        case .expensesWithoutCategory(let count):
+            title = Text("Expenses without a category: \(SwissFormat.count(count))")
+            detail = Text("Recorded before a category was required. They count as miscellaneous expenses; the records name the kind of each expense (ESTV Wegleitung 15b). Choose a category in Transactions.")
         case .assetsWithoutClass(let count):
             title = Text("Assets without a class: \(SwissFormat.count(count))")
             detail = Text("Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.")
@@ -1061,6 +1067,12 @@ extension ReportLine {
     /// The line's label in the app's language; categories as entered.
     var uiLabel: Text {
         switch kind {
+        // The line of the entries without a category, named as in the PDF
+        // (`CategoryDisplay.germanName`).
+        case .income(let category) where category.isEmpty:
+            return Text(CategoryDisplay.uncategorizedIncomeLineKey)
+        case .expense(let category) where category.isEmpty:
+            return Text(CategoryDisplay.uncategorizedExpenseLineKey)
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
         case .ownGoodsUse: return Text("Private use of own goods")

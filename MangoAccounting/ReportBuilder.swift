@@ -635,6 +635,17 @@ struct AnnualReportBuilder {
             checks.append(ReportCheck(.expensesWithoutReceipt(withoutReceipt), .warning, action: .showTransactions))
         }
 
+        // ESTV Wegleitung 15b: the records of the expenses name the date,
+        // the recipient and the kind of each expense.
+        let withoutCounterparty = yearBookings.filter { $0.kind == .expense && $0.counterparty.isEmpty }.count
+        if withoutCounterparty > 0 {
+            checks.append(ReportCheck(.expensesWithoutCounterparty(withoutCounterparty), .info, action: .showTransactions))
+        }
+        let withoutCategory = yearBookings.filter { $0.kind == .expense && $0.category.isEmpty }.count
+        if withoutCategory > 0 {
+            checks.append(ReportCheck(.expensesWithoutCategory(withoutCategory), .info, action: .showTransactions))
+        }
+
         let unknownTypes = yearBookings.filter { $0.kind == nil }.count
         if unknownTypes > 0 {
             checks.append(ReportCheck(.unknownEntryTypes(unknownTypes), .warning, action: .showTransactions))

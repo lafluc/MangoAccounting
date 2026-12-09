@@ -38,6 +38,9 @@ enum CategoryRules {
         for language in ["en", "de", "frk"] {
             names.insert(AppLanguage.localized(CategoryDisplay.carExpensesDisplayKey, language: language))
             names.insert(AppLanguage.localized(CategoryDisplay.uncategorizedKey, language: language))
+            for key in CategoryDisplay.uncategorizedLineKeys {
+                names.insert(AppLanguage.localized(key, language: language))
+            }
         }
         return names
     }

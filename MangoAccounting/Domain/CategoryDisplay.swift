@@ -34,6 +34,14 @@ enum CategoryDisplay {
     /// Catalog key shown for an entry without a category.
     static let uncategorizedKey = "Uncategorized"
 
+    /// Catalog keys of the income statement's lines for the entries without
+    /// a category. Their German is the PDF's wording (`germanName`), so the
+    /// app and the PDF name the line alike.
+    static let uncategorizedIncomeLineKey: LocalizedStringKey = "Miscellaneous income"
+    static let uncategorizedExpenseLineKey: LocalizedStringKey = "Miscellaneous expenses"
+    /// The same keys as plain strings, for the reserved names.
+    static let uncategorizedLineKeys = ["Miscellaneous income", "Miscellaneous expenses"]
+
     static func isReserved(_ raw: String) -> Bool {
         reservedKeys.contains(raw)
     }

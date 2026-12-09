@@ -2,11 +2,11 @@
 //
 // What still needs attention before a year's report can be filed: missing
 // balance-sheet figures or lists (including the stock of goods and
-// materials), an equity difference, bookings without receipts,
-// possible double bookings of assets, invoices without a payment status, the
-// revenue thresholds of OR and MWSTG (and a VAT liability that started with
-// the year), and whether the year is closed and archived (and whether the
-// closed years can be read). Computed by
+// materials), an equity difference, bookings without receipts, expenses
+// without a recipient or a category, possible double bookings of assets,
+// invoices without a payment status, the revenue thresholds of OR and MWSTG
+// (and a VAT liability that started with the year), and whether the year is
+// closed and archived (and whether the closed years can be read). Computed by
 // `AnnualReportBuilder`; shown as the checklist on the Annual Report tab.
 
 import Foundation
@@ -52,6 +52,12 @@ struct ReportCheck: Identifiable, Hashable {
         /// Archived before 2.0 without a payment status; not in receivables.
         case untrackedInvoices(Int)
         case expensesWithoutReceipt(Int)
+        /// Expenses with no client or supplier: ESTV Wegleitung 15b asks
+        /// for the recipient of every expense.
+        case expensesWithoutCounterparty(Int)
+        /// Expenses without a category, recorded before a category was
+        /// required; they count as miscellaneous expenses.
+        case expensesWithoutCategory(Int)
         /// Recorded before 2.0; the class is inferred from the rate.
         case assetsWithoutClass(Int)
         /// Rate above the ESTV Normalsatz: the excess may be added back.
@@ -123,6 +129,8 @@ struct ReportCheck: Identifiable, Hashable {
         case .figuresNotItemised: return "figuresNotItemised"
         case .untrackedInvoices: return "untrackedInvoices"
         case .expensesWithoutReceipt: return "expensesWithoutReceipt"
+        case .expensesWithoutCounterparty: return "expensesWithoutCounterparty"
+        case .expensesWithoutCategory: return "expensesWithoutCategory"
         case .assetsWithoutClass: return "assetsWithoutClass"
         case .ratesAboveNormal: return "ratesAboveNormal"
         case .unknownEntryTypes: return "unknownEntryTypes"
