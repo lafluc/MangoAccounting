@@ -65,6 +65,9 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   folder that you choose. Export Journal… on the Annual Report tab writes the
   journal as a CSV file, a table that spreadsheet apps such as Numbers or Excel
   open.
+- **The year picker** on the Annual Report tab offers every year from the first
+  to the last year with entries, including a year in between without any
+  transactions: its assets still depreciate, and you can still close it.
 - **Year-end figures.** On the Annual Report tab you enter the year-end figures
   for 31 December: the bank and cash balance and the year-end lists that the
   ESTV guide to Form 15a (Wegleitung 15b) asks for. You enter each list line by
