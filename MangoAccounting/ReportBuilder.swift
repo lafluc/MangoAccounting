@@ -282,7 +282,8 @@ struct AnnualReportBuilder {
     }
 
     private func revenueLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
-        categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil) {
+        categoryLines(current.incomeByCategory, previous?.incomeByCategory, hasPrevious: previous != nil,
+                      entryKind: .income) {
             .income(category: $0)
         } + specialLines([
             (.ownGoodsUse, current.ownGoodsUse, previous?.ownGoodsUse),
@@ -293,7 +294,8 @@ struct AnnualReportBuilder {
     }
 
     private func expenseLines(current: IncomeFigures, previous: IncomeFigures?) -> [ReportLine] {
-        categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil) {
+        categoryLines(current.expenseByCategory, previous?.expenseByCategory, hasPrevious: previous != nil,
+                      entryKind: .expense) {
             .expense(category: $0)
         } + specialLines([
             (.stockChange, current.stockChange, previous?.stockChange),
@@ -305,20 +307,25 @@ struct AnnualReportBuilder {
     }
 
     /// One line per category of either year, largest first; ties by name so
-    /// the order never changes between two renderings.
+    /// the order never changes between two renderings. The line without a
+    /// category says "(ohne Kategorie)" when a category of the user has its
+    /// name, so no two lines read alike.
     private func categoryLines(
         _ current: [String: Double],
         _ previous: [String: Double]?,
         hasPrevious: Bool,
+        entryKind: TransactionKind,
         kind: (String) -> ReportLine.Kind
     ) -> [ReportLine] {
         let categories = Set(current.keys).union(previous.map { Array($0.keys) } ?? [])
+        let qualifies = categories.contains { CategoryDisplay.collidesWithUncategorizedLine($0, kind: entryKind) }
         return categories
             .map { category in
                 (category: category, line: ReportLine(
                     kind: kind(category),
                     amount: current[category] ?? 0,
-                    previousAmount: hasPrevious ? (previous?[category] ?? 0) : nil
+                    previousAmount: hasPrevious ? (previous?[category] ?? 0) : nil,
+                    qualifiesUncategorized: qualifies && category.isEmpty
                 ))
             }
             .sorted { lhs, rhs in

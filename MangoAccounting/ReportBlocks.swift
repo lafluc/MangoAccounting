@@ -1016,7 +1016,7 @@ struct ReportBlockBuilder {
             }
             let category: String
             switch booking.kind {
-            case .income, .expense: category = CategoryDisplay.germanName(booking.category, kind: booking.kind)
+            case .income, .expense: category = report.germanCategory(of: booking)
             case .privateWithdrawal, .privateContribution: category = booking.kind?.germanLabel ?? ""
             case .none: category = booking.rawType
             }

@@ -103,9 +103,17 @@
     "de": "Sonstige Ausgaben",
     "frk": "Sonstiche Ausgabn"
   },
+  "Miscellaneous expenses (no category)": {
+    "de": "Sonstige Ausgaben (ohne Kategorie)",
+    "frk": "Sonstiche Ausgabn (ohne Kategorie)"
+  },
   "Miscellaneous income": {
     "de": "Sonstige Einnahmen",
     "frk": "Sonstiche Einnahma"
+  },
+  "Miscellaneous income (no category)": {
+    "de": "Sonstige Einnahmen (ohne Kategorie)",
+    "frk": "Sonstiche Einnahma (ohne Kategorie)"
   },
   "No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.": {
     "de": "Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet, darum kennt die App die Zahlungen für Waren- und Materialeinkäufe (b) nicht: Der Waren- und Materialaufwand (e) und der Bruttogewinn (3) sind nicht ermittelt. Kennzeichne die Kategorien unter «Kategorien verwalten».",

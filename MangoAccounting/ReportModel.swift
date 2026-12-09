@@ -293,13 +293,17 @@ struct ReportLine: Identifiable, Hashable {
     let amount: Double
     /// Nil when the report has no previous-year column.
     let previousAmount: Double?
+    /// The line of the entries without a category in a statement that also
+    /// has a category of the user with that line's name: its label adds "(no
+    /// category)" (`CategoryDisplay.collidesWithUncategorizedLine`).
+    var qualifiesUncategorized = false
 
     var id: Kind { kind }
 
     var germanLabel: String {
         switch kind {
-        case .income(let category): return CategoryDisplay.germanName(category, kind: .income)
-        case .expense(let category): return CategoryDisplay.germanName(category, kind: .expense)
+        case .income(let category): return categoryLabel(category, kind: .income)
+        case .expense(let category): return categoryLabel(category, kind: .expense)
         case .ownGoodsUse: return "Naturalbezüge aus dem eigenen Geschäft"
         case .receivablesChange: return "Veränderung Forderungen aus Lieferungen und Leistungen"
         case .workInProgressChange: return "Bestandesänderung angefangene Arbeiten"
@@ -311,6 +315,13 @@ struct ReportLine: Identifiable, Hashable {
         case .disposalLoss: return "Verlust aus Abgang von Anlagevermögen"
         case .vehiclePrivateShare: return "./. Privatanteil Fahrzeug"
         }
+    }
+
+    /// A category line's German label; the line without a category adds
+    /// " (ohne Kategorie)" when `qualifiesUncategorized`.
+    private func categoryLabel(_ category: String, kind: TransactionKind) -> String {
+        let name = CategoryDisplay.germanName(category, kind: kind)
+        return qualifiesUncategorized && category.isEmpty ? name + CategoryDisplay.germanNoCategorySuffix : name
     }
 }
 
@@ -757,5 +768,20 @@ struct AnnualReport {
     /// for VAT once it is registered (`RevenueThreshold.applicable`).
     var reachedThresholds: [RevenueThreshold] {
         standing.reachedThresholds(isVATRegistered: identity.isVATRegistered)
+    }
+
+    /// The German category of a journal entry: as on its income-statement
+    /// line, so an entry without a category also says "(ohne Kategorie)"
+    /// where its line does (`ReportLine.qualifiesUncategorized`).
+    func germanCategory(of booking: ReportTransaction) -> String {
+        let name = CategoryDisplay.germanName(booking.category, kind: booking.kind)
+        guard booking.category.isEmpty else { return name }
+        let lines: [ReportLine]
+        switch booking.kind {
+        case .income: lines = revenueLines
+        case .expense: lines = expenseLines
+        case .privateWithdrawal, .privateContribution, .none: return name
+        }
+        return lines.contains(where: \.qualifiesUncategorized) ? name + CategoryDisplay.germanNoCategorySuffix : name
     }
 }

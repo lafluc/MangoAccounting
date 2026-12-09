@@ -1068,11 +1068,14 @@ extension ReportLine {
     var uiLabel: Text {
         switch kind {
         // The line of the entries without a category, named as in the PDF
-        // (`CategoryDisplay.germanName`).
+        // (`CategoryDisplay.germanName`), with "(no category)" next to a
+        // category of the user with the same name.
         case .income(let category) where category.isEmpty:
-            return Text(CategoryDisplay.uncategorizedIncomeLineKey)
+            return Text(qualifiesUncategorized
+                ? CategoryDisplay.qualifiedUncategorizedIncomeLineKey : CategoryDisplay.uncategorizedIncomeLineKey)
         case .expense(let category) where category.isEmpty:
-            return Text(CategoryDisplay.uncategorizedExpenseLineKey)
+            return Text(qualifiesUncategorized
+                ? CategoryDisplay.qualifiedUncategorizedExpenseLineKey : CategoryDisplay.uncategorizedExpenseLineKey)
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
         case .ownGoodsUse: return Text("Private use of own goods")
