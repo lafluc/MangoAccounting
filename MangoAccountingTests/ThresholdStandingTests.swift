@@ -4,10 +4,10 @@
 //
 //  The revenue thresholds: the VAT turnover without the income marked "Not
 //  VAT turnover", a first year converted to a full year (MWSTV Art. 9 Abs.
-//  3), no VAT threshold for a VAT-registered business, and the VAT liability
-//  that starts with the year after the threshold was reached. The dashboard,
-//  the report and the invoice form get the standing from one function and
-//  must agree.
+//  3), no VAT threshold for a VAT-registered business, the VAT liability that
+//  starts with the year after the threshold was reached, and the warning on
+//  the invoice form. The dashboard, the report and the invoice form get the
+//  standing from one function and must agree.
 //
 
 import CoreData
@@ -276,6 +276,41 @@ struct ThresholdStandingTests {
         let paragraphs = PrintedReport.paragraphs(registered)
         #expect(!paragraphs.contains { $0.contains("MWST-Pflicht prüfen") })
         #expect(paragraphs.contains("– \(RevenueThreshold.commercialRegister.germanDescription)"))
+    }
+
+    // MARK: Invoice form
+
+    private func invoice(on date: Date, registered: Bool = false, note: Bool = true) -> InvoiceDraft {
+        var draft = InvoiceDraft(
+            number: "RE-1", invoiceDate: date, client: SwissQRBuilderTests.debtor,
+            lineItems: [InvoiceLineItem(description: "Work", quantity: 2, unitPrice: 100)],
+            issuer: InvoiceIssuer(name: "Max Muster", address: SwissQRBuilderTests.creditor, iban: SwissQRBuilderTests.iban)
+        )
+        draft.vatRegistered = registered
+        draft.isVATExempt = note
+        return draft
+    }
+
+    private func warnings(_ draft: InvoiceDraft, _ previous: ThresholdYearStanding?) -> [InvoiceFormCheck.Warning] {
+        InvoiceFormCheck(draft: draft, registry: InvoiceNumberRegistry(archived: [], issued: []),
+                         previousYear: previous).warnings
+    }
+
+    @Test("the invoice form warns beside the 'not subject to VAT' note once last year's VAT turnover reached CHF 100'000")
+    func invoiceWarning() {
+        let reached = ThresholdYearStanding(year: 2026, revenue: 130_000, vatRevenue: 100_000)
+        let date = day(2027, 2, 1)
+        #expect(warnings(invoice(on: date), reached) == [.vatThresholdReached(year: 2026, vatRevenue: 100_000)])
+        // Not when the note is off, the business is registered, the figure
+        // is below the threshold or belongs to another year.
+        #expect(warnings(invoice(on: date, note: false), reached).isEmpty)
+        #expect(!warnings(invoice(on: date, registered: true), reached).contains(.vatThresholdReached(year: 2026, vatRevenue: 100_000)))
+        #expect(warnings(invoice(on: date), ThresholdYearStanding(year: 2026, revenue: 130_000, vatRevenue: 99_999.99)).isEmpty)
+        #expect(warnings(invoice(on: day(2028, 2, 1)), reached).isEmpty)
+        #expect(warnings(invoice(on: date), nil).isEmpty)
+        // A first year converted to a full year counts as converted.
+        let firstYear = ThresholdYearStanding(year: 2026, revenue: 60_000, activeMonths: 6)
+        #expect(warnings(invoice(on: date), firstYear) == [.vatThresholdReached(year: 2026, vatRevenue: 120_000)])
     }
 
     @Test("the start date is part of the business settings that the export and the UI tests reset")

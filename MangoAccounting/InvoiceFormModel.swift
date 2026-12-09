@@ -243,6 +243,12 @@ struct InvoiceFormCheck: Hashable {
         /// VAT-registered without a valid VAT number (MWSTG Art. 26 Abs. 2
         /// lit. a requires it on the invoice).
         case vatNumberMissing
+        /// The invoice says "not subject to VAT", but the VAT turnover of
+        /// `year`, the year before the invoice's, reached CHF 100'000
+        /// (`vatRevenue`, converted to a full year in the year the business
+        /// started): the business has been liable since 1 January (MWSTG
+        /// Art. 14 Abs. 3).
+        case vatThresholdReached(year: Int, vatRevenue: Double)
         /// Too long for its place on the PDF, which cuts it off with "…".
         case textCut(CutText)
     }
@@ -271,8 +277,11 @@ struct InvoiceFormCheck: Hashable {
 
     /// Checks `draft` as it would be finalized. `ownNumber` is the number the
     /// invoice had when the edit started (nil for a new one): it is not a
-    /// collision with itself.
-    init(draft: InvoiceDraft, registry: InvoiceNumberRegistry, ownNumber: String? = nil) {
+    /// collision with itself. `previousYear` is the standing of the year
+    /// before the invoice's against the thresholds
+    /// (`ThresholdYearStanding.load`), nil when not known.
+    init(draft: InvoiceDraft, registry: InvoiceNumberRegistry, ownNumber: String? = nil,
+         previousYear: ThresholdYearStanding? = nil) {
         let invoice = draft.finalized
 
         if invoice.client.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -345,6 +354,16 @@ struct InvoiceFormCheck: Hashable {
             let number = invoice.issuer.vatNumber.trimmingCharacters(in: .whitespaces).isEmpty
                 ? invoice.issuer.uid : invoice.issuer.vatNumber
             if !UIDTools.isValid(number) { warnings.append(.vatNumberMissing) }
+        }
+
+        // The same standing as the dashboard and the annual report; only for
+        // the year right before the invoice's.
+        if draft.showsNotVATRegisteredNote, let previousYear,
+           previousYear.year == FiscalCalendar.year(of: draft.invoiceDate) - 1,
+           previousYear.isReached(.vatLiability) {
+            warnings.append(.vatThresholdReached(
+                year: previousYear.year, vatRevenue: previousYear.figure(for: .vatLiability)
+            ))
         }
 
         warnings += Self.cutTexts(in: draft).map(Warning.textCut)
