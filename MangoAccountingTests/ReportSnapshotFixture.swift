@@ -170,7 +170,7 @@ enum ReportSnapshots {
         return AnyView(NavigationStack {
             BalanceListEditorSheet(
                 list: .otherReceivables, opening: false, year: fixture.year, figure: .itemised(lines),
-                save: { _ in true }, delete: { true }
+                save: { _ in .saved }, delete: { .saved }
             )
         })
     }
@@ -181,7 +181,7 @@ enum ReportSnapshots {
         AnyView(NavigationStack {
             BalanceListEditorSheet(
                 list: .liquidAssets, opening: false, year: fixture.year, figure: .notItemised(4_755.75),
-                save: { _ in true }, delete: { true }
+                save: { _ in .saved }, delete: { .saved }
             )
         })
     }
@@ -340,7 +340,7 @@ enum ReportSnapshots {
         AnyView(NavigationStack {
             BalanceListEditorSheet(
                 list: .stock, opening: false, year: fixture.year, figure: .itemised(stockLines),
-                save: { _ in true }, delete: { true }
+                save: { _ in .saved }, delete: { .saved }
             )
         })
     }
@@ -350,7 +350,7 @@ enum ReportSnapshots {
         AnyView(NavigationStack {
             BalanceListEditorSheet(
                 list: .ownGoodsUse, opening: false, year: fixture.year, figure: .itemised(ownGoodsLines),
-                save: { _ in true }, delete: { true }
+                save: { _ in .saved }, delete: { .saved }
             )
         })
     }
@@ -435,7 +435,7 @@ extension ReportSnapshots {
         AnyView(NavigationStack {
             BalanceListEditorSheet(
                 list: .payables, opening: false, year: fixture.year, figure: .itemised(payableLinesWithGoods),
-                save: { _ in true }, delete: { true }
+                save: { _ in .saved }, delete: { .saved }
             )
         })
     }

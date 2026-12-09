@@ -171,12 +171,41 @@ struct ReportBalanceChange: Hashable {
 /// Reads and writes the balance-sheet figures of one year. A closed year's
 /// figures cannot be changed; every change of an open year is handed to `log`.
 struct ReportBalanceEditor {
+    /// What became of a change.
+    enum Outcome: Equatable {
+        /// Stored and logged, or there was nothing to change.
+        case saved
+        /// The year is closed, or its figures cannot be read: nothing stored.
+        case refused
+        /// The change log could not record the change, so it was taken back.
+        case notLogged
+    }
+
     let year: Int
     let store: BalanceSheetStore
     let isLocked: Bool
-    let log: (ReportBalanceChange) -> Void
+    private let log: (ReportBalanceChange) -> Bool
 
-    init(year: Int, store: BalanceSheetStore, isLocked: Bool, log: @escaping (ReportBalanceChange) -> Void = { _ in }) {
+    /// An editor whose log cannot fail, as in tests and previews.
+    init(
+        year: Int, store: BalanceSheetStore, isLocked: Bool,
+        log: @escaping (ReportBalanceChange) -> Void = { _ in }
+    ) {
+        self.init(
+            year: year, store: store, isLocked: isLocked,
+            recordingTo: { change in
+                log(change)
+                return true
+            }
+        )
+    }
+
+    /// `log` returns whether the change log saved the change; a change it
+    /// could not save is taken back.
+    init(
+        year: Int, store: BalanceSheetStore, isLocked: Bool,
+        recordingTo log: @escaping (ReportBalanceChange) -> Bool
+    ) {
         self.year = year
         self.store = store
         self.isLocked = isLocked
@@ -197,36 +226,40 @@ struct ReportBalanceEditor {
     /// lines means there are none (CHF 0). Stored and logged at once.
     /// Refused in a closed year.
     @discardableResult
-    func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Bool {
+    func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Outcome {
         update { $0.setLines(lines, for: list, opening: opening) }
     }
 
     /// Takes the figure of `list` back to "not entered", list and all.
     /// Stored and logged at once. Refused in a closed year.
     @discardableResult
-    func clearFigure(_ list: BalanceSheetList, opening: Bool = false) -> Bool {
+    func clearFigure(_ list: BalanceSheetList, opening: Bool = false) -> Outcome {
         update { $0.clearFigure(list, opening: opening) }
     }
 
     /// Shows the unexplained equity difference as private, or stops; logged
     /// at once. Refused in a closed year.
     @discardableResult
-    func setTreatsDifferenceAsPrivate(_ isOn: Bool) -> Bool {
+    func setTreatsDifferenceAsPrivate(_ isOn: Bool) -> Outcome {
         update { $0.treatDifferenceAsPrivate = isOn }
     }
 
     /// Refused, and nothing logged, in a closed year and in a year whose
-    /// figures cannot be read; logged only once stored.
-    private func update(_ change: (inout BalanceSheetInputs) -> Void) -> Bool {
-        guard !isLocked, !isUnreadable else { return false }
+    /// figures cannot be read; logged only once stored, and taken back when
+    /// the change log cannot record it.
+    private func update(_ change: (inout BalanceSheetInputs) -> Void) -> Outcome {
+        guard !isLocked, !isUnreadable else { return .refused }
         let before = inputs
         var after = before
         change(&after)
         let logged = ReportBalanceChange(year: year, before: before, after: after)
-        guard !logged.isEmpty else { return true }
-        guard store.set(after, for: year) else { return false }
-        log(logged)
-        return true
+        guard !logged.isEmpty else { return .saved }
+        guard store.set(after, for: year) else { return .refused }
+        guard log(logged) else {
+            store.set(before, for: year)
+            return .notLogged
+        }
+        return .saved
     }
 }
 
@@ -236,13 +269,16 @@ extension ReportBalanceEditor {
     static func logging(
         year: Int, store: BalanceSheetStore, isLocked: Bool, context: NSManagedObjectContext
     ) -> ReportBalanceEditor {
-        ReportBalanceEditor(year: year, store: store, isLocked: isLocked) { change in
-            AuditTrail.record(
-                action: .update, entityKind: .fiscalYear,
-                entityID: change.yearText, reference: change.yearText,
-                summary: change.summary, details: change.details, in: context
-            )
-        }
+        ReportBalanceEditor(
+            year: year, store: store, isLocked: isLocked,
+            recordingTo: { change in
+                AuditTrail.record(
+                    action: .update, entityKind: .fiscalYear,
+                    entityID: change.yearText, reference: change.yearText,
+                    summary: change.summary, details: change.details, in: context
+                ) != nil
+            }
+        )
     }
 }
 

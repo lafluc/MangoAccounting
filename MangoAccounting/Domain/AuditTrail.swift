@@ -487,6 +487,58 @@ enum AuditTrail {
         return result
     }
 
+    /// An event that is not a Core Data change, for `record(_:in:)`.
+    struct PendingEvent {
+        var action: AuditAction
+        var entityKind: AuditEntityKind
+        var entityID: String?
+        var reference: String?
+        var summary: String
+        var details: String?
+        var attachmentData: Data?
+        var attachmentFilename: String?
+    }
+
+    /// Writes `events` in one save through a private context of their own on
+    /// the store of `context`: all of them are saved, or none. Returns whether
+    /// they were saved; false when the store is not available or the save
+    /// failed, so the caller can undo the change they describe.
+    @discardableResult
+    static func record(_ events: [PendingEvent], in context: NSManagedObjectContext) -> Bool {
+        guard !events.isEmpty else { return true }
+        var coordinator: NSPersistentStoreCoordinator?
+        context.performAndWait {
+            if context.persistentStoreCoordinator?.persistentStores.isEmpty == false {
+                coordinator = context.persistentStoreCoordinator
+            }
+        }
+        guard let coordinator else { return false }
+
+        let writer = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        writer.persistentStoreCoordinator = coordinator
+        writer.name = "AuditTrail.record"
+        var saved = false
+        writer.performAndWait {
+            for event in events {
+                // A timestamp each, so the log lists them in this order.
+                insertEvent(
+                    action: event.action, entityKind: event.entityKind, entityID: event.entityID,
+                    reference: event.reference, summary: event.summary, details: event.details,
+                    attachmentData: event.attachmentData, attachmentFilename: event.attachmentFilename,
+                    timestamp: Date(), in: writer
+                )
+            }
+            do {
+                try writer.save()
+                saved = true
+            } catch {
+                NSLog("AuditTrail: could not save %ld events: %@", events.count, error.localizedDescription)
+                writer.rollback()
+            }
+        }
+        return saved
+    }
+
     // MARK: - Reading
 
     /// Events for one record, newest first.

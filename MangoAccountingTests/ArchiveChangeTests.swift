@@ -143,7 +143,7 @@ struct ArchiveAuditYearsTests {
     func yearsInDetails() throws {
         try withStore { store in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let lastYear = currentYear - 1
 
             // Issued last November, open at its end; paid this January.
@@ -204,7 +204,7 @@ struct LegacyInvoiceAmountTests {
     func setsAmount() throws {
         try withStore { store in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let issued = day(currentYear - 1, 6, 3)
             let legacy = try saveLegacyInvoice(store, number: "RE-0003", issued: issued)
             let pdfBefore = try #require(store.loadPDF(for: legacy))
@@ -258,7 +258,7 @@ struct LegacyInvoiceAmountTests {
     func refusals() throws {
         try withStore { store in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let issued = day(currentYear, 2, 2)
             let form = try saveFormInvoice(store, number: "RE-1", issued: issued)
             let report = try store.save(

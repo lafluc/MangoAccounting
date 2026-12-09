@@ -147,8 +147,8 @@ struct Form15aEditorTests {
     func stockIsLogged() throws {
         let balance = IsolatedBalanceStore()
         let recorder = ChangeRecorder()
-        #expect(editor(balance, recorder).setLines([TwoYearScenario.stockAtEnd2026], for: .stock))
-        #expect(editor(balance, recorder).setLines([TwoYearScenario.stockAtEnd2025], for: .stock, opening: true))
+        #expect(editor(balance, recorder).setLines([TwoYearScenario.stockAtEnd2026], for: .stock) == .saved)
+        #expect(editor(balance, recorder).setLines([TwoYearScenario.stockAtEnd2025], for: .stock, opening: true) == .saved)
 
         #expect(balance.store.inputs(for: 2026)?.stock == 900)
         #expect(balance.store.inputs(for: 2026)?.openingStock == 1_200)
@@ -162,8 +162,8 @@ struct Form15aEditorTests {
     func ownGoodsAreLogged() {
         let balance = IsolatedBalanceStore()
         let recorder = ChangeRecorder()
-        #expect(editor(balance, recorder).setLines([BalanceSheetLine(name: "Rahmen", amount: 150)], for: .ownGoodsUse))
-        #expect(editor(balance, recorder).clearFigure(.ownGoodsUse))
+        #expect(editor(balance, recorder).setLines([BalanceSheetLine(name: "Rahmen", amount: 150)], for: .ownGoodsUse) == .saved)
+        #expect(editor(balance, recorder).clearFigure(.ownGoodsUse) == .saved)
         #expect(recorder.changes.map(\.changedKeys) == [["ownGoodsUse", "ownGoodsUseLines"], ["ownGoodsUse", "ownGoodsUseLines"]])
         #expect(recorder.changes.map(\.summary) == ["Naturalbezüge 2026", "Naturalbezüge 2026"])
         #expect(balance.store.inputs(for: 2026) == nil)
@@ -175,9 +175,9 @@ struct Form15aEditorTests {
         balance.store.set(BalanceSheetInputs(stock: 900), for: 2026)
         let recorder = ChangeRecorder()
         let closed = editor(balance, locked: true, recorder)
-        #expect(!closed.setLines([], for: .stock))
-        #expect(!closed.setLines([BalanceSheetLine(name: "Rahmen", amount: 150)], for: .ownGoodsUse))
-        #expect(!closed.clearFigure(.stock, opening: true))
+        #expect(closed.setLines([], for: .stock) == .refused)
+        #expect(closed.setLines([BalanceSheetLine(name: "Rahmen", amount: 150)], for: .ownGoodsUse) == .refused)
+        #expect(closed.clearFigure(.stock, opening: true) == .refused)
         #expect(balance.store.inputs(for: 2026) == BalanceSheetInputs(stock: 900))
         #expect(recorder.changes.isEmpty)
     }

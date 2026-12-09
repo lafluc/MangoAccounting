@@ -62,7 +62,7 @@ struct ArchiveReplacementTests {
     func editKeepsPreviousVersion() throws {
         try withStore { store, archive in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let original = try store.save(invoice: draft("RE-12", total: 100), pdf: Data("sent".utf8), replacing: nil)
             let sentSource = try String(
                 contentsOf: archive.appendingPathComponent("Invoice-RE-12.invoice.json"), encoding: .utf8
@@ -92,7 +92,7 @@ struct ArchiveReplacementTests {
     func renumberKeepsOldPDF() throws {
         try withStore { store, archive in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let original = try store.save(invoice: draft("RE-1"), pdf: Data("first".utf8), replacing: nil)
             let renamed = try store.save(invoice: draft("RE-2"), pdf: Data("second".utf8), replacing: original)
 
@@ -113,7 +113,7 @@ struct ArchiveReplacementTests {
     func reportResaveKeepsPrevious() throws {
         try withStore { store, _ in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let report = SavedDocument(number: "2026", fileName: "Erfolgsrechnung-2026.pdf", date: .now, type: .report)
             try store.save(document: report, data: Data("v1".utf8))
             let again = try store.save(document: report, data: Data("v2".utf8))
@@ -155,7 +155,7 @@ struct ArchiveOverwriteStatusTests {
             var records: [DocumentAuditRecord] = []
             let paidOne = try store.save(invoice: draft("RE-5", total: 800), pdf: Data("paid one".utf8), replacing: nil)
             _ = try store.setPayment(for: paidOne, paidDate: zurichDate(2026, 3, 1), amount: 800)
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
 
             let fresh = try store.save(invoice: draft("RE-5", total: 50), pdf: Data("new one".utf8), replacing: nil)
             #expect(fresh.paidDate == nil)
@@ -179,7 +179,7 @@ struct ArchiveOverwriteStatusTests {
             let open = try store.save(invoice: draft("RE-1"), pdf: Data("A".utf8), replacing: nil)
             let other = try store.save(invoice: draft("RE-2"), pdf: Data("B".utf8), replacing: nil)
             _ = try store.setPayment(for: other, paidDate: zurichDate(2026, 3, 1), amount: 1_000)
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
 
             let moved = try store.save(invoice: draft("RE-2", total: 900), pdf: Data("A2".utf8), replacing: open)
             #expect(moved.paidDate == nil, "RE-1 was unpaid")
@@ -224,7 +224,7 @@ struct ArchiveSharedFileTests {
         try withStore { store, archive in
             try makeSharedArchive(archive)
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
             let rows = try store.documents()
             let slash = try #require(rows.first { $0.number == "RE/1" })
             let colon = try #require(rows.first { $0.number == "RE:1" })

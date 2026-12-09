@@ -278,7 +278,7 @@ struct DocumentStoreV2Tests {
     func auditHook() throws {
         try withStore { store, _ in
             var records: [DocumentAuditRecord] = []
-            store.auditHandler = { records.append($0) }
+            store.auditHandler = { records.append(contentsOf: $0); return true }
 
             let pdf = Data("pdf".utf8)
             let invoice = try store.save(invoice: draft("RE-1"), pdf: pdf, replacing: nil)
@@ -365,7 +365,7 @@ struct ArchiveAuditTests {
 
         let handler = AuditTrail.documentAuditHandler(context: context)
         let document = SavedDocument(number: "RE-7", fileName: "Invoice-RE-7.pdf", date: .now, type: .invoice)
-        handler(DocumentAuditRecord(action: .invoicePaid, document: document, summary: "RE-7", details: nil))
+        #expect(handler([DocumentAuditRecord(action: .invoicePaid, document: document, summary: "RE-7", details: nil)]))
 
         let event = try #require(AuditTrail.allEvents(in: context).first)
         #expect(event.auditAction == .invoicePaid)

@@ -142,19 +142,23 @@ struct BalanceListEditorSheet: View {
     let year: Int
     /// The figure as stored when the sheet opened.
     let figure: BalanceSheetFigure
-    /// Stores the lines; false when the year is closed.
-    let save: ([BalanceSheetLine]) -> Bool
-    /// Takes the figure back to "not entered"; false when the year is closed.
-    let delete: () -> Bool
+    /// Stores the lines, unless the year is closed or the change log cannot
+    /// record the change.
+    let save: ([BalanceSheetLine]) -> ReportBalanceEditor.Outcome
+    /// Takes the figure back to "not entered", unless the year is closed or
+    /// the change log cannot record the change.
+    let delete: () -> ReportBalanceEditor.Outcome
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BalanceListDraft
     @State private var confirmsDelete = false
-    @State private var refused = false
+    /// Why the last save or delete was not done.
+    @State private var refusal: ReportBalanceEditor.Outcome?
 
     init(
         list: BalanceSheetList, opening: Bool, year: Int, figure: BalanceSheetFigure,
-        save: @escaping ([BalanceSheetLine]) -> Bool, delete: @escaping () -> Bool
+        save: @escaping ([BalanceSheetLine]) -> ReportBalanceEditor.Outcome,
+        delete: @escaping () -> ReportBalanceEditor.Outcome
     ) {
         self.list = list
         self.opening = opening
@@ -203,8 +207,13 @@ struct BalanceListEditorSheet: View {
                 if draft.isEmpty {
                     FieldMessage("Without lines, the list is saved as having none: CHF 0.00.", kind: .info)
                 }
-                if refused {
+                switch refusal {
+                case .refused:
                     FieldMessage("\(yearText) is closed. Reopen the year to change these figures.")
+                case .notLogged:
+                    FieldMessage("The change could not be recorded in the change log, so it was not saved. Please try again.")
+                case .saved, nil:
+                    EmptyView()
                 }
             } header: {
                 if !list.isYearEndList {
@@ -244,7 +253,7 @@ struct BalanceListEditorSheet: View {
         }
         .confirmationDialog("Delete This List?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
-                if delete() { dismiss() } else { refused = true }
+                finish(delete())
             }
         } message: {
             Text("Its lines are removed and the figure is “not entered” again. The change is logged.")
@@ -369,6 +378,10 @@ struct BalanceListEditorSheet: View {
 
     private func saveDraft() {
         guard let lines = draft.savedLines else { return }
-        if save(lines) { dismiss() } else { refused = true }
+        finish(save(lines))
+    }
+
+    private func finish(_ outcome: ReportBalanceEditor.Outcome) {
+        if outcome == .saved { dismiss() } else { refusal = outcome }
     }
 }

@@ -110,7 +110,14 @@ struct AnnualReportView: View {
                             report: report,
                             treatsDifferenceAsPrivate: Binding(
                                 get: { report.equity.isDifferenceTreatedAsPrivate },
-                                set: { editor.setTreatsDifferenceAsPrivate($0) }
+                                set: { isOn in
+                                    if editor.setTreatsDifferenceAsPrivate(isOn) == .notLogged {
+                                        alert = .error(
+                                            "Could Not Save",
+                                            AppLanguage.localized("The change could not be recorded in the change log, so it was not saved. Please try again.")
+                                        )
+                                    }
+                                }
                             ),
                             isLocked: editor.isLocked
                         )
@@ -374,7 +381,9 @@ struct AnnualReportView: View {
                 label: "Reopen",
                 role: nil
             ) {
-                yearLock.reopen(year, context: viewContext)
+                if !yearLock.reopen(year, context: viewContext) {
+                    ReopenYearDialog.showFailure(reopening: true, year: year) { alert = $0 }
+                }
             }
             return
         }
@@ -387,7 +396,9 @@ struct AnnualReportView: View {
                 + Text("The report is not archived yet. Generate the PDF and save it to the archive first, so the filed version is kept.")
         }
         alert = .confirm(title: "Close fiscal year \(yearText)?", message: message, label: "Close Year", role: nil) {
-            yearLock.close(year, context: viewContext)
+            if !yearLock.close(year, context: viewContext) {
+                ReopenYearDialog.showFailure(reopening: false, year: year) { alert = $0 }
+            }
         }
     }
 
@@ -400,5 +411,28 @@ struct AnnualReportView: View {
                 withAnimation { toast = nil }
             }
         }
+    }
+}
+
+/// Texts of the dialogs that close and reopen a fiscal year, shared by the
+/// annual report and the settings.
+enum ReopenYearDialog {
+
+    /// Shows that the change log could not record the closing or reopening,
+    /// once the confirmation has gone.
+    static func showFailure(reopening: Bool, year: Int, present: @escaping (AlertRequest) -> Void) {
+        let yearText = FiscalCalendar.yearText(year)
+        let request = reopening
+            ? AlertRequest(
+                title: "Could Not Reopen Year",
+                message: Text("The change log could not record the reopening, so \(yearText) stays closed. Please try again."),
+                confirm: nil
+            )
+            : AlertRequest(
+                title: "Could Not Close Year",
+                message: Text("The change log could not record the closing, so \(yearText) stays open. Please try again."),
+                confirm: nil
+            )
+        DispatchQueue.main.async { present(request) }
     }
 }

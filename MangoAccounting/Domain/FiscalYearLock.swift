@@ -64,38 +64,54 @@ final class FiscalYearLock: ObservableObject {
     /// its original date. A year whose stored entry cannot be read already
     /// counts as closed and is left as it is; reopening it removes the entry
     /// (the log keeps its stored text), after which it can be closed again.
-    func close(_ year: Int, context: NSManagedObjectContext?, now: Date = .now) {
-        guard !isClosed(year) else { return }
-        closedDates[year] = now
-        persist()
+    ///
+    /// The change log records the closing first: when it cannot, the year
+    /// stays open and the result is false. Without a `context` nothing is
+    /// logged.
+    @discardableResult
+    func close(_ year: Int, context: NSManagedObjectContext?, now: Date = .now) -> Bool {
+        guard !isClosed(year) else { return true }
         if let context {
-            AuditTrail.record(
+            let logged = AuditTrail.record(
                 action: .closeYear, entityKind: .fiscalYear,
                 entityID: FiscalCalendar.yearText(year), reference: FiscalCalendar.yearText(year),
                 summary: FiscalCalendar.yearText(year), in: context
             )
+            guard logged != nil else { return false }
         }
+        closedDates[year] = now
+        persist()
+        return true
     }
 
     /// Reopens a closed year and logs it, including when it had been closed.
     /// A year whose stored entry cannot be read is reopened too; its closing
     /// date is logged as unknown, with the entry as it was stored.
-    func reopen(_ year: Int, context: NSManagedObjectContext?) {
-        let closedOn = closedDates.removeValue(forKey: year)
-        let unreadable = unreadableEntries.removeValue(forKey: FiscalCalendar.yearText(year))
-        guard closedOn != nil || unreadable != nil else { return }
-        persist()
+    ///
+    /// The change log records the reopening first: when it cannot, the year
+    /// stays closed and the result is false. Without a `context` nothing is
+    /// logged.
+    @discardableResult
+    func reopen(_ year: Int, context: NSManagedObjectContext?) -> Bool {
+        let closedOn = closedDates[year]
+        let unreadable = unreadableEntries[FiscalCalendar.yearText(year)]
+        guard closedOn != nil || unreadable != nil else { return true }
         if let context {
             var details = ["closedAt": closedOn.map(AuditTrail.timestampText) ?? "?"]
             if let unreadable { details["storedEntry"] = String(decoding: unreadable, as: UTF8.self) }
-            AuditTrail.record(
+            let logged = AuditTrail.record(
                 action: .reopenYear, entityKind: .fiscalYear,
                 entityID: FiscalCalendar.yearText(year), reference: FiscalCalendar.yearText(year),
                 summary: FiscalCalendar.yearText(year),
                 details: AuditTrail.json(details),
                 in: context
             )
+            guard logged != nil else { return false }
         }
+        closedDates.removeValue(forKey: year)
+        unreadableEntries.removeValue(forKey: FiscalCalendar.yearText(year))
+        persist()
+        return true
     }
 
     /// Re-reads the stored years (after another instance changed them).

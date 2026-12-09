@@ -58,7 +58,8 @@ struct CodeMessageLocalizationTests {
     private var errors: [DocumentStoreError] {
         [.directoryUnavailable(underlying: Underlying()), .indexUnreadable(underlying: Underlying()),
          .writeFailed(underlying: Underlying()), .documentNotFound, .invalidAmount,
-         .amountFromInvoiceData, .closedYears([2024, 2025])]
+         .amountFromInvoiceData, .closedYears([2024, 2025]),
+         .changeLogFailed(undone: true), .changeLogFailed(undone: false)]
     }
 
     @Test("every DocumentStoreError has an English text and a different German and Oberfränkisch text")

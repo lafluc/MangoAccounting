@@ -39,11 +39,11 @@ struct ReportBalanceEditorTests {
 
         for list in BalanceSheetList.allCases {
             for opening in [false, true] {
-                #expect(!closed.setLines([cash], for: list, opening: opening), "\(list) changed in a closed year")
-                #expect(!closed.clearFigure(list, opening: opening), "\(list) cleared in a closed year")
+                #expect(closed.setLines([cash], for: list, opening: opening) == .refused, "\(list) changed in a closed year")
+                #expect(closed.clearFigure(list, opening: opening) == .refused, "\(list) cleared in a closed year")
             }
         }
-        #expect(!closed.setTreatsDifferenceAsPrivate(true))
+        #expect(closed.setTreatsDifferenceAsPrivate(true) == .refused)
         #expect(balance.store.inputs(for: 2025) == stored)
         #expect(recorder.changes.isEmpty)
     }
@@ -55,7 +55,7 @@ struct ReportBalanceEditorTests {
         let recorder = LogRecorder()
         let open = editor(balance, recorder: recorder)
 
-        #expect(open.setLines([bank, cash], for: .liquidAssets))
+        #expect(open.setLines([bank, cash], for: .liquidAssets) == .saved)
         let stored = try #require(balance.store.inputs(for: 2026))
         #expect(stored.figure(.liquidAssets) == .itemised([bank, cash]))
         #expect(stored.liquidAssets == 12_605)
@@ -77,7 +77,7 @@ struct ReportBalanceEditorTests {
 
         var counted = cash
         counted.amount = 205
-        #expect(open.setLines([bank, counted], for: .liquidAssets))
+        #expect(open.setLines([bank, counted], for: .liquidAssets) == .saved)
         #expect(balance.store.inputs(for: 2026)?.liquidAssets == 12_705)
 
         let change = try #require(recorder.changes.last)
@@ -92,7 +92,7 @@ struct ReportBalanceEditorTests {
         let recorder = LogRecorder()
         let open = editor(balance, recorder: recorder)
         open.setLines([bank], for: .liquidAssets)
-        #expect(open.setLines([bank], for: .liquidAssets))
+        #expect(open.setLines([bank], for: .liquidAssets) == .saved)
         #expect(recorder.changes.count == 1)
     }
 
@@ -102,12 +102,12 @@ struct ReportBalanceEditorTests {
         let recorder = LogRecorder()
         let open = editor(balance, recorder: recorder)
 
-        #expect(open.setLines([], for: .payables))
+        #expect(open.setLines([], for: .payables) == .saved)
         #expect(balance.store.inputs(for: 2026)?.figure(.payables) == .itemised([]))
         #expect(balance.store.inputs(for: 2026)?.payables == 0)
         #expect(recorder.changes.last?.details == #"{"changes":{"payables":{"new":0,"old":null},"payablesLines":{"new":"keine","old":null}}}"#)
 
-        #expect(open.clearFigure(.payables))
+        #expect(open.clearFigure(.payables) == .saved)
         #expect(balance.store.inputs(for: 2026) == nil, "the last figure gone, the year's entry is removed")
         #expect(recorder.changes.last?.details == #"{"changes":{"payables":{"new":null,"old":0},"payablesLines":{"new":null,"old":"keine"}}}"#)
         #expect(recorder.changes.count == 2)
@@ -143,10 +143,10 @@ struct ReportBalanceEditorTests {
         let recorder = LogRecorder()
         let open = editor(balance, recorder: recorder)
 
-        #expect(open.setTreatsDifferenceAsPrivate(true))
+        #expect(open.setTreatsDifferenceAsPrivate(true) == .saved)
         #expect(balance.store.inputs(for: 2026)?.treatDifferenceAsPrivate == true)
-        #expect(open.setTreatsDifferenceAsPrivate(true), "setting it again is no change")
-        #expect(open.setTreatsDifferenceAsPrivate(false))
+        #expect(open.setTreatsDifferenceAsPrivate(true) == .saved, "setting it again is no change")
+        #expect(open.setTreatsDifferenceAsPrivate(false) == .saved)
 
         #expect(recorder.changes.map(\.details) == [
             #"{"changes":{"treatDifferenceAsPrivate":{"new":true,"old":false}}}"#,

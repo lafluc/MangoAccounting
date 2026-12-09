@@ -6,5 +6,37 @@
   "The PDF differs from the checksum recorded when it was archived. It was changed outside the app.": {
     "de": "Das PDF weicht von der Prüfsumme ab, die bei der Archivierung erfasst wurde. Es wurde ausserhalb der App verändert.",
     "frk": "Des PDF weichd vo da Prüfsumm ab, die bei da Archivierung erfasst worn is. Es worn ausserhalb vo da App verändert."
+  },
+  "The change could not be recorded in the change log, so it was undone. Please try again.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb rückgängig gemacht. Bitte versuche es noch einmal.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum rückgängig gmacht worn. Probier's bittschön nochamol."
+  },
+  "The change could not be recorded in the change log, and it could not be undone completely. Check the archive before you continue.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und liess sich nicht vollständig rückgängig machen. Prüfe das Archiv, bevor du weitermachst.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und hot si ned ganz rückgängig machn lassn. Schau dir des Archiv o, bevor'st weitermachst."
+  },
+  "The change could not be recorded in the change log, so it was not saved. Please try again.": {
+    "de": "Die Änderung konnte nicht im Änderungsprotokoll erfasst werden und wurde deshalb nicht gespeichert. Bitte versuche es noch einmal.",
+    "frk": "Die Ändrung hot ned im Änderungsprotokoll erfasst wern könna und is drum ned gspeichert worn. Probier's bittschön nochamol."
+  },
+  "Could Not Reopen Year": {
+    "de": "Jahr konnte nicht wieder geöffnet werden",
+    "frk": "Johr hot ned wieder aufgmacht wern könna"
+  },
+  "Could Not Close Year": {
+    "de": "Jahr konnte nicht abgeschlossen werden",
+    "frk": "Johr hot ned abgschlossn wern könna"
+  },
+  "The change log could not record the reopening, so %@ stays closed. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte das Wiederöffnen nicht erfassen, deshalb bleibt %@ abgeschlossen. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Wiederaufmachn ned erfassn könna, drum bleibt %@ abgschlossn. Probier's bittschön nochamol."
+  },
+  "The change log could not record the closing, so %@ stays open. Please try again.": {
+    "de": "Das Änderungsprotokoll konnte das Abschliessen nicht erfassen, deshalb bleibt %@ offen. Bitte versuche es noch einmal.",
+    "frk": "Des Änderungsprotokoll hot des Abschliessn ned erfassn könna, drum bleibt %@ offn. Probier's bittschön nochamol."
+  },
+  "The change log could not record this export.": {
+    "de": "Das Änderungsprotokoll konnte diesen Export nicht erfassen.",
+    "frk": "Des Änderungsprotokoll hot den Export ned erfassn könna."
   }
 }
