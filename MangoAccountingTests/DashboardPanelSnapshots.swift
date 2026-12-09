@@ -47,7 +47,7 @@ enum DashboardPanelSnapshots {
         .init(name: "dashboard-panels-all-hidden", size: CGSize(width: 1280, height: 600)) { _ in
             dashboard(hidden: DashboardPanel.allCases)
         },
-        .init(name: "dashboard-customize-list", size: CGSize(width: 340, height: 520)) { _ in
+        .init(name: "dashboard-customize-list", size: CGSize(width: DashboardCustomizeList.width, height: 520)) { _ in
             AnyView(DashboardCustomizeList(defaults: defaults(hidden: someHidden)))
         },
         .init(name: "settings-dashboard-section", size: CGSize(width: 680, height: 640)) { _ in

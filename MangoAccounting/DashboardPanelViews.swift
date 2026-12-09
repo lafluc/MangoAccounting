@@ -51,9 +51,14 @@ struct DashboardPanelToggles: View {
                     // A fixed icon column keeps the names aligned. It must be at
                     // least as wide as the widest symbol, or that symbol pushes
                     // its name to the right.
+                    // The icon and the visible name only repeat what the
+                    // switch says, so VoiceOver reads one element per row: the
+                    // switch, named after the panel.
                     Image(systemName: panel.systemImage)
                         .frame(width: Self.iconColumnWidth, alignment: .center)
+                        .accessibilityHidden(true)
                     Text(panel.title)
+                        .accessibilityHidden(true)
                     Spacer(minLength: 8)
                     Toggle(isOn: isOn(panel)) { Text(panel.title) }
                         .labelsHidden()
@@ -91,13 +96,18 @@ struct DashboardSettingsSection: View {
 struct DashboardCustomizeList: View {
     var defaults: UserDefaults = .standard
 
+    /// Wide enough for the longest panel name in German and Oberfränkisch
+    /// ("Einnahmen und Ausgaben nach Monat") next to the icon and the switch.
+    static let width: CGFloat = 420
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Customize Dashboard").font(.headline)
+                .accessibilityAddTraits(.isHeader)
             DashboardPanelToggles(defaults: defaults)
         }
         .padding(16)
-        .frame(width: 340)
+        .frame(width: Self.width)
     }
 }
 
