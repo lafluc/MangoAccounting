@@ -17,8 +17,8 @@ With no argument the script picks `developer-id` if `security find-identity -v
 `development` if it lists an "Apple Development" identity, and stops if it finds
 neither. It then:
 
-1. records the current commit and whether the working tree is clean in
-   `build/source-commit` (`publish-release.sh` reads this file);
+1. deletes the previous archive, export and `build/source-commit`, and notes
+   the current commit and whether the working tree is clean;
 2. archives the Release configuration as a universal x86_64 + arm64 binary
    (`xcodebuild archive`, team `LUR83WQX7W`, `-allowProvisioningUpdates`) into
    `build/MangoAccounting.xcarchive`;
@@ -28,7 +28,11 @@ neither. It then:
 4. prints the signature, the version and build number, and the architectures;
 5. zips the app with `ditto` as `build/MangoAccounting-<version>.zip`. `ditto`
    keeps the extended attributes that the code signature depends on; the Finder
-   and `zip` do not.
+   and `zip` do not;
+6. writes the commit and the state of the working tree from step 1 to
+   `build/source-commit`, which `publish-release.sh` reads. The script writes
+   this file last, so a build that fails on the way leaves no record, and
+   `publish-release.sh` then refuses to publish.
 
 ## Signing: the two options
 
