@@ -231,7 +231,8 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
 - Invoices have a payment status: open, overdue, paid or cancelled. Record
   Payment records a payment; for a payment smaller than the invoice, you can
   write off the rest. Record Payment can also record the payment as an income
-  transaction at the same time. Open invoices count as customer receivables in
+  transaction at the same time, or link an income transaction of the same
+  amount that was booked by hand. Open invoices count as customer receivables in
   the report and on the dashboard.
 - Invoices from 1.x have the status "unknown" until you set it. For an invoice
   made with 1.1 or 1.2, the app reads the total, the dates and the currency from
@@ -324,7 +325,9 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   or a decimal comma (12.50 or 12,50), and an apostrophe or a space between the
   thousands. A number that can be read two ways, such as 1.500 in an amount (1.5
   or 1’500?), is refused, and so is a number with more decimals than the field
-  takes; the field then shows its last valid value again.
+  takes. The field then keeps the text and says why it was refused, and the
+  form does not save until the text is corrected; Settings keeps the value it
+  had before the typing.
 - Saving now first ends the editing of the field that you are typing in. On some
   versions of macOS, a value typed without Return or Tab could otherwise be
   saved with its old value.
