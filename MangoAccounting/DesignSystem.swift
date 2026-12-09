@@ -45,9 +45,10 @@ extension View {
 ///
 /// Typed text is read by `SwissNumberParser`, the rule of every number field,
 /// not by the system's parser: that one reads "12,50" as 1250 and "1,5" as 1.
-/// Text the rule refuses leaves a field bound to a `Double` at its last valid
-/// value, which it shows again. A field bound to a `Double?` empties instead,
-/// so bind an optional value through `SwissOptionalNumberFormatStyle`.
+/// The app's number fields are `SwissNumberField`s, which show their value in
+/// this format and keep refused text. A `TextField` bound through this format
+/// would pass each key to its value on newer versions of macOS, so text the
+/// rule refuses leaves the value read from a part of it ("1.5" of "1.500").
 struct SwissNumberFormatStyle: ParseableFormatStyle {
     var base: FloatingPointFormatStyle<Double>
     /// The most decimals the field shows; more are refused when typed.

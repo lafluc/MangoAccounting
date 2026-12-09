@@ -282,6 +282,7 @@ struct BookkeepingSettingsSection: View {
     @AppStorage(FirstYearDepreciationRule.storageKey)
     private var ruleRaw = FirstYearDepreciationRule.defaultValue.rawValue
     @AppStorage("kilometreRate") private var kilometreRate = 0.75
+    @State private var kilometreRateRefusal: NumberFieldRefusal?
 
     var body: some View {
         Section {
@@ -298,14 +299,15 @@ struct BookkeepingSettingsSection: View {
             LabeledContent("Rate per kilometre") {
                 HStack(spacing: 4) {
                     Text(verbatim: "CHF")
-                    TextField("Rate per kilometre", value: $kilometreRate,
-                              format: .swissAmount(exactFractionDigits: 2))
+                    SwissNumberField("Rate per kilometre", value: $kilometreRate,
+                                     format: .swissAmount(exactFractionDigits: 2), refusal: $kilometreRateRefusal)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .frame(width: 70)
                         .labelsHidden()
                 }
             }
+            NumberFieldMessage(refusal: kilometreRateRefusal)
             if !SettingsValidation.isValidKilometreRate(kilometreRate) {
                 FieldMessage("Enter a rate between 0 and 5 CHF per kilometre.")
             }

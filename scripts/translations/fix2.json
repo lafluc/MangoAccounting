@@ -62,5 +62,17 @@
   "The stored year-end figures of %@ cannot be read by this version of the app. They are kept unchanged and cannot be edited here. The balance sheet shows them as “unreadable”; the changes in customer receivables, work in progress, stock and debts, and the private use of own goods, are left out, so the result and the revenue are incomplete.": {
     "de": "Diese Version der App kann die gespeicherten Jahresendwerte von %@ nicht lesen. Sie bleiben unverändert erhalten und können hier nicht bearbeitet werden. Die Bilanz zeigt sie als «nicht lesbar»; die Veränderungen der Kundenguthaben, der angefangenen Arbeiten, der Vorräte und der Schulden sowie die Naturalbezüge fehlen, darum sind Ergebnis und Umsatz unvollständig.",
     "frk": "Die Version vo der App ko die gspeicherten Johresendwerte vo %@ ned lesn. Die bleibn, wie's sin, und lassn si do ned bearbeitn. Die Bilanz zeicht's als «ned lesbar»; die Veränderunga vo de Kundnguthabn, vo de angfangne Arbeitn, vo de Vorrät und vo de Schuldn, und die Naturalbezüch fehln, drum sin Ergebnis und Umsatz ned vollständich."
+  },
+  "Enter a number, for example 1’250 or 12.5.": {
+    "de": "Gib eine Zahl ein, zum Beispiel 1’250 oder 12.5.",
+    "frk": "Gib a Zahl ei, zum Beispiel 1’250 oder 12.5."
+  },
+  "Too many decimals for this field.": {
+    "de": "Zu viele Dezimalstellen für dieses Feld.",
+    "frk": "Z'viel Kommastelln für des Feld."
+  },
+  "Thousands or decimals? Write 1’500 or 1.5.": {
+    "de": "Tausender oder Dezimalstellen? Schreib 1’500 oder 1.5.",
+    "frk": "Tausender oder Kommastelln? Schreib 1’500 oder 1.5."
   }
 }

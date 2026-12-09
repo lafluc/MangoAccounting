@@ -244,6 +244,21 @@ final class ScreenSnapshotTests: XCTestCase {
             }
             .environment(\.managedObjectContext, scratch))
         })
+        // The reasons a number field gives for text it refused.
+        list.append(Screen(name: "number-field-messages", size: CGSize(width: 520, height: 320)) { _ in
+            let refusals: [(SwissNumberParser.Failure, Bool)] = [
+                (.invalid, true), (.ambiguous, true), (.invalid, false), (.ambiguous, false), (.tooManyDecimals, false),
+            ]
+            return AnyView(Form {
+                Section {
+                    ForEach(refusals.indices, id: \.self) { index in
+                        NumberFieldMessage(refusal: NumberFieldRefusal(
+                            failure: refusals[index].0, isAmount: refusals[index].1, isShown: true))
+                    }
+                }
+            }
+            .formStyle(.grouped))
+        })
         list.append(Screen(name: "invoice-amount", size: CGSize(width: 520, height: 520)) { _ in
             let legacy = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0003" }!
             return AnyView(NavigationStack {
@@ -392,7 +407,8 @@ final class ScreenSnapshotTests: XCTestCase {
     /// without TEST_RUNNER_MANGO_SNAPSHOTS.
     static let workstreamScreens = [
         "shell", "dashboard", "transactions", "assets", "annual-report", "new-invoice", "saved", "settings",
-        "record-payment", "record-payment-link", "invoice-amount", "settings-full", "change-log", "tab-order",
+        "record-payment", "record-payment-link", "number-field-messages", "invoice-amount", "settings-full",
+        "change-log", "tab-order",
         "add-transaction", "edit-transaction", "edit-transaction-foreign", "transaction-detail",
         "transaction-detail-foreign",
         "add-asset", "edit-asset", "edit-asset-disposed", "edit-asset-legacy", "edit-asset-vehicle-vat",

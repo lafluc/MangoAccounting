@@ -1,0 +1,309 @@
+//
+//  NumberFieldTypingTests.swift
+//  MangoAccountingTests
+//
+//  Typing key by key into `SwissNumberField`, hosted in an offscreen window:
+//  key-down events go to the window, as typing does. A field bound through a
+//  format passed every key to its value, so "1.500", refused as ambiguous,
+//  left the 1.5 read from "1.5" on the way, and the form saved it. The field
+//  keeps the text, gives the value back what it was before the typing when
+//  the text is refused, and reports the refusal, so the form does not save.
+//
+
+import AppKit
+import CoreData
+import SwiftUI
+import Testing
+@testable import MangoAccounting
+
+@MainActor
+private final class NumberModel: ObservableObject {
+    @Published var amount: Double?
+    @Published var quantity: Double
+    @Published var amountRefusal: NumberFieldRefusal?
+    @Published var quantityRefusal: NumberFieldRefusal?
+
+    init(amount: Double?, quantity: Double = 1) {
+        self.amount = amount
+        self.quantity = quantity
+    }
+}
+
+private struct NumberForm: View {
+    @ObservedObject var model: NumberModel
+
+    var body: some View {
+        Form {
+            SwissNumberField("Amount", value: $model.amount, format: .swissAmount(exactFractionDigits: 2),
+                             prompt: Text("Amount"), refusal: $model.amountRefusal)
+            NumberFieldMessage(refusal: model.amountRefusal)
+            SwissNumberField("Quantity", value: $model.quantity, format: .swissNumber(fractionDigits: 0...3),
+                             prompt: Text("Quantity"), refusal: $model.quantityRefusal)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private final class TypingWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+}
+
+/// A view in an offscreen key window, typed into with key events.
+@MainActor
+private final class TypingHost {
+    let window: TypingWindow
+    let hosting: NSView
+
+    init(_ view: some View, size: CGSize, titled: Bool = false) {
+        let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        hosting.frame = CGRect(origin: .zero, size: size)
+        if titled { hosting.sceneBridgingOptions = [.toolbars, .title] }
+        window = TypingWindow(
+            contentRect: CGRect(origin: CGPoint(x: -20_000, y: -20_000), size: size),
+            styleMask: titled ? [.titled] : [.borderless], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFrontRegardless()
+        self.hosting = hosting
+    }
+
+    func settle(_ milliseconds: Int = 60) async throws {
+        try await Task.sleep(for: .milliseconds(milliseconds))
+        hosting.layoutSubtreeIfNeeded()
+    }
+
+    func field(placeholder: String) -> NSTextField? {
+        func fields(in view: NSView) -> [NSTextField] {
+            ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields(in:))
+        }
+        return fields(in: hosting).first { $0.placeholderString == placeholder }
+    }
+
+    /// The text being edited in `field`, read from its field editor.
+    func editedText(_ field: NSTextField) -> String? {
+        (field.currentEditor() as? NSTextView)?.string
+    }
+
+    /// Focuses `field` and selects its text, so typing replaces it.
+    func select(_ field: NSTextField) async throws {
+        window.makeKey()
+        for _ in 0..<10 where field.currentEditor() == nil {
+            _ = window.makeFirstResponder(field)
+            try await settle()
+        }
+        let editor = try #require(field.currentEditor() as? NSTextView, "the field takes the focus")
+        editor.selectAll(nil)
+    }
+
+    /// Sends the key-down and key-up events of one character: "\r" is
+    /// Return, "\u{7F}" Delete (backspace).
+    func press(_ character: Character) async throws {
+        let text = String(character)
+        let keyCode: UInt16 = switch character {
+        case "\r": 36
+        case "\u{7F}": 51
+        default: 0
+        }
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            let event = try #require(NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: character.isUppercase ? [.shift] : [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                characters: text, charactersIgnoringModifiers: text.lowercased(), isARepeat: false, keyCode: keyCode
+            ))
+            window.sendEvent(event)
+        }
+        try await settle()
+    }
+
+    /// Types `text` key by key over the field's text; `afterEachKey` runs
+    /// once the key has been taken.
+    func type(_ text: String, into field: NSTextField, afterEachKey: () -> Void = {}) async throws {
+        try await select(field)
+        for character in text {
+            try await press(character)
+            afterEachKey()
+        }
+    }
+
+    /// What `PendingEdits.endEditing` does to the key window.
+    func endEditing() async throws {
+        if !window.makeFirstResponder(nil) { window.endEditing(for: nil) }
+        try await settle(150)
+    }
+
+    /// Clicks the middle of `view` with mouse events sent to the window.
+    func click(_ view: NSView) async throws {
+        let point = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                pressure: type == .leftMouseDown ? 1 : 0
+            ))
+            window.sendEvent(event)
+        }
+        try await settle(300)
+    }
+
+    func close() {
+        window.orderOut(nil)
+    }
+}
+
+// Nested in the suite that types the whole text at once, so the two never
+// run at the same time: that one turns the main run loop while it waits,
+// which ran these tests' steps in between its own.
+extension NumberFieldEditingTests {
+
+    @Suite("Typing into a number field key by key", .serialized)
+    @MainActor
+    struct KeyByKey {
+
+        private func host(_ model: NumberModel) async throws -> TypingHost {
+            let host = TypingHost(NumberForm(model: model), size: CGSize(width: 420, height: 220))
+            try await host.settle(300)
+            return host
+        }
+
+        @Test("'1.500' in an amount: the 1.5 read on the way is given back, and Return shows why")
+        func ambiguousAmount() async throws {
+            let model = NumberModel(amount: 80)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Amount"))
+
+            var values: [Double?] = []
+            try await host.type("1.500", into: field) { values.append(model.amount) }
+            #expect(values == [1, 1, 1.5, 1.5, 80])
+            #expect(model.amountRefusal == NumberFieldRefusal(failure: .ambiguous, isAmount: true))
+            #expect(host.editedText(field) == "1.500")
+
+            try await host.press("\r")
+            #expect(model.amountRefusal?.isShown == true)
+            #expect(model.amount == 80)
+
+            // Correcting the text: "1.50" is taken.
+            try await host.select(field)
+            try await host.press("\u{7F}")
+            try await host.type("1.50", into: field)
+            #expect(model.amount == 1.5)
+            #expect(model.amountRefusal == nil)
+        }
+
+        @Test("text refused from the first key leaves the amount, and the refusal shows when the typing ends")
+        func refusedFromTheFirstKey() async throws {
+            let model = NumberModel(amount: 80)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Amount"))
+
+            var values: [Double?] = []
+            try await host.type("CHF 12.50", into: field) { values.append(model.amount) }
+            #expect(values.allSatisfy { $0 == 80 }, "\(values)")
+            #expect(model.amountRefusal == NumberFieldRefusal(failure: .invalid, isAmount: true))
+            try await host.endEditing()
+            #expect(model.amountRefusal?.isShown == true)
+            #expect(model.amount == 80)
+            #expect(field.stringValue == "CHF 12.50")
+        }
+
+        @Test("a number taken shows in the field's format when the typing ends; an empty amount is none")
+        func taken() async throws {
+            let model = NumberModel(amount: 80)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Amount"))
+
+            try await host.type("1250", into: field)
+            #expect(model.amount == 1_250)
+            try await host.endEditing()
+            #expect(field.stringValue == "1\u{2019}250.00")
+            #expect(model.amount == 1_250)
+            #expect(model.amountRefusal == nil)
+
+            try await host.select(field)
+            try await host.press("\u{7F}")
+            #expect(model.amount == nil)
+            #expect(model.amountRefusal == nil)
+        }
+
+        @Test("a value set from outside replaces refused text")
+        func valueFromOutside() async throws {
+            let model = NumberModel(amount: 80)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Amount"))
+
+            try await host.type("abc", into: field)
+            #expect(model.amountRefusal?.failure == .invalid)
+            try await host.endEditing()
+            model.amount = 12
+            try await host.settle(150)
+            #expect(field.stringValue == "12.00")
+            #expect(model.amountRefusal == nil)
+            #expect(model.amount == 12)
+        }
+
+        @Test("a field that always holds a number refuses an empty text; a quantity reads '1.500' as 1.5")
+        func quantity() async throws {
+            let model = NumberModel(amount: nil, quantity: 1)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Quantity"))
+
+            try await host.type("1.500", into: field)
+            #expect(model.quantity == 1.5)
+            #expect(model.quantityRefusal == nil)
+            try await host.press("\r")
+
+            try await host.select(field)
+            try await host.press("\u{7F}")
+            #expect(model.quantityRefusal == NumberFieldRefusal(failure: .empty, isAmount: false))
+            #expect(model.quantity == 1.5)
+            #expect(model.quantityRefusal?.message == "Enter a number, for example 1’250 or 12.5.")
+        }
+
+        @Test("the reasons: an amount and another number in their own words")
+        func messages() {
+            func message(_ failure: SwissNumberParser.Failure, isAmount: Bool) -> LocalizedStringKey {
+                NumberFieldRefusal(failure: failure, isAmount: isAmount).message
+            }
+            #expect(message(.invalid, isAmount: true) == "Enter an amount, for example 12’500.00.")
+            #expect(message(.empty, isAmount: true) == "Enter an amount, for example 12’500.00.")
+            #expect(message(.ambiguous, isAmount: true) == "Thousands or decimals? Write 12’500 or 12.50.")
+            #expect(message(.ambiguous, isAmount: false) == "Thousands or decimals? Write 1’500 or 1.5.")
+            #expect(message(.tooManyDecimals, isAmount: false) == "Too many decimals for this field.")
+        }
+
+        @Test("the transaction editor does not save a refused amount; it saves the amount typed after it")
+        func transactionEditor() async throws {
+            let fixture = SnapshotFixture(language: "en")
+            fixture.activateLanguage()
+            defer { fixture.finish() }
+            let fuel = try #require(fixture.transactions["Fuel"])
+            let stored = fuel.amount
+            // In a titled window the toolbar, with Cancel and Update, is the window's.
+            let host = TypingHost(fixture.environment(NavigationStack { AddTransactionView(transactionToEdit: fuel) }),
+                                  size: CGSize(width: 620, height: 1_100), titled: true)
+            defer { host.close() }
+            try await host.settle(400)
+            let field = try #require(host.field(placeholder: "Amount"))
+            let update = try #require(host.window.toolbar?.items.last?.view, "the Update button")
+
+            // Before, the field left 1.5 and Update saved it.
+            try await host.type("1.500", into: field)
+            try await host.press("\r")
+            try await host.click(update)
+            #expect(field.stringValue == "1.500")
+            #expect(fuel.amount == stored)
+            #expect(!fixture.context.hasChanges)
+
+            // The same click saves an amount that the field takes.
+            try await host.type("96.50", into: field)
+            try await host.click(update)
+            #expect(fuel.amount == 96.5)
+            #expect(fuel.originalAmount == 96.5)
+        }
+    }
+}

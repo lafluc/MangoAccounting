@@ -2,9 +2,11 @@
 //  NumberFieldEditingTests.swift
 //  MangoAccountingTests
 //
-//  Typing into a real number field: a SwiftUI TextField hosted in an
-//  offscreen window, text inserted through its field editor, then editing
-//  ended as `PendingEdits.endEditing` ends it. Text that the rule refuses
+//  The number formats in a SwiftUI TextField bound through them, hosted in
+//  an offscreen window, the whole text inserted at once through its field
+//  editor, then editing ended as `PendingEdits.endEditing` ends it. The
+//  app's fields are `SwissNumberField`s, typed key by key in
+//  NumberFieldTypingTests. Text that the rule refuses
 //  must leave the field at its last valid value, shown again, also when the
 //  field is bound to an optional value (kilometres, an amount not typed yet):
 //  bound through a format of `Double`, SwiftUI set such a field to nil and

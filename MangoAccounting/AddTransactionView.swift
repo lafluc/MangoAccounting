@@ -27,6 +27,10 @@ struct AddTransactionView: View {
 
     // MARK: Currency entry ("Other…")
     @State private var isEnteringCurrency = false
+    /// Text that a number field refused (`SwissNumberField`).
+    @State private var amountRefusal: NumberFieldRefusal?
+    @State private var rateRefusal: NumberFieldRefusal?
+    @State private var kilometreRefusal: NumberFieldRefusal?
     @State private var customCurrencyCode = ""
 
     // MARK: Sheets, alerts
@@ -114,7 +118,7 @@ struct AddTransactionView: View {
             amountSection
             if form.isCarExpense { carSection }
             receiptSection
-            if !form.problems.isEmpty || isEnteringCurrency { requirementsSection }
+            if !form.problems.isEmpty || isEnteringCurrency || !refusedFields.isEmpty { requirementsSection }
         }
         .formStyle(.grouped)
         .navigationTitle(Text(navigationTitle))
@@ -129,7 +133,7 @@ struct AddTransactionView: View {
             ToolbarItem(placement: .confirmationAction) {
                 // Commits an amount still being typed before the form is read.
                 Button(isEditing ? "Update" : "Save") { PendingEdits.commit { requestSave() } }
-                    .disabled(!form.canSave || isEnteringCurrency)
+                    .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -257,22 +261,26 @@ struct AddTransactionView: View {
 
             if isEnteringCurrency { customCurrencyRow }
 
-            TextField("Amount", value: $form.amount, format: .swissOptionalAmount(exactFractionDigits: 2), prompt: Text("Amount"))
+            SwissNumberField("Amount", value: $form.amount, format: .swissAmount(exactFractionDigits: 2),
+                             prompt: Text("Amount"), refusal: $amountRefusal)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
+            NumberFieldMessage(refusal: amountRefusal)
             if form.problems.contains(.amountNotPositive) {
                 FieldMessage("The amount must be greater than zero.")
             }
 
             if form.currency != "CHF" {
-                TextField(
+                SwissNumberField(
                     "Rate (1 \(form.currency) = ? CHF)",
                     value: $form.rate,
-                    format: .swissOptionalNumber(fractionDigits: 0...6),
-                    prompt: Text("Rate")
+                    format: .swissNumber(fractionDigits: 0...6),
+                    prompt: Text("Rate"),
+                    refusal: $rateRefusal
                 )
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
+                NumberFieldMessage(refusal: rateRefusal)
                 if form.problems.contains(.rateMissing) {
                     FieldMessage("Enter the exchange rate for this currency.")
                 }
@@ -326,9 +334,11 @@ struct AddTransactionView: View {
 
     private var carSection: some View {
         Section("Car expenses") {
-            TextField("Kilometres", value: $form.kilometres, format: .swissOptionalNumber(fractionDigits: 0...1))
+            SwissNumberField("Kilometres", value: $form.kilometres, format: .swissNumber(fractionDigits: 0...1),
+                             refusal: $kilometreRefusal)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
+            NumberFieldMessage(refusal: kilometreRefusal)
             if form.problems.contains(.kilometresNegative) {
                 FieldMessage("The kilometres cannot be negative.")
             }
@@ -342,7 +352,8 @@ struct AddTransactionView: View {
                 } label: {
                     Text("Amount = km × CHF \(SwissFormat.decimal(userSettings.kilometreRate))")
                 }
-                .disabled(form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate) == nil || form.currency != "CHF")
+                .disabled(form.kilometreAmount(ratePerKilometre: userSettings.kilometreRate) == nil || form.currency != "CHF"
+                          || kilometreRefusal != nil)
                 .help("Fills in the amount from the kilometres at the flat rate set in Settings")
                 InfoHint(
                     title: "Kilometre flat rate",
@@ -466,6 +477,19 @@ struct AddTransactionView: View {
             case .categoryMissing: return Text("Category")
             }
         }
+        let problems = Set(form.problems)
+        for field in refusedFields {
+            switch field {
+            case .amount where problems.isDisjoint(with: [.amountMissing, .amountNotPositive]):
+                names.append(Text("Amount"))
+            case .rate where problems.isDisjoint(with: [.rateMissing, .rateNotPositive]):
+                names.append(Text("Exchange rate"))
+            case .kilometres where !problems.contains(.kilometresNegative):
+                names.append(Text("Kilometres"))
+            default:
+                break
+            }
+        }
         if isEnteringCurrency { names.append(Text("Currency code")) }
         return names.enumerated().reduce(Text("Still needed:") + Text(verbatim: " ")) { text, element in
             text + Text(verbatim: element.offset == 0 ? "" : ", ") + element.element
@@ -514,8 +538,24 @@ struct AddTransactionView: View {
         ) { dismiss() }
     }
 
+    /// The number fields shown whose text was refused: the form saves none
+    /// of their text, so it does not save at all.
+    private enum NumberField { case amount, rate, kilometres }
+
+    private var refusedFields: [NumberField] {
+        var fields: [NumberField] = []
+        if amountRefusal != nil { fields.append(.amount) }
+        if form.currency != "CHF", rateRefusal != nil { fields.append(.rate) }
+        if form.isCarExpense, kilometreRefusal != nil { fields.append(.kilometres) }
+        return fields
+    }
+
+    private var canSave: Bool {
+        form.canSave && !isEnteringCurrency && refusedFields.isEmpty
+    }
+
     private func requestSave() {
-        guard form.canSave, !isEnteringCurrency else { return }
+        guard canSave else { return }
         guard !touchedClosedYears.isEmpty else { save(); return }
         alert = .confirm(
             title: "Fiscal Year Closed",

@@ -48,6 +48,9 @@ struct InvoiceGeneratorView: View {
     /// Counts the requests for `previousYearStanding`, so a slower earlier
     /// one cannot replace a later one.
     @State private var standingRequest = 0
+    /// Text that a line's quantity or unit price field refused, by line
+    /// (`SwissNumberField`).
+    @State private var lineRefusals: [UUID: InvoiceLineRefusals] = [:]
 
     private enum Mode { case compose, edit, duplicate }
 
@@ -428,6 +431,7 @@ struct InvoiceGeneratorView: View {
                 let index = draft.lineItems.firstIndex { $0.id == item.id } ?? 0
                 InvoiceLineItemRow(
                     item: $item,
+                    refusals: lineRefusalsBinding(item.id),
                     position: index + 1,
                     showsVAT: draft.vatRegistered,
                     vatRates: vatRates,
@@ -504,6 +508,19 @@ struct InvoiceGeneratorView: View {
         var line = InvoiceLineItem(quantity: 1, unitPrice: 0)
         if draft.vatRegistered { line.vatRate = VATRates.rate(.normal, on: draft.invoiceDate) }
         draft.lineItems.append(line)
+    }
+
+    private func lineRefusalsBinding(_ id: UUID) -> Binding<InvoiceLineRefusals> {
+        Binding(
+            get: { lineRefusals[id] ?? InvoiceLineRefusals() },
+            set: { lineRefusals[id] = $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    /// Whether a line of the invoice has a quantity or unit price whose text
+    /// was refused: the invoice would not hold what the line shows.
+    private var hasRefusedLine: Bool {
+        draft.lineItems.contains { lineRefusals[$0.id] != nil }
     }
 
     /// Runs a line's action once the field being edited has committed:
@@ -680,13 +697,14 @@ struct InvoiceGeneratorView: View {
     // MARK: - Action bar
 
     private func actionBar(_ check: InvoiceFormCheck) -> some View {
-        HStack(spacing: 12) {
+        let canGenerate = check.canGenerate && !hasRefusedLine
+        return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("Total").foregroundStyle(.secondary)
                     AmountText(draft.finalized.total).font(.title3.weight(.semibold))
                 }
-                if check.canGenerate {
+                if canGenerate {
                     Label("Ready for the PDF", systemImage: "checkmark.circle.fill")
                         .font(.caption)
                         .foregroundStyle(AppTheme.positive)
@@ -704,14 +722,14 @@ struct InvoiceGeneratorView: View {
             Button {
                 // Commits a quantity or price still being typed before the
                 // invoice is read.
-                PendingEdits.commit { generate() }
+                PendingEdits.commit { if !hasRefusedLine { generate() } }
             } label: {
                 Label("Generate & Preview PDF", systemImage: "doc.richtext")
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.return, modifiers: .command)
-            .disabled(!check.canGenerate)
-            .help(check.canGenerate ? Text("Create the PDF with its QR-bill (⌘↩)") : Text("Complete the points marked above first"))
+            .disabled(!canGenerate)
+            .help(canGenerate ? Text("Create the PDF with its QR-bill (⌘↩)") : Text("Complete the points marked above first"))
         }
         // Lined up with the rows of the form: the total under their labels,
         // the button's edge under their values.
@@ -986,10 +1004,19 @@ private extension View {
 /// price, VAT rate (when registered) and the resulting amount, read as
 /// "2 h × 120.00 = 240.00". Two lines, because the form's sections are too
 /// narrow for a description column beside five numeric ones.
+/// Text that the quantity or the unit price field of a line refused.
+struct InvoiceLineRefusals: Equatable {
+    var quantity: NumberFieldRefusal?
+    var unitPrice: NumberFieldRefusal?
+
+    var isEmpty: Bool { quantity == nil && unitPrice == nil }
+}
+
 struct InvoiceLineItemRow: View {
     enum Action { case moveUp, moveDown, duplicate, remove }
 
     @Binding var item: InvoiceLineItem
+    @Binding var refusals: InvoiceLineRefusals
     let position: Int
     let showsVAT: Bool
     let vatRates: [Double]
@@ -1013,9 +1040,9 @@ struct InvoiceLineItemRow: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Color.clear.frame(width: Self.indent - 6, height: 1)
-                TextField("Quantity", value: $item.quantity,
-                          format: .swissNumber(fractionDigits: 0...3),
-                          prompt: Text("Quantity"))
+                SwissNumberField("Quantity", value: $item.quantity,
+                                 format: .swissNumber(fractionDigits: 0...3),
+                                 prompt: Text("Quantity"), refusal: $refusals.quantity)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 64)
                     .help(Text("Quantity"))
@@ -1023,9 +1050,9 @@ struct InvoiceLineItemRow: View {
                     .frame(width: 72)
                     .help(Text("Unit, for example h, Stk. or Pauschal"))
                 Text(verbatim: "×").foregroundStyle(.secondary)
-                TextField("Unit price", value: $item.unitPrice,
-                          format: .swissAmount(fractionDigits: 2...4),
-                          prompt: Text("Unit price"))
+                SwissNumberField("Unit price", value: $item.unitPrice,
+                                 format: .swissAmount(fractionDigits: 2...4),
+                                 prompt: Text("Unit price"), refusal: $refusals.unitPrice)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
                     .help(Text("Price per unit in CHF"))
@@ -1042,6 +1069,10 @@ struct InvoiceLineItemRow: View {
                 Spacer(minLength: 12)
                 Text(verbatim: "=").foregroundStyle(.secondary)
                 AmountText(item.amount, showsCurrency: false)
+            }
+            ForEach([refusals.quantity, refusals.unitPrice].compactMap { $0 }.filter(\.isShown), id: \.self) { refusal in
+                NumberFieldMessage(refusal: refusal)
+                    .padding(.leading, Self.indent)
             }
         }
         .textFieldStyle(.roundedBorder)

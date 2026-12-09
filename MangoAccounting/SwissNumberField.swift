@@ -1,0 +1,169 @@
+// SwissNumberField.swift
+//
+// A number field that keeps the text as typed and reads it with
+// `SwissNumberParser` after every key, so the form can tell a number it took
+// from text it refused.
+
+import SwiftUI
+
+/// Text that a number field refused, and whether the field shows why.
+struct NumberFieldRefusal: Hashable {
+    let failure: SwissNumberParser.Failure
+    /// The field holds an amount of money.
+    let isAmount: Bool
+    /// The reason shows once the typing ends: on Return, or when the field
+    /// loses the focus.
+    var isShown = false
+
+    /// Why the text was refused, for the line under the field.
+    var message: LocalizedStringKey {
+        switch failure {
+        case .empty, .invalid:
+            return isAmount ? "Enter an amount, for example 12’500.00." : "Enter a number, for example 1’250 or 12.5."
+        case .tooManyDecimals:
+            return "Too many decimals for this field."
+        case .ambiguous:
+            return isAmount ? "Thousands or decimals? Write 12’500 or 12.50." : "Thousands or decimals? Write 1’500 or 1.5."
+        }
+    }
+}
+
+/// The reason under a number field, once the field shows it.
+struct NumberFieldMessage: View {
+    let refusal: NumberFieldRefusal?
+
+    var body: some View {
+        if let refusal, refusal.isShown {
+            FieldMessage(refusal.message)
+        }
+    }
+}
+
+/// A number field bound to a value, read by `SwissNumberParser`.
+///
+/// A field bound through a format (`TextField(value:format:)`) passes every
+/// key to its value on newer versions of macOS: "1.500", refused as
+/// ambiguous, left the 1.5 read from "1.5" on the way, and a form saved it.
+/// This field keeps the text and reads all of it after every key:
+/// - Text it takes sets the value.
+/// - Text it refuses sets `refusal` and gives the value back the number it
+///   had before the typing, so no part of refused text is kept. A form
+///   disables its confirm action while a field it shows has a refusal, and
+///   shows the reason under the field (`NumberFieldMessage`).
+/// - When the typing ends, text it takes is shown in the field's format.
+/// - A value set from outside the field replaces the text.
+///
+/// An empty field means no value when the binding is optional, and is refused
+/// otherwise.
+struct SwissNumberField: View {
+    private let title: LocalizedStringKey
+    private let prompt: Text?
+    private let style: SwissNumberFormatStyle
+    private let allowsEmpty: Bool
+    @Binding private var value: Double?
+    @Binding private var refusal: NumberFieldRefusal?
+
+    @State private var text: String
+    /// The value before the typing: refused text gives it back.
+    @State private var committed: Double?
+    /// The value this field last gave its binding, or followed from it.
+    @State private var known: Double?
+    @FocusState private var isFocused: Bool
+
+    /// A field whose value may be missing: an empty field is no value.
+    init(_ title: LocalizedStringKey, value: Binding<Double?>, format: SwissNumberFormatStyle,
+         prompt: Text? = nil, refusal: Binding<NumberFieldRefusal?>) {
+        self.title = title
+        self.prompt = prompt
+        self.style = format
+        self.allowsEmpty = true
+        _value = value
+        _refusal = refusal
+        _text = State(initialValue: value.wrappedValue.map(format.format) ?? "")
+        _committed = State(initialValue: value.wrappedValue)
+        _known = State(initialValue: value.wrappedValue)
+    }
+
+    /// A field that always holds a number: an empty field is refused.
+    init(_ title: LocalizedStringKey, value: Binding<Double>, format: SwissNumberFormatStyle,
+         prompt: Text? = nil, refusal: Binding<NumberFieldRefusal?>) {
+        self.title = title
+        self.prompt = prompt
+        self.style = format
+        self.allowsEmpty = false
+        _value = Binding(
+            get: { value.wrappedValue },
+            set: { number in if let number { value.wrappedValue = number } }
+        )
+        _refusal = refusal
+        _text = State(initialValue: format.format(value.wrappedValue))
+        _committed = State(initialValue: value.wrappedValue)
+        _known = State(initialValue: value.wrappedValue)
+    }
+
+    var body: some View {
+        TextField(title, text: $text, prompt: prompt)
+            .focused($isFocused)
+            .onChange(of: text) { take(text) }
+            .onSubmit(endTyping)
+            .onChange(of: isFocused) { if !isFocused { endTyping() } }
+            .onChange(of: value) { follow(value) }
+            .onAppear {
+                // A field shown again starts from its value, without the
+                // refusal of the text it had before.
+                follow(value)
+                take(text)
+            }
+    }
+
+    private func parse(_ text: String) throws -> Double {
+        try SwissNumberParser.parse(text, maxFractionDigits: style.maxFractionDigits, isAmount: style.isAmount)
+    }
+
+    /// Two numbers the field shows alike are the same number to it.
+    private func showsAlike(_ number: Double?, _ other: Double?) -> Bool {
+        number.map(style.format) == other.map(style.format)
+    }
+
+    private func take(_ text: String) {
+        do {
+            let number = try parse(text)
+            refusal = nil
+            if !showsAlike(number, value) { write(number) }
+        } catch SwissNumberParser.Failure.empty where allowsEmpty {
+            refusal = nil
+            if value != nil { write(nil) }
+        } catch {
+            let failure = error as? SwissNumberParser.Failure ?? .invalid
+            refusal = NumberFieldRefusal(failure: failure, isAmount: style.isAmount, isShown: refusal?.isShown ?? false)
+            if value != committed { write(committed) }
+        }
+    }
+
+    private func write(_ number: Double?) {
+        known = number
+        value = number
+    }
+
+    /// Follows a value set from outside the field: the field shows it, and
+    /// the text it had is gone.
+    private func follow(_ newValue: Double?) {
+        guard newValue != known else { return }
+        known = newValue
+        committed = newValue
+        if let number = try? parse(text), showsAlike(number, newValue) { return }
+        if newValue == nil, allowsEmpty, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return }
+        text = newValue.map(style.format) ?? ""
+        refusal = nil
+    }
+
+    private func endTyping() {
+        if refusal != nil {
+            refusal?.isShown = true
+            return
+        }
+        committed = value
+        let shown = value.map(style.format) ?? ""
+        if text != shown { text = shown }
+    }
+}
