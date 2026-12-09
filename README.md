@@ -23,8 +23,8 @@ Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
   vehicle or a computer. The app spreads the purchase price of each asset over
   the years of use (depreciation) by the standard rates of the Swiss Federal Tax
   Administration (ESTV) in its leaflet Merkblatt A. The app records a sale,
-  scrapping or private use as a disposal, and it works out the private share of a business
-  vehicle by ESTV leaflet Merkblatt N1.
+  scrapping or private use as a disposal, and it works out the private share of
+  a business vehicle by ESTV leaflet Merkblatt N1.
 - **Annual report.** Form 15a is the ESTV questionnaire for self-employed people
   with simplified bookkeeping, which you file with your tax return. The annual
   report is a German PDF made for it: the income statement (Erfolgsrechnung),
@@ -176,8 +176,8 @@ MangoAccounting keeps all of your records in one folder, its data folder:
 
 The data folder holds the database with your transactions, receipts, assets and,
 from 2.0, the change log. The data folder also holds the archive of saved
-invoices and reports, and the settings file, which contains the year-end figures, the category
-lists and the closed years as well.
+invoices and reports, and the settings file, which contains the year-end
+figures, the category lists and the closed years as well.
 
 Finder hides the Library folder. To open the data folder, choose
 **Go > Go to Folder** in Finder, paste the path above and press Return. In 2.0
