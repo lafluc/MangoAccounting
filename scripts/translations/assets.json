@@ -189,7 +189,7 @@
   },
   "No assets in %@.": {
     "de": "Keine Anlagen in %@.",
-    "frk": "Kane Anlachn in %@."
+    "frk": "Kane Anlagn in %@."
   },
   "Class inferred from rate — please confirm": {
     "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen",
@@ -289,11 +289,11 @@
   },
   "No Assets Yet": {
     "de": "Noch keine Anlagen",
-    "frk": "Nu kane Anlachn"
+    "frk": "Nu kane Anlagn"
   },
   "Business Assets": {
     "de": "Geschäftsanlagen",
-    "frk": "Gschäftsanlachn"
+    "frk": "Gschäftsanlagn"
   },
   "Asset class (ESTV)": {
     "de": "Anlageklasse (ESTV)",

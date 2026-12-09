@@ -59,6 +59,7 @@ One spelling per word in every `frk` value. These are the spellings of version 1
 | Rechnung | Rechnung / Rechnunga (plural) | Rechnungen |
 | Buchung | Buchung / Buchunga (plural) | Buchungen |
 | Datei | Datei / Datein (plural) | Dateien, Dateia |
-| Anlage | Anlach / Anlagn (plural) | Anlage, Anlagen, Anlachen |
+| Anlage | Anlach / Anlagn (plural; also Anlagn for Anlagevermögen) | Anlage, Anlagen, Anlachen, Anlachn |
+| Geschäft (also in compounds) | Gschäft (Gschäftsbücher, Gschäftsfahrzeug) | Geschäft |
 | nicht | ned | net |
 | Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |

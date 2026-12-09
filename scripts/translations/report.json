@@ -301,7 +301,7 @@
   },
   "Gain on disposal of assets": {
     "de": "Gewinn aus Abgang von Anlagevermögen",
-    "frk": "Gwinn ausm Abgang vo Anlagevermögn"
+    "frk": "Gwinn ausm Abgang vo Anlagn"
   },
   "Generate PDF…": {
     "de": "PDF erstellen…",
@@ -385,7 +385,7 @@
   },
   "Loss on disposal of assets": {
     "de": "Verlust aus Abgang von Anlagevermögen",
-    "frk": "Verlust ausm Abgang vo Anlagevermögn"
+    "frk": "Verlust ausm Abgang vo Anlagn"
   },
   "No assets in this fiscal year.": {
     "de": "Keine Anlagen in diesem Geschäftsjahr.",
