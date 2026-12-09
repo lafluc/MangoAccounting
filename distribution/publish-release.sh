@@ -90,6 +90,27 @@ if [[ -n "$built_commit" ]]; then
     || refuse "The build is from $built_commit, but origin/$BRANCH is at $remote_commit. Push, then rebuild."
 fi
 
+# The release is created by the active GitHub account of the gh CLI, so that
+# account has to be the owner of the repository.
+owner="${REPO%%/*}"
+active_account="$(gh api user --jq .login 2>/dev/null || true)"
+if [[ -z "$active_account" ]]; then
+  refuse "Could not read the active GitHub account (gh api user failed). Check gh auth status."
+elif [[ "$active_account" != "$owner" ]]; then
+  refuse "The active GitHub account is $active_account, but $REPO belongs to $owner. Run: gh auth switch --user $owner"
+fi
+
+# The app has to be signed and intact. A Developer ID build must also carry the
+# notarisation ticket, or a download opens with a warning on other Macs.
+if [[ -d "$APP" ]]; then
+  if ! codesign --verify --deep --strict "$APP" 2>/dev/null; then
+    refuse "The signature of $APP is not valid (codesign --verify --deep --strict failed). Rebuild with ./distribution/build-release.sh."
+  elif codesign -dv --verbose=2 "$APP" 2>&1 | grep -q '^Authority=Developer ID Application'; then
+    xcrun stapler validate "$APP" >/dev/null 2>&1 \
+      || refuse "$APP is signed with Developer ID but has no valid notarisation ticket. Notarise and staple it first (distribution/README.md, 'Notarising')."
+  fi
+fi
+
 if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
   refuse "Release $tag already exists. Bump MARKETING_VERSION for a new release."
 fi
