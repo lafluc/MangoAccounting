@@ -59,8 +59,8 @@ Federal Tax Administration, which publishes the tax forms and the leaflets
   with the reconciliation of equity (Eigenkapitalnachweis), the list of assets
   with the depreciation table (Anlageverzeichnis und Abschreibungstabelle), the
   customer receivables, the year-end lists, a logbook (Fahrtenbuch) when you
-  recorded kilometres, a signature line, and the journal of all transactions as
-  an appendix.
+  recorded kilometres, and a signature line. With "Include journal", the journal
+  of all transactions follows as an appendix.
 - **The report preview offers Print…,** "Save to Archive", and Export… to a
   folder that you choose. Export Journal… on the Annual Report tab writes the
   journal as a CSV file, a table that spreadsheet apps such as Numbers or Excel
