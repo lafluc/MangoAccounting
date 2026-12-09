@@ -101,3 +101,110 @@ struct FollowingYearTests {
         #expect(editor.setLines([], for: .payables, opening: true) == .refused)
     }
 }
+
+/// The other direction: a closed year without year-end figures of its own
+/// ends on the following year's opening values, and its revenue counts the
+/// receivables among them.
+@Suite("A closed year ends on the following year's opening receivables")
+struct PreviousYearTests {
+
+    private let day = ReportTestSupport.day
+    private let customer = [BalanceSheetLine(name: "Kunde AG", amount: 3_000, kind: .customer)]
+
+    private func income(_ date: Date, _ amount: Double) -> ReportTransaction {
+        ReportTransaction(
+            id: UUID().uuidString, date: date, voucherNumber: 1, kind: .income,
+            category: "Dienstleistungsertrag", text: "Projekt", counterparty: "", amount: amount,
+            currencyCode: "CHF", originalAmount: nil, kilometres: 0, tripDetails: "", hasReceipt: true
+        )
+    }
+
+    /// 2025 without year-end figures; 2026 starts from its own opening values.
+    private func scenario() -> IsolatedBalanceStore {
+        let balance = IsolatedBalanceStore()
+        balance.store.set(BalanceSheetInputs(openingLiquidAssets: 5_000, openingLiabilities: 1_000), for: 2026)
+        return balance
+    }
+
+    private func revenue2025(_ balance: IsolatedBalanceStore) -> Double {
+        let bookings = [income(day(2025, 3, 1), 10_000), income(day(2026, 3, 1), 4_000)]
+        return AnnualReportBuilder(
+            year: 2025, bookings: bookings, assets: [], invoices: [], balanceStore: balance.store,
+            identity: ReportIdentity(ownerName: "Test"), isClosed: true
+        ).build().revenue
+    }
+
+    @Test("the receivables on 1 January 2026 are locked while 2025 is closed; the other figures of 2026 are not")
+    func lock() {
+        let balance = scenario()
+        #expect(balance.store.usesOpeningValues(for: 2026))
+        #expect(revenue2025(balance) == 10_000)
+        let editor = ReportBalanceEditor(year: 2026, store: balance.store, isLocked: false, isPreviousYearClosed: true)
+
+        // Without the lock, CHF 3'000 of opening customer receivables raised closed 2025's revenue to 13'000.
+        #expect(editor.lock(for: .otherReceivables, opening: true) == .lockedByPreviousYear)
+        #expect(editor.setLines(customer, for: .otherReceivables, opening: true) == .lockedByPreviousYear)
+        #expect(editor.clearFigure(.otherReceivables, opening: true) == .lockedByPreviousYear)
+        #expect(revenue2025(balance) == 10_000)
+
+        // No other opening value, and no figure of 2026 itself, enters a figure of 2025.
+        #expect(editor.lock(for: .liquidAssets, opening: true) == nil)
+        #expect(editor.setLines([BalanceSheetLine(name: "UBS", amount: 6_000)], for: .liquidAssets, opening: true) == .saved)
+        #expect(editor.setLines([BalanceSheetLine(name: "Bank", amount: 2_000)], for: .liabilities, opening: true) == .saved)
+        #expect(editor.setLines(customer, for: .otherReceivables) == .saved)
+        #expect(editor.setLines([BalanceSheetLine(name: "Rahmen", amount: 150)], for: .ownGoodsUse) == .saved)
+        #expect(balance.store.usesOpeningValues(for: 2026))
+        #expect(revenue2025(balance) == 10_000)
+
+        // With 2025 open the same change goes through, and 2025's revenue follows it.
+        let open = ReportBalanceEditor(year: 2026, store: balance.store, isLocked: false)
+        #expect(open.setLines(customer, for: .otherReceivables, opening: true) == .saved)
+        #expect(revenue2025(balance) == 13_000)
+    }
+
+    @Test("no lock when the closed year has year-end figures of its own")
+    func ownFigures() {
+        let scenario = TwoYearScenario()
+        #expect(!scenario.store.usesOpeningValues(for: 2026))
+        let editor = ReportBalanceEditor(year: 2026, store: scenario.store, isLocked: false, isPreviousYearClosed: true)
+        #expect(editor.lock(for: .otherReceivables, opening: true) == nil)
+        let closedRevenue = scenario.report(2025).revenue
+        #expect(editor.setLines(customer, for: .otherReceivables, opening: true) == .saved)
+        #expect(scenario.report(2025).revenue == closedRevenue)
+    }
+
+    @Test("an unreadable year waits for a closed year that its figures stand for")
+    func startOverGate() {
+        let balance = IsolatedBalanceStore()
+        balance.defaults.set(
+            Data(#"{"2026":{"openingOtherReceivables":"dreitausend"}}"#.utf8), forKey: BalanceSheetStore.storageKey
+        )
+        let store = balance.store
+        #expect(store.isUnreadable(2026) && store.usesOpeningValues(for: 2026))
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { _ in false }).isEmpty)
+        // Closed 2025 ends on 2026's opening values, closed 2027 starts from its year-end figures.
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { $0 == 2025 }) == [2025])
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { $0 == 2027 }) == [2027])
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { $0 != 2024 }) == [2025, 2026, 2027])
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { $0 == 2024 }).isEmpty)
+
+        // The editor of 2026 names the year to reopen, and the report offers no start-over.
+        let editor = ReportBalanceEditor(year: 2026, store: store, isLocked: false, isPreviousYearClosed: true)
+        #expect(editor.yearsBlockingStartOver == [2025])
+        var builder = AnnualReportBuilder(
+            year: 2026, bookings: [], assets: [], invoices: [], balanceStore: store,
+            identity: ReportIdentity(ownerName: "Test"), isClosed: false
+        )
+        builder.closedYears = [2025]
+        #expect(builder.build().checks.first { $0.id == "balanceFiguresUnreadable" }?.action == nil)
+        builder.closedYears = []
+        #expect(builder.build().checks.first { $0.id == "balanceFiguresUnreadable" }?.action == .startOver(years: [2026]))
+
+        // Once 2025 has year-end figures of its own, 2026's opening values stand for nothing in it.
+        var withFigures = store.contents()
+        withFigures.years["2025"] = BalanceSheetInputs(liquidAssets: 800)
+        balance.defaults.set(BalanceSheetStore.encode(withFigures), forKey: BalanceSheetStore.storageKey)
+        #expect(!store.usesOpeningValues(for: 2026))
+        #expect(store.yearsBlockingStartOver(of: 2026, isClosed: { $0 == 2025 }).isEmpty)
+    }
+}

@@ -180,6 +180,11 @@ struct ReportBalanceEditor {
         /// A figure on 31 December while the following year is closed: that
         /// year starts from it. Nothing stored.
         case lockedByFollowingYear
+        /// The receivables on 1 January while the previous year is closed
+        /// without year-end figures of its own: its revenue counts them as
+        /// unpaid on its 31 December (`BalanceSheetStore.figuresOnDecember31`).
+        /// Nothing stored.
+        case lockedByPreviousYear
         /// The change log could not record the change, so it was taken back.
         case notLogged
     }
@@ -191,15 +196,20 @@ struct ReportBalanceEditor {
     /// 31 December, so those are locked as well; the opening values, the
     /// goods taken for private use and the equity switch stay editable.
     let isFollowingYearClosed: Bool
+    /// The previous year is closed. When it has no year-end figures of its
+    /// own, this year's opening values stand for its 31 December, and its
+    /// revenue counts the receivables among them, so those are locked.
+    let isPreviousYearClosed: Bool
     private let log: (ReportBalanceChange) -> Bool
 
     /// An editor whose log cannot fail, as in tests and previews.
     init(
         year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
-        log: @escaping (ReportBalanceChange) -> Void = { _ in }
+        isPreviousYearClosed: Bool = false, log: @escaping (ReportBalanceChange) -> Void = { _ in }
     ) {
         self.init(
             year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
+            isPreviousYearClosed: isPreviousYearClosed,
             recordingTo: { change in
                 log(change)
                 return true
@@ -211,12 +221,13 @@ struct ReportBalanceEditor {
     /// could not save is taken back.
     init(
         year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
-        recordingTo log: @escaping (ReportBalanceChange) -> Bool
+        isPreviousYearClosed: Bool = false, recordingTo log: @escaping (ReportBalanceChange) -> Bool
     ) {
         self.year = year
         self.store = store
         self.isLocked = isLocked
         self.isFollowingYearClosed = isFollowingYearClosed
+        self.isPreviousYearClosed = isPreviousYearClosed
         self.log = log
     }
 
@@ -234,13 +245,32 @@ struct ReportBalanceEditor {
     func lock(for list: BalanceSheetList, opening: Bool = false) -> Outcome? {
         if isLocked || isUnreadable { return .refused }
         if isFollowingYearClosed, list.isYearEndList, !opening { return .lockedByFollowingYear }
+        if isPreviousYearClosed, opening, list == .otherReceivables, store.usesOpeningValues(for: year) {
+            // Of the opening values, only the receivables enter a figure of
+            // the previous year: its revenue (`ThresholdRevenue`).
+            return .lockedByPreviousYear
+        }
         return nil
+    }
+
+    /// The closed years that keep this year from being started over
+    /// (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
+    var yearsBlockingStartOver: [Int] {
+        store.yearsBlockingStartOver(of: year) { other in
+            switch other {
+            case year: return isLocked
+            case year + 1: return isFollowingYearClosed
+            case year - 1: return isPreviousYearClosed
+            default: return false
+            }
+        }
     }
 
     /// Replaces the lines of `list`; the figure becomes their sum, and no
     /// lines means there are none (CHF 0). Stored and logged at once.
-    /// Refused in a closed year, and on 31 December while the following year
-    /// is closed.
+    /// Refused in a closed year, on 31 December while the following year is
+    /// closed, and for the receivables on 1 January that a closed previous
+    /// year ends on.
     @discardableResult
     func setLines(_ lines: [BalanceSheetLine], for list: BalanceSheetList, opening: Bool = false) -> Outcome {
         if let lock = lock(for: list, opening: opening) { return lock }
@@ -286,10 +316,11 @@ extension ReportBalanceEditor {
     /// the fiscal year (the same entity the year's closing is logged on).
     static func logging(
         year: Int, store: BalanceSheetStore, isLocked: Bool, isFollowingYearClosed: Bool = false,
-        context: NSManagedObjectContext
+        isPreviousYearClosed: Bool = false, context: NSManagedObjectContext
     ) -> ReportBalanceEditor {
         ReportBalanceEditor(
             year: year, store: store, isLocked: isLocked, isFollowingYearClosed: isFollowingYearClosed,
+            isPreviousYearClosed: isPreviousYearClosed,
             recordingTo: { change in
                 AuditTrail.record(
                     action: .update, entityKind: .fiscalYear,
@@ -310,6 +341,18 @@ extension BalanceSheetStore {
         case notPossible
         /// The change log could not record it, so the year was put back.
         case notLogged
+    }
+
+    /// The closed years that starting `year` over would change, so the
+    /// start-over waits until they are reopened: the year itself; the
+    /// following year, which starts from its year-end figures; and the
+    /// previous year when it has no year-end figures of its own, because
+    /// `year`'s opening values then stand for its 31 December
+    /// (`figuresOnDecember31(of:)`).
+    func yearsBlockingStartOver(of year: Int, isClosed: (Int) -> Bool) -> [Int] {
+        var years = [year, year + 1]
+        if usesOpeningValues(for: year) { years.append(year - 1) }
+        return years.filter(isClosed).sorted()
     }
 
     /// Starts the unreadable `year` over (`startOver(_:)`) and hands its
@@ -440,6 +483,14 @@ struct ReportBalanceInputsCard: View {
     private var previousYearText: String { FiscalCalendar.yearText(report.year - 1) }
     private var nextYearText: String { FiscalCalendar.yearText(report.year + 1) }
 
+    /// Why the receivables on 1 January of `year` are locked
+    /// (`ReportBalanceEditor.Outcome.lockedByPreviousYear`); the list's
+    /// editor says the same.
+    static func previousYearLockText(year: Int) -> LocalizedStringKey {
+        let previous = FiscalCalendar.yearText(year - 1)
+        return "\(previous) is closed and has no year-end figures of its own, so its revenue counts the receivables on 1 January \(FiscalCalendar.yearText(year)) as unpaid on 31 December \(previous). Reopen \(previous) to change them."
+    }
+
     /// The stock on 1 January, for a year whose other opening values come
     /// from the previous year's year-end figures while that year has no stock
     /// (`BalanceSheetStore.usesOpeningStock(for:)`). Offered once the year
@@ -483,6 +534,16 @@ struct ReportBalanceInputsCard: View {
                         title: "Opening values",
                         message: "\(previousYearText) has no year-end figures in the app, so \(yearText) starts from these values. Once \(previousYearText) has its own figures, they are used instead and these lists disappear."
                     )
+                }
+                if editor.lock(for: .otherReceivables, opening: true) == .lockedByPreviousYear {
+                    Label {
+                        Text(Self.previousYearLockText(year: report.year))
+                    } icon: {
+                        Image(systemName: "lock.fill")
+                    }
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(BalanceSheetList.yearEndLists) { list in
                     figureRow(BalanceListTarget(list: list, opening: true))
@@ -532,12 +593,13 @@ struct ReportBalanceInputsCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("The stored figures of \(yearText) cannot be read by this version of the app. They are kept unchanged and cannot be edited here.")
                     // The checklist offers to start the year over only while
-                    // it and the following year are open.
+                    // no closed year depends on its figures.
                     if !editor.store.contents().isDamaged {
-                        if editor.isLocked {
+                        let blocking = editor.yearsBlockingStartOver
+                        if blocking.contains(report.year) {
                             Text("To start \(yearText) over without figures, reopen it first.")
-                        } else if editor.isFollowingYearClosed {
-                            Text("To start \(yearText) over without figures, reopen \(nextYearText) first.")
+                        } else if !blocking.isEmpty {
+                            Text("To start \(yearText) over without figures, reopen \(blocking.map(FiscalCalendar.yearText).joined(separator: ", ")) first.")
                         }
                     }
                 }
@@ -632,6 +694,8 @@ struct ReportBalanceInputsCard: View {
                 switch editor.lock(for: list, opening: target.opening) {
                 case .lockedByFollowingYear:
                     Text("Entered as one total before lists existed. Reopen \(nextYearText) to itemise it.")
+                case .lockedByPreviousYear:
+                    Text("Entered as one total before lists existed. Reopen \(previousYearText) to itemise it.")
                 case .some:
                     Text("Entered as one total before lists existed. Reopen the year to itemise it.")
                 case .none:

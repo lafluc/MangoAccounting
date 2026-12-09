@@ -126,8 +126,10 @@ struct StartOverTests {
         #expect(report.openingBalance.storedYear == 2024 && report.balance.storedYear == 2024)
         #expect(ReportBlockBuilder.unreadableYearsText(report) == "2024")
 
-        // A closed 2025 starts from 2024's year-end figures.
+        // A closed 2025 starts from 2024's year-end figures; a closed 2023,
+        // which has none of its own, ends on 2024's opening values.
         #expect(try #require(check(balance, year: 2024, closedYears: [2025])).action == nil)
+        #expect(try #require(check(balance, year: 2024, closedYears: [2023])).action == nil)
         #expect(try #require(check(balance, year: 2024, closedYears: [2022, 2026])).action == .startOver(years: [2024]))
     }
 

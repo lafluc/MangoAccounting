@@ -466,12 +466,14 @@ struct AnnualReportBuilder {
     }
 
     /// Starting over the unreadable `years`, offered only when the stored
-    /// value is not damaged as a whole and neither the years nor the years
-    /// after them, which start from their figures, are closed.
+    /// value is not damaged as a whole and no closed year depends on their
+    /// figures (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
     private func startOverAction(for years: [Int]) -> ReportCheck.Action? {
         guard !balanceStore.contents().isDamaged else { return nil }
         let isClosed = { (year: Int) in self.closedYears.contains(year) || (year == self.year && self.isClosed) }
-        guard !years.contains(where: { isClosed($0) || isClosed($0 + 1) }) else { return nil }
+        guard years.allSatisfy({ balanceStore.yearsBlockingStartOver(of: $0, isClosed: isClosed).isEmpty }) else {
+            return nil
+        }
         return .startOver(years: years)
     }
 

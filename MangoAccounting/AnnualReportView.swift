@@ -106,7 +106,8 @@ struct AnnualReportView: View {
                             // A new year, or closing and reopening, starts with fresh fields.
                             .id(BalanceCardIdentity(
                                 year: report.year, isLocked: editor.isLocked,
-                                isFollowingYearClosed: editor.isFollowingYearClosed
+                                isFollowingYearClosed: editor.isFollowingYearClosed,
+                                isPreviousYearClosed: editor.isPreviousYearClosed
                             ))
                             .id(ScrollTarget.figures)
                         ReportEquityCard(
@@ -324,11 +325,14 @@ struct AnnualReportView: View {
     /// Writes the year's balance-sheet figures and logs each change; read-only
     /// once the year is closed.
     /// The following year starts from this year's figures on 31 December,
-    /// so they are locked while it is closed.
+    /// so they are locked while it is closed; a closed previous year without
+    /// year-end figures of its own ends on this year's opening receivables,
+    /// so those are locked while it is closed.
     private func balanceEditor(for report: AnnualReport) -> ReportBalanceEditor {
         .logging(
             year: report.year, store: balanceStore, isLocked: report.isClosed,
-            isFollowingYearClosed: yearLock.isClosed(report.year + 1), context: viewContext
+            isFollowingYearClosed: yearLock.isClosed(report.year + 1),
+            isPreviousYearClosed: yearLock.isClosed(report.year - 1), context: viewContext
         )
     }
 
@@ -337,6 +341,7 @@ struct AnnualReportView: View {
         let year: Int
         let isLocked: Bool
         let isFollowingYearClosed: Bool
+        let isPreviousYearClosed: Bool
     }
 
     // MARK: - Actions
@@ -415,7 +420,8 @@ struct AnnualReportView: View {
     /// Starts year-end figures that this version cannot read over without
     /// figures, after a confirmation. Their stored JSON stays as a copy that
     /// Export All Data includes, and each year's start-over is logged. Not
-    /// for a closed year, nor for one whose following year is closed.
+    /// while a closed year depends on the figures
+    /// (`BalanceSheetStore.yearsBlockingStartOver(of:isClosed:)`).
     private func requestStartOver(_ years: [Int]) {
         let yearsText = years.map(FiscalCalendar.yearText).joined(separator: ", ")
         alert = .confirm(
@@ -425,7 +431,7 @@ struct AnnualReportView: View {
         ) {
             let log = BalanceSheetStore.startOverLog(context: viewContext)
             var notLogged: [Int] = []
-            for year in years where !yearLock.isClosed(year) && !yearLock.isClosed(year + 1) {
+            for year in years where balanceStore.yearsBlockingStartOver(of: year, isClosed: yearLock.isClosed).isEmpty {
                 if balanceStore.startOver(year, recordingTo: log) == .notLogged { notLogged.append(year) }
             }
             guard !notLogged.isEmpty else { return }
