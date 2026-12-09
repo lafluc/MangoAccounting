@@ -63,4 +63,4 @@ One spelling per word in every `frk` value. These are the spellings of version 1
 | Geschäft (also in compounds) | Gschäft (Gschäftsbücher, Gschäftsfahrzeug) | Geschäft |
 | nicht | ned | net |
 | Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |
-| Änderung (also in compounds) | Änderung / Änderunga (plural); Änderungsprotokoll | Ändrung, Ändrunga, Ändrungsprotokoll, Änderungen |
+| Änderung (also in compounds) | Änderung / Änderunga (plural); Änderungsprotokoll, Belegänderung | Ändrung, Ändrunga, Ändrungsprotokoll, Belegändrung, Änderungen |
