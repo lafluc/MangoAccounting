@@ -29,8 +29,8 @@ struct CategoryMarkStorageTests {
         _ = manager.add("Subventionen", kind: .income)
         #expect(defaults.data(forKey: CategoryMarks.storageKey) == nil)
 
-        #expect(manager.setMark(.goodsAndMaterials, on: "Material", true))
-        #expect(manager.setMark(.notVATTurnover, on: "Subventionen", true))
+        #expect(manager.setMark(.goodsAndMaterials, on: "Material", true) == .done)
+        #expect(manager.setMark(.notVATTurnover, on: "Subventionen", true) == .done)
         let stored = try #require(defaults.data(forKey: CategoryMarks.storageKey))
         #expect(String(decoding: stored, as: UTF8.self)
             == #"{"goodsAndMaterials":["Material"],"notVATTurnover":["Subventionen"]}"#)
@@ -54,9 +54,9 @@ struct CategoryMarkStorageTests {
     func rules() {
         let manager = CategoryManager(defaults: freshDefaults())
         _ = manager.add("Sales", kind: .income)
-        #expect(!manager.setMark(.goodsAndMaterials, on: "Sales", true))
-        #expect(!manager.setMark(.goodsAndMaterials, on: CategoryDisplay.carExpensesKey, true))
-        #expect(!manager.setMark(.goodsAndMaterials, on: "Not in the list", true))
+        #expect(manager.setMark(.goodsAndMaterials, on: "Sales", true) == .refused)
+        #expect(manager.setMark(.goodsAndMaterials, on: CategoryDisplay.carExpensesKey, true) == .refused)
+        #expect(manager.setMark(.goodsAndMaterials, on: "Not in the list", true) == .refused)
         #expect(manager.marks.isEmpty)
         #expect(CategoryMark.available(for: .expense) == .goodsAndMaterials)
         #expect(CategoryMark.available(for: .income) == .notVATTurnover)
@@ -78,8 +78,8 @@ struct CategoryMarkStorageTests {
         defaults.set(try JSONEncoder().encode(["Material "]), forKey: CategoryManager.expenseStorageKey)
         defaults.set(try JSONEncoder().encode([" Unterricht"]), forKey: CategoryManager.incomeStorageKey)
         let manager = CategoryManager(defaults: defaults)
-        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", true))
-        #expect(manager.setMark(.notVATTurnover, on: " Unterricht", true))
+        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", true) == .done)
+        #expect(manager.setMark(.notVATTurnover, on: " Unterricht", true) == .done)
         let stored = try #require(defaults.data(forKey: CategoryMarks.storageKey))
         #expect(String(decoding: stored, as: UTF8.self)
             == #"{"goodsAndMaterials":["Material"],"notVATTurnover":["Unterricht"]}"#)
@@ -107,7 +107,7 @@ struct CategoryMarkStorageTests {
         #expect(csv.contains(#"Ausgabe;"Material ";Waren und Material (Formular 15a, Ziffer 2 b)"#))
 
         // Clearing it clears it.
-        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", false))
+        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", false) == .done)
         #expect(manager.mark(of: "Material ", kind: .expense) == nil)
         #expect(manager.marks.categories(.goodsAndMaterials).isEmpty)
         // Marks a pre-release build stored untrimmed read trimmed.
