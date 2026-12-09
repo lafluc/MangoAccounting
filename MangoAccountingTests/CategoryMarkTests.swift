@@ -71,6 +71,62 @@ struct CategoryMarkStorageTests {
         #expect(!marks.contains(.goodsAndMaterials, "material"))
     }
 
+    @Test("a name 1.2 saved with surrounding spaces is marked, shown, counted and cleared like any other")
+    func untrimmedName() throws {
+        let defaults = freshDefaults()
+        // 1.2 appended the name as typed.
+        defaults.set(try JSONEncoder().encode(["Material "]), forKey: CategoryManager.expenseStorageKey)
+        defaults.set(try JSONEncoder().encode([" Unterricht"]), forKey: CategoryManager.incomeStorageKey)
+        let manager = CategoryManager(defaults: defaults)
+        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", true))
+        #expect(manager.setMark(.notVATTurnover, on: " Unterricht", true))
+        let stored = try #require(defaults.data(forKey: CategoryMarks.storageKey))
+        #expect(String(decoding: stored, as: UTF8.self)
+            == #"{"goodsAndMaterials":["Material"],"notVATTurnover":["Unterricht"]}"#)
+        // The row shows the mark, and the bookings (grouped trimmed) carry it.
+        #expect(manager.mark(of: "Material ", kind: .expense) == .goodsAndMaterials)
+        #expect(manager.marks.contains(.goodsAndMaterials, "Material"))
+
+        let scenario = TwoYearScenario()
+        scenario.bookings.append(ReportTransaction(
+            id: "goods", date: ReportTestSupport.day(2026, 5, 1), voucherNumber: 77, kind: .expense,
+            category: "Material ", text: "Holz", counterparty: "Sägerei AG", amount: 900
+        ))
+        scenario.marks = manager.marks
+        let report = scenario.report(2026)
+        #expect(report.costOfGoods.payments == 900 && report.costOfGoods.paymentCategories == ["Material"])
+        let standing = ThresholdRevenue.standing(
+            of: 2026, incomeByCategory: ["Beratung": 60_000, "Unterricht": 50_000],
+            receivablesAtEnd: 0, receivablesAtStart: 0, marks: manager.marks, businessStart: nil
+        )
+        #expect(standing.vatRevenue == 60_000)
+        let csv = String(decoding: DataExport.categoriesCSV(income: manager.incomeCategories,
+                                                            expense: manager.expenseCategories,
+                                                            marks: manager.marks), as: UTF8.self)
+        // The export keeps the name as stored, quoted for its trailing space.
+        #expect(csv.contains(#"Ausgabe;"Material ";Waren und Material (Formular 15a, Ziffer 2 b)"#))
+
+        // Clearing it clears it.
+        #expect(manager.setMark(.goodsAndMaterials, on: "Material ", false))
+        #expect(manager.mark(of: "Material ", kind: .expense) == nil)
+        #expect(manager.marks.categories(.goodsAndMaterials).isEmpty)
+        // Marks a pre-release build stored untrimmed read trimmed.
+        defaults.set(Data(#"{"goodsAndMaterials":["Material "]}"#.utf8), forKey: CategoryMarks.storageKey)
+        #expect(CategoryManager(defaults: defaults).mark(of: "Material ", kind: .expense) == .goodsAndMaterials)
+    }
+
+    @Test("names that share a mark keep it while either is listed")
+    func sharedTrimmedName() throws {
+        let defaults = freshDefaults()
+        defaults.set(try JSONEncoder().encode(["Material", "Material "]), forKey: CategoryManager.expenseStorageKey)
+        let manager = CategoryManager(defaults: defaults)
+        manager.setMark(.goodsAndMaterials, on: "Material ", true)
+        manager.delete("Material ", kind: .expense)
+        #expect(manager.mark(of: "Material", kind: .expense) == .goodsAndMaterials)
+        manager.delete("Material", kind: .expense)
+        #expect(manager.marks.isEmpty)
+    }
+
     @Test("marks a later version wrote are kept when this one writes")
     func unknownMarksKept() throws {
         let defaults = freshDefaults()
@@ -185,6 +241,25 @@ struct CategoryMarkLogTests {
             .subtracting(AuditField.knownKeys)
         #expect(unlabelled.isEmpty, "keys without a label: \(unlabelled.sorted())")
         #expect(AuditEntityKind.category.germanLabel == "Kategorie")
+    }
+
+    @Test("a name 1.2 saved with a trailing space keeps its mark through a rename and loses it with a delete")
+    func untrimmedRenameAndDelete() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        let defaults = freshDefaults()
+        defaults.set(try JSONEncoder().encode(["Material "]), forKey: CategoryManager.expenseStorageKey)
+        let manager = CategoryManager(defaults: defaults)
+        manager.setMark(.goodsAndMaterials, on: "Material ", true, in: context)
+        // Renaming to the trimmed name keeps the mark.
+        #expect(manager.rename("Material ", to: "Material", kind: .expense, in: context) == .success("Material"))
+        #expect(manager.mark(of: "Material", kind: .expense) == .goodsAndMaterials)
+        #expect(manager.rename("Material", to: "Waren ", kind: .expense, in: context) == .success("Waren"))
+        #expect(manager.marks.categories(.goodsAndMaterials) == ["Waren"])
+        manager.delete("Waren", kind: .expense, in: context)
+        #expect(manager.marks.isEmpty)
+        #expect(categoryEvents(context).count == 4)
     }
 
     @Test("a category without a mark is renamed and deleted without a mark entry")

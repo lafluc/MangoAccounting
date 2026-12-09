@@ -73,10 +73,15 @@ enum CategoryMark: String, CaseIterable, Identifiable, Codable {
 /// Stored as JSON under `storageKey`: `{"goodsAndMaterials":["Materialaufwand"]}`.
 /// Marks this version does not know (written by a later one) are kept as
 /// read and written back unchanged.
+///
+/// Every name is stored, looked up and removed trimmed (`key`), the way the
+/// report and the thresholds group bookings. Version 1.2 saved category
+/// names as typed, so a list can hold "Material " while its bookings are
+/// grouped as "Material"; both sides then meet on "Material".
 struct CategoryMarks: Hashable {
     static let storageKey = "category_marks"
 
-    /// Category names by the mark's raw value.
+    /// Category names by the mark's raw value, each trimmed (`key`).
     private var names: [String: Set<String>] = [:]
 
     init() {}
@@ -84,7 +89,14 @@ struct CategoryMarks: Hashable {
     /// The marks in `data`; nil when `data` cannot be read.
     init?(data: Data) {
         guard let decoded = try? JSONDecoder().decode([String: [String]].self, from: data) else { return nil }
-        names = decoded.mapValues(Set.init)
+        names = decoded.mapValues { Set($0.map(Self.key).filter { !$0.isEmpty }) }
+    }
+
+    /// `name` as the marks store and compare it: trimmed, as
+    /// `ReportTransaction` and `ThresholdRevenue.incomeByCategory` trim a
+    /// booking's category. Spaces inside the name are kept, as they are there.
+    static func key(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// JSON with sorted keys and names, so the same marks always store the
@@ -103,10 +115,10 @@ struct CategoryMarks: Hashable {
         names[mark.rawValue] ?? []
     }
 
-    /// Whether the category `name` carries `mark`. A booking's category is
-    /// compared trimmed, as the report groups it.
+    /// Whether the category `name` carries `mark`. Both a listed name and a
+    /// booking's category are compared trimmed (`key`).
     func contains(_ mark: CategoryMark, _ name: String) -> Bool {
-        categories(mark).contains(name.trimmingCharacters(in: .whitespacesAndNewlines))
+        categories(mark).contains(Self.key(name))
     }
 
     /// The mark of the category `name` of `kind`, if it has one.
@@ -114,8 +126,11 @@ struct CategoryMarks: Hashable {
         CategoryMark.available(for: kind).flatMap { contains($0, name) ? $0 : nil }
     }
 
+    /// Sets or clears `mark` on the category `name`, stored trimmed (`key`).
     mutating func set(_ mark: CategoryMark, _ name: String, _ isOn: Bool) {
+        let name = Self.key(name)
         if isOn {
+            guard !name.isEmpty else { return }
             names[mark.rawValue, default: []].insert(name)
         } else {
             names[mark.rawValue]?.remove(name)

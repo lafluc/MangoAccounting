@@ -219,12 +219,19 @@ final class CategoryManager: ObservableObject {
         case .expense: expenseCategories.removeAll { $0 == name }
         case .privateWithdrawal, .privateContribution: break
         }
-        if let mark = marks.mark(of: name, kind: kind) {
+        if let mark = marks.mark(of: name, kind: kind), !isListed(trimmedAs: name, kind: kind) {
             marks.set(mark, name, false)
             if let context {
                 CategoryMarkLog.record(.deleted(name: name, mark: mark), kind: kind, in: context)
             }
         }
+    }
+
+    /// Whether `kind`'s list holds a name that marks compare as `name`
+    /// (`CategoryMarks.key`). A list saved by 1.2 can hold "Material" and
+    /// "Material ", which share one mark; it stays while either is listed.
+    private func isListed(trimmedAs name: String, kind: TransactionKind) -> Bool {
+        categories(for: kind).contains { CategoryMarks.key($0) == CategoryMarks.key(name) }
     }
 
     // MARK: - Marks
@@ -298,7 +305,7 @@ final class CategoryManager: ObservableObject {
         // The entries now carry the new name, so the mark goes with them.
         if let mark = marks.mark(of: old, kind: kind) {
             var moved = marks
-            moved.set(mark, old, false)
+            if !isListed(trimmedAs: old, kind: kind) { moved.set(mark, old, false) }
             moved.set(mark, name, true)
             marks = moved
             CategoryMarkLog.record(.renamed(old: old, new: name, mark: mark), kind: kind, in: context)
