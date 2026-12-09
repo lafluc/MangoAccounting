@@ -67,7 +67,10 @@ struct AnnualReportBuilder {
     }
 
     /// From the stored entries; each asset keeps the first-year rule it was
-    /// recorded with.
+    /// recorded with. Which entries carry a receipt is read as object IDs
+    /// (`LedgerQuery.receiptIDsRequest`): SQLite tests the receipt column
+    /// itself, so no receipt is loaded and rows saved by 1.x without a
+    /// receipt type count too.
     init(
         year: Int,
         transactions: [TransactionItem],
@@ -80,9 +83,13 @@ struct AnnualReportBuilder {
         closedYearsUnreadable: Bool = false,
         generatedAt: Date = .now
     ) {
+        let withReceipt = transactions.first?.managedObjectContext
+            .flatMap { try? Set($0.fetch(LedgerQuery.receiptIDsRequest())) }
         self.init(
             year: year,
-            bookings: transactions.compactMap(ReportTransaction.init),
+            bookings: transactions.compactMap { item in
+                ReportTransaction(item, hasReceipt: withReceipt.map { $0.contains(item.objectID) })
+            },
             assets: assets.map { $0.depreciable() },
             invoices: invoices,
             balanceStore: balanceStore,

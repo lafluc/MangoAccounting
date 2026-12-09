@@ -100,6 +100,44 @@ struct DashboardFetchTests {
         #expect(wholeReport.checks.map(\.kind).contains { if case .expensesWithoutReceipt(1) = $0 { true } else { false } })
     }
 
+    @Test("the no-receipt check counts receipts by object ID, the same as reading them, 1.x rows included")
+    func receiptCountByObjectID() throws {
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+
+        let scan = Data(repeating: 0xCD, count: 120_000)
+        entry("Paper", .expense, 88.15, on: day(2026, 2, 11), category: "Office", receipt: scan, in: context)
+        // Saved by 1.x: the image only, no receipt type and no file name.
+        let legacy = entry("Toner", .expense, 64, on: day(2026, 2, 12), category: "Office", in: context)
+        legacy.billImage = scan
+        entry("Hosting", .expense, 12.5, on: day(2026, 3, 3), category: "Office", in: context)
+        entry("Stamps", .expense, 9, on: day(2026, 3, 4), category: "Office", in: context)
+        entry("Workshop", .income, 2_000, on: day(2026, 3, 5), in: context)
+        try context.save()
+        context.reset()
+
+        let lean = try context.fetch(LedgerQuery.everyEntryRequest())
+        let balance = IsolatedBalanceStore()
+        let report = AnnualReportBuilder(
+            year: 2026, transactions: lean, assets: [], invoices: [], balanceStore: balance.store,
+            identity: ReportIdentity(ownerName: "Test")
+        ).build()
+        #expect(lean.allSatisfy { $0.isFault }, "the check loaded a whole row, receipt included")
+
+        // The count from reading every receipt itself.
+        let full = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        full.persistentStoreCoordinator = container.persistentStoreCoordinator
+        let whole = try full.fetch(NSFetchRequest<TransactionItem>(entityName: "TransactionItem"))
+        let readCount = whole.filter { $0.kind == .expense && !$0.hasReceipt }.count
+        #expect(readCount == 2)
+        let checked = report.checks.compactMap { check -> Int? in
+            if case .expensesWithoutReceipt(let count) = check.kind { return count }
+            return nil
+        }
+        #expect(checked == [readCount], "Hosting and Stamps lack a receipt; Toner from 1.x has one")
+    }
+
     /// Everything the Dashboard computes from the entries.
     private struct Figures: Equatable {
         var totals: DashboardMetrics.Totals
