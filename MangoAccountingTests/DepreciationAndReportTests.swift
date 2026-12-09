@@ -296,6 +296,15 @@ struct TransactionYearsTests {
             #expect(TransactionYears.spanned(in: context).isEmpty)
         }
     }
+
+    @Test("the annual report offers every year between the earliest and the latest, newest first")
+    func reportYearsFillGaps() {
+        // 2022 and 2023 have no booking, asset purchase, document or figures,
+        // but an asset bought in 2021 keeps depreciating in them.
+        #expect(TransactionYears.newestFirst(spanning: [2021, 2024, 2026]) == [2026, 2025, 2024, 2023, 2022, 2021])
+        #expect(TransactionYears.newestFirst(spanning: [2026]) == [2026])
+        #expect(TransactionYears.newestFirst(spanning: []).isEmpty)
+    }
 }
 
 @Suite("Title suggestions from the store")

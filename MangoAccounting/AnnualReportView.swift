@@ -257,8 +257,10 @@ struct AnnualReportView: View {
 
     // MARK: - Data
 
-    /// Years with bookings, assets, invoices, reports or balance figures,
-    /// plus the current and the selected year; newest first.
+    /// Every year from the earliest to the latest year with bookings, assets,
+    /// invoices, reports or balance figures, the current and the selected
+    /// year; newest first. A quiet year in between stays selectable, because
+    /// its assets keep depreciating and it can still be closed.
     private var availableYears: [Int] {
         var years = Set(transactions.compactMap { $0.date.map(FiscalCalendar.year(of:)) })
         years.formUnion(assets.compactMap(\.purchaseYear))
@@ -266,7 +268,7 @@ struct AnnualReportView: View {
         years.formUnion(balanceStore.storedYears())
         years.insert(FiscalCalendar.year(of: .now))
         years.insert(selectedYear)
-        return years.sorted(by: >)
+        return TransactionYears.newestFirst(spanning: years)
     }
 
     private func makeReport() -> AnnualReport {

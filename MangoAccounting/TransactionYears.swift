@@ -54,6 +54,13 @@ enum TransactionYears {
         return Array(firstYear...lastYear)
     }
 
+    /// Every year from the earliest to the latest of `years`, newest first, so
+    /// that a year in between without any entry can still be chosen.
+    static func newestFirst(spanning years: Set<Int>) -> [Int] {
+        guard let first = years.min(), let last = years.max() else { return [] }
+        return Array((first...last).reversed())
+    }
+
     /// The distinct category names used by entries of `year`, one aggregate fetch
     /// (no receipt blobs).
     static func categories(inYear year: Int, in context: NSManagedObjectContext) -> [String] {
