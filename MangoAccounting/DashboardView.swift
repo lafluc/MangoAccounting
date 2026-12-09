@@ -61,10 +61,9 @@ struct DashboardView: View {
         DashboardMetrics.entries(allEntries, in: selectedTimeframe)
     }
 
+    /// The latest five bookings of the window, by the same rule as the figures.
     private var recentTransactions: [TransactionItem] {
-        let start = selectedTimeframe.start(now: .now)
-        return transactions
-            .filter { ($0.date ?? .distantPast) >= (start ?? .distantPast) }
+        selectedTimeframe.filter(transactions, now: .now, date: \.date)
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
             .prefix(5).map { $0 }
     }
