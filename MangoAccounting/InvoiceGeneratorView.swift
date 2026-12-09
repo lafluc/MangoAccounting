@@ -227,6 +227,19 @@ struct InvoiceGeneratorView: View {
         return text
     }
 
+    /// The warning beside the "not subject to VAT" note: last year's VAT
+    /// turnover reached CHF 100'000. In the year the business started, the
+    /// booked figure and the one converted to a full year, which reached it,
+    /// as the dashboard and the report show them.
+    static func vatThresholdText(year: Int, vatRevenue: Double, converted: Double?) -> Text {
+        let yearText = FiscalCalendar.yearText(year)
+        let nextYearText = FiscalCalendar.yearText(year + 1)
+        guard let converted else {
+            return Text("The VAT turnover of \(yearText) reached CHF 100’000 (\(SwissFormat.chf(vatRevenue))): the business is liable for VAT from 1 January \(nextYearText) (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.")
+        }
+        return Text("The VAT turnover of \(yearText) was \(SwissFormat.chf(vatRevenue)). Converted to a full year, it is \(SwissFormat.chf(converted)) (Art. 9 Abs. 3 MWSTV) and reached CHF 100’000: the business is liable for VAT from 1 January \(nextYearText) (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.")
+    }
+
     // MARK: - Invoice details
 
     private enum ServiceDateKind: Hashable { case invoiceDate, otherDate, period }
@@ -529,12 +542,10 @@ struct InvoiceGeneratorView: View {
                 Toggle("Not subject to VAT according to Art. 10 Abs. 2 MWSTG", isOn: $draft.isVATExempt)
                 ForEach(check.warnings, id: \.self) { warning in
                     switch warning {
-                    case .vatThresholdReached(let year, let vatRevenue):
-                        FieldMessage(
-                            Text("The VAT turnover of \(FiscalCalendar.yearText(year)) reached CHF 100’000 (\(SwissFormat.chf(vatRevenue))): the business is liable for VAT from 1 January \(FiscalCalendar.yearText(year + 1)) (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT."),
-                            kind: .warning
-                        )
-                        .accessibilityIdentifier("invoice-vat-threshold-warning")
+                    case .vatThresholdReached(let year, let vatRevenue, let converted):
+                        FieldMessage(Self.vatThresholdText(year: year, vatRevenue: vatRevenue, converted: converted),
+                                     kind: .warning)
+                            .accessibilityIdentifier("invoice-vat-threshold-warning")
                     default:
                         EmptyView()
                     }

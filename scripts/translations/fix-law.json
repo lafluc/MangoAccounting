@@ -183,6 +183,10 @@
     "de": "Der MWST-Umsatz %@ hat CHF 100’000 erreicht (%@): Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist.",
     "frk": "Der MWST-Umsatz %@ hot CHF 100’000 erreicht (%@): Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."
   },
+  "The VAT turnover of %@ was %@. Converted to a full year, it is %@ (Art. 9 Abs. 3 MWSTV) and reached CHF 100’000: the business is liable for VAT from 1 January %@ (Art. 14 Abs. 3 MWSTG). Check with your tax adviser before stating that it is not subject to VAT.": {
+    "de": "Der MWST-Umsatz %@ betrug %@. Auf ein volles Jahr umgerechnet sind es %@ (Art. 9 Abs. 3 MWSTV), und damit sind CHF 100’000 erreicht: Das Geschäft ist ab 1. Januar %@ MWST-pflichtig (Art. 14 Abs. 3 MWSTG). Kläre es mit deiner Steuerberatung, bevor du angibst, dass es nicht MWST-pflichtig ist.",
+    "frk": "Der MWST-Umsatz %@ wor %@. Auf a volls Johr umgrechnet san's %@ (Art. 9 Abs. 3 MWSTV), und dodermit san CHF 100’000 erreicht: Des Gschäft is ab'm 1. Januar %@ MWST-pflichtich (Art. 14 Abs. 3 MWSTG). Klär des mit deiner Steuerberatung, bevor du ogibst, dass es ned MWST-pflichtich is."
+  },
   "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.": {
     "de": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Wenn nichts übrig ist, wähle «Keine erfassen».",
     "frk": "Des Johr hot mit Warn- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Warn- und Materialaufwand als ganz verbraucht. Wenn nix übrich is, nimm «Kane erfassn»."

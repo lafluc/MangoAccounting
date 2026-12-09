@@ -244,11 +244,12 @@ struct InvoiceFormCheck: Hashable {
         /// lit. a requires it on the invoice).
         case vatNumberMissing
         /// The invoice says "not subject to VAT", but the VAT turnover of
-        /// `year`, the year before the invoice's, reached CHF 100'000
-        /// (`vatRevenue`, converted to a full year in the year the business
-        /// started): the business has been liable since 1 January (MWSTG
-        /// Art. 14 Abs. 3).
-        case vatThresholdReached(year: Int, vatRevenue: Double)
+        /// `year`, the year before the invoice's, reached CHF 100'000: the
+        /// business has been liable since 1 January (MWSTG Art. 14 Abs. 3).
+        /// `vatRevenue` is the VAT turnover as booked; `convertedRevenue` the
+        /// one converted to a full year, which reached the threshold, in the
+        /// year the business started (MWSTV Art. 9 Abs. 3), nil otherwise.
+        case vatThresholdReached(year: Int, vatRevenue: Double, convertedRevenue: Double? = nil)
         /// Too long for its place on the PDF, which cuts it off with "…".
         case textCut(CutText)
     }
@@ -361,8 +362,10 @@ struct InvoiceFormCheck: Hashable {
         if draft.showsNotVATRegisteredNote, let previousYear,
            previousYear.year == FiscalCalendar.year(of: draft.invoiceDate) - 1,
            previousYear.isReached(.vatLiability) {
+            // Both figures, as the dashboard and the report show them.
             warnings.append(.vatThresholdReached(
-                year: previousYear.year, vatRevenue: previousYear.figure(for: .vatLiability)
+                year: previousYear.year, vatRevenue: previousYear.vatRevenue,
+                convertedRevenue: previousYear.convertedVATRevenue
             ))
         }
 

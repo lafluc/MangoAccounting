@@ -308,9 +308,11 @@ struct ThresholdStandingTests {
         #expect(warnings(invoice(on: date), ThresholdYearStanding(year: 2026, revenue: 130_000, vatRevenue: 99_999.99)).isEmpty)
         #expect(warnings(invoice(on: day(2028, 2, 1)), reached).isEmpty)
         #expect(warnings(invoice(on: date), nil).isEmpty)
-        // A first year converted to a full year counts as converted.
+        // A first year converted to a full year counts as converted, and
+        // the warning names both figures, as the dashboard and the report do.
         let firstYear = ThresholdYearStanding(year: 2026, revenue: 60_000, activeMonths: 6)
-        #expect(warnings(invoice(on: date), firstYear) == [.vatThresholdReached(year: 2026, vatRevenue: 120_000)])
+        #expect(warnings(invoice(on: date), firstYear)
+            == [.vatThresholdReached(year: 2026, vatRevenue: 60_000, convertedRevenue: 120_000)])
     }
 
     @Test("the start date is part of the business settings that the export and the UI tests reset")
