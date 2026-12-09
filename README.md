@@ -14,11 +14,11 @@ Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
 ## Features
 
 - **Transactions.** Income, expenses, private withdrawals and private
-  contributions. Each transaction has a voucher number (Beleg-Nr.), a category
-  and a field for the client or supplier, and it can hold a receipt (a photo or
-  a PDF). A transaction in a foreign currency also has an exchange rate. The
-  Transactions tab has filters and a search, and it shows the history of every
-  change.
+  contributions. Each transaction has a voucher number (Beleg-Nr.) and a field
+  for the client or supplier, and it can hold a receipt (a photo or a PDF).
+  Income and expenses also have a category. A transaction in a foreign currency
+  also has an exchange rate. The Transactions tab has filters and a search, and
+  it shows the history of every change.
 - **Assets.** Equipment that the business uses for several years, such as a
   vehicle or a computer. The app spreads the purchase price of each asset over
   the years of use (depreciation) by the standard rates of the Swiss Federal Tax
@@ -53,8 +53,8 @@ Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
   depreciation, open invoices, the revenue thresholds (VAT registration,
   commercial register, full bookkeeping) and charts. Each panel can be hidden.
 - **Change log.** Every change to transactions, assets, the archive, the
-  year-end figures, the categories and the closed years, with the old and the
-  new value (Settings > Data > Change Log).
+  year-end figures, the category marks and the closed years, with the old and
+  the new value (Settings > Data > Change Log).
 - **Export All Data.** One command (File menu, or Settings > Data) writes every
   record to a folder that you can read without the app. The app cannot import
   such a folder, so the export does not replace a backup.
@@ -75,23 +75,26 @@ The app does not do the following, so take care of these yourself:
 
 - **VAT.** The app does not split VAT off the amounts. For a business registered
   for VAT, every figure includes VAT, while Form 15a asks for the revenue and the
-  cost of goods without VAT; the report says so. The app does not prepare the
-  VAT return.
-- **Acquisition tax.** Buying more than CHF 10’000 a year of services from
-  foreign companies that are not in the Swiss VAT register makes a business
-  liable for VAT on these services, even when it is not registered
-  (acquisition tax, article 45 of the Federal Act on VAT, MWSTG). The app does
-  not check this.
+  cost of goods without VAT; the report, the PDF and the dashboard say so. As a
+  help, the report adds up the VAT shown on the year's invoices from the app; it
+  leaves out invoices in another currency or without stored invoice data, and
+  says how many. The app does not prepare the VAT return.
+- **Acquisition tax.** Buying more than CHF 10’000 of services in a calendar year
+  from foreign companies that are not in the Swiss VAT register makes a business
+  liable for VAT on these services, even when it is not registered (the
+  acquisition tax, article 45 of the Federal Act on Value Added Tax). The app
+  does not check this.
 - **Cash book.** The app has no cash book. The ESTV guide to Form 15a asks that
   income and expenses be recorded every day without gaps, and that the balance
   be worked out as a check at least once a month, and every week for a cash
   book. If your business takes a lot of cash, keep a separate cash book.
-- **Goods taken for private use.** Form 15a item 1 b asks for the goods taken
-  from the business for private use on two lines: for you and your household,
-  and for your employees. The app has an entry only for the first line; fill in
-  the second line on the form yourself. The app also does not contain the flat
-  rates that ESTV leaflet Merkblatt N1 sets for some trades, so enter the value
-  of the goods that you took yourself.
+- **Private use of own goods.** Form 15a item 1 b asks for the goods taken from
+  the business for private use on two lines: for you, your family and your
+  household staff, and for the employees who work in the business. The app has
+  an entry only for the first line; fill in the second line on the form
+  yourself. The app also does not contain the flat rates that ESTV leaflet
+  Merkblatt N1 sets for some trades, so enter the value of the goods that you
+  took yourself.
 - **Old copies in the change log.** The change log keeps a copy of every deleted
   or replaced receipt and archived PDF. There is no way yet to remove these
   copies, even after the 10-year retention period has ended.
@@ -221,7 +224,9 @@ the converted data without asking, and it permanently removes what only 2.0
 stores. As soon as it starts, it removes the change log, the voucher numbers,
 the client or supplier of each transaction, and the classes and disposals of
 assets. As soon as you work in its annual report or its archive, it also removes
-the year-end lists and the payment status of invoices.
+the payment status of invoices and the year-end figures with their lists. Of
+the year-end figures, 1.x keeps only the totals of bank and cash and of loans
+and other liabilities.
 
 To go back to 1.x anyway:
 
