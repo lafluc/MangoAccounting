@@ -60,6 +60,8 @@ FRK_VARIANTS = {
     r"Geschäft": "Gschäft",
     r"\bnet\b": "ned",
     r"\bWarn-|\bWaren\b|\bWaren-": "Waar-",
+    r"Ändrung": "Änderung",
+    r"\bÄnderungen\b": "Änderunga",
 }
 
 # printf-style specifiers as SwiftUI writes them into keys (%@, %lld, %.2f, %1$@).

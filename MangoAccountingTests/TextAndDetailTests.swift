@@ -77,7 +77,7 @@ struct TextPassTests {
     func frkSpelling() {
         let variants = [
             "Geschäftsjahr", "Gschäftsjahr", "Geschäftsjohr", "Jahr", "Rechnungen", "Buchungen", "Dateien", "Dateia",
-            "Anlagen", "Anlachen", "Warn-",
+            "Anlagen", "Anlachen", "Warn-", "Ändrung", "Änderungen",
         ]
         for (key, value) in compiledStrings("frk") {
             for variant in variants {

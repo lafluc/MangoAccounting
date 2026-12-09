@@ -61,7 +61,7 @@
   },
   "Discard Changes?": {
     "de": "Änderungen verwerfen?",
-    "frk": "Änderungen wegschmeissn?"
+    "frk": "Änderunga wegschmeissn?"
   },
   "Drop a receipt here or choose a file.": {
     "de": "Beleg hierher ziehen oder eine Datei auswählen.",
@@ -233,7 +233,7 @@
   },
   "This fiscal year is closed. Changes are allowed and are logged.": {
     "de": "Dieses Geschäftsjahr ist abgeschlossen. Änderungen sind möglich und werden protokolliert.",
-    "frk": "Des Gschäftsjohr is abgschlossn. Änderungen sin möglich und wärn protokolliert."
+    "frk": "Des Gschäftsjohr is abgschlossn. Änderunga sin möglich und wärn protokolliert."
   },
   "This name is used by the app itself. Choose another one.": {
     "de": "Dieser Name wird von der App selbst verwendet. Wähle einen anderen.",
@@ -349,7 +349,7 @@
   },
   "No changes recorded for this transaction.": {
     "de": "Für diese Buchung sind keine Änderungen protokolliert.",
-    "frk": "Für die Buchung sin kei Änderungen protokolliert."
+    "frk": "Für die Buchung sin kei Änderunga protokolliert."
   },
   "No transactions use this category.": {
     "de": "Keine Buchungen verwenden diese Kategorie.",
@@ -357,7 +357,7 @@
   },
   "Your changes to this transaction have not been saved.": {
     "de": "Deine Änderungen an dieser Buchung wurden nicht gespeichert.",
-    "frk": "Deine Änderungen an derra Buchung wurdn ned gspeichert."
+    "frk": "Deine Änderunga an derra Buchung wurdn ned gspeichert."
   },
   "Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.": {
     "de": "Von 1 Buchung verwendet. Sie behält diesen Kategorienamen und erscheint weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",

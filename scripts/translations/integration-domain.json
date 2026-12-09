@@ -33,7 +33,7 @@
   },
   "Invoice %@ was archived without its invoice data, so the archive does not know its amount. Enter the amount payable as printed on the PDF. Only the archive's list changes: the PDF stays as it was archived, and the change is recorded in the change log.": {
     "de": "Die Rechnung %@ wurde ohne ihre Rechnungsdaten archiviert, daher kennt das Archiv ihren Betrag nicht. Gib den zu zahlenden Betrag ein, wie er auf dem PDF steht. Nur die Liste des Archivs ändert sich: Das PDF bleibt, wie es archiviert wurde, und die Änderung wird im Änderungsprotokoll festgehalten.",
-    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch ned. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Ändrung kummt ins Ändrungsprotokoll."
+    "frk": "Die Rechnung %@ is ohne ihre Rechnungsdatn archiviert worn, drum kennt des Archiv ihrn Betroch ned. Gib den Betroch ei, der zum Zohln is, so wie er aufm PDF steht. Nur die Listn vom Archiv ändert sich: Des PDF bleibt, wie's archiviert worn is, und die Änderung kummt ins Änderungsprotokoll."
   },
   "Amount payable": {
     "de": "Zu zahlender Betrag",
@@ -97,7 +97,7 @@
   },
   "Changes": {
     "de": "Änderungen",
-    "frk": "Ändrunga"
+    "frk": "Änderunga"
   },
   "Receipt change": {
     "de": "Belegänderung",
