@@ -1,7 +1,7 @@
 {
   "a) Stock of goods and materials at the start of the year": {
     "de": "a) Waren- und Materialvorräte am Anfang des Jahres",
-    "frk": "a) Warn- und Materialvorrät am Anfang vom Johr"
+    "frk": "a) Waar- und Materialvorrät am Anfang vom Johr"
   },
   "Add Date": {
     "de": "Datum hinzufügen",
@@ -9,7 +9,7 @@
   },
   "b) Payments for goods and materials": {
     "de": "b) Zahlungen für Waren- und Materialeinkäufe",
-    "frk": "b) Zahlunga für Warn- und Materialeikäuf"
+    "frk": "b) Zahlunga für Waar- und Materialeikäuf"
   },
   "Business started on": {
     "de": "Geschäftsbeginn am",
@@ -17,7 +17,7 @@
   },
   "c) Debts for goods and materials at the end of the year": {
     "de": "c) Waren- und Materialschulden am Ende des Jahres",
-    "frk": "c) Warn- und Materialschuldn am End vom Johr"
+    "frk": "c) Waar- und Materialschuldn am End vom Johr"
   },
   "Category mark": {
     "de": "Kennzeichnung der Kategorie",
@@ -33,7 +33,7 @@
   },
   "d) Less the debts for goods and materials at the start of the year": {
     "de": "d) Abzüglich Waren- und Materialschulden am Anfang des Jahres",
-    "frk": "d) Minus Warn- und Materialschuldn am Anfang vom Johr"
+    "frk": "d) Minus Waar- und Materialschuldn am Anfang vom Johr"
   },
   "d) Less the input VAT": {
     "de": "d) Abzüglich MWST (Vorsteuerabzug)",
@@ -41,11 +41,11 @@
   },
   "d) Less the stock of goods and materials at the end of the year": {
     "de": "d) Abzüglich Waren- und Materialvorräte am Ende des Jahres",
-    "frk": "d) Minus Warn- und Materialvorrät am End vom Johr"
+    "frk": "d) Minus Waar- und Materialvorrät am End vom Johr"
   },
   "e) Cost of goods and materials": {
     "de": "e) Waren- und Materialaufwand",
-    "frk": "e) Warn- und Materialaufwand"
+    "frk": "e) Waar- und Materialaufwand"
   },
   "Enter None": {
     "de": "Keine erfassen",
@@ -69,11 +69,11 @@
   },
   "Goods and materials were paid for during the year. Enter what was left of them on 31 December, or choose “Enter None” if nothing was left: without the stock, all of them count as used up in the cost of goods.": {
     "de": "Im Jahr wurden Waren und Material bezahlt. Erfasse, was davon am 31. Dezember übrig war, oder wähle «Keine erfassen», wenn nichts übrig war: Ohne die Vorräte gelten sie im Waren- und Materialaufwand als ganz verbraucht.",
-    "frk": "Im Johr san Waar und Material zahlt worn. Erfass, was davo am 31. Dezember übrich woar, oder nimm «Kane erfassn», wenn nix übrich woar: Ohne die Vorrät gelten's im Warn- und Materialaufwand als ganz verbraucht."
+    "frk": "Im Johr san Waar und Material zahlt worn. Erfass, was davo am 31. Dezember übrich woar, oder nimm «Kane erfassn», wenn nix übrich woar: Ohne die Vorrät gelten's im Waar- und Materialaufwand als ganz verbraucht."
   },
   "Goods and materials: payments in this category buy goods or materials that the business sells or uses in its products. The annual report adds them up for Form 15a, item 2 b, and works out the cost of goods and the gross profit.": {
     "de": "Waren und Material: Mit den Zahlungen in dieser Kategorie kauft das Geschäft Waren oder Material, die es verkauft oder für seine Produkte braucht. Die Jahresrechnung zählt sie für Formular 15a, Ziffer 2 b, zusammen und ermittelt daraus den Waren- und Materialaufwand und den Bruttogewinn.",
-    "frk": "Waar und Material: Mit die Zahlunga in derer Kategorie kaaft des Gschäft Waar oder Material, des wo's verkaaft oder für seine Produkte braucht. Die Jahresrechnung zählt's für Formular 15a, Ziffer 2 b, zamm und rechnet draus den Warn- und Materialaufwand und den Bruttogwinn aus."
+    "frk": "Waar und Material: Mit die Zahlunga in derer Kategorie kaaft des Gschäft Waar oder Material, des wo's verkaaft oder für seine Produkte braucht. Die Johresrechnung zählt's für Formular 15a, Ziffer 2 b, zamm und rechnet draus den Waar- und Materialaufwand und den Bruttogwinn aus."
   },
   "Gross profit (item 3: 1 f minus 2 e)": {
     "de": "Bruttogewinn (Ziffer 3: 1 f abzüglich 2 e)",
@@ -93,7 +93,7 @@
   },
   "Mark the categories in which you book goods and materials: the annual report then works out the cost of goods for Form 15a.": {
     "de": "Kennzeichne die Kategorien, in denen du Waren und Material buchst: Die Jahresrechnung ermittelt dann den Waren- und Materialaufwand für Formular 15a.",
-    "frk": "Kennzeichn die Kategorien, in dene du Waar und Material buchst: Die Jahresrechnung rechnet dann den Warn- und Materialaufwand für Formular 15a aus."
+    "frk": "Kennzeichn die Kategorien, in dene du Waar und Material buchst: Die Johresrechnung rechnet dann den Waar- und Materialaufwand für Formular 15a aus."
   },
   "Mark the categories whose income is not VAT turnover, such as exempt supplies or subsidies: they are left out of the VAT threshold.": {
     "de": "Kennzeichne die Kategorien, deren Einnahmen kein MWST-Umsatz sind, etwa ausgenommene Leistungen oder Subventionen: Sie zählen nicht für die MWST-Schwelle.",
@@ -117,7 +117,7 @@
   },
   "No expense category is marked “Goods and materials”, so the app does not know the payments for goods and materials (b): the cost of goods (e) and the gross profit (3) are not determined. Mark the categories in Manage Categories.": {
     "de": "Keine Ausgaben-Kategorie ist als «Waren und Material» gekennzeichnet, darum kennt die App die Zahlungen für Waren- und Materialeinkäufe (b) nicht: Der Waren- und Materialaufwand (e) und der Bruttogewinn (3) sind nicht ermittelt. Kennzeichne die Kategorien unter «Kategorien verwalten».",
-    "frk": "Ka Ausgabn-Kategorie is als «Waar und Material» kennzeichnet, drum kennt die App die Zahlunga für Warn- und Materialeikäuf (b) ned: Der Warn- und Materialaufwand (e) und der Bruttogwinn (3) san ned ermittelt. Kennzeichn die Kategorien unter «Kategorien verwalddn»."
+    "frk": "Ka Ausgabn-Kategorie is als «Waar und Material» kennzeichnet, drum kennt die App die Zahlunga für Waar- und Materialeikäuf (b) ned: Der Waar- und Materialaufwand (e) und der Bruttogwinn (3) san ned ermittelt. Kennzeichn die Kategorien unter «Kategorien verwalddn»."
   },
   "not determined": {
     "de": "nicht ermittelt",
@@ -197,11 +197,11 @@
   },
   "The year started with a stock of goods and materials. Without the stock on 31 December, all of it counts as used up in the cost of goods. If nothing is left, choose “Enter None”.": {
     "de": "Das Jahr begann mit Waren- und Materialvorräten. Ohne die Vorräte per 31. Dezember gelten sie im Waren- und Materialaufwand als ganz verbraucht. Wenn nichts übrig ist, wähle «Keine erfassen».",
-    "frk": "Des Johr hot mit Warn- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Warn- und Materialaufwand als ganz verbraucht. Wenn nix übrich is, nimm «Kane erfassn»."
+    "frk": "Des Johr hot mit Waar- und Materialvorrät ogfangt. Ohne die Vorrät zum 31. Dezember gelten's im Waar- und Materialaufwand als ganz verbraucht. Wenn nix übrich is, nimm «Kane erfassn»."
   },
   "The year-end figures cannot be read, so the cost of goods (e) and the gross profit (3) are not determined.": {
     "de": "Die Jahresendwerte sind nicht lesbar, darum sind der Waren- und Materialaufwand (e) und der Bruttogewinn (3) nicht ermittelt.",
-    "frk": "Die Johresendwerte san ned lesbar, drum san der Warn- und Materialaufwand (e) und der Bruttogwinn (3) ned ermittelt."
+    "frk": "Die Johresendwerte san ned lesbar, drum san der Waar- und Materialaufwand (e) und der Bruttogwinn (3) ned ermittelt."
   },
   "VAT liability from 1 January %@": {
     "de": "MWST-Pflicht ab 1. Januar %@",
