@@ -287,6 +287,8 @@ struct ThresholdYearStanding: Identifiable, Equatable {
             linkedRequest.predicate = NSPredicate(
                 format: "type == %@ AND linkedInvoiceNumber != nil", TransactionKind.income.rawValue
             )
+            // Without the receipts, which are stored in the row.
+            linkedRequest.propertiesToFetch = LedgerQuery.listedProperties
             linked = (try? context.fetch(linkedRequest)) ?? []
         }
         return ThresholdRevenue.standing(
@@ -299,6 +301,28 @@ struct ThresholdYearStanding: Identifiable, Equatable {
             businessStart: businessStart,
             isIncomplete: balanceStore.isDecember31Unreadable(of: year) || balanceStore.isDecember31Unreadable(of: year - 1)
         )
+    }
+
+    /// `load` off the main thread, for the invoice form, which asks again
+    /// whenever the invoice's year changes: the bookings are read on a
+    /// context of their own on `coordinator` (what is saved), the archive
+    /// from `documentStore`.
+    static func loadInBackground(
+        year: Int, coordinator: NSPersistentStoreCoordinator, documentStore: DocumentStore,
+        balanceStore: BalanceSheetStore, marks: CategoryMarks, businessStart: Date?
+    ) async -> ThresholdYearStanding {
+        let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+        context.name = "threshold standing"
+        // Both are read from any thread: the archive under its lock, the
+        // year-end lists from UserDefaults, which is thread-safe.
+        nonisolated(unsafe) let documentStore = documentStore
+        nonisolated(unsafe) let balanceStore = balanceStore
+        // Runs on the context's own queue, not the main thread.
+        return await context.perform {
+            load(year: year, context: context, documents: documentStore.listDocuments(),
+                 balanceStore: balanceStore, marks: marks, businessStart: businessStart)
+        }
     }
 }
 

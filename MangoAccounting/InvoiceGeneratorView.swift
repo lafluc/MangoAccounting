@@ -45,6 +45,9 @@ struct InvoiceGeneratorView: View {
     /// The year before the invoice's against the thresholds, for the warning
     /// beside the "not subject to VAT" note.
     @State private var previousYearStanding: ThresholdYearStanding?
+    /// Counts the requests for `previousYearStanding`, so a slower earlier
+    /// one cannot replace a later one.
+    @State private var standingRequest = 0
 
     private enum Mode { case compose, edit, duplicate }
 
@@ -806,14 +809,24 @@ struct InvoiceGeneratorView: View {
     }
 
     /// The standing of the year before the invoice's, as the dashboard and
-    /// the annual report compute it. None without a store (a preview).
+    /// the annual report compute it, read off the main thread. Only the
+    /// latest request is shown; until it arrives, the form's check ignores a
+    /// standing of another year. None without a store (a preview).
     private func loadThresholdStanding() {
-        guard viewContext.persistentStoreCoordinator != nil else { return }
-        previousYearStanding = ThresholdYearStanding.load(
-            year: FiscalCalendar.year(of: draft.invoiceDate) - 1, context: viewContext,
-            documents: DocumentStore.shared.listDocuments(), balanceStore: BalanceSheetStore(),
-            marks: CategoryManager.shared.marks, businessStart: BusinessStart.load()
-        )
+        guard let coordinator = viewContext.persistentStoreCoordinator else { return }
+        standingRequest += 1
+        let request = standingRequest
+        let year = FiscalCalendar.year(of: draft.invoiceDate) - 1
+        let marks = CategoryManager.shared.marks
+        let businessStart = BusinessStart.load()
+        Task {
+            let standing = await ThresholdYearStanding.loadInBackground(
+                year: year, coordinator: coordinator, documentStore: .shared, balanceStore: BalanceSheetStore(),
+                marks: marks, businessStart: businessStart
+            )
+            guard request == standingRequest else { return }
+            previousYearStanding = standing
+        }
     }
 
     /// The clients of earlier invoices, read off the main thread: reading
