@@ -905,7 +905,7 @@ struct InvoiceGeneratorView: View {
             return
         }
         let closedText = closedYears.isEmpty ? nil : String(
-            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their receivables and their revenue figures change, and the change appears in the change log."),
+            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
             ReceivableImpact.yearsText(closedYears)
         )
         let number = preview.draft.number
