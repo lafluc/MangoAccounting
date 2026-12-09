@@ -105,7 +105,11 @@ fi
 if [[ -d "$APP" ]]; then
   if ! codesign --verify --deep --strict "$APP" 2>/dev/null; then
     refuse "The signature of $APP is not valid (codesign --verify --deep --strict failed). Rebuild with ./distribution/build-release.sh."
-  elif codesign -dv --verbose=2 "$APP" 2>&1 | grep -q '^Authority=Developer ID Application'; then
+  fi
+  # Capture the output first: grep -q on a pipe exits at the first match, codesign
+  # is then killed by SIGPIPE, and pipefail turns that into a failed test.
+  signing_info="$(codesign -dv --verbose=2 "$APP" 2>&1 || true)"
+  if grep -q '^Authority=Developer ID Application' <<< "$signing_info"; then
     xcrun stapler validate "$APP" >/dev/null 2>&1 \
       || refuse "$APP is signed with Developer ID but has no valid notarisation ticket. Notarise and staple it first (distribution/README.md, 'Notarising')."
   fi
