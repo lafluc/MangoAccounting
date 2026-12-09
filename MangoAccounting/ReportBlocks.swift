@@ -703,6 +703,58 @@ struct ReportBlockBuilder {
                                   subtitle: "Geschäftsjahr \(yearText) · Beträge in CHF")]
             + tableBlocks(rows, table, header: header, continuationTitle: "Anlageverzeichnis (Fortsetzung)")
             + paragraphBlocks(notes)
+            + assetSummaryBlocks()
+    }
+
+    static let assetSummaryTitle = "Für ESTV-Formular 15a, Ziffern 8 m, 8 n und 9 (Abschreibungstabelle)"
+
+    /// The asset schedule summed by the columns of ESTV Form 15a, Ziffer 9
+    /// (`Form15aAssetSummary`), and the depreciation for Ziffern 8 m and
+    /// 8 n; none without assets. Printed at the end of the asset schedule.
+    /// Rows 9.4 and 9.7 are worked out from the rows above, not their sum,
+    /// so they are subtotals, never totals.
+    func assetSummaryBlocks() -> [ReportBlock] {
+        let summary = report.assetSummary
+        guard !summary.isEmpty else { return [] }
+        let columns = summary.columns
+        let table = ReportTable(fontSize: 8, [(nil, .leading)] + Array(repeating: (84, .trailing), count: columns.count))
+        let header = ReportRow(
+            cells: [ReportCell(text: "")] + columns.map { ReportCell(text: $0.column.germanTitle) }, style: .columnHeader
+        )
+        func row(_ label: String, style: ReportRow.Style = .line, _ text: (Form15aAssetSummary.Column) -> String) -> ReportRow {
+            ReportRow(cells: [ReportCell(text: label)] + columns.map { ReportCell(text: text($0)) }, style: style)
+        }
+        let rows = [
+            row("9.1 Buchwert zu Beginn Geschäftsjahr") { SwissFormat.amount($0.opening) },
+            row("9.2 Zugänge") { SwissFormat.amount($0.additions) },
+            row("9.3 Abgänge") { SwissFormat.amount($0.disposals) },
+            row("9.4 Buchwert vor Abschreibung (9.1 + 9.2 − 9.3)", style: .subtotal) {
+                SwissFormat.amount($0.beforeDepreciation)
+            },
+            row("9.5 Verbuchte Abschreibung") { SwissFormat.amount($0.depreciation) },
+            row("9.6 Abschreibung in % (von 9.4)") { $0.ratePercent.map(SwissFormat.percent) ?? "–" },
+            row("9.7 Buchwert Ende Geschäftsjahr", style: .subtotal) { SwissFormat.amount($0.closing) },
+        ]
+
+        var notes = [
+            "Ziffer 8 m, Autokosten – Abschreibung (Spalte Fahrzeuge): \(SwissFormat.chf(summary.vehicleDepreciation)). "
+                + "Ziffer 8 n, Abschreibung auf der Betriebseinrichtung (übrige Spalten): "
+                + "\(SwissFormat.chf(summary.otherDepreciation)).",
+        ]
+        if columns.contains(where: { $0.column == .fittings || $0.column == .furniture }) {
+            notes.append("Einrichtungen und Mobilien stehen im Formular unter den Ziffern 9.8 bis 9.14.")
+        }
+        if summary.column(.unassigned) != nil {
+            notes.append(
+                "«\(Form15aAssetColumn.unassigned.germanTitle)»: Anlagen, deren Klasse keiner Spalte des Formulars "
+                    + "eindeutig entspricht (Informatik, Software und immaterielle Anlagen, eigener Satz, aus dem Satz "
+                    + "abgeleitete Klasse °). Sie sind im Formular selbst einer Spalte zuzuordnen; ihre Abschreibung "
+                    + "ist hier in Ziffer 8 n gezählt."
+            )
+        }
+        return [subheadingBlock(Self.assetSummaryTitle, keepWithNext: true)]
+            + tableBlocks(rows, table, header: header, continuationTitle: "\(Self.assetSummaryTitle) (Fortsetzung)")
+            + paragraphBlocks(notes)
     }
 
     // MARK: - 5 Receivables

@@ -680,6 +680,9 @@ struct AnnualReport {
 
     var scheduleTotals: AssetScheduleTotals { AssetScheduleTotals(rows: schedule) }
 
+    /// The schedule by the columns of ESTV Form 15a, Ziffer 9.
+    var assetSummary: Form15aAssetSummary { Form15aAssetSummary(rows: schedule) }
+
     var showsPreviousBalance: Bool { previous != nil || openingBalance.hasAnyValue }
 
     /// Whether the statements show a stock of goods and materials: one on

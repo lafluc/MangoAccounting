@@ -25,6 +25,8 @@ struct AssetScheduleRow: Identifiable, Hashable {
     let assetID: String
     let year: Int
     let name: String
+    /// The class the figures use (`DepreciableAsset.effectiveClass`).
+    let assetClass: AssetClass
     /// Short German class name (`AssetClass.germanLabel`).
     let classLabelGerman: String
     /// The ESTV Merkblatt A category the rate refers to.
@@ -402,6 +404,7 @@ struct DepreciableAsset: Hashable {
             assetID: id,
             year: year,
             name: name,
+            assetClass: assetClass,
             classLabelGerman: assetClass.germanLabel,
             estvCategoryGerman: assetClass.estvCategoryGerman,
             classIsInferred: isClassInferred,
