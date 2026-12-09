@@ -179,14 +179,27 @@ struct SavedDocument: Identifiable, Codable, Hashable {
 
 /// Whether an archived PDF is still the file that was archived.
 enum IntegrityStatus: Equatable {
-    /// The file matches the hash recorded when it was archived.
+    /// The file matches every checksum recorded when it was archived.
     case verified
-    /// The file differs from what was archived.
+    /// The file differs from a checksum recorded when it was archived.
     case modified
     /// Archived before hashes were recorded; nothing to compare with.
     case noHash
     /// The PDF is not in the archive folder.
     case missingFile
+
+    /// The status of a file with the checksum `actual`, compared with the
+    /// checksum in the archive's index and the one in the change log (nil
+    /// where none was recorded). Either one that differs makes the file
+    /// modified: whoever edits the PDF and the index alike still differs
+    /// from the change log.
+    static func of(actual: String, indexed: String?, logged: String?) -> IntegrityStatus {
+        let recorded = [indexed, logged]
+            .compactMap { $0?.lowercased() }
+            .filter { !$0.isEmpty }
+        guard !recorded.isEmpty else { return .noHash }
+        return recorded.allSatisfy { $0 == actual.lowercased() } ? .verified : .modified
+    }
 }
 
 /// An archive change for the change log. Passed to `DocumentStore.auditHandler`
@@ -287,6 +300,12 @@ final class DocumentStore {
     /// Receives every archive change (save, delete, payment, cancellation) after
     /// it has been written. Installed at launch to write the change log.
     var auditHandler: ((DocumentAuditRecord) -> Void)?
+
+    /// The SHA-256 that the change log recorded when the document was last
+    /// archived; nil when the log has no such event (documents archived by
+    /// 1.x, or a change log that was started over). Installed at launch;
+    /// called off the main thread.
+    var loggedChecksum: ((SavedDocument) -> String?)?
 
     private init() {
         self.rootOverride = nil
@@ -543,14 +562,18 @@ final class DocumentStore {
         return try? Data(contentsOf: url)
     }
 
-    /// Compares the archived PDF with the hash recorded when it was saved.
+    /// Compares the archived PDF with the checksums recorded when it was
+    /// archived: the one in the archive's index and the one in the change log
+    /// (`loggedChecksum`). A document the change log has no checksum for is
+    /// compared with the index alone.
     func verifyIntegrity(of document: SavedDocument) -> IntegrityStatus {
         guard let url = try? fileURL(for: document),
               FileManager.default.fileExists(atPath: url.path),
               let data = try? Data(contentsOf: url)
         else { return .missingFile }
-        guard let expected = document.sha256?.lowercased(), !expected.isEmpty else { return .noHash }
-        return Self.sha256Hex(data) == expected ? .verified : .modified
+        return IntegrityStatus.of(
+            actual: Self.sha256Hex(data), indexed: document.sha256, logged: loggedChecksum?(document)
+        )
     }
 
     // MARK: - Writing
@@ -930,6 +953,40 @@ final class DocumentStore {
 // MARK: - Change log
 
 extension AuditTrail {
+
+    /// Adapter for `DocumentStore.loggedChecksum`: the SHA-256 in the latest
+    /// "saved to archive" event of the document, read through a context of
+    /// its own, so it can be called from any thread.
+    static func loggedChecksumLookup(coordinator: NSPersistentStoreCoordinator) -> (SavedDocument) -> String? {
+        { [weak coordinator] document in
+            guard let coordinator else { return nil }
+            return archivedChecksum(entityID: document.id, coordinator: coordinator)
+        }
+    }
+
+    /// The SHA-256 recorded by the latest `archiveDocument` event of
+    /// `entityID`; nil when there is none, or it records no checksum.
+    static func archivedChecksum(entityID: String, coordinator: NSPersistentStoreCoordinator) -> String? {
+        let reader = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        reader.persistentStoreCoordinator = coordinator
+        var checksum: String?
+        reader.performAndWait {
+            let request = NSFetchRequest<NSDictionary>(entityName: "AuditEvent")
+            request.resultType = .dictionaryResultType
+            request.propertiesToFetch = ["details"]
+            request.predicate = NSPredicate(
+                format: "entityID == %@ AND action == %@", entityID, AuditAction.archiveDocument.rawValue
+            )
+            request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+            request.fetchLimit = 1
+            guard let details = (try? reader.fetch(request))?.first?["details"] as? String,
+                  let object = try? JSONSerialization.jsonObject(with: Data(details.utf8)) as? [String: Any],
+                  let value = object["sha256"] as? String, !value.isEmpty
+            else { return }
+            checksum = value.lowercased()
+        }
+        return checksum
+    }
 
     /// Adapter for `DocumentStore.auditHandler`: logs archive events in `context`.
     static func documentAuditHandler(context: NSManagedObjectContext) -> (DocumentAuditRecord) -> Void {

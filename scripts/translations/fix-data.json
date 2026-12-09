@@ -1,0 +1,10 @@
+{
+  "The PDF matches the checksum recorded when it was archived.": {
+    "de": "Das PDF stimmt mit der Prüfsumme überein, die bei der Archivierung erfasst wurde.",
+    "frk": "Des PDF stimmd mid da Prüfsumm überein, die bei da Archivierung erfasst worn is."
+  },
+  "The PDF differs from the checksum recorded when it was archived. It was changed outside the app.": {
+    "de": "Das PDF weicht von der Prüfsumme ab, die bei der Archivierung erfasst wurde. Es wurde ausserhalb der App verändert.",
+    "frk": "Des PDF weichd vo da Prüfsumm ab, die bei da Archivierung erfasst worn is. Es worn ausserhalb vo da App verändert."
+  }
+}

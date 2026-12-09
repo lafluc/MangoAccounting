@@ -834,10 +834,10 @@ private struct DocumentHeader<Primary: View, More: View>: View {
         switch integrity {
         case .verified:
             StatusBadge("Verified", tone: .positive, systemImage: "checkmark.seal")
-                .help("The PDF is unchanged since it was archived.")
+                .help("The PDF matches the checksum recorded when it was archived.")
         case .modified:
             StatusBadge("Modified", tone: .negative, systemImage: "exclamationmark.triangle")
-                .help("The PDF differs from the copy that was archived. It was changed outside the app.")
+                .help("The PDF differs from the checksum recorded when it was archived. It was changed outside the app.")
         case .noHash:
             StatusBadge("No checksum", tone: .neutral, systemImage: "questionmark.circle")
                 .help("Archived before checksums were recorded, so it cannot be verified.")

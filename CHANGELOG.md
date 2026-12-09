@@ -80,8 +80,8 @@ against the law. Check the figures with your tax adviser or your tax office.
 
 ### Archive
 
-- Every archived document stores a SHA-256 fingerprint, and the app can
-  verify that the file is unchanged.
+- Every archived document stores a SHA-256 fingerprint, in the archive and in
+  the change log, and the app checks that the file still matches both.
 - Invoices have a payment status (open, overdue, paid, cancelled). You can
   record a payment, a short payment or a cancellation. Open invoices feed the
   receivables on the report and on the dashboard.
