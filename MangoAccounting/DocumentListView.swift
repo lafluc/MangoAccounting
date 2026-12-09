@@ -552,7 +552,7 @@ struct DocumentListView: View {
         var result = String(format: AppLanguage.localized(key), arguments: arguments)
         if !years.isEmpty {
             result += "\n\n" + String(
-                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log."),
+                format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
                 ReceivableImpact.yearsText(years)
             )
         }
@@ -573,7 +573,7 @@ struct DocumentListView: View {
         }
         let key = hasAmount
             ? "Invoice %@ is set to open."
-            : "Invoice %@ has no amount in the archive, so it cannot be counted as an open invoice or as a receivable. Use Duplicate as New Invoice to enter it again with its amount."
+            : "Invoice %@ has no amount in the archive, so it cannot be counted as an open invoice or as a customer receivable. Use Duplicate as New Invoice to enter it again with its amount."
         alert = .confirm(
             title: "Set Status: Open", message: message(key, [document.number], years: years),
             label: "Set Status: Open", role: nil
@@ -586,7 +586,7 @@ struct DocumentListView: View {
         alert = .confirm(
             title: "Mark as Unpaid",
             message: message(
-                "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income booking that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.",
+                "The recorded payment of invoice %@ is removed and the invoice counts as open again. The income transaction that was created for it stays in the Transactions list; delete it there if it was recorded by mistake.",
                 [document.number], years: ReceivableImpact.closedYearsChanged(from: document, to: document.afterUnpaid)
             ),
             label: "Mark as Unpaid",
@@ -635,7 +635,7 @@ private struct CancelInvoiceSheet: View {
         Form {
             Section {
                 Text(verbatim: String(
-                    format: AppLanguage.localized("Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income booking in Transactions yourself. A cancellation cannot be undone."),
+                    format: AppLanguage.localized("Invoice %@ is marked as cancelled (Storno). Its PDF stays in the archive, its number stays reserved, and it no longer counts as an open invoice from the cancellation date on. The change is recorded in the change log. Adjust any income transaction in Transactions yourself. A cancellation cannot be undone."),
                     document.number
                 ))
                 .fixedSize(horizontal: false, vertical: true)
@@ -649,7 +649,7 @@ private struct CancelInvoiceSheet: View {
                 if !closedYears.isEmpty {
                     FieldMessage(
                         Text(verbatim: String(
-                            format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log."),
+                            format: AppLanguage.localized("This changes the open invoices at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
                             ReceivableImpact.yearsText(closedYears)
                         )),
                         kind: .warning

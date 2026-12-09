@@ -190,7 +190,7 @@ struct AnnualReportView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Annual Report \(yearText)")
                     .font(.title2.weight(.semibold))
-                Text("Simplified bookkeeping (Art. 957 para. 2 CO) · \(report.periodText)")
+                Text("Simplified bookkeeping (Art. 957 Abs. 2 OR) · \(report.periodText)")
                     .font(.callout)
                     .foregroundStyle(AppTheme.textSecondary)
                 HStack(spacing: 6) {

@@ -12,7 +12,7 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | invoice | Rechnung / Rechnungen | Invoices the user issues. |
 | cancelled invoice | Storno / storniert | |
 | archive | Archiv | Archived PDFs and receipts. |
-| fixed asset, Assets (tab) | Anlage / Anlagen | Never "Inventar", never "Sachanlagen". |
+| asset, Assets (tab) | Anlage / Anlagen | Never "Inventar", never "Sachanlagen". The balance-sheet line reads "Anlagen (Anlageverzeichnis)" in the app and "Anlagen gemäss Anlageverzeichnis" in the PDF. |
 | asset register | Anlageverzeichnis | |
 | fiscal year | Geschäftsjahr | The ESTV form uses "Geschäftsjahr". |
 | annual report | Jahresrechnung | Balance sheet, income statement and appendices. |
@@ -22,9 +22,9 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | expenses | Aufwand | |
 | Car Expenses (category) | Fahrzeugaufwand | Display only; the stored name stays "Car Expenses". |
 | change log | Änderungsprotokoll | Never "Änderungsverlauf". |
-| customer receivables | Kundenguthaben | The ESTV form's term for open customer claims. |
+| customer receivables | Kundenguthaben | The ESTV form's term for open customer claims. Used everywhere (income-statement row, balance-sheet line, section and list titles, app and PDF). Never "offene Forderungen", "Forderungen aus Lieferungen und Leistungen" or "Debitorenliste". |
 | other receivables | Forderungen | General term for money owed to the business. |
-| supplier debts | Unbezahlte Lieferantenrechnungen | Singular: Lieferantenrechnung. |
+| unpaid supplier invoices | Unbezahlte Lieferantenrechnungen | Singular: Lieferantenrechnung. Used everywhere, app and PDF. Never "Verbindlichkeiten aus Lieferungen und Leistungen" or "Kreditoren". |
 | debts, liabilities | Schulden | Form text: "Fremdkapital (Schulden)". |
 | private withdrawal | Privatentnahme | |
 | private share (of expenses) | Privatanteil | The ESTV form's term. |
@@ -45,3 +45,20 @@ term is used. The Oberfränkisch (`frk`) values follow the same terms in dialect
 | archive (tab label "Saved") | Archiv | The tab label and the window title use the same word. |
 | total expenses (dashboard, ledger) | Total Ausgaben | Cash basis, next to "Total Einnahmen". |
 | total operating expenses (income statement) | Total Aufwand | Next to "Total Ertrag". |
+
+## Oberfränkisch (`frk`) spellings
+
+One spelling per word in every `frk` value. These are the spellings of version 1.2. The
+`update_localizations.py --check` run flags the variants in the right-hand column.
+
+| German word | frk spelling | Variants to avoid |
+| --- | --- | --- |
+| Geschäftsjahr | Gschäftsjohr | Geschäftsjahr, Gschäftsjahr, Geschäftsjohr |
+| Jahr (also in compounds) | Johr (Johresanfang, Johresend) | Jahr, Jahres- |
+| Jahresrechnung | Johresrechnung / Johresrechnunga | Jahresrechnung, Jahresrechnungen |
+| Rechnung | Rechnung / Rechnunga (plural) | Rechnungen |
+| Buchung | Buchung / Buchunga (plural) | Buchungen |
+| Datei | Datei / Datein (plural) | Dateien, Dateia |
+| Anlage | Anlach / Anlagn (plural) | Anlage, Anlagen, Anlachen |
+| nicht | ned | net |
+| Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |

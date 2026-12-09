@@ -427,7 +427,7 @@ struct ReportBalanceInputsCard: View {
                 detail: Text("Invoices: \(SwissFormat.count(report.receivables.invoices.count))")
             )
             derivedRow(
-                "Fixed assets (asset register)",
+                "Assets (asset register)",
                 value: report.balance.fixedAssets,
                 detail: Text("Book value on 31 December")
             )

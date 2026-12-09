@@ -250,7 +250,7 @@ struct AddAssetView: View {
             }
             fieldIssues(.rateMissing, .rateTooHigh)
             if draft.exceedsNormalRate {
-                FieldMessage("This rate is above the ESTV standard rate for the class. The tax office may add the excess back.", kind: .warning)
+                FieldMessage("This rate is above the ESTV standard rate for the class. A higher rate is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).", kind: .warning)
             }
 
             Picker("First-year rule", selection: $draft.rule) {

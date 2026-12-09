@@ -154,7 +154,7 @@ struct VATSettingsSection: View {
         } header: {
             Text("VAT")
         } footer: {
-            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.")
+            Text("Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.")
         }
     }
 }
@@ -167,6 +167,14 @@ struct InvoiceSettingsSection: View {
     @AppStorage("showNotVATRegisteredNote") private var showNote = true
     @AppStorage("vatRegistered") private var vatRegistered = false
 
+    /// The term as typed, kept inside `SettingsValidation.paymentTermRange`.
+    private var clampedPaymentTerm: Binding<Int> {
+        Binding(
+            get: { paymentTermDays },
+            set: { paymentTermDays = SettingsValidation.clampedPaymentTerm($0) }
+        )
+    }
+
     var body: some View {
         Section {
             Picker("Invoice language", selection: $invoiceLanguage) {
@@ -176,8 +184,15 @@ struct InvoiceSettingsSection: View {
                 Text("Italian").tag("it")
             }
             LabeledContent("Payment term") {
-                HStack(spacing: 8) {
-                    Text("\(paymentTermDays) days").monospacedDigit()
+                // As in the invoice form: the number is a field in the primary
+                // colour, "days" is secondary, then the stepper.
+                HStack(spacing: 6) {
+                    TextField("Payment term", value: clampedPaymentTerm,
+                              format: .number.grouping(.never).locale(SwissFormat.uiLocale))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 56)
+                    Text("days").foregroundStyle(.secondary)
                     Stepper("Payment term", value: $paymentTermDays, in: SettingsValidation.paymentTermRange)
                         .labelsHidden()
                 }
@@ -228,7 +243,7 @@ struct BookkeepingSettingsSection: View {
         } header: {
             Text("Bookkeeping")
         } footer: {
-            Text("Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every change to bookings, assets, archived documents and closed years.")
+            Text("Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (Art. 958f OR). The app never deletes archived files on its own, and the change log records every change to transactions, assets, archived documents and closed years.")
         }
     }
 }

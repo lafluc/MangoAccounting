@@ -213,7 +213,7 @@
   },
   "Saved invoices and reports will appear here.": {
     "de": "Gespeicherte Rechnungen und Jahresrechnungen erscheinen hier.",
-    "frk": "Gspeicherde Rechnunga und Jahresrechnunga senn dann do."
+    "frk": "Gspeicherde Rechnunga und Johresrechnunga senn dann do."
   },
   "Select Photo": {
     "de": "Foto wählen",
@@ -402,9 +402,5 @@
   "This invoice was saved before editing was supported, so its details are not stored. Use \"Duplicate as New Invoice\" to re-enter them once.": {
     "de": "Diese Rechnung wurde gespeichert, bevor Bearbeiten möglich war; ihre Details sind nicht hinterlegt. Nutze «Als neue Rechnung duplizieren», um sie einmal neu zu erfassen.",
     "frk": "Die Rechnung is gspeichert wordn, bevors Bearbeitn ganga is – d'Details sinn ned hinterlegt. Nimm «Als neue Rechnung dupliziern» und gib's amol neu ei."
-  },
-  "This transaction will be permanently deleted.": {
-    "de": "Diese Buchung wird endgültig gelöscht.",
-    "frk": "Die Buchung wird für immer glöscht."
   }
 }

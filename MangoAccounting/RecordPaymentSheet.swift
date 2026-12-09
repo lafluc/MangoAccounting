@@ -140,7 +140,7 @@ enum PaymentRecording {
 // MARK: - Effect on closed years
 
 /// An archive change can alter the receivables at the end of a closed fiscal
-/// year (they feed the Debitorenliste and the Form 15a revenue of that year).
+/// year (they feed the customer-receivables list and the Form 15a revenue of that year).
 enum ReceivableImpact {
 
     /// The closed years at whose 31.12. `old` and `new` add different amounts
@@ -292,7 +292,7 @@ struct RecordPaymentSheet: View {
                 }
                 if let missing = shortfall {
                     FieldMessage(
-                        text("%@ of the invoice total is still unpaid. Recording this payment marks the invoice as paid, so that amount no longer counts as an open invoice or as a receivable at year end.", SwissFormat.chf(missing)),
+                        text("%@ of the invoice total is still unpaid. Recording this payment marks the invoice as paid, so that amount no longer counts as an open invoice or as a customer receivable at year end.", SwissFormat.chf(missing)),
                         kind: .warning
                     )
                     Toggle("Write off the remaining amount", isOn: $acceptsShortfall)
@@ -303,13 +303,13 @@ struct RecordPaymentSheet: View {
                 if isLegacy, dateChosen,
                    let year = PaymentRecording.yearPassedBefore(paidDate: paidDate, invoiceDate: invoiceDate) {
                     FieldMessage(
-                        text("The payment date is after 31.12.%@. The invoice then counts as an open receivable at the end of that year.", FiscalCalendar.yearText(year)),
+                        text("The payment date is after 31.12.%@. The invoice then counts as a customer receivable at the end of that year.", FiscalCalendar.yearText(year)),
                         kind: .warning
                     )
                 }
                 if !closedYearsAffected.isEmpty {
                     FieldMessage(
-                        text("This changes the open invoices at the end of the closed fiscal years %@. Their list of receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
+                        text("This changes the open invoices at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
                         kind: .warning
                     )
                 }

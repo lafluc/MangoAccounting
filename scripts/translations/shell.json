@@ -45,7 +45,7 @@
   },
   "These details appear on invoices, the QR-bill and the annual report.": {
     "de": "Diese Angaben erscheinen auf Rechnungen, in der QR-Rechnung und in der Jahresrechnung.",
-    "frk": "Die Angabn stehn auf de Rechnungen, in der QR-Rechnung und in der Jahresrechnung."
+    "frk": "Die Angabn stehn auf de Rechnunga, in der QR-Rechnung und in der Johresrechnung."
   },
   "Payment": {
     "de": "Zahlung",
@@ -81,7 +81,7 @@
   },
   "The IBAN is printed on invoices and in the QR-bill. An account with a QR-IBAN always uses a QR reference built from the invoice number.": {
     "de": "Die IBAN steht auf Rechnungen und in der QR-Rechnung. Ein Konto mit QR-IBAN verwendet immer eine QR-Referenz, die aus der Rechnungsnummer gebildet wird.",
-    "frk": "Die IBAN steht auf de Rechnungen und in der QR-Rechnung. A Konto mit QR-IBAN nimmt immer a QR-Referenz aus der Rechnungsnummer."
+    "frk": "Die IBAN steht auf de Rechnunga und in der QR-Rechnung. A Konto mit QR-IBAN nimmt immer a QR-Referenz aus der Rechnungsnummer."
   },
   "This IBAN is not valid. Check the digits.": {
     "de": "Diese IBAN ist ungültig. Prüfe die Ziffern.",
@@ -97,7 +97,7 @@
   },
   "Invoices use a QR reference.": {
     "de": "Rechnungen verwenden eine QR-Referenz.",
-    "frk": "Rechnungen nehma a QR-Referenz."
+    "frk": "Rechnunga nehma a QR-Referenz."
   },
   "VAT": {
     "de": "MWST",
@@ -113,13 +113,13 @@
   },
   "Invoices of a VAT-registered business must show the VAT number.": {
     "de": "Rechnungen eines MWST-pflichtigen Unternehmens müssen die MWST-Nummer zeigen.",
-    "frk": "Rechnungen vo am MWST-pflichtigen Betrieb müssn die MWST-Nummer zeing."
+    "frk": "Rechnunga vo am MWST-pflichtigen Betrieb müssn die MWST-Nummer zeing."
   },
   "Printed as:": {
     "de": "Gedruckt als:",
     "frk": "Gedruckt als:"
   },
-  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (MWSTG Art. 27), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
+  "Only a VAT-registered business may show VAT on an invoice. If you are not registered, VAT shown on an invoice would still be owed to the tax authority (Art. 27 MWSTG), so the app leaves it off. The duty to register starts at CHF 100’000 turnover.": {
     "de": "Nur ein MWST-pflichtiges Unternehmen darf auf einer Rechnung die MWST ausweisen. Wer nicht registriert ist, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), darum lässt die App sie weg. Die Pflicht zur Registrierung beginnt bei CHF 100’000 Umsatz.",
     "frk": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Die Pflicht zur Registrierung fängt bei CHF 100’000 Umsatz o."
   },
@@ -143,13 +143,9 @@
     "de": "Zahlungsfrist",
     "frk": "Zahlungsfrist"
   },
-  "%lld days": {
-    "de": "%lld Tage",
-    "frk": "%lld Tach"
-  },
   "Note \"not VAT-registered\" on invoices": {
     "de": "Hinweis «nicht MWST-pflichtig» auf Rechnungen",
-    "frk": "Hinweis «ned MWST-pflichtig» auf de Rechnungen"
+    "frk": "Hinweis «ned MWST-pflichtig» auf de Rechnunga"
   },
   "The language and payment term are the defaults for a new invoice; each invoice can change them.": {
     "de": "Sprache und Zahlungsfrist sind die Vorgaben für eine neue Rechnung; jede Rechnung kann sie ändern.",
@@ -161,11 +157,11 @@
   },
   "Depreciation in the purchase year": {
     "de": "Abschreibung im Anschaffungsjahr",
-    "frk": "Abschreibung im Anschaffungsjahr"
+    "frk": "Abschreibung im Anschaffungsjohr"
   },
   "Cantons differ: some allow a full year's depreciation in the year of purchase, others require it pro rata for the months owned. Ask your cantonal tax office. A change applies to assets you record from now on; existing assets keep the rule they were recorded under.": {
     "de": "Die Kantone handhaben das unterschiedlich: Manche erlauben im Anschaffungsjahr die volle Jahresabschreibung, andere verlangen sie anteilig für die Monate des Besitzes. Frage deine kantonale Steuerverwaltung. Eine Änderung gilt für Anlagen, die du ab jetzt erfasst; bestehende Anlagen behalten ihre Regel.",
-    "frk": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjahr die volle Jahresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonale Steuerverwaltung. A Änderung gilt für Anlagen, die du ab etz erfasst; bestehende Anlagen behaltn ihre Regel."
+    "frk": "Die Kantone mochn des unterschiedlich: Manche erlaubn im Anschaffungsjohr die volle Johresabschreibung, andere verlangn sie anteilig für die Monate. Frog dei kantonale Steuerverwaltung. A Änderung gilt für Anlagn, die du ab etz erfasst; bestehende Anlagn behaltn ihre Regel."
   },
   "Rate per kilometre": {
     "de": "Ansatz pro Kilometer",
@@ -189,7 +185,7 @@
   },
   "Closed fiscal years": {
     "de": "Abgeschlossene Geschäftsjahre",
-    "frk": "Abgeschlossene Geschäftsjahr"
+    "frk": "Abgeschlossene Gschäftsjohr"
   },
   "Reopen…": {
     "de": "Wieder öffnen…",
@@ -197,7 +193,7 @@
   },
   "Changes in a reopened year are logged. Statements you already filed for it may no longer match your records.": {
     "de": "Änderungen in einem wieder geöffneten Jahr werden protokolliert. Bereits eingereichte Jahresrechnungen stimmen möglicherweise nicht mehr mit deinen Aufzeichnungen überein.",
-    "frk": "Änderungen in am wieder aufgmachtn Jahr wern protokolliert. Schon eingereichte Jahresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
+    "frk": "Änderungen in am wieder aufgmachtn Johr wern protokolliert. Schon eingereichte Johresrechnunga stimmen vielleicht nimmer mit deine Aufzeichnungen überein."
   },
   "Reopen": {
     "de": "Wieder öffnen",
@@ -279,9 +275,9 @@
     "de": "Das Präfix darf nur Ziffern enthalten, höchstens 16, damit Platz für die Rechnungsnummer bleibt.",
     "frk": "Des Präfix derf nur Ziffern hom, höchstens 16, damit fei Platz für die Rechnungsnummer bleibt."
   },
-  "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (OR Art. 958f). The app never deletes archived files on its own, and the change log records every change to bookings, assets, archived documents and closed years.": {
+  "Books, vouchers and statements must be kept for 10 years from the end of the fiscal year (Art. 958f OR). The app never deletes archived files on its own, and the change log records every change to transactions, assets, archived documents and closed years.": {
     "de": "Geschäftsbücher, Belege und Abschlüsse sind 10 Jahre ab Ende des Geschäftsjahres aufzubewahren (Art. 958f OR). Die App löscht archivierte Dateien nie von selbst, und das Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgeschlossenen Jahren fest.",
-    "frk": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Jahr ab Ende vom Geschäftsjahr aufghobn wern (Art. 958f OR). Die App löscht archivierte Dateien nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchungen, Anlagen, archivierten Dokumenten und abgschlossna Jahrn fest."
+    "frk": "Geschäftsbücher, Belege und Abschlüsse müssn 10 Johr ab Ende vom Gschäftsjohr aufghobn wern (Art. 958f OR). Die App löscht archivierte Datein nie vo selber, und s Änderungsprotokoll hält jede Änderung an Buchunga, Anlagn, archivierten Dokumenten und abgschlossna Johrn fest."
   },
   "Exporting…": {
     "de": "Exportiere…",
@@ -289,7 +285,7 @@
   },
   "Export Incomplete": {
     "de": "Export unvollständig",
-    "frk": "Export net vollständig"
+    "frk": "Export ned vollständig"
   },
   "Appearance & language": {
     "de": "Darstellung und Sprache",
@@ -297,22 +293,22 @@
   },
   "Every transaction, asset and archive change is recorded here.": {
     "de": "Jede Änderung an Buchungen, Anlagen und Archiv wird hier festgehalten.",
-    "frk": "Jede Änderung an Buchungen, Anlagen und Archiv wird do festghaltn."
+    "frk": "Jede Änderung an Buchunga, Anlagn und Archiv wird do festghaltn."
   },
   "Reopen This Fiscal Year?": {
     "de": "Dieses Geschäftsjahr wieder öffnen?",
-    "frk": "Des Geschäftsjahr wieder aufmachn?"
+    "frk": "Des Gschäftsjohr wieder aufmachn?"
   },
   "The export is a folder with every transaction, asset, receipt, archived document and the change log, readable without this app.": {
     "de": "Der Export ist ein Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und dem Änderungsprotokoll, lesbar ohne diese App.",
-    "frk": "Der Export is a Ordner mit allen Buchungen, Anlagen, Belegen, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
+    "frk": "Der Export is a Ordner mit allen Buchunga, Anlagn, Belega, archivierten Dokumenten und am Änderungsprotokoll, lesbar ohne die App."
   },
   "%@ transactions, %@ assets, %@ receipts and %@ archive files were exported.": {
     "de": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurden exportiert.",
-    "frk": "%@ Buchungen, %@ Anlagen, %@ Belege und %@ Archivdateien wurdn exportiert."
+    "frk": "%@ Buchunga, %@ Anlagn, %@ Belege und %@ Archivdateien wurdn exportiert."
   },
   "%@ files could not be read and are missing from the export. They are listed in README.txt: %@": {
     "de": "%@ Dateien konnten nicht gelesen werden und fehlen im Export. Sie sind in README.txt aufgeführt: %@",
-    "frk": "%@ Dateien hom ma net lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
+    "frk": "%@ Datein hom ma ned lesn könna und fehln im Export. Sie stehn in der README.txt: %@"
   }
 }

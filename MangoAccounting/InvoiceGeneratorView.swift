@@ -583,10 +583,10 @@ struct InvoiceGeneratorView: View {
             if check.warnings.contains(.vatNumberMissing) {
                 switch issuerSource {
                 case .settings:
-                    FieldMessage("You are VAT-registered, but Settings has no valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                    FieldMessage("You are VAT-registered, but Settings has no valid VAT number. Art. 26 MWSTG requires it on the invoice.",
                                  kind: .warning)
                 case .savedInvoice:
-                    FieldMessage("This invoice was saved as VAT-registered without a valid VAT number. MWSTG Art. 26 requires it on the invoice.",
+                    FieldMessage("This invoice was saved as VAT-registered without a valid VAT number. Art. 26 MWSTG requires it on the invoice.",
                                  kind: .warning)
                 }
             }

@@ -416,22 +416,22 @@ struct ReportCheckText {
             detail = Text("\(FiscalCalendar.yearText(previousYear)) has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.")
         case .untrackedInvoices(let count):
             title = Text("Invoices without payment status: \(SwissFormat.count(count))")
-            detail = Text("Invoices archived before version 2.0 count as receivables only once you set whether they are paid.")
+            detail = Text("Invoices archived before version 2.0 count as customer receivables only once you set whether they are paid.")
         case .expensesWithoutReceipt(let count):
             title = Text("Expenses without a receipt: \(SwissFormat.count(count))")
-            detail = Text("Every transaction needs a voucher (Art. 957a CO). Attach the receipts, or keep the paper ones.")
+            detail = Text("Every transaction needs a voucher (Art. 957a OR). Attach the receipts, or keep the paper ones.")
         case .assetsWithoutClass(let count):
             title = Text("Assets without a class: \(SwissFormat.count(count))")
             detail = Text("Recorded before version 2.0; the class was inferred from the rate. Check it in the asset editor.")
         case .ratesAboveNormal(let count):
             title = Text("Rates above the ESTV standard rate: \(SwissFormat.count(count))")
-            detail = Text("The tax office may add the excess depreciation back (ESTV Merkblatt A 1995).")
+            detail = Text("Depreciation above the ESTV standard rates (Merkblatt A 1995) is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).")
         case .unknownEntryTypes(let count):
             title = Text("Transactions of unknown type: \(SwissFormat.count(count))")
             detail = Text("They are left out of the report. Open them in Transactions and choose a type.")
         case .possibleDoubleBookings(let count):
             title = Text("Possible duplicate transactions: \(SwissFormat.count(count))")
-            detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so booking them as well counts the amount twice.")
+            detail = Text("An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so recording them as transactions as well counts the amount twice.")
         case .revenueThreshold(let threshold, let revenue):
             switch threshold {
             case .vatLiability: title = Text("Check VAT registration")
@@ -457,7 +457,7 @@ struct ReportCheckText {
             detail = Text("Generate the PDF and save it to the archive. It must be kept until \(Retention.retainUntilText(fiscalYear: report.year)).")
         case .archived(let number, let archivedOn):
             title = Text("Archived as \(number) on \(SwissFormat.date(archivedOn))")
-            detail = Text("Kept until \(Retention.retainUntilText(fiscalYear: report.year)) (Art. 958f CO).")
+            detail = Text("Kept until \(Retention.retainUntilText(fiscalYear: report.year)) (Art. 958f OR).")
         }
     }
 }
@@ -624,7 +624,7 @@ struct ReportStatementSections: View {
             ) { assetSchedule }
 
             ReportDisclosureCard(
-                title: "Open receivables", systemImage: "doc.text.magnifyingglass",
+                title: "Customer receivables", systemImage: "doc.text.magnifyingglass",
                 summary: Text(verbatim: SwissFormat.chf(report.receivables.total)),
                 isExpanded: isExpanded(.receivables)
             ) { receivables }
@@ -720,7 +720,7 @@ struct ReportStatementSections: View {
             // Its own key: "Assets" names the Assets tab (de "Inventar").
             ReportStatementRow(id: "assets", label: Text("Assets (balance sheet)"), style: .group),
             ReportStatementRow(id: "liquid", label: Text("Liquid assets"), values: values { $0.liquidAssets }, indent: 12),
-            ReportStatementRow(id: "receivables", label: Text("Trade receivables"), values: values { $0.receivables }, indent: 12),
+            ReportStatementRow(id: "receivables", label: Text("Customer receivables"), values: values { $0.receivables }, indent: 12),
         ]
         if showsWorkInProgress {
             rows.append(ReportStatementRow(id: "work", label: Text("Work in progress"), values: values { $0.workInProgress }, indent: 12))
@@ -734,7 +734,7 @@ struct ReportStatementSections: View {
                                            values: values { $0.stock }, indent: 12))
         }
         rows += [
-            ReportStatementRow(id: "fixed", label: Text("Fixed assets (asset register)"),
+            ReportStatementRow(id: "fixed", label: Text("Assets (asset register)"),
                                values: values(fromInputs: false) { $0.fixedAssets }, indent: 12),
             ReportStatementRow(id: "assets-total", label: Text("Total assets"), values: values { $0.totalAssets }, style: .total),
             ReportStatementRow(id: "liabilities", label: Text("Liabilities and equity"), style: .group),
@@ -883,7 +883,7 @@ struct ReportStatementSections: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             if list.invoices.isEmpty, list.customerReceivables.lines.isEmpty, !list.customerReceivables.isNotItemised {
-                footnote("No open receivables on 31 December \(yearText).")
+                footnote("No customer receivables on 31 December \(yearText).")
             } else {
                 ReportStatementTable(columns: [Text(verbatim: "31.12.\(yearText)")], rows: rows)
             }
@@ -946,13 +946,13 @@ extension ReportLine {
         case .income(let category), .expense(let category):
             return CategoryDisplay.text(category)
         case .ownGoodsUse: return Text("Private use of own goods")
-        case .receivablesChange: return Text("Change in open receivables")
+        case .receivablesChange: return Text("Change in customer receivables")
         case .workInProgressChange: return Text("Change in work in progress")
         case .stockChange: return Text("Change in stock of goods and materials (start minus end)")
         case .payablesChange: return Text("Change in unpaid supplier invoices")
         case .depreciation: return Text("Depreciation (asset register)")
-        case .disposalGain: return Text("Gain on disposal of fixed assets")
-        case .disposalLoss: return Text("Loss on disposal of fixed assets")
+        case .disposalGain: return Text("Gain on disposal of assets")
+        case .disposalLoss: return Text("Loss on disposal of assets")
         case .vehiclePrivateShare: return Text("Less private share of vehicle costs")
         }
     }
