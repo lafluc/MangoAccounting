@@ -68,7 +68,7 @@ figures and the rules behind them in more detail.
 
 MangoAccounting is a personal project that one person builds and uses. It is
 written to follow the rules named in [How the app works](#how-the-app-works),
-and its authors have not had it audited by a tax adviser or a court.
+and nobody has audited it against the law.
 MangoAccounting is not tax or legal advice. Check the annual report with your
 tax adviser or your tax office before you file it.
 
