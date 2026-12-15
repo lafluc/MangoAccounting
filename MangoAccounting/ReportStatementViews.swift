@@ -585,7 +585,7 @@ struct ReportCheckText {
             detail = Text("Archive the report and close \(yearText) once the year has ended and its figures are final.")
         case .yearOpen:
             title = Text("Fiscal year not closed")
-            detail = Text("Close the year once its report is filed. Transactions stay editable, but changes need a confirmation and are logged.")
+            detail = Text("Close the year once its statements are final. Transactions stay editable, but changes need a confirmation and are logged.")
         case .yearClosed(let date):
             title = date.map { Text("Fiscal year closed on \(SwissFormat.date($0))") }
                 ?? Text("Fiscal year closed (closing date unreadable)")
