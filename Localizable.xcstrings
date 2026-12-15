@@ -1000,7 +1000,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Änderunga an %@ widda zulassn; des Widdaaufmacha wird protokolliert"
+            "value": "Änderunga an %@ widda zulassn; des Widdaaufmacha werd protokolliert"
           }
         }
       }
@@ -1240,7 +1240,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Rechnung mit der Nummer «%@» is scho im Archiv. Beim Überschreibn wird ihr PDF ersetzt; die alte Fassung bleibt im Änderungsprotokoll. Ausgstellte Rechnunga muss mer 10 Johr aufhebn (Art. 958f OR)."
+            "value": "A Rechnung mit der Nummer «%@» is scho im Archiv. Beim Überschreibn werd ihr PDF ersetzt; die alte Fassung bleibt im Änderungsprotokoll. Ausgstellte Rechnunga muss mer 10 Johr aufhebn (Art. 958f OR)."
           }
         }
       }
@@ -1256,7 +1256,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt wird."
+            "value": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt werd."
           }
         }
       }
@@ -1688,7 +1688,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wärd beim Speichern vergebn"
+            "value": "Werd beim Speichern vergebn"
           }
         }
       }
@@ -1832,7 +1832,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bevor die Datenbank für die Version aktualisiert wird, werd a Kopie davo gmacht. Die Kopie hods ned schreibn könna, drum is nix gändert worn: %@"
+            "value": "Bevor die Datenbank für die Version aktualisiert werd, werd a Kopie davo gmacht. Die Kopie hods ned schreibn könna, drum is nix gändert worn: %@"
           }
         }
       }
@@ -2456,7 +2456,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A andere Regel ändert die Zahln vergangener Johr von dera Anlach."
+            "value": "A andere Regel ändert die Zahln vergangener Johr vo dera Anlach."
           }
         }
       }
@@ -2616,7 +2616,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie wird erst nach deiner Bestätichung festgehaltn."
+            "value": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie werd erst nach deiner Bestätichung festgehaltn."
           }
         }
       }
@@ -2749,18 +2749,18 @@
         }
       }
     },
-    "Close the year once its report is filed. Transactions stay editable, but changes need a confirmation and are logged.": {
+    "Close the year once its statements are final. Transactions stay editable, but changes need a confirmation and are logged.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schliesse das Jahr ab, sobald die Jahresrechnung eingereicht ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert."
+            "value": "Schliesse das Jahr ab, sobald die Jahresrechnung endgültig ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schliess des Johr ab, sobald die Johresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+            "value": "Schliess des Johr ab, sobald die Johresrechnung fertich is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
           }
         }
       }
@@ -2824,7 +2824,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgeschlossene Gschäftsjohr"
+            "value": "Abgschlossna Gschäftsjohr"
           }
         }
       }
@@ -2872,7 +2872,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgschlossne Johr ned lesbar"
+            "value": "Abgschlossna Johr ned lesbar"
           }
         }
       }
@@ -2920,7 +2920,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
+            "value": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die werd protokolliert."
           }
         }
       }
@@ -3992,7 +3992,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
+            "value": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn werd; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
           }
         }
       }
@@ -5320,7 +5320,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Änderung an Buchunga, Anlagn und Archiv wird do festghaltn."
+            "value": "Jede Änderung an Buchunga, Anlagn und Archiv werd do festghaltn."
           }
         }
       }
@@ -5885,6 +5885,22 @@
         }
       }
     },
+    "Fiscal year %@ is closed. Reopen it before changing the rule.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Geschäftsjahr %@ ist abgeschlossen. Öffne es wieder, bevor du die Regel änderst."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des Gschäftsjohr %@ is abgschlossn. Mach's wieder auf, bevor du die Regel änderst."
+          }
+        }
+      }
+    },
     "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
       "localizations": {
         "de": {
@@ -5896,7 +5912,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
+            "value": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung werd protokolliert."
           }
         }
       }
@@ -5912,7 +5928,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
+            "value": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung werd protokolliert."
           }
         }
       }
@@ -5997,22 +6013,6 @@
         }
       }
     },
-    "Fiscal year(s) %@ are closed. Reopen them before changing the rule.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschäftsjahr(e) %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst."
-          }
-        },
-        "frk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
-          }
-        }
-      }
-    },
     "Fiscal year:": {
       "localizations": {
         "de": {
@@ -6025,6 +6025,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gschäftsjohr:"
+          }
+        }
+      }
+    },
+    "Fiscal years %@ are closed. Reopen them before changing the rule.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geschäftsjahre %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
           }
         }
       }
@@ -6264,7 +6280,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deutsch, wie's mit der Steuererklärung eigreicht wird"
+            "value": "Deutsch, wie's mit der Steuererklärung eigreicht werd"
           }
         }
       }
@@ -7208,7 +7224,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Postn vo dera Aufstellung wern weggmacht, und der Wert is wieder «ned erfasst». Die Änderung wird protokolliert."
+            "value": "Die Postn vo dera Aufstellung wern weggmacht, und der Wert is wieder «ned erfasst». Die Änderung werd protokolliert."
           }
         }
       }
@@ -7976,7 +7992,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+            "value": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung werd protokolliert."
           }
         }
       }
@@ -9752,7 +9768,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Registriern muss si a Betrieb, sobald sei Umsatz aus Leistunga im In- und Ausland CHF 100’000 im Johr erreicht (Art. 10 Abs. 2 MWSTG). Nach Art. 21 Abs. 2 MWSTG ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned; kennzeichn ihre Einnahm-Kategorien unter «Kategorien verwalddn» als «Ka MWST-Umsatz». Dienstleistunga an ausländische Kundn und Exporte zähln; die kennzeichnst ned. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Kalenderjohr für mehr als CHF 10’000 Dienstleistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned."
+            "value": "Nur a MWST-pflichtiger Betrieb derf auf der Rechnung die MWST ausweisn. Wer ned registriert is, schuldet ausgewiesene MWST trotzdem der Steuerverwaltung (Art. 27 MWSTG), drum lässt die App sie weg. Registriern muss si a Betrieb, sobald sei Umsatz aus Leistunga im In- und Ausland CHF 100’000 im Johr erreicht (Art. 10 Abs. 2 MWSTG). Nach Art. 21 Abs. 2 MWSTG ausgnommene Leistunga, etwa Heilbehandlunga oder Unterricht, und Subventiona oder Spendn zähln ned; kennzeichn ihre Einnahm-Kategorien unter «Kategorien verwalddn» als «Ka MWST-Umsatz». Dienstleistunga an ausländische Kundn und Exporte zähln; die kennzeichnst ned. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, werd auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Kalenderjohr für mehr als CHF 10’000 Dienstleistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, werd aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned."
           }
         }
       }
@@ -11656,7 +11672,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Buchunga. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+            "value": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Buchunga. Die Löschung werd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
           }
         }
       }
@@ -11880,7 +11896,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im abgschlossenen Gschäftsjohr umbenenna?"
+            "value": "Im abgschlossna Gschäftsjohr umbenenna?"
           }
         }
       }
@@ -11896,7 +11912,23 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benennt %@ Buchunga im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
+            "value": "Benennt %@ Buchunga im abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
+          }
+        }
+      }
+    },
+    "Renames %@ transactions in closed fiscal years %@. The change is logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benennt %@ Buchungen in den abgeschlossenen Geschäftsjahren %@ um. Die Änderung wird protokolliert."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benennt %@ Buchunga in de abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
           }
         }
       }
@@ -11912,7 +11944,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benennt 1 Buchung im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
+            "value": "Benennt 1 Buchung im abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
           }
         }
       }
@@ -12376,7 +12408,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Die MWST-Schwelln zählt den Umsatz aus Leistunga im In- und Ausland, ausser de nach Art. 21 Abs. 2 MWSTG ausgnommena Leistunga, etwa Heilbehandlunga oder Unterricht; Subventiona oder Spendn zähln aa ned. Drum zähln die Einnahma vo de als «Ka MWST-Umsatz» kennzeichnetn Kategorien ned zum MWST-Umsatz, und a ned als «Ka MWST-Umsatz» kennzeichnete Forderunga und offne Rechnunga, deren Zahlung in so ara Kategorie buchd und mit der Rechnung verknüpft is. Hast die Zahlung vo so ara Rechnung vo Hand buchd, dann verknüpf's unter «Zahlung erfassn» mit der Rechnung: Bis dorthin zählt die Rechnung zum MWST-Umsatz vo dem Johr, an dem sei End sie offn war, und der MWST-Umsatz vom nächstn Johr is um ihrn Betrag z'nieder. Dienstleistunga an ausländische Kundn und Exporte zähln; die kennzeichnst ned. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Kalenderjohr für mehr als CHF 10’000 Dienstleistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, wird aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
+            "value": "Als Umsatz zähln die im Johr kriegtn Zahlunga plus die Kundnguthabn und angfangna Arbeitn am Johresend (offne Rechnunga und die Aufstellunga zum 31. Dezember in der Johresrechnung) minus die vom Johresanfang. Naturalbezüch zähln ned: Die MWST-Schwelln zählt bloss Leistunga an andre, und die App zählt die Schwelln fürs Handelsregister und d' Buchführung genauso. Die MWST-Schwelln zählt den Umsatz aus Leistunga im In- und Ausland, ausser de nach Art. 21 Abs. 2 MWSTG ausgnommena Leistunga, etwa Heilbehandlunga oder Unterricht; Subventiona oder Spendn zähln aa ned. Drum zähln die Einnahma vo de als «Ka MWST-Umsatz» kennzeichnetn Kategorien ned zum MWST-Umsatz, und a ned als «Ka MWST-Umsatz» kennzeichnete Forderunga und offne Rechnunga, deren Zahlung in so ara Kategorie buchd und mit der Rechnung verknüpft is. Hast die Zahlung vo so ara Rechnung vo Hand buchd, dann verknüpf's unter «Zahlung erfassn» mit der Rechnung: Bis dorthin zählt die Rechnung zum MWST-Umsatz vo dem Johr, an dem sei End sie offn war, und der MWST-Umsatz vom nächstn Johr is um ihrn Betrag z'nieder. Dienstleistunga an ausländische Kundn und Exporte zähln; die kennzeichnst ned. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, werd auf a volls Johr umgrechnet (Art. 9 Abs. 3 MWSTV). Wer im Kalenderjohr für mehr als CHF 10’000 Dienstleistunga vo ausländische Firma bezieht, die ned im Schweizer MWST-Register san, werd aa steuerpflichtich, für die Bezugsteuer (Art. 45 MWSTG); des prüft die App ned. Bist MWST-pflichtich, dann is in de Zahln die MWST drin: Die App trennt's ned raus, Zahlunga zähln also wie eigebn und offne Rechnunga aus der App mit ihrm Rechnungsbetrag samt MWST. Ab CHF 100’000 muss mer MWST-Pflicht und Handelsregister prüfa. Erreicht der Umsatz in am Gschäftsjohr CHF 500’000, gilt ab'm nächstn Gschäftsjohr die doppelte Buchführung (Art. 957 Abs. 1 Ziff. 1 OR). Die App sacht des bloss; entscheidn tut dei Steuerberatung."
           }
         }
       }
@@ -12840,7 +12872,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung wird protokolliert."
+            "value": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung werd protokolliert."
           }
         }
       }
@@ -12861,7 +12893,23 @@
         }
       }
     },
-    "Saving changes the figures of the closed fiscal year(s) %@. You will be asked to confirm.": {
+    "Saving changes the figures of the closed fiscal year %@. You will be asked to confirm.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern ändert die Zahlen des abgeschlossenen Geschäftsjahres %@. Du musst das bestätigen."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern ändert die Zahln vom abgschlossna Gschäftsjohr %@. Du musst des bestätign."
+          }
+        }
+      }
+    },
+    "Saving changes the figures of the closed fiscal years %@. You will be asked to confirm.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -12872,7 +12920,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern ändert die Zahln von die abgschlossna Gschäftsjohr %@. Du musst des bestätign."
+            "value": "Speichern ändert die Zahln vo de abgschlossna Gschäftsjohr %@. Du musst des bestätign."
           }
         }
       }
@@ -12888,7 +12936,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Speichern wird des archivierte PDF vo dera Rechnung ersetzt. Die alte Fassung bleibt im Änderungsprotokoll."
+            "value": "Beim Speichern werd des archivierte PDF vo dera Rechnung ersetzt. Die alte Fassung bleibt im Änderungsprotokoll."
           }
         }
       }
@@ -14024,7 +14072,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die 10-jährige Aufbewahrungsfrist für die Unterlagn is am %@ abgloufn. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+            "value": "Die 10-jährige Aufbewahrungsfrist für die Unterlagn is am %@ abgloufn. Die Löschung werd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
           }
         }
       }
@@ -14648,7 +14696,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
+            "value": "Die Creditor Reference werd aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
           }
         }
       }
@@ -14968,7 +15016,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die angfangene Rechnung wird weggschmissn."
+            "value": "Die angfangene Rechnung werd weggschmissn."
           }
         }
       }
@@ -15048,7 +15096,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Listn vo dä gspeicherdn Datein hods ned lesn könna, drum is nix gändert worn: %@"
+            "value": "Die Listn vo de gspeicherdn Datein hods ned lesn könna, drum is nix gändert worn: %@"
           }
         }
       }
@@ -15128,7 +15176,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Name oder a Kontaktzeiln von derer Rechnung is für n Briefkopf zu lang und wärd auf m PDF abgschnittn."
+            "value": "Der Name oder a Kontaktzeiln vo derer Rechnung is für n Briefkopf zu lang und werd auf m PDF abgschnittn."
           }
         }
       }
@@ -15192,7 +15240,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zahlung wird mit derer Buchung verknüpft. A neue Buchung wird ned erfasst."
+            "value": "Die Zahlung werd mit derer Buchung verknüpft. A neue Buchung werd ned erfasst."
           }
         }
       }
@@ -15592,7 +15640,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es zählt der Umsatz aus Leistunga im In- und Ausland, ausser de nach Art. 21 Abs. 2 MWSTG ausgnommena Leistunga: Einnahma in Kategorien, die wo als «Ka MWST-Umsatz» kennzeichnet san, zähln ned, und a ned Zeiln vo de «Forderunga ohne Rechnung aus der App», die wo als «Ka MWST-Umsatz» kennzeichnet san, und Rechnunga, die wo an am Johresend offn san und deren Zahlung in so ara Kategorie buchd und mit der Rechnung verknüpft is. Alle andern offna Rechnunga und Forderunga zähln. Hast die Zahlung vo ara ausgnommena Rechnung vo Hand buchd, dann verknüpf's unter «Zahlung erfassn» mit der Rechnung: Bis dorthin zählt die Rechnung in dem Johr, an dem sei End sie offn war, und der MWST-Umsatz vom nächstn Johr is um ihrn Betrag z'nieder. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, wird auf a volls Johr umgrechnet."
+            "value": "Es zählt der Umsatz aus Leistunga im In- und Ausland, ausser de nach Art. 21 Abs. 2 MWSTG ausgnommena Leistunga: Einnahma in Kategorien, die wo als «Ka MWST-Umsatz» kennzeichnet san, zähln ned, und a ned Zeiln vo de «Forderunga ohne Rechnung aus der App», die wo als «Ka MWST-Umsatz» kennzeichnet san, und Rechnunga, die wo an am Johresend offn san und deren Zahlung in so ara Kategorie buchd und mit der Rechnung verknüpft is. Alle andern offna Rechnunga und Forderunga zähln. Hast die Zahlung vo ara ausgnommena Rechnung vo Hand buchd, dann verknüpf's unter «Zahlung erfassn» mit der Rechnung: Bis dorthin zählt die Rechnung in dem Johr, an dem sei End sie offn war, und der MWST-Umsatz vom nächstn Johr is um ihrn Betrag z'nieder. Wenn a Gschäft ofängt, entscheidet der Umsatz, der wo in de nächstn 12 Monat zu erwartn is (Art. 9 Abs. 1 MWSTV); a erstes Johr, des ka volls Johr is, werd auf a volls Johr umgrechnet."
           }
         }
       }
@@ -15821,7 +15869,23 @@
         }
       }
     },
-    "This changes the closed fiscal year(s) %@.": {
+    "This changes the closed fiscal year %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ändert das abgeschlossene Geschäftsjahr %@."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des ändert des abgschlossne Gschäftsjohr %@."
+          }
+        }
+      }
+    },
+    "This changes the closed fiscal years %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -15848,12 +15912,28 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
+            "value": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung werd im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
           }
         }
       }
     },
-    "This changes the figures of the closed fiscal year(s) %@. The change is recorded in the change log.": {
+    "This changes the figures of the closed fiscal year %@. The change is recorded in the change log.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ändert die Zahlen des abgeschlossenen Geschäftsjahres %@. Die Änderung wird im Änderungsprotokoll festgehalten."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des ändert die Zahln vom abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+          }
+        }
+      }
+    },
+    "This changes the figures of the closed fiscal years %@. The change is recorded in the change log.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -15864,7 +15944,39 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des ändert die Zahln von die abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+            "value": "Des ändert die Zahln vo de abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+          }
+        }
+      }
+    },
+    "This changes the open invoices at the start or at the end of the closed fiscal year %@. Reopen it in the Annual Report first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende des abgeschlossenen Geschäftsjahres %@. Öffne es zuerst in der Jahresrechnung wieder."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vom abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
+          }
+        }
+      }
+    },
+    "This changes the open invoices at the start or at the end of the closed fiscal year %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende des abgeschlossenen Geschäftsjahres %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung wird im Änderungsprotokoll festgehalten."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vom abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung werd im Änderungsprotokoll festgehaltn."
           }
         }
       }
@@ -15880,23 +15992,23 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo de abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
           }
         }
       }
     },
-    "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.": {
+    "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll."
+            "value": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung wird im Änderungsprotokoll festgehalten."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung erscheind im Änderungsprotokoll."
+            "value": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo de abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung werd im Änderungsprotokoll festgehaltn."
           }
         }
       }
@@ -15965,18 +16077,18 @@
         }
       }
     },
-    "This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.": {
+    "This fiscal year is closed. The transaction is added to a closed year and is recorded in the change log.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und erscheint im Änderungsprotokoll."
+            "value": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und im Änderungsprotokoll festgehalten."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und erscheind im Änderungsprotokoll."
+            "value": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und werd im Änderungsprotokoll festgehaltn."
           }
         }
       }
@@ -16072,7 +16184,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Name wärd vo der App selber verwendt. Such dir an andern aus."
+            "value": "Der Name werd vo der App selber verwendt. Such dir an andern aus."
           }
         }
       }
@@ -16104,7 +16216,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
+            "value": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn werd; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
           }
         }
       }
@@ -16125,18 +16237,18 @@
         }
       }
     },
-    "This transaction is in a closed fiscal year. The link shows up in the change log.": {
+    "This transaction is in a closed fiscal year. The link is recorded in the change log.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Buchung liegt in einem abgeschlossenen Geschäftsjahr. Die Verknüpfung erscheint im Änderungsprotokoll."
+            "value": "Diese Buchung liegt in einem abgeschlossenen Geschäftsjahr. Die Verknüpfung wird im Änderungsprotokoll festgehalten."
           }
         },
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Buchung is in am abgschlossna Gschäftsjohr. Die Verknüpfung erscheind im Änderungsprotokoll."
+            "value": "Die Buchung is in am abgschlossna Gschäftsjohr. Die Verknüpfung werd im Änderungsprotokoll festgehaltn."
           }
         }
       }
@@ -16185,6 +16297,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tausender oder Kommastelln? Schreib 12’500 oder 12.50."
+          }
+        }
+      }
+    },
+    "Thousands or decimals? Write 12’500, or 2.3750 for a price with three decimals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tausender oder Dezimalstellen? Schreib 12’500, oder 2.3750 für einen Preis mit drei Dezimalstellen."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tausender oder Kommastelln? Schreib 12’500, oder 2.3750 für an Preis mit drei Kommastelln."
           }
         }
       }
@@ -17032,7 +17160,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+            "value": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie werd für neue Buchunga nimmer angebotn."
           }
         }
       }
@@ -17048,7 +17176,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+            "value": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie werd für neue Buchunga nimmer angebotn."
           }
         }
       }
@@ -17384,7 +17512,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
+            "value": "Mit ana QR-IBAN werd die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
           }
         }
       }
@@ -17464,7 +17592,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Postn wird gspeichert, dass es kane gibt: CHF 0.00."
+            "value": "Ohne Postn werd gspeichert, dass es kane gibt: CHF 0.00."
           }
         }
       }
@@ -17720,7 +17848,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dei bestehende Datnbank wird umbenannt, nie glöscht. Du konnst se später widda hulln."
+            "value": "Dei bestehende Datnbank werd umbenannt, nie glöscht. Du konnst se später widda hulln."
           }
         }
       }
@@ -17768,7 +17896,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Name oder a Kontaktzeiln is für n Briefkopf zu lang und wärd auf m PDF abgschnittn. Kürz sie in dn Einstellungen."
+            "value": "Dein Name oder a Kontaktzeiln is für n Briefkopf zu lang und werd auf m PDF abgschnittn. Kürz sie in dn Einstellungen."
           }
         }
       }
