@@ -195,7 +195,10 @@ struct AddTransactionView: View {
                 FieldMessage("This date is in the future.", kind: .warning)
             }
             if !touchedClosedYears.isEmpty {
-                FieldMessage(Text("Fiscal year \(yearsText) is closed. You can still save; the change is logged."), kind: .warning)
+                FieldMessage(touchedClosedYears.count == 1
+                    ? Text("Fiscal year \(yearsText) is closed. You can still save; the change is logged.")
+                    : Text("Fiscal years \(yearsText) are closed. You can still save; the change is logged."),
+                    kind: .warning)
             }
 
             if form.kind.usesCategory { categoryRow }
@@ -559,7 +562,9 @@ struct AddTransactionView: View {
         guard !touchedClosedYears.isEmpty else { save(); return }
         alert = .confirm(
             title: "Fiscal Year Closed",
-            message: Text("Fiscal year \(yearsText) is closed. Saving changes the closed books. The change is logged."),
+            message: touchedClosedYears.count == 1
+                ? Text("Fiscal year \(yearsText) is closed. Saving changes the closed books. The change is logged.")
+                : Text("Fiscal years \(yearsText) are closed. Saving changes the closed books. The change is logged."),
             label: "Save Anyway",
             role: nil
         ) { save() }

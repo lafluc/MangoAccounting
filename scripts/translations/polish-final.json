@@ -62,5 +62,13 @@
   "Close the year once its statements are final. Transactions stay editable, but changes need a confirmation and are logged.": {
     "de": "Schliesse das Jahr ab, sobald die Jahresrechnung endgültig ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert.",
     "frk": "Schliess des Johr ab, sobald die Johresrechnung fertich is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+  },
+  "Fiscal years %@ are closed. You can still save; the change is logged.": {
+    "de": "Die Geschäftsjahre %@ sind abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert.",
+    "frk": "Die Gschäftsjohr %@ sin abgschlossn. Du kannst trotzdem speichern; die Änderung werd protokolliert."
+  },
+  "Fiscal years %@ are closed. Saving changes the closed books. The change is logged.": {
+    "de": "Die Geschäftsjahre %@ sind abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert.",
+    "frk": "Die Gschäftsjohr %@ sin abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung werd protokolliert."
   }
 }
