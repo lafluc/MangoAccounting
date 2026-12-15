@@ -57,7 +57,8 @@ struct NumberFieldMessage: View {
 /// - When the typing ends, text it takes is shown in the field's format.
 /// - The text the field shows for its value is taken as that value, without
 ///   reading it again: "2.375", a unit price's own text, would be refused as
-///   ambiguous.
+///   ambiguous. So is the text it showed for its value before the typing,
+///   typed again key by key.
 /// - A value set from outside the field replaces the text.
 ///
 /// An empty field means no value when the binding is optional, and is refused
@@ -136,9 +137,17 @@ struct SwissNumberField: View {
         // The text that the field shows for its value is not read again: an
         // amount with three decimals, such as a unit price of 2.375, shows as
         // "2.375", which the rule refuses as ambiguous when it is typed.
-        // Typed or pasted text over another value still meets the rule.
         if let value, text == style.format(value) {
             refusal = nil
+            return
+        }
+        // Nor is the text of the value before the typing, typed again: key by
+        // key, the last key of "2.375" over 2.375 meets the 2.37 read on the
+        // way, so the text is compared with that value as well. Typed or
+        // pasted text over another value still meets the rule.
+        if let committed, text == style.format(committed) {
+            refusal = nil
+            if value != committed { write(committed) }
             return
         }
         do {
