@@ -21,7 +21,7 @@ DerivedData/
 *.zip
 MangoAccounting 2025-10-15 20-57-11/
 
-# ---- Generated analysis output (regenerate with summarize_project.py) ----
+# ---- Local analysis output (not part of the project) ----
 summary.txt
 
 # ---- Swift Package Manager ----
