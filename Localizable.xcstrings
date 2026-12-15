@@ -92,7 +92,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Aufstellunga do sin weg."
+            "value": "%@ hot in der App kane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Aufstellunga do sin weg."
           }
         }
       }
@@ -108,7 +108,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
+            "value": "%@ hot kane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
           }
         }
       }
@@ -140,7 +140,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is abgschlossn und hot ka eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
+            "value": "%@ is abgschlossn und hot kane eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
           }
         }
       }
@@ -1208,7 +1208,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Einnahmenbuchung über den Betrag is mit kaaner Rechnung verknüpft. Wenn des die Zahlung is, nimm's unter «Vorhandne Buchung». Dann is die Zahlung mit ihr verknüpft und ned doppelt erfasst, und die MWST-Schwelln zählt die Rechnung so, wie ihr Zahlung buchd is."
+            "value": "A Einnahmenbuchung über den Betrag is mit kaner Rechnung verknüpft. Wenn des die Zahlung is, nimm's unter «Vorhandne Buchung». Dann is die Zahlung mit ihr verknüpft und ned doppelt erfasst, und die MWST-Schwelln zählt die Rechnung so, wie ihr Zahlung buchd is."
           }
         }
       }
@@ -5000,7 +5000,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kaane gibt)."
+            "value": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kane gibt)."
           }
         }
       }
@@ -8760,7 +8760,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaa Datei ausgwählt"
+            "value": "Ka Datei ausgwählt"
           }
         }
       }
@@ -8776,7 +8776,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kei Beleg"
+            "value": "Ka Beleg"
           }
         }
       }
@@ -8808,7 +8808,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kane Buchung ausgwählt"
+            "value": "Ka Buchung ausgwählt"
           }
         }
       }
@@ -8856,7 +8856,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaane Anlagn in dem Gschäftsjohr."
+            "value": "Kane Anlagn in dem Gschäftsjohr."
           }
         }
       }
@@ -8872,7 +8872,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für die Buchung sin kei Änderunga protokolliert."
+            "value": "Für die Buchung sin kane Änderunga protokolliert."
           }
         }
       }
@@ -8888,7 +8888,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaa Prüfsumm"
+            "value": "Ka Prüfsumm"
           }
         }
       }
@@ -8904,7 +8904,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaane Kundnguthabn zum 31. Dezember %@."
+            "value": "Kane Kundnguthabn zum 31. Dezember %@."
           }
         }
       }
@@ -8936,7 +8936,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaa Ausgabn in dem Zeitraum."
+            "value": "Kane Ausgabn in dem Zeitraum."
           }
         }
       }
@@ -8968,7 +8968,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Johr sin kaa Einnahma oder Ausgabn gebucht."
+            "value": "Dieses Johr sin kane Einnahma oder Ausgabn gebucht."
           }
         }
       }
@@ -8984,7 +8984,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaa offne Rechnunga."
+            "value": "Kane offne Rechnunga."
           }
         }
       }
@@ -9016,7 +9016,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kei Beleg"
+            "value": "Ka Beleg"
           }
         }
       }
@@ -9032,7 +9032,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kei Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
+            "value": "Ka Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
           }
         }
       }
@@ -9048,7 +9048,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kei Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
+            "value": "Ka Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
           }
         }
       }
@@ -9128,7 +9128,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ka (Rechnungsnummer in der Mitteilung)"
+            "value": "Kane (Rechnungsnummer in der Mitteilung)"
           }
         }
       }
@@ -9960,7 +9960,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Eröffnungswerte kumma vo de Johresendwerte %@. Do sin kaane Vorrät drin, drum stehn die Vorrät zum 1. Januar unten."
+            "value": "Die Eröffnungswerte kumma vo de Johresendwerte %@. Do sin kane Vorrät drin, drum stehn die Vorrät zum 1. Januar unten."
           }
         }
       }
@@ -14200,7 +14200,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kaane gibt."
+            "value": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kane gibt."
           }
         }
       }
@@ -14648,7 +14648,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat ka."
+            "value": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
           }
         }
       }
@@ -14872,7 +14872,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Datei is da, aber kaa gültiges PDF. Stell sie aus a Sicherung oder aam Export widda her."
+            "value": "Die Datei is da, aber ka gültiges PDF. Stell sie aus a Sicherung oder aam Export widda her."
           }
         }
       }
@@ -15069,6 +15069,38 @@
         }
       }
     },
+    "The mark “Goods and materials” goes with the new name, so the transactions already in “%@” count for Form 15a, item 2 b.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kennzeichnung «Waren und Material» geht auf den neuen Namen über; die Buchungen, die schon in «%@» sind, zählen dann für Formular 15a, Ziffer 2 b."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kennzeichnung «Waar und Material» geht auf den neua Namen über; die Buchunga, die scho in «%@» sin, zähln dann für Formular 15a, Ziffer 2 b."
+          }
+        }
+      }
+    },
+    "The mark “Not VAT turnover” goes with the new name, so the income already in “%@” no longer counts towards the VAT threshold.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kennzeichnung «Kein MWST-Umsatz» geht auf den neuen Namen über; die Einnahmen, die schon in «%@» sind, zählen dann nicht mehr für die MWST-Schwelle."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kennzeichnung «Ka MWST-Umsatz» geht auf den neua Namen über; die Einnahma, die scho in «%@» sin, zähln dann nimmer für die MWST-Schwelln."
+          }
+        }
+      }
+    },
     "The name is too long (60 characters at most).": {
       "localizations": {
         "de": {
@@ -15224,7 +15256,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vorjohresspaltn zeicht die zum 1. Januar %@ eigebna Vorrät: In de Johresendwerte %@ sin kaane Vorrät."
+            "value": "Die Vorjohresspaltn zeicht die zum 1. Januar %@ eigebna Vorrät: In de Johresendwerte %@ sin kane Vorrät."
           }
         }
       }
@@ -15624,7 +15656,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "In de Johresendwerte %@ sin kaane Waar- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
+            "value": "In de Johresendwerte %@ sin kane Waar- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
           }
         }
       }
@@ -17144,7 +17176,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kaane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
+            "value": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
           }
         }
       }
@@ -17352,7 +17384,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat ka."
+            "value": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
           }
         }
       }
@@ -17432,7 +17464,7 @@
         "frk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne Postn wird gspeichert, dass es kaane gibt: CHF 0.00."
+            "value": "Ohne Postn wird gspeichert, dass es kane gibt: CHF 0.00."
           }
         }
       }
