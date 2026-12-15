@@ -36,9 +36,9 @@ Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
   items 8 m, 8 n and 9 (depreciation) and, once you mark the expense categories
   in which you buy goods, items 2 and 3 (cost of goods and gross profit). It
   lists checks that name missing or doubtful entries.
-- **Closed fiscal years.** Once a year's report is filed, you can close the
-  year. The year-end figures that you entered for it on the Annual Report tab
-  are then locked until you reopen the year. Its transactions, assets and
+- **Closed fiscal years.** Once a year's statements are final, you can close
+  the year. The year-end figures that you entered for it on the Annual Report
+  tab are then locked until you reopen the year. Its transactions, assets and
   archived invoices stay changeable, but the app asks for a confirmation or
   shows a warning first, and the change log records every change.
 - **Invoices.** Swiss business letters in German, English, French or Italian,
