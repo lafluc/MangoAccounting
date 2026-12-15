@@ -22,12 +22,15 @@ import Testing
 private final class NumberModel: ObservableObject {
     @Published var amount: Double?
     @Published var quantity: Double
+    @Published var unitPrice: Double
     @Published var amountRefusal: NumberFieldRefusal?
     @Published var quantityRefusal: NumberFieldRefusal?
+    @Published var unitPriceRefusal: NumberFieldRefusal?
 
-    init(amount: Double?, quantity: Double = 1) {
+    init(amount: Double?, quantity: Double = 1, unitPrice: Double = 100) {
         self.amount = amount
         self.quantity = quantity
+        self.unitPrice = unitPrice
     }
 }
 
@@ -41,6 +44,9 @@ private struct NumberForm: View {
             NumberFieldMessage(refusal: model.amountRefusal)
             SwissNumberField("Quantity", value: $model.quantity, format: .swissNumber(fractionDigits: 0...3),
                              prompt: Text("Quantity"), refusal: $model.quantityRefusal)
+            // As the invoice form's line shows it.
+            SwissNumberField("Unit price", value: $model.unitPrice, format: .swissAmount(fractionDigits: 2...4),
+                             prompt: Text("Unit price"), refusal: $model.unitPriceRefusal)
         }
         .formStyle(.grouped)
     }
@@ -207,7 +213,7 @@ extension NumberFieldEditingTests {
     struct KeyByKey {
 
         private func host(_ model: NumberModel) async throws -> TypingHost {
-            let host = TypingHost(NumberForm(model: model), size: CGSize(width: 420, height: 220))
+            let host = TypingHost(NumberForm(model: model), size: CGSize(width: 420, height: 300))
             try await host.settle(300)
             return host
         }
@@ -289,6 +295,35 @@ extension NumberFieldEditingTests {
             #expect(field.stringValue == "12.00")
             #expect(model.amountRefusal == nil)
             #expect(model.amount == 12)
+        }
+
+        @Test("a unit price typed with four decimals shows three and stays taken; typed with three, it is refused")
+        func unitPriceWithThreeDecimals() async throws {
+            let model = NumberModel(amount: nil, unitPrice: 100)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Unit price"))
+
+            // "2.375" may mean 2'375: refused, and the price stays 100.
+            try await host.type("2.375", into: field)
+            #expect(model.unitPrice == 100)
+            #expect(model.unitPriceRefusal?.failure == .ambiguous)
+
+            // "2.3750" is 2.375, shown as "2.375" once the typing ends. The
+            // field refused that text before, as typed, so the price could
+            // never reach an invoice.
+            try await host.type("2.3750", into: field)
+            #expect(model.unitPrice == 2.375)
+            #expect(model.unitPriceRefusal == nil)
+            try await host.press("\r")
+            #expect(field.stringValue == "2.375")
+            #expect(model.unitPrice == 2.375)
+            #expect(model.unitPriceRefusal == nil)
+            try await host.press("\r")
+            #expect(model.unitPriceRefusal == nil, "a second Return finds nothing to show")
+            try await host.endEditing()
+            #expect(model.unitPriceRefusal == nil)
+            #expect(model.unitPrice == 2.375)
         }
 
         @Test("a field that always holds a number refuses an empty text; a quantity reads '1.500' as 1.5")
@@ -441,6 +476,32 @@ extension NumberFieldEditingTests {
             try await host.type("60", into: field)
             try await host.press("\r")
             #expect(host.commandReturn())
+            try await host.wait { host.window.attachedSheet != nil }
+            #expect(host.window.attachedSheet != nil, "the preview of the PDF")
+        }
+
+        @Test("the invoice form makes a PDF from a stored unit price with three decimals")
+        func unitPriceInInvoiceForm() async throws {
+            let fixture = SnapshotFixture(language: "de")
+            fixture.activateLanguage()
+            defer { fixture.finish() }
+            // A draft restored, an invoice duplicated or opened again: the
+            // line's price of 2.375 shows as "2.375". The field refused that
+            // text, nothing said why, and Generate & Preview PDF stayed off.
+            var invoice = InvoiceSnapshots.vatInvoice()
+            invoice.lineItems[1].unitPrice = 2.375
+            let document = SavedDocument(
+                number: invoice.number, fileName: DocumentStore.invoiceFileName(for: invoice.number),
+                date: invoice.invoiceDate, type: .invoice, clientName: invoice.client.name
+            )
+            let host = TypingHost(fixture.environment(NavigationStack {
+                InvoiceGeneratorView(editingDocument: document, initialDraft: invoice)
+            }), size: CGSize(width: 1_000, height: 1_600), titled: true)
+            defer { host.close() }
+            try await host.settle(800)
+            #expect(host.fields().contains { $0.stringValue == "2.375" }, "the unit price field")
+
+            #expect(host.commandReturn(), "Generate & Preview PDF is enabled")
             try await host.wait { host.window.attachedSheet != nil }
             #expect(host.window.attachedSheet != nil, "the preview of the PDF")
         }

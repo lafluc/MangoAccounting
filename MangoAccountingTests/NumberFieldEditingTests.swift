@@ -183,8 +183,60 @@ struct NumberFieldEditingTests {
         let fourDecimals = try pastePlain("1.1250", startingAt: 100, format: unitPrice)
         #expect(fourDecimals.value == 1.125)
         #expect(fourDecimals.shown == "1.125")
+        // The field shows 1.125 as "1.125", its own text, which it takes:
+        // read again, the text was refused, and the form made no PDF.
+        #expect(fourDecimals.refusal == nil)
         let belowOne = try pastePlain("0.125", startingAt: 100, format: unitPrice)
         #expect(belowOne.value == 0.125)
+        // Typed over another value, "2.375" is still ambiguous.
+        let typed = try pastePlain("2.375", startingAt: 100, format: unitPrice)
+        #expect(typed.value == 100)
+        #expect(typed.refusal?.failure == .ambiguous)
+    }
+
+    /// Every style of the app's number fields, as their screens give it.
+    private static func fieldStyles(language: String) -> [(field: String, style: SwissNumberFormatStyle)] {
+        [
+            ("amount, kilometre rate", .swissAmount(exactFractionDigits: 2, language: language)),
+            ("purchase price, disposal proceeds, amount payable", .swissAmount(fractionDigits: 0...2, language: language)),
+            ("unit price", .swissAmount(fractionDigits: 2...4, language: language)),
+            ("quantity, yearly rate", .swissNumber(fractionDigits: 0...3, language: language)),
+            ("exchange rate", .swissNumber(fractionDigits: 0...6, language: language)),
+            ("kilometres", .swissNumber(fractionDigits: 0...1, language: language)),
+            ("payment term", .swissNumber(exactFractionDigits: 0, language: language)),
+        ]
+    }
+
+    /// Shows `view` without typing into it; returns what the field shows.
+    private func show(_ view: some View) throws -> String {
+        let hosting = NSHostingView(rootView: view)
+        hosting.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let window = OffscreenKeyWindow(
+            contentRect: CGRect(x: -20_000, y: -20_000, width: 300, height: 100),
+            styleMask: [.borderless], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        settle(hosting, turns: 4)
+        return try #require(editableField(in: hosting)).stringValue
+    }
+
+    @Test("every field takes the text it shows for its value, also with three decimals", arguments: ["en", "de", "frk"])
+    func ownText(language: String) throws {
+        // A unit price of 2.375 shows as "2.375", which the rule refuses
+        // when it is typed: the field refused its own text, and a draft or
+        // a duplicated invoice with such a price could never make a PDF.
+        for stored in [2.375, 12.125, -2.375] {
+            for (field, style) in Self.fieldStyles(language: language) {
+                let model = FieldValue<Double>(stored)
+                let shown = try show(NumberField(model: model, format: style))
+                #expect(shown == style.format(stored), "\(language), \(field): \(stored)")
+                #expect(model.refusal == nil, "\(language), \(field): \(stored) shown as \(shown)")
+                #expect(model.value == stored, "\(language), \(field): \(stored)")
+            }
+        }
     }
 
     @Test("a quantity reads one mark before three digits as the decimal mark")
