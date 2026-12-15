@@ -430,7 +430,8 @@ transactions, assets and invoices, and Manage Categories, ask first when a
 change alters a closed year (**Save Anyway**), and the question before a
 deletion names the closed year. Record Payment and the archive's commands for
 the payment status warn when a change alters the customer receivables of a
-closed year.
+closed year, and Record Payment also warns when the transaction that it records
+or links changes the VAT turnover of a closed year.
 
 Two changes are refused until you reopen the year: entering the amount of an
 invoice from 1.x that alters a closed year, and changing an asset's

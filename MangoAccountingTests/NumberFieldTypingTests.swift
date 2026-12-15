@@ -326,6 +326,49 @@ extension NumberFieldEditingTests {
             #expect(model.unitPrice == 2.375)
         }
 
+        @Test("a stored unit price with three decimals stays taken when its text is typed again key by key")
+        func unitPriceTypedAgain() async throws {
+            let model = NumberModel(amount: nil, unitPrice: 2.375)
+            let host = try await host(model)
+            defer { host.close() }
+            let field = try #require(host.field(placeholder: "Unit price"))
+
+            // The last key of "2.375" met the 2.37 read on the way: the field
+            // refused the text it shows for 2.375 as ambiguous, gave the value
+            // back, and Return showed why.
+            var values: [Double] = []
+            try await host.type("2.375", into: field) { values.append(model.unitPrice) }
+            #expect(values == [2, 2, 2.3, 2.37, 2.375])
+            #expect(model.unitPriceRefusal == nil)
+            try await host.press("\r")
+            #expect(model.unitPriceRefusal == nil)
+            #expect(model.unitPrice == 2.375)
+            #expect(field.stringValue == "2.375")
+
+            // The last digit deleted and typed again.
+            try await host.select(field)
+            let editor = try #require(field.currentEditor() as? NSTextView)
+            editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+            try await host.press("\u{7F}")
+            #expect(model.unitPrice == 2.37)
+            try await host.press("5")
+            #expect(model.unitPrice == 2.375)
+            #expect(model.unitPriceRefusal == nil)
+            try await host.press("\r")
+            #expect(model.unitPriceRefusal == nil)
+            try await host.endEditing()
+            #expect(model.unitPriceRefusal == nil)
+            #expect(model.unitPrice == 2.375)
+
+            // Over a price taken since, "2.375" is refused again: the value
+            // before this typing is 4.
+            try await host.type("4", into: field)
+            try await host.press("\r")
+            try await host.type("2.375", into: field)
+            #expect(model.unitPrice == 4)
+            #expect(model.unitPriceRefusal?.failure == .ambiguous)
+        }
+
         @Test("a field that always holds a number refuses an empty text; a quantity reads '1.500' as 1.5")
         func quantity() async throws {
             let model = NumberModel(amount: nil, quantity: 1)
@@ -480,8 +523,9 @@ extension NumberFieldEditingTests {
             #expect(host.window.attachedSheet != nil, "the preview of the PDF")
         }
 
-        @Test("the invoice form makes a PDF from a stored unit price with three decimals")
-        func unitPriceInInvoiceForm() async throws {
+        @Test("the invoice form makes a PDF from a stored unit price with three decimals, as shown and typed again",
+              arguments: [false, true])
+        func unitPriceInInvoiceForm(typedAgain: Bool) async throws {
             let fixture = SnapshotFixture(language: "de")
             fixture.activateLanguage()
             defer { fixture.finish() }
@@ -499,7 +543,13 @@ extension NumberFieldEditingTests {
             }), size: CGSize(width: 1_000, height: 1_600), titled: true)
             defer { host.close() }
             try await host.settle(800)
-            #expect(host.fields().contains { $0.stringValue == "2.375" }, "the unit price field")
+            let field = try #require(host.fields().first { $0.stringValue == "2.375" }, "the unit price field")
+            if typedAgain {
+                // Typed again key by key, the field refused that text too, and
+                // Return showed why under it.
+                try await host.type("2.375", into: field)
+                try await host.press("\r")
+            }
 
             #expect(host.commandReturn(), "Generate & Preview PDF is enabled")
             try await host.wait { host.window.attachedSheet != nil }
