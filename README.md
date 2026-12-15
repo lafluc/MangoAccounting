@@ -598,3 +598,7 @@ script checks: at least 4.5:1 for text and 3:1 for chart marks.
 ### Distribution
 
 See [distribution/README.md](distribution/README.md).
+
+## Licence
+
+MangoAccounting is released under the [MIT License](LICENSE).
