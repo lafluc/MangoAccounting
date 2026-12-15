@@ -1086,7 +1086,14 @@ struct InvoiceLineItemRow: View {
                 Button("Move Down") { action(.moveDown) }.disabled(!canMoveDown)
                 Button("Duplicate Line") { action(.duplicate) }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                // A titled label: macOS names a menu after its label and
+                // ignores .accessibilityLabel, so an image alone reads "More".
+                Label {
+                    Text("Move or duplicate this line")
+                } icon: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .labelStyle(.iconOnly)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
