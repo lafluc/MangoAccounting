@@ -458,9 +458,8 @@ struct AssetDeletionNotice: Equatable {
             }
         }
         if !closedYears.isEmpty {
-            let years = closedYears.map(FiscalCalendar.yearText).joined(separator: ", ")
             text = text + Text(verbatim: "\n\n")
-                + Text("This changes the closed fiscal year(s) \(years).")
+                + Text(verbatim: ReceivableImpact.closedYearsSentence(.yearsChange, years: closedYears))
         }
         return text
     }

@@ -551,10 +551,7 @@ struct DocumentListView: View {
     private func message(_ key: String, _ arguments: [CVarArg], years: [Int]) -> Text {
         var result = String(format: AppLanguage.localized(key), arguments: arguments)
         if !years.isEmpty {
-            result += "\n\n" + String(
-                format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
-                ReceivableImpact.yearsText(years)
-            )
+            result += "\n\n" + ReceivableImpact.closedYearsSentence(.openInvoicesChange, years: years)
         }
         return Text(verbatim: result)
     }
@@ -648,10 +645,7 @@ private struct CancelInvoiceSheet: View {
                 }
                 if !closedYears.isEmpty {
                     FieldMessage(
-                        Text(verbatim: String(
-                            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
-                            ReceivableImpact.yearsText(closedYears)
-                        )),
+                        Text(verbatim: ReceivableImpact.closedYearsSentence(.openInvoicesChange, years: closedYears)),
                         kind: .warning
                     )
                 }

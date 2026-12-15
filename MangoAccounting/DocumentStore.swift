@@ -263,10 +263,7 @@ enum DocumentStoreError: LocalizedError {
         case .amountFromInvoiceData:
             return AppLanguage.localized("This invoice was saved with its invoice data, so its amount comes from there. Edit the invoice to change it.", language: language)
         case .closedYears(let years):
-            return String(
-                format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first.", language: language),
-                years.map(FiscalCalendar.yearText).joined(separator: ", ")
-            )
+            return ReceivableImpact.closedYearsSentence(.openInvoicesReopenFirst, years: years, language: language)
         case .changeLogFailed(let undone):
             return undone
                 ? AppLanguage.localized("The change could not be recorded in the change log, so it was undone. Please try again.", language: language)

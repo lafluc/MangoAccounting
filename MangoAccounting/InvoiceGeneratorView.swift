@@ -937,10 +937,7 @@ struct InvoiceGeneratorView: View {
             previewAlert = .error("Could Not Save", error.localizedDescription)
             return
         }
-        let closedText = closedYears.isEmpty ? nil : String(
-            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
-            ReceivableImpact.yearsText(closedYears)
-        )
+        let closedText = closedYears.isEmpty ? nil : ReceivableImpact.closedYearsSentence(.openInvoicesChange, years: closedYears)
         let number = preview.draft.number
         let replacesAnother = existing.contains { $0.number == number } && editingDocument?.number != number
         if replacesAnother {

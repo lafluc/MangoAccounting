@@ -232,6 +232,71 @@ enum ReceivableImpact {
     static func yearsText(_ years: [Int]) -> String {
         years.map(FiscalCalendar.yearText).joined(separator: ", ")
     }
+
+    /// The sentences that name closed fiscal years. Each has one catalog key
+    /// for a single year and one for several, because the noun, the verb and
+    /// (in German) the case ending differ between the two.
+    enum ClosedYearsSentence {
+        case openInvoicesChange
+        case openInvoicesReopenFirst
+        case figuresChange
+        case figuresSaveConfirmation
+        case yearsChange
+        case rulesBlocked
+    }
+
+    /// The sentence of the rename confirmation that counts the transactions of
+    /// closed years. One transaction lies in one year, so only the count of
+    /// several transactions comes with several years.
+    static func renamedTransactionsSentence(
+        count: Int, years: [Int], language: String = AppLanguage.current
+    ) -> String {
+        if count == 1 {
+            return String(
+                format: AppLanguage.localized("Renames 1 transaction in closed fiscal year %@. The change is logged.", language: language),
+                yearsText(years))
+        }
+        let key = years.count == 1
+            ? "Renames %@ transactions in closed fiscal year %@. The change is logged."
+            : "Renames %@ transactions in closed fiscal years %@. The change is logged."
+        return String(format: AppLanguage.localized(key, language: language), SwissFormat.count(count), yearsText(years))
+    }
+
+    /// `sentence` for `years`, in `language`: the key for one year when `years`
+    /// has one entry, else the key for several years.
+    static func closedYearsSentence(
+        _ sentence: ClosedYearsSentence, years: [Int], language: String = AppLanguage.current
+    ) -> String {
+        let one = years.count == 1
+        let key: String
+        switch sentence {
+        case .openInvoicesChange:
+            key = one
+                ? "This changes the open invoices at the start or at the end of the closed fiscal year %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log."
+                : "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log."
+        case .openInvoicesReopenFirst:
+            key = one
+                ? "This changes the open invoices at the start or at the end of the closed fiscal year %@. Reopen it in the Annual Report first."
+                : "This changes the open invoices at the start or at the end of the closed fiscal years %@. Reopen them in the Annual Report first."
+        case .figuresChange:
+            key = one
+                ? "This changes the figures of the closed fiscal year %@. The change is recorded in the change log."
+                : "This changes the figures of the closed fiscal years %@. The change is recorded in the change log."
+        case .figuresSaveConfirmation:
+            key = one
+                ? "Saving changes the figures of the closed fiscal year %@. You will be asked to confirm."
+                : "Saving changes the figures of the closed fiscal years %@. You will be asked to confirm."
+        case .yearsChange:
+            key = one
+                ? "This changes the closed fiscal year %@."
+                : "This changes the closed fiscal years %@."
+        case .rulesBlocked:
+            key = one
+                ? "Fiscal year %@ is closed. Reopen it before changing the rule."
+                : "Fiscal years %@ are closed. Reopen them before changing the rule."
+        }
+        return String(format: AppLanguage.localized(key, language: language), yearsText(years))
+    }
 }
 
 extension SavedDocument {
@@ -455,7 +520,7 @@ struct RecordPaymentSheet: View {
                 }
                 if !closedYearsAffected.isEmpty {
                     FieldMessage(
-                        text("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.", ReceivableImpact.yearsText(closedYearsAffected)),
+                        Text(verbatim: ReceivableImpact.closedYearsSentence(.openInvoicesChange, years: closedYearsAffected)),
                         kind: .warning
                     )
                 }
@@ -479,7 +544,7 @@ struct RecordPaymentSheet: View {
                     if let linked = linkedBooking {
                         FieldMessage("The payment is linked to this transaction. No new transaction is recorded.", kind: .info)
                         if yearLock.isClosed(date: linked.date ?? paidDate) {
-                            FieldMessage("This transaction is in a closed fiscal year. The link shows up in the change log.", kind: .warning)
+                            FieldMessage("This transaction is in a closed fiscal year. The link is recorded in the change log.", kind: .warning)
                         }
                     } else {
                         FieldMessage("An income transaction of this amount is not linked to any invoice. If it records this payment, choose it under “Existing transaction”. The payment is then linked to it and not recorded twice, and the VAT threshold counts the invoice as its payment is booked.", kind: .warning)
@@ -502,7 +567,7 @@ struct RecordPaymentSheet: View {
                             FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
                         }
                         if yearLock.isClosed(date: paidDate) {
-                            FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
+                            FieldMessage("This fiscal year is closed. The transaction is added to a closed year and is recorded in the change log.", kind: .warning)
                         }
                     } else {
                         FieldMessage("Without a transaction the payment is not in the journal or the annual report.", kind: .info)
@@ -513,7 +578,7 @@ struct RecordPaymentSheet: View {
                 let vatYears = closedYearsWithVATTurnoverChanged
                 if !vatYears.isEmpty {
                     FieldMessage(
-                        text("This changes the figures of the closed fiscal year(s) %@. The change is recorded in the change log.", ReceivableImpact.yearsText(vatYears)),
+                        Text(verbatim: ReceivableImpact.closedYearsSentence(.figuresChange, years: vatYears)),
                         kind: .warning
                     )
                 }

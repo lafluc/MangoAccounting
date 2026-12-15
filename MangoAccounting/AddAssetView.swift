@@ -75,10 +75,6 @@ struct AddAssetView: View {
             || (draft.disposalKind != nil && proceedsRefusal != nil)
     }
 
-    private var closedYearsText: String {
-        closedYearsAffected.map(FiscalCalendar.yearText).joined(separator: ", ")
-    }
-
     // MARK: Body
 
     var body: some View {
@@ -279,7 +275,7 @@ struct AddAssetView: View {
             if draft.ruleChanged {
                 FieldMessage("Changing the rule changes the figures of past years for this asset.", kind: .warning)
                 if ruleChangeBlocked {
-                    FieldMessage("Fiscal year(s) \(closedYearsText) are closed. Reopen them before changing the rule.")
+                    FieldMessage(Text(verbatim: ReceivableImpact.closedYearsSentence(.rulesBlocked, years: closedYearsAffected)))
                 }
             }
 
@@ -417,7 +413,7 @@ struct AddAssetView: View {
         if !draft.ruleChanged && (!closed.isEmpty || !past.isEmpty) {
             Section {
                 if !closed.isEmpty {
-                    FieldMessage("Saving changes the figures of the closed fiscal year(s) \(closedYearsText). You will be asked to confirm.", kind: .warning)
+                    FieldMessage(Text(verbatim: ReceivableImpact.closedYearsSentence(.figuresSaveConfirmation, years: closedYearsAffected)), kind: .warning)
                 }
                 if !past.isEmpty {
                     FieldMessage("Saving changes the figures of \(openPastYearsText), which may already be filed. You will be asked to confirm.", kind: .warning)
@@ -505,7 +501,7 @@ struct AddAssetView: View {
         if !closedYearsAffected.isEmpty {
             alert = .confirm(
                 title: "Change a Closed Year?",
-                message: Text("This changes the figures of the closed fiscal year(s) \(closedYearsText). The change is recorded in the change log."),
+                message: Text(verbatim: ReceivableImpact.closedYearsSentence(.figuresChange, years: closedYearsAffected)),
                 label: "Save Anyway",
                 role: nil
             ) { save() }

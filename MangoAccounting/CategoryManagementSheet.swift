@@ -233,7 +233,7 @@ struct CategoryManagementSheet: View {
 
     /// The shared sentence of the editors that change a closed year.
     private func closedYearsText(_ years: [Int]) -> Text {
-        Text("This changes the figures of the closed fiscal year(s) \(ReceivableImpact.yearsText(years)). The change is recorded in the change log.")
+        Text(verbatim: ReceivableImpact.closedYearsSentence(.figuresChange, years: years))
     }
 
     /// Sets or clears a mark; asks first when that changes a closed year.
@@ -292,11 +292,8 @@ struct CategoryManagementSheet: View {
         }
         var sentences: [Text] = []
         if !closed.isEmpty {
-            let count = closed.values.reduce(0, +)
-            let years = closed.keys.sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
-            sentences.append(count == 1
-                ? Text("Renames 1 transaction in closed fiscal year \(years). The change is logged.")
-                : Text("Renames \(SwissFormat.count(count)) transactions in closed fiscal year \(years). The change is logged."))
+            sentences.append(Text(verbatim: ReceivableImpact.renamedTransactionsSentence(
+                count: closed.values.reduce(0, +), years: closed.keys.sorted())))
         }
         if let marked {
             switch marked.mark {

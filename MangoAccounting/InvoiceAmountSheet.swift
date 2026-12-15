@@ -129,10 +129,7 @@ struct InvoiceAmountSheet: View {
                 }
                 if !openingClosedYears.isEmpty {
                     FieldMessage(
-                        Text(verbatim: String(
-                            format: AppLanguage.localized("This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log."),
-                            ReceivableImpact.yearsText(openingClosedYears)
-                        )),
+                        Text(verbatim: ReceivableImpact.closedYearsSentence(.openInvoicesChange, years: openingClosedYears)),
                         kind: .warning
                     )
                 }
