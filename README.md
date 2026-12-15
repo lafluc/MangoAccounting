@@ -426,12 +426,19 @@ before.
 
 Transactions, assets, archived invoices and category marks of a closed year
 stay changeable, and the change log records every change. The editors for
-transactions, assets and invoices, and Manage Categories, ask first when a
-change alters a closed year (**Save Anyway**), and the question before a
-deletion names the closed year. Record Payment and the archive's commands for
-the payment status warn when a change alters the customer receivables of a
-closed year, and Record Payment also warns when the transaction that it records
-or links changes the VAT turnover of a closed year.
+transactions, assets and invoices ask first when a change alters a closed year,
+and so does Manage Categories when a change to a category mark does (the
+confirmation button is **Save Anyway**). Renaming a category that has
+transactions in a closed year asks with **Rename**. The question before
+deleting a transaction or an asset names the closed year that it touches, and
+so does the question before deleting a category whose mark change alters one.
+Record Payment and the archive's commands for the payment status warn when a
+change alters the customer receivables of a closed year. Record Payment also
+warns when the transaction that it records or links changes the VAT turnover of
+a closed year, when it links a transaction in a closed year (“This transaction
+is in a closed fiscal year…”), and when it adds a transaction to a closed year
+(“This fiscal year is closed…”). It records the link and the new transaction in
+the change log.
 
 Two changes are refused until you reopen the year: entering the amount of an
 invoice from 1.x that alters a closed year, and changing an asset's
