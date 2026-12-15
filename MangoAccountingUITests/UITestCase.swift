@@ -22,10 +22,7 @@ class UITestCase: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-MangoUITestStore"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "app never came to the front")
-        resizeWindow(width: 1440, height: 940)
+        launch(arguments: ["-MangoUITestStore"])
     }
 
     override func tearDownWithError() throws {
@@ -37,18 +34,20 @@ class UITestCase: XCTestCase {
 
     // MARK: - Helpers
 
-    /// A generous window, so nothing under test is off-screen or unhittable.
-    func resizeWindow(width: CGFloat, height: CGFloat) {
-        let window = app.windows.firstMatch
-        guard window.waitForExistence(timeout: 10) else { return }
-        let current = window.frame
-        guard current.width > 0, current.height > 0 else { return }
-        let dx = width / current.width
-        let dy = height / current.height
-        window.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 1.0)).press(
-            forDuration: 0.1,
-            thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
-        )
+    /// Launches the app and waits until its window is in front.
+    ///
+    /// Another app that takes the focus during the launch can keep this one
+    /// in the background, so it is activated once more before giving up. The
+    /// window keeps its default size: tests reveal what they use by scrolling,
+    /// as a user would (see `reveal`).
+    func launch(arguments: [String]) {
+        app.launchArguments = arguments
+        app.launch()
+        if !app.wait(for: .runningForeground, timeout: 20) {
+            app.activate()
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "app never came to the front")
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10), "the app opened no window")
     }
 
     func openTab(_ name: String) {
@@ -127,6 +126,56 @@ class UITestCase: XCTestCase {
         )
     }
 
+    /// The frontmost sheet, or else the window.
+    var frontContainer: XCUIElement {
+        let sheet = app.sheets.firstMatch
+        return sheet.exists ? sheet : app.windows.firstMatch
+    }
+
+    /// Scrolls until `element` lies inside the visible part of its scroll
+    /// view, and returns whether it can then be clicked.
+    ///
+    /// XCUITest on macOS scrolls an element into view only when its centre is
+    /// outside the window. An element below the visible part of a form but
+    /// still inside the window, such as a field behind the invoice form's
+    /// action bar, gets the click on whatever covers it.
+    @discardableResult
+    func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        guard element.waitForExistence(timeout: 5) else {
+            XCTFail("\(element) does not exist", file: file, line: line)
+            return false
+        }
+        let container = frontContainer
+        var previous = CGRect.null
+        for _ in 0..<12 {
+            let frame = element.frame
+            let visible = visibleArea(around: frame, in: container)
+            if visible.contains(frame) && element.isHittable { return true }
+            // The content no longer moves: the element is as far in as it gets.
+            if frame == previous { break }
+            previous = frame
+            // Scroll in the scroll view's left margin, where no control (a text
+            // editor with a scroll view of its own) takes the scroll instead.
+            let point = container.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: visible.minX + 8 - container.frame.minX,
+                dy: visible.midY - container.frame.minY
+            ))
+            point.scroll(byDeltaX: 0, deltaY: max(-250, min(250, visible.midY - frame.midY)))
+        }
+        return element.isHittable
+    }
+
+    /// The visible part of the scroll view that shows `frame`: the largest
+    /// one at that height in the container, so a text editor inside a form
+    /// does not count. Its edges are left out, where a bar may cover it.
+    private func visibleArea(around frame: CGRect, in container: XCUIElement) -> CGRect {
+        let areas = container.scrollViews.allElementsBoundByIndex.map(\.frame).filter {
+            $0.height > 120 && $0.minX <= frame.midX && frame.midX <= $0.maxX
+        }
+        let area = areas.max { $0.width * $0.height < $1.width * $1.height } ?? container.frame
+        return area.intersection(container.frame).insetBy(dx: 0, dy: 24)
+    }
+
     func attachScreenshot(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
@@ -139,14 +188,47 @@ class UITestCase: XCTestCase {
         app.outlines.firstMatch.outlineRows
     }
 
-    /// The clickable control inside a list row.
+    /// A row of a selectable list (the ledger, the saved files), by its text.
     ///
-    /// SwiftUI exposes each row as a *disabled* `OutlineRow` container wrapping a
-    /// button that carries the whole row as one combined label, e.g.
+    /// SwiftUI exposes each row as a *disabled* `OutlineRow` holding a cell
+    /// whose one static text carries the whole row as its value, e.g.
     /// "Expense, Studio rent, Client Entertainment, CHF 9.80, December 19, 2026".
-    /// Clicking the row element itself fails as "not hittable"; the button works.
+    /// Clicking that text selects the row; right-clicking it opens the row's
+    /// context menu.
+    func listRow(containing text: String) -> XCUIElement {
+        app.outlines.firstMatch.staticTexts.matching(
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", text, text)
+        ).firstMatch
+    }
+
+    /// The clickable control of a row that is a button, such as an asset or
+    /// a recent transaction on the dashboard: the button carries the whole row
+    /// as one combined label.
     func rowButton(containing text: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// A static text showing exactly `string`. A section header carries its
+    /// string as label; other text, on macOS, as value.
+    func text(_ string: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", string, string)).firstMatch
+    }
+
+    /// Any element with the accessibility identifier `identifier`.
+    func element(identifiedBy identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Waits until `query` matches `expected` elements, and returns the last count.
+    @discardableResult
+    func waitForCount(_ query: XCUIElementQuery, toBe expected: Int, timeout: TimeInterval = 5) -> Int {
+        let deadline = Date().addingTimeInterval(timeout)
+        var count = query.count
+        while count != expected && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.25)
+            count = query.count
+        }
+        return count
     }
 
     /// A text field addressed by its placeholder, which is stable where an index
@@ -163,24 +245,23 @@ class UITestCase: XCTestCase {
             XCTFail("field not found", file: file, line: line)
             return
         }
+        reveal(element, file: file, line: line)
         element.click()
         element.typeText(text)
     }
 
     /// Picks a value from a macOS pop-up button.
-    func choose(_ option: String, fromPopUpLabelled label: String,
+    func choose(_ option: String, from popUp: XCUIElement, _ description: String,
                 file: StaticString = #filePath, line: UInt = #line) {
-        let popUp = app.popUpButtons.matching(
-            NSPredicate(format: "label CONTAINS %@", label)
-        ).firstMatch
         guard popUp.waitForExistence(timeout: 5) else {
-            XCTFail("no pop-up labelled '\(label)'", file: file, line: line)
+            XCTFail("\(description) is missing", file: file, line: line)
             return
         }
+        reveal(popUp, file: file, line: line)
         popUp.click()
         let item = app.menuItems[option].firstMatch
         guard item.waitForExistence(timeout: 5) else {
-            XCTFail("'\(option)' is not offered by '\(label)'", file: file, line: line)
+            XCTFail("'\(option)' is not offered by \(description)", file: file, line: line)
             app.typeKey(.escape, modifierFlags: [])
             return
         }

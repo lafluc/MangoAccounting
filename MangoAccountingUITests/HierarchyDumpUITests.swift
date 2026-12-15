@@ -45,7 +45,7 @@ final class HierarchyDumpUITests: UITestCase {
 
     func testDumpOpenContextMenu() throws {
         openTab("Transactions")
-        let row = rowButton(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.rightClick()
         Thread.sleep(forTimeInterval: 2)
@@ -54,7 +54,7 @@ final class HierarchyDumpUITests: UITestCase {
 
     func testDumpAfterDeletingATransaction() throws {
         openTab("Transactions")
-        let row = rowButton(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.rightClick()
         contextMenuItem("Delete").click()

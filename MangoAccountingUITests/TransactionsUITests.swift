@@ -35,7 +35,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testAddButtonStaysUsableAfterSelectingARow() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
 
@@ -61,8 +61,8 @@ final class TransactionsUITests: UITestCase {
         app.buttons["Add"].firstMatch.click()
         let sheet = sheet()
 
-        XCTAssertTrue(sheet.popUpButtons["Type"].exists || sheet.popUpButtons.matching(
-            NSPredicate(format: "label CONTAINS 'Type'")).firstMatch.exists,
+        // A picker in a grouped form carries no label; its title is a text beside it.
+        XCTAssertTrue(sheet.popUpButtons["transaction-type"].exists,
                       "the type (income, expense, private) picker is missing")
         XCTAssertTrue(sheet.textFields.count >= 2,
                       "expected at least a description and an amount field")
@@ -134,6 +134,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testAddingATransactionAppearsInTheList() throws {
+        XCTAssertTrue(transactionRows.firstMatch.waitForExistence(timeout: 10), "the seeded rows did not load")
         let before = transactionRows.count
 
         app.buttons["Add"].firstMatch.click()
@@ -142,14 +143,15 @@ final class TransactionsUITests: UITestCase {
         type("UI test entry", into: field(placeholder: "Description (e.g., Lunch with client)"))
         type("42.50", into: field(placeholder: "Amount"))
         // A category is required before Save enables.
-        choose("Office Supplies", fromPopUpLabelled: "Category")
+        choose("Office Supplies", from: app.popUpButtons["transaction-category"].firstMatch, "the category picker")
 
         let save = app.buttons["Save"].firstMatch
         XCTAssertTrue(save.isEnabled, "Save never enabled for a filled-in form")
         save.click()
 
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "the sheet did not close after saving")
-        XCTAssertEqual(transactionRows.count, before + 1, "the new transaction did not appear in the list")
+        XCTAssertEqual(waitForCount(transactionRows, toBe: before + 1), before + 1,
+                       "the new transaction did not appear in the list")
         attachScreenshot("after-adding")
     }
 
@@ -169,7 +171,7 @@ final class TransactionsUITests: UITestCase {
     // MARK: - Row actions
 
     func testRowOpensTheDetailView() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
 
@@ -179,7 +181,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testEditSheetOpensWithUpdateReachable() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
         app.buttons["Edit"].firstMatch.click()
@@ -200,7 +202,7 @@ final class TransactionsUITests: UITestCase {
     /// Return or Tab: a click on a toolbar button does not end the field's
     /// editing by itself, so the form ends it before it is read.
     func testAnEditedAmountIsSavedWithoutReturnOrTab() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.click()
         app.buttons["Edit"].firstMatch.click()
@@ -208,6 +210,7 @@ final class TransactionsUITests: UITestCase {
 
         let amount = field(placeholder: "Amount")
         XCTAssertTrue(amount.waitForExistence(timeout: 5), "the amount field is missing")
+        reveal(amount)
         amount.doubleClick()
         amount.typeKey("a", modifierFlags: .command)
         amount.typeText("1250.50")
@@ -227,7 +230,7 @@ final class TransactionsUITests: UITestCase {
     /// The second reported regression: Duplicate did nothing, because its sheet
     /// was attached to a view that no longer existed once a row was selected.
     func testDuplicateOpensAPrefilledSheet() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.rightClick()
 
@@ -246,7 +249,7 @@ final class TransactionsUITests: UITestCase {
     }
 
     func testDeleteFromContextMenuAsksFirstThenRemovesTheRow() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let before = transactionRows.count
 
@@ -261,11 +264,11 @@ final class TransactionsUITests: UITestCase {
         attachScreenshot("delete-confirmation")
         confirm.click()
 
-        XCTAssertEqual(transactionRows.count, before - 1, "the row was not removed")
+        XCTAssertEqual(waitForCount(transactionRows, toBe: before - 1), before - 1, "the row was not removed")
     }
 
     func testCancellingADeleteKeepsTheRow() throws {
-        let row = rowElement(containing: "Studio rent")
+        let row = listRow(containing: "Studio rent")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let before = transactionRows.count
 
@@ -275,6 +278,8 @@ final class TransactionsUITests: UITestCase {
         XCTAssertTrue(cancel.exists, "deleting did not ask for confirmation")
         cancel.click()
 
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "the confirmation did not close")
+        XCTAssertTrue(listRow(containing: "Studio rent").exists, "cancelling still deleted the row")
         XCTAssertEqual(transactionRows.count, before, "cancelling still deleted the row")
     }
 
@@ -328,12 +333,5 @@ final class TransactionsUITests: UITestCase {
         // Returning must not wipe what was typed — that was a real bug.
         XCTAssertTrue(app.sheets.firstMatch.exists, "the transaction sheet closed unexpectedly")
         dismissSheet()
-    }
-
-    // MARK: - Helpers
-
-    /// The list row whose combined accessibility label contains `text`.
-    private func rowElement(containing text: String) -> XCUIElement {
-        transactionRows.element(matching: NSPredicate(format: "label CONTAINS %@", text))
     }
 }

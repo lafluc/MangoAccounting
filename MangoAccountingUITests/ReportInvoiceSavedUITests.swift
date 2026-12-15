@@ -20,21 +20,23 @@ final class AnnualReportUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Before you file"].firstMatch.exists, "the checklist is missing")
         XCTAssertTrue(app.staticTexts["Equity reconciliation"].firstMatch.exists, "the equity reconciliation is missing")
         assertUsable(app.buttons["Export Journal…"].firstMatch, "Export Journal")
-        assertUsable(app.popUpButtons["Fiscal year"].firstMatch, "the fiscal-year picker")
+        assertUsable(app.popUpButtons["report-fiscal-year"].firstMatch, "the fiscal-year picker")
         // The in-app summary must be localised English, not German literals.
         XCTAssertFalse(app.staticTexts["Ertrag"].exists,
                        "a German literal is showing in the English interface")
         attachScreenshot("annual-report")
     }
 
-    /// The button that opens the list of liquid assets on 31 December.
+    /// The button that opens the list of liquid assets on 31 December. It is
+    /// styled as a link, so it is found by its identifier, whatever its type.
     private var liquidAssetsListButton: XCUIElement {
-        app.buttons["balance-list-liquidAssets"].firstMatch
+        element(identifiedBy: "balance-list-liquidAssets")
     }
 
     /// Opens the liquid-assets list and enters one line.
     private func enterLiquidAssetsLine(name: String, amount: String) {
         XCTAssertTrue(liquidAssetsListButton.waitForExistence(timeout: 5), "the liquid-assets list button is missing")
+        reveal(liquidAssetsListButton)
         liquidAssetsListButton.click()
         let sheet = sheet()
         let nameField = sheet.textFields["balance-line-name-0"].firstMatch
@@ -56,7 +58,7 @@ final class AnnualReportUITests: UITestCase {
         // A static text carries its string as label or, on macOS, as value.
         let line = app.staticTexts.matching(NSPredicate(format: "label == 'UBS' OR value == 'UBS'")).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the saved list line was lost on a tab switch")
-        XCTAssertTrue(app.buttons["Edit List…"].firstMatch.exists, "a saved list does not offer to edit it")
+        XCTAssertEqual(liquidAssetsListButton.label, "Edit List…", "a saved list does not offer to edit it")
     }
 
     func testAnInvalidAmountIsExplained() throws {
@@ -107,8 +109,8 @@ final class AnnualReportUITests: UITestCase {
                 .firstMatch.waitForExistence(timeout: 5),
             "a closed year does not say how to change its figures"
         )
-        XCTAssertFalse(liquidAssetsListButton.exists, "a closed year's list can still be edited")
-        let differenceChoice = app.checkBoxes["Show the difference as private"].firstMatch
+        XCTAssertTrue(liquidAssetsListButton.waitForNonExistence(timeout: 5), "a closed year's list can still be edited")
+        let differenceChoice = app.checkBoxes["report-difference-as-private"].firstMatch
         XCTAssertFalse(differenceChoice.exists && differenceChoice.isEnabled,
                        "a closed year's private-difference choice can still change")
 
@@ -130,19 +132,21 @@ final class InvoiceUITests: UITestCase {
     func testInvoiceFormHasEverySection() throws {
         for section in ["Client information", "Invoice details", "Line items", "Texts", "Your information"] {
             XCTAssertTrue(
-                app.staticTexts[section].firstMatch.waitForExistence(timeout: 10),
+                text(section).waitForExistence(timeout: 10),
                 "the '\(section)' section is missing from the invoice form"
             )
         }
         XCTAssertTrue(app.buttons["Add Item"].firstMatch.exists, "Add Item is missing")
-        XCTAssertTrue(app.staticTexts["Total"].firstMatch.exists, "the total is missing")
+        XCTAssertTrue(text("Total").exists, "the total is missing")
         attachScreenshot("invoice-form")
     }
 
     func testIssuerComesFromSettings() throws {
         XCTAssertTrue(element(labelled: "Test Issuer").waitForExistence(timeout: 10),
                       "the business name from Settings is not shown")
+        // The issuer's section ends the form, below the fold.
         let edit = app.buttons["Edit in Settings…"].firstMatch
+        reveal(edit)
         assertUsable(edit, "Edit in Settings")
         edit.click()
         XCTAssertTrue(app.buttons["Settings"].firstMatch.isSelected, "Edit in Settings did not open the Settings tab")
@@ -189,13 +193,13 @@ final class InvoiceUITests: UITestCase {
     }
 
     func testInvoiceInProgressSurvivesLeavingTheTab() throws {
-        type("Draft Client", into: formField("Name"))
+        type("Draft Client", into: clientField("name"))
         app.typeKey(.tab, modifierFlags: [])
 
         openTab("Dashboard")
         openTab("New Invoice")
 
-        let name = formField("Name")
+        let name = clientField("name")
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Draft Client", "the invoice in progress was lost")
     }
@@ -231,11 +235,16 @@ extension UITestCase {
     /// opens the New Invoice tab.
     func relaunchWithInvoiceSettings() {
         app.terminate()
-        app.launchArguments = ["-MangoUITestStore"] + Self.invoiceSettingsArguments
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "app never came to the front")
-        resizeWindow(width: 1440, height: 940)
+        launch(arguments: ["-MangoUITestStore"] + Self.invoiceSettingsArguments)
         openTab("New Invoice")
+    }
+
+    /// A field of the client's address on the invoice form: "name", "street",
+    /// "building-number", "postal-code", "town" or "country". Those fields sit
+    /// in a grouped form, which shows their titles beside them instead of
+    /// giving them labels, so they are found by their identifiers.
+    func clientField(_ part: String) -> XCUIElement {
+        app.textFields["invoice-client-\(part)"].firstMatch
     }
 
     /// A text field of the invoice form, by its label. A field that grows
@@ -247,10 +256,13 @@ extension UITestCase {
         )).firstMatch
     }
 
-    /// Any element whose label contains `text`; rows that combine a label
-    /// and a value expose both in one label.
+    /// Any element whose label or value contains `text`. Rows that combine
+    /// a label and a value expose both in one string: a static text, on
+    /// macOS, as its value.
     func element(labelled text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
+        ).firstMatch
     }
 
     /// Makes an invoice generatable: relaunches with business details in
@@ -258,15 +270,16 @@ extension UITestCase {
     /// and one priced line item.
     func fillMinimalInvoice() {
         relaunchWithInvoiceSettings()
-        XCTAssertTrue(formField("Name").waitForExistence(timeout: 10),
+        XCTAssertTrue(clientField("name").waitForExistence(timeout: 10),
                       "the invoice form did not appear")
-        type("Acme AG", into: formField("Name"))
-        type("8001", into: formField("Postal code"))
-        type("Zürich", into: formField("Town"))
+        type("Acme AG", into: clientField("name"))
+        type("8001", into: clientField("postal-code"))
+        type("Zürich", into: clientField("town"))
         type("Consulting", into: formField("Description"))
 
         // The unit price starts at 0.00, so replace rather than append.
         let price = formField("Unit price")
+        reveal(price)
         price.click()
         price.typeKey("a", modifierFlags: .command)
         price.typeText("1000")
@@ -303,10 +316,10 @@ final class SavedFilesUITests: UITestCase {
                       "the preview did not close after saving")
 
         openTab("Saved")
-        let row = rowButton(containing: "Acme AG")
+        let row = listRow(containing: "Acme AG")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the saved invoice is not listed")
         XCTAssertTrue(
-            rowButton(containing: "Open").exists,
+            ((row.value as? String ?? "") + row.label).contains("Open"),
             "the saved invoice is not marked as open"
         )
         attachScreenshot("saved-with-invoice")
@@ -336,7 +349,7 @@ final class SavedFilesUITests: UITestCase {
         let record = app.buttons["Record Payment…"].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 10), "Record Payment… is missing from the detail header")
         record.click()
-        XCTAssertTrue(app.staticTexts["Transaction"].firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(text("Transaction").waitForExistence(timeout: 5),
                       "the payment sheet shows no booking section")
         attachScreenshot("saved-record-payment")
         app.buttons["Record Payment"].firstMatch.click()

@@ -19,7 +19,7 @@ final class AssetsUITests: UITestCase {
             "the seeded asset is not listed"
         )
         assertUsable(app.buttons["Add"].firstMatch, "the Add asset button")
-        XCTAssertTrue(app.staticTexts["In use"].firstMatch.exists, "the list has no In use section")
+        XCTAssertTrue(text("In use").exists, "the list has no In use section")
         attachScreenshot("assets-list")
     }
 
@@ -33,8 +33,11 @@ final class AssetsUITests: UITestCase {
         mark.click()
 
         let sheet = sheet()
-        XCTAssertTrue(sheet.staticTexts["Book value at disposal"].waitForExistence(timeout: 5),
-                      "the editor did not open with a disposal")
+        // The row reads "Book value at disposal, CHF …": label and amount in one text.
+        let bookValue = sheet.staticTexts.matching(NSPredicate(
+            format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Book value at disposal", "Book value at disposal"
+        )).firstMatch
+        XCTAssertTrue(bookValue.waitForExistence(timeout: 5), "the editor did not open with a disposal")
         attachScreenshot("asset-disposal")
         dismissSheet()
     }
@@ -49,8 +52,9 @@ final class AssetsUITests: UITestCase {
         assertUsable(app.buttons["Save Asset"].firstMatch, "Save Asset")
         XCTAssertTrue(sheet.textFields.count >= 2, "the asset form is missing fields")
         XCTAssertTrue(sheet.datePickers.count >= 1, "the purchase-date picker is missing")
-        XCTAssertTrue(sheet.checkBoxes["Linear depreciation"].exists
-                      || sheet.switches["Linear depreciation"].exists,
+        // A toggle in a grouped form carries no label; its title is a text beside it.
+        XCTAssertTrue(sheet.checkBoxes["asset-linear-depreciation"].exists
+                      || sheet.switches["asset-linear-depreciation"].exists,
                       "the linear-depreciation toggle is missing")
         attachScreenshot("add-asset-sheet")
         dismissSheet()
@@ -66,7 +70,10 @@ final class AssetsUITests: UITestCase {
         let name = field(placeholder: "Asset name (e.g., RED Komodo)")
         XCTAssertEqual(name.value as? String, UITestCase.seededAssetName,
                        "the edit sheet did not load the asset")
-        assertUsable(app.buttons["Delete Asset"].firstMatch, "Delete Asset inside the editor")
+        // Delete Asset ends the form, below the fold: scroll to it as a user would.
+        let delete = app.buttons["Delete Asset"].firstMatch
+        reveal(delete)
+        assertUsable(delete, "Delete Asset inside the editor")
         attachScreenshot("edit-asset-sheet")
         dismissSheet()
     }
@@ -83,11 +90,11 @@ final class AssetsUITests: UITestCase {
         app.buttons["Update Asset"].firstMatch.click()
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
 
-        // The row's combined label carries "Degressive 30 %". Opening and
+        // The row's combined label carries "Declining 30 %". Opening and
         // saving used to rewrite that to 40 % linear.
-        let unchanged = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS 'Degressive' AND label CONTAINS '30'")
-        ).firstMatch
+        let unchanged = app.buttons.matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS 'Declining 30'", UITestCase.seededAssetName
+        )).firstMatch
         XCTAssertTrue(unchanged.waitForExistence(timeout: 5),
                       "the asset's rate or method changed after an untouched edit")
         attachScreenshot("asset-after-roundtrip")
@@ -146,13 +153,17 @@ final class SettingsUITests: UITestCase {
     }
 
     func testBusinessDetailFieldsAreEditable() throws {
-        // In the grouped form every field is labelled; the label is the title
-        // of the text field.
-        let name = app.textFields["Name"].firstMatch
+        // A field in a grouped form carries no label (its title is a text
+        // beside it), so the fields are found by their identifiers.
+        let name = app.textFields["settings-name"].firstMatch
         type("Test Issuer", into: name)
         XCTAssertEqual(name.value as? String, "Test Issuer", "the name field did not accept input")
-        for label in ["Street", "Postal code", "Town", "UID", "IBAN"] {
-            XCTAssertTrue(app.textFields[label].firstMatch.exists,
+        let fields = [
+            "Street": "settings-address-street", "Postal code": "settings-address-postal-code",
+            "Town": "settings-address-town", "UID": "settings-uid", "IBAN": "settings-iban",
+        ]
+        for (label, identifier) in fields.sorted(by: { $0.key < $1.key }) {
+            XCTAssertTrue(app.textFields[identifier].firstMatch.exists,
                           "the '\(label)' field is missing from Settings")
         }
         attachScreenshot("settings")
