@@ -350,6 +350,24 @@ final class CategoryManager: ObservableObject {
         return .success(name)
     }
 
+    /// The mark that renaming `old` to `new` gives the entries of `kind`
+    /// that carry the name `new` already, such as those of a deleted
+    /// category, and the closed years whose figures that changes
+    /// (`CategoryMarkImpact`). The rename moves the mark of `old` to `new`
+    /// (`rename`). Nil when `old` has no mark or no closed year changes.
+    func closedYearsMarked(byRenaming old: String, to new: String, kind: TransactionKind,
+                           in context: NSManagedObjectContext,
+                           documents: () -> [SavedDocument] = { DocumentStore.shared.listDocuments() },
+                           balanceStore: BalanceSheetStore = BalanceSheetStore(),
+                           lock: FiscalYearLock = .shared) -> (mark: CategoryMark, years: [Int])? {
+        guard let mark = marks.mark(of: old, kind: kind) else { return nil }
+        let years = CategoryMarkImpact.closedYears(
+            changing: mark, on: new, to: true, marks: marks, in: context,
+            documents: documents, balanceStore: balanceStore, lock: lock
+        )
+        return years.isEmpty ? nil : (mark, years)
+    }
+
     /// Entries of `kind` in `category` that lie in a closed fiscal year, counted
     /// per year: what a rename would change in books that are already closed.
     static func closedYearImpact(of category: String, kind: TransactionKind,
