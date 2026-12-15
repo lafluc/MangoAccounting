@@ -63,6 +63,7 @@ FRK_VARIANTS = {
     r"\bWarn-|\bWaren\b|\bWaren-": "Waar-",
     r"[Ää]ndrung": "Änderung",
     r"[Ää]nderungen\b": "Änderunga",
+    r"\b[Kk](?:ei|aa|aane|aaner)\b": "ka / kane / kaner",
 }
 
 # printf-style specifiers as SwiftUI writes them into keys (%@, %lld, %.2f, %1$@).

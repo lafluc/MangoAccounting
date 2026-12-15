@@ -1,0 +1,10 @@
+{
+  "The mark “Goods and materials” goes with the new name, so the transactions already in “%@” count for Form 15a, item 2 b.": {
+    "de": "Die Kennzeichnung «Waren und Material» geht auf den neuen Namen über; die Buchungen, die schon in «%@» sind, zählen dann für Formular 15a, Ziffer 2 b.",
+    "frk": "Die Kennzeichnung «Waar und Material» geht auf den neua Namen über; die Buchunga, die scho in «%@» sin, zähln dann für Formular 15a, Ziffer 2 b."
+  },
+  "The mark “Not VAT turnover” goes with the new name, so the income already in “%@” no longer counts towards the VAT threshold.": {
+    "de": "Die Kennzeichnung «Kein MWST-Umsatz» geht auf den neuen Namen über; die Einnahmen, die schon in «%@» sind, zählen dann nicht mehr für die MWST-Schwelle.",
+    "frk": "Die Kennzeichnung «Ka MWST-Umsatz» geht auf den neua Namen über; die Einnahma, die scho in «%@» sin, zähln dann nimmer für die MWST-Schwelln."
+  }
+}

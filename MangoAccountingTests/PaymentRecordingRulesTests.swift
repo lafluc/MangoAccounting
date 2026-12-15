@@ -365,3 +365,165 @@ struct RecordPaymentLinkTests {
         }
     }
 }
+
+/// A payment of an invoice that was open at the end of a closed year, booked
+/// in a category marked "Not VAT turnover", lowers that year's VAT turnover
+/// although its receivables stay as they were: the VAT turnover counts the
+/// invoice, while it was open, in the share of its linked bookings in such
+/// categories (`InvoicePayments`). Record Payment names that year.
+@MainActor
+@Suite("Recording a payment: the closed years whose VAT turnover changes", .serialized)
+struct RecordPaymentVATTurnoverTests {
+
+    /// "Unterricht" (teaching, exempt) is marked "Not VAT turnover";
+    /// "Beratung" (consulting) is not.
+    private let marks: CategoryMarks = {
+        var marks = CategoryMarks()
+        marks.set(.notVATTurnover, "Unterricht", true)
+        return marks
+    }()
+
+    @discardableResult
+    private func booking(
+        _ amount: Double, in category: String, on date: Date, in context: NSManagedObjectContext
+    ) -> TransactionItem {
+        let item = TransactionItem(context: context)
+        item.id = UUID()
+        item.kind = .income
+        item.amount = amount
+        item.originalAmount = amount
+        item.currencyCode = "CHF"
+        item.category = category
+        item.details = "Zahlung"
+        item.date = date
+        return item
+    }
+
+    @Test("a payment linked or recorded in a category marked “Not VAT turnover” changes the closed year at whose end the invoice was open")
+    func namesTheYear() {
+        let context = PersistenceController(inMemory: true).container.viewContext
+        // RE-2025-9 of 1.12.2025, open on 31.12.2025, paid on 20.1.2026.
+        let document = invoice("RE-2025-9", total: 50_000, issued: day(2025, 12, 1))
+        let teaching = booking(50_000, in: "Unterricht", on: day(2026, 1, 20), in: context)
+        let consulting = booking(50_000, in: "Beratung", on: day(2026, 1, 20), in: context)
+        func years(linking existing: TransactionItem? = nil, recording category: String? = nil,
+                   closed: [Int] = [2025], linked: InvoicePayments = InvoicePayments()) -> [Int] {
+            PaymentRecording.closedYearsWithVATTurnoverChanged(
+                document: document, paidDate: day(2026, 1, 20), amount: 50_000,
+                createsBooking: existing == nil && category != nil, category: category, linking: existing,
+                linkedPayments: linked, marks: marks, closedYears: closed, now: day(2026, 12, 8)
+            )
+        }
+        // The receivables of 2025 stay as they were: the invoice was open on 31.12.2025 either way.
+        let paid = document.afterPayment(on: day(2026, 1, 20), amount: 50_000)
+        #expect(ReceivableImpact.closedYearsChanged(from: document, to: paid, isClosed: { $0 == 2025 }, now: day(2026, 12, 8)).isEmpty)
+
+        // Linked or recorded in the marked category: 2025 counted the
+        // invoice as VAT turnover, and no longer does.
+        #expect(years(linking: teaching) == [2025])
+        #expect(years(recording: "Unterricht") == [2025])
+        // In a category without the mark, the invoice stays VAT turnover.
+        #expect(years(linking: consulting).isEmpty)
+        #expect(years(recording: "Beratung").isEmpty)
+        // No transaction recorded and none linked.
+        #expect(years().isEmpty)
+        // 2026 is closed too: its receivables change, and the sheet names it
+        // in the sentence on the receivables.
+        #expect(years(linking: teaching, closed: [2025, 2026]) == [2025])
+        // An open year is not named.
+        #expect(years(linking: teaching, closed: [2024]).isEmpty)
+        // An earlier payment in the marked category is linked already: the
+        // invoice is not VAT turnover either way. With a second payment in
+        // the other category, half of it is VAT turnover again.
+        let earlier = InvoicePayments([(number: "RE-2025-9", category: "Unterricht", amount: 50_000)])
+        #expect(years(recording: "Unterricht", linked: earlier).isEmpty)
+        #expect(years(recording: "Beratung", linked: earlier) == [2025])
+    }
+
+    @Test("an invoice open at two year ends: the year between them keeps its VAT turnover")
+    func yearBetween() {
+        // RE-2024-7 of 1.12.2024, open on 31.12.2024 and 31.12.2025, paid on 20.1.2026.
+        let document = invoice("RE-2024-7", total: 50_000, issued: day(2024, 12, 1))
+        let years = PaymentRecording.closedYearsWithVATTurnoverChanged(
+            document: document, paidDate: day(2026, 1, 20), amount: 50_000, createsBooking: true,
+            category: "Unterricht", linkedPayments: InvoicePayments(), marks: marks, closedYears: [2024, 2025],
+            now: day(2026, 12, 8)
+        )
+        // 2025 starts and ends with the invoice open: its two shares cancel out.
+        #expect(years == [2024])
+    }
+
+    private func withStore(_ body: (DocumentStore) throws -> Void) throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("MangoRecordPaymentVAT-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try body(DocumentStore(rootDirectory: root))
+    }
+
+    /// The VAT turnover and the revenue of each year, as the report and the dashboard read them.
+    private func standings(
+        _ years: [Int], context: NSManagedObjectContext, store: DocumentStore, balance: BalanceSheetStore
+    ) -> [Int: ThresholdYearStanding] {
+        Dictionary(uniqueKeysWithValues: years.map { year in
+            (year, ThresholdYearStanding.load(year: year, context: context, documents: store.listDocuments(),
+                                              balanceStore: balance, marks: marks, businessStart: nil))
+        })
+    }
+
+    @Test("the years named are those whose VAT turnover the recorded payment changes, for a link and for a new booking",
+          arguments: [
+            // Invoice year, linked (or recorded), category of the payment, the closed years named.
+            (2025, true, "Unterricht", [2025]),
+            (2025, false, "Unterricht", [2025]),
+            (2024, false, "Unterricht", [2024]),
+            (2024, true, "Unterricht", [2024]),
+            (2025, true, "Beratung", []),
+            (2025, false, "Beratung", []),
+          ] as [(Int, Bool, String, [Int])])
+    func matchesTheFigures(issued: Int, link: Bool, category: String, named: [Int]) throws {
+        try withStore { store in
+            let context = PersistenceController(inMemory: true).container.viewContext
+            let balance = IsolatedBalanceStore()
+            booking(80_000, in: "Beratung", on: day(2025, 3, 1), in: context)
+            let hand = link ? booking(50_000, in: category, on: day(2026, 1, 20), in: context) : nil
+            try context.save()
+            let document = try store.save(
+                invoice: InvoiceDraft(
+                    number: "RE-9", invoiceDate: day(issued, 12, 1), client: SwissAddress(name: "Schule AG"),
+                    lineItems: [InvoiceLineItem(description: "Kurs", amount: 50_000)]
+                ),
+                pdf: ArchiveSnapshotSupport.samplePDF(title: "RE-9", lines: []), replacing: nil
+            )
+            let closed = [2024, 2025, 2026]
+            let years = PaymentRecording.closedYearsWithVATTurnoverChanged(
+                document: document, paidDate: day(2026, 1, 20), amount: 50_000, createsBooking: !link,
+                category: category, linking: hand,
+                linkedPayments: PaymentRecording.linkedPayments(for: document.number, in: context),
+                marks: marks, closedYears: closed
+            )
+            #expect(years == named)
+
+            let before = standings(closed, context: context, store: store, balance: balance.store)
+            let result = PaymentRecording.record(
+                document: document, paidDate: day(2026, 1, 20), amount: 50_000, createsBooking: !link,
+                category: category, linking: hand, store: store, context: context
+            )
+            guard case .success(let paid) = result else { Issue.record("expected success"); return }
+            let after = standings(closed, context: context, store: store, balance: balance.store)
+
+            // The years whose receivables change have their own sentence.
+            let receivableYears = SavedDocument.receivableYearsChanged(from: document, to: paid)
+            for year in closed where !receivableYears.contains(year) {
+                let changed = before[year]?.vatRevenue != after[year]?.vatRevenue
+                #expect(changed == years.contains(year), "\(year): \(before[year]?.vatRevenue ?? 0) → \(after[year]?.vatRevenue ?? 0)")
+                #expect(before[year]?.revenue == after[year]?.revenue, "\(year): the revenue stays")
+            }
+            // 2025 counted the invoice as VAT turnover while it was open on 31 December.
+            if named.contains(2025) {
+                #expect(before[2025]?.vatRevenue == 130_000)
+                #expect(after[2025]?.vatRevenue == 80_000)
+            }
+        }
+    }
+}

@@ -223,26 +223,28 @@ final class ScreenSnapshotTests: XCTestCase {
             })
         })
         // A payment booked by hand before it was recorded: the sheet offers
-        // to link that booking. It is inserted into a child context, so the
-        // fixture's ledger stays as it is for the other screens.
+        // to link that booking, and the booking is chosen.
         list.append(Screen(name: "record-payment-link", size: CGSize(width: 520, height: 680)) { fixture in
             let invoice = ArchiveSnapshotSupport.store.listDocuments().first { $0.number == "RE-0017" }!
-            let scratch = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-            scratch.parent = fixture.context
-            let hand = TransactionItem(context: scratch)
-            hand.id = UUID()
-            hand.kind = .income
-            hand.amount = invoice.total ?? 0
-            hand.originalAmount = hand.amount
-            hand.currencyCode = "CHF"
-            hand.category = "Sales"
-            hand.details = "Payment \(invoice.clientName ?? "")"
-            hand.counterparty = invoice.clientName
-            hand.date = Calendar.current.date(byAdding: .day, value: 3, to: invoice.invoiceDate ?? invoice.date)
-            return AnyView(NavigationStack {
-                RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store) {}
-            }
-            .environment(\.managedObjectContext, scratch))
+            let paid = Calendar.current.date(byAdding: .day, value: 3, to: invoice.invoiceDate ?? invoice.date)
+            return linkedPaymentSheet(invoice, paidOn: paid, bookedIn: "Sales", fixture: fixture,
+                                      yearLock: yearLock(closing: []), categories: categories(markingAsNotVATTurnover: nil))
+        })
+        // An invoice of December two years ago, paid in January last year
+        // by a payment booked by hand in a category marked "Not VAT
+        // turnover", with both years closed: every warning of the sheet on
+        // closed years. The receivables of last year change, the VAT
+        // turnover of the year before, and the link is in a closed year.
+        list.append(Screen(name: "record-payment-link-closed", size: CGSize(width: 520, height: 900)) { fixture in
+            let issued = fixture.date(-2, 12, 1)
+            let invoice = SavedDocument(
+                number: "RE-0009", fileName: DocumentStore.invoiceFileName(for: "RE-0009"), date: issued,
+                type: .invoice, clientName: "ZHAW Institut für Medien", total: 1_800, currency: "CHF",
+                invoiceDate: issued, dueDate: fixture.date(-2, 12, 31), paymentStatusTracked: true
+            )
+            return linkedPaymentSheet(invoice, paidOn: fixture.date(-1, 1, 20), bookedIn: "Teaching", fixture: fixture,
+                                      yearLock: yearLock(closing: [fixture.year - 2, fixture.year - 1]),
+                                      categories: categories(markingAsNotVATTurnover: "Teaching"))
         })
         // The reasons a number field gives for text it refused.
         list.append(Screen(name: "number-field-messages", size: CGSize(width: 520, height: 320)) { _ in
@@ -410,7 +412,8 @@ final class ScreenSnapshotTests: XCTestCase {
     /// without TEST_RUNNER_MANGO_SNAPSHOTS.
     static let workstreamScreens = [
         "shell", "dashboard", "transactions", "assets", "annual-report", "new-invoice", "saved", "settings",
-        "record-payment", "record-payment-link", "number-field-messages", "invoice-amount", "settings-full",
+        "record-payment", "record-payment-link", "record-payment-link-closed", "number-field-messages", "invoice-amount",
+        "settings-full",
         "change-log", "tab-order",
         "add-transaction", "edit-transaction", "edit-transaction-foreign", "transaction-detail",
         "transaction-detail-foreign",
@@ -424,6 +427,61 @@ final class ScreenSnapshotTests: XCTestCase {
         "annual-report-stock", "annual-report-pdf-stock-1", "annual-report-list-editor-stock",
         "annual-report-list-editor-own-goods",
     ] + TaxRuleSnapshots.names
+
+    /// A lock of its own with `years` closed: never the app's, whose
+    /// settings the hosted tests would write.
+    static func yearLock(closing years: [Int]) -> FiscalYearLock {
+        let suite = "MangoSnapshotYearLock-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let lock = FiscalYearLock(defaults: defaults)
+        for year in years { lock.close(year, context: nil) }
+        // The lock keeps its closed years in memory; the suite can go.
+        defaults.removePersistentDomain(forName: suite)
+        return lock
+    }
+
+    /// Categories of their own, never the app's: the Swiss standard ones,
+    /// and `marked` as an income category marked "Not VAT turnover".
+    static func categories(markingAsNotVATTurnover marked: String?) -> CategoryManager {
+        let suite = "MangoSnapshotPaymentCategories-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let manager = CategoryManager(defaults: defaults)
+        manager.addSwissStandardCategories(language: "en")
+        if let marked {
+            _ = manager.add(marked, kind: .income)
+            manager.setMark(.notVATTurnover, on: marked, true)
+        }
+        // The manager keeps its lists and marks in memory; the suite can go.
+        defaults.removePersistentDomain(forName: suite)
+        return manager
+    }
+
+    /// Record Payment for `invoice`, whose total was booked by hand on
+    /// `date` in `category` and is linked from the start. The booking is
+    /// inserted into a child context of the fixture's, so the fixture's
+    /// ledger stays as it is for the other screens.
+    static func linkedPaymentSheet(
+        _ invoice: SavedDocument, paidOn date: Date?, bookedIn category: String, fixture: SnapshotFixture,
+        yearLock: FiscalYearLock, categories: CategoryManager
+    ) -> AnyView {
+        let scratch = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        scratch.parent = fixture.context
+        let hand = TransactionItem(context: scratch)
+        hand.id = UUID()
+        hand.kind = .income
+        hand.amount = invoice.total ?? 0
+        hand.originalAmount = hand.amount
+        hand.currencyCode = "CHF"
+        hand.category = category
+        hand.details = "Payment \(invoice.clientName ?? "")"
+        hand.counterparty = invoice.clientName
+        hand.date = date
+        return AnyView(NavigationStack {
+            RecordPaymentSheet(document: invoice, store: ArchiveSnapshotSupport.store, linking: hand,
+                               yearLock: yearLock, categories: categories) {}
+        }
+        .environment(\.managedObjectContext, scratch))
+    }
 
     func testRegistryCoversEveryWorkstreamOnceInOrder() {
         let names = Self.screens.map(\.name)

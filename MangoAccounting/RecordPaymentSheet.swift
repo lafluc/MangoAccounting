@@ -58,6 +58,59 @@ enum PaymentRecording {
         return ((try? context.count(for: request)) ?? 0) > 0
     }
 
+    /// The income bookings linked to the invoice `number` already, as the
+    /// VAT turnover counts them (`InvoicePayments`): those of an earlier
+    /// payment that was then marked unpaid.
+    static func linkedPayments(for number: String, in context: NSManagedObjectContext) -> InvoicePayments {
+        let request = TransactionItem.fetchRequest()
+        request.predicate = NSPredicate(format: "linkedInvoiceNumber == %@", number)
+        // Without the receipts, which are stored in the row.
+        request.propertiesToFetch = LedgerQuery.listedProperties
+        return InvoicePayments(transactions: (try? context.fetch(request)) ?? [])
+    }
+
+    /// The closed years among `closedYears` whose VAT turnover recording the
+    /// payment changes although their receivables stay as they were; the
+    /// years whose receivables change are `ReceivableImpact`'s. The
+    /// parameters are those of `record`, with the bookings linked to the
+    /// invoice already (`linkedPayments`) and the category marks.
+    ///
+    /// The VAT turnover counts an invoice that is open at a year end in the
+    /// share of its linked bookings that are in categories marked "Not VAT
+    /// turnover" (`InvoicePayments`). The booking that the payment links or
+    /// records can change that share, and with it the VAT turnover of every
+    /// year at whose end the invoice, as paid, is open and at whose start it
+    /// is not, or the reverse. In a year at whose start and end it is open,
+    /// the two shares cancel out.
+    static func closedYearsWithVATTurnoverChanged(
+        document: SavedDocument, paidDate: Date, amount: Double, createsBooking: Bool, category: String?,
+        linking existing: TransactionItem? = nil, linkedPayments: InvoicePayments, marks: CategoryMarks,
+        closedYears: [Int], now: Date = .now
+    ) -> [Int] {
+        let booking: (category: String, amount: Double)
+        if let existing {
+            booking = (existing.category ?? "", existing.amount)
+        } else if createsBooking {
+            booking = (category ?? "", amount)
+        } else {
+            return []
+        }
+        let number = document.number
+        let shareBefore = linkedPayments.notVATTurnoverShare(of: number, marks: marks)
+        let shareAfter = linkedPayments.adding(booking.amount, in: booking.category, to: number)
+            .notVATTurnoverShare(of: number, marks: marks)
+        guard shareAfter != shareBefore else { return [] }
+        // The payment date of a linked booking is its own (`record`).
+        let paid = document.afterPayment(on: existing?.date ?? paidDate, amount: amount)
+        let receivableYears = Set(SavedDocument.receivableYearsChanged(from: document, to: paid, now: now))
+        return closedYears.filter { year in
+            guard !receivableYears.contains(year) else { return false }
+            let openAtEnd = !ThresholdRevenue.openInvoices(atEndOf: year, in: [paid]).isEmpty
+            let openAtStart = !ThresholdRevenue.openInvoices(atEndOf: year - 1, in: [paid]).isEmpty
+            return openAtEnd != openAtStart
+        }
+    }
+
     /// Whether the sheet should switch "Also record it as income" on. An
     /// invoice archived before 2.0 has no payment status, and its payment was
     /// almost always booked by hand then, so the booking starts off for it.
@@ -216,11 +269,13 @@ extension SavedDocument {
 struct RecordPaymentSheet: View {
     let document: SavedDocument
     let store: DocumentStore
+    /// Which fiscal years are closed.
+    let yearLock: FiscalYearLock
     let onRecorded: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @ObservedObject private var categories = CategoryManager.shared
+    @ObservedObject private var categories: CategoryManager
 
     @State private var paidDate = Date()
     /// An invoice archived before 2.0 starts without a payment date: "today"
@@ -237,16 +292,29 @@ struct RecordPaymentSheet: View {
     @State private var candidates: [TransactionItem] = []
     /// The candidate to link to the invoice instead of recording a new booking.
     @State private var linkedBookingID: NSManagedObjectID?
+    /// The bookings linked to the invoice already (`PaymentRecording.linkedPayments`).
+    @State private var linkedPayments = InvoicePayments()
     @State private var errorMessage: String?
 
-    init(document: SavedDocument, store: DocumentStore, onRecorded: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - initial: A booking among the candidates to link from the start,
+    ///     as if it had been chosen under "Existing transaction".
+    ///   - yearLock: Which fiscal years are closed.
+    ///   - categories: The income categories and their marks.
+    init(document: SavedDocument, store: DocumentStore, linking initial: TransactionItem? = nil,
+         yearLock: FiscalYearLock = .shared, categories: CategoryManager = .shared,
+         onRecorded: @escaping () -> Void) {
         self.document = document
         self.store = store
+        self.yearLock = yearLock
+        _categories = ObservedObject(wrappedValue: categories)
         self.onRecorded = onRecorded
         let legacy = !document.isTracked
-        _dateChosen = State(initialValue: !legacy)
+        _dateChosen = State(initialValue: !legacy || initial?.date != nil)
         _createsBooking = State(initialValue: PaymentRecording.defaultCreatesBooking(isLegacy: legacy, hasBooking: false))
         _amountText = State(initialValue: (document.total ?? 0) > 0 ? SwissFormat.plain(document.total ?? 0) : "")
+        _linkedBookingID = State(initialValue: initial?.objectID)
+        if let date = initial?.date { _paidDate = State(initialValue: date) }
     }
 
     private var isLegacy: Bool { !document.isTracked }
@@ -263,10 +331,30 @@ struct RecordPaymentSheet: View {
         parsedAmount.flatMap { PaymentRecording.shortfall(amount: $0, total: knownTotal) }
     }
 
+    /// The date the archive records: the linked booking's, or the one chosen
+    /// (`PaymentRecording.record`).
+    private var paymentDate: Date { linkedBookingDate ?? paidDate }
+
     /// The closed fiscal years whose year-end receivables this payment changes.
     private var closedYearsAffected: [Int] {
         guard let amount = parsedAmount, amount > 0 else { return [] }
-        return ReceivableImpact.closedYearsChanged(from: document, to: document.afterPayment(on: paidDate, amount: amount))
+        return ReceivableImpact.closedYearsChanged(
+            from: document, to: document.afterPayment(on: paymentDate, amount: amount),
+            isClosed: { yearLock.isClosed($0) }
+        )
+    }
+
+    /// The closed fiscal years whose VAT turnover the booking that this
+    /// payment links or records changes, besides those of
+    /// `closedYearsAffected` (`PaymentRecording.closedYearsWithVATTurnoverChanged`).
+    private var closedYearsWithVATTurnoverChanged: [Int] {
+        guard let amount = parsedAmount, amount > 0 else { return [] }
+        let linked = linkedBooking
+        return PaymentRecording.closedYearsWithVATTurnoverChanged(
+            document: document, paidDate: paidDate, amount: amount, createsBooking: createsBooking && linked == nil,
+            category: category.isEmpty ? nil : category, linking: linked, linkedPayments: linkedPayments,
+            marks: categories.marks, closedYears: yearLock.closedYears
+        )
     }
 
     private var canRecord: Bool {
@@ -390,7 +478,7 @@ struct RecordPaymentSheet: View {
                     }
                     if let linked = linkedBooking {
                         FieldMessage("The payment is linked to this transaction. No new transaction is recorded.", kind: .info)
-                        if FiscalYearLock.shared.isClosed(date: linked.date ?? paidDate) {
+                        if yearLock.isClosed(date: linked.date ?? paidDate) {
                             FieldMessage("This transaction is in a closed fiscal year. The link shows up in the change log.", kind: .warning)
                         }
                     } else {
@@ -413,12 +501,21 @@ struct RecordPaymentSheet: View {
                         if existingBooking {
                             FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
                         }
-                        if FiscalYearLock.shared.isClosed(date: paidDate) {
+                        if yearLock.isClosed(date: paidDate) {
                             FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
                         }
                     } else {
                         FieldMessage("Without a transaction the payment is not in the journal or the annual report.", kind: .info)
                     }
+                }
+                // The transaction's category decides how the VAT turnover
+                // counts the invoice while it was open at a year end.
+                let vatYears = closedYearsWithVATTurnoverChanged
+                if !vatYears.isEmpty {
+                    FieldMessage(
+                        text("This changes the figures of the closed fiscal year(s) %@. The change is recorded in the change log.", ReceivableImpact.yearsText(vatYears)),
+                        kind: .warning
+                    )
                 }
             } header: {
                 Text("Transaction")
@@ -443,6 +540,7 @@ struct RecordPaymentSheet: View {
         }
         .onAppear {
             existingBooking = PaymentRecording.hasBooking(for: document.number, in: viewContext)
+            linkedPayments = PaymentRecording.linkedPayments(for: document.number, in: viewContext)
             refreshCandidates()
             createsBooking = PaymentRecording.defaultCreatesBooking(isLegacy: isLegacy, hasBooking: existingBooking)
         }

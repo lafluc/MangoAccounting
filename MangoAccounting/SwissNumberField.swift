@@ -55,6 +55,9 @@ struct NumberFieldMessage: View {
 ///   disables its confirm action while a field it shows has a refusal, and
 ///   shows the reason under the field (`NumberFieldMessage`).
 /// - When the typing ends, text it takes is shown in the field's format.
+/// - The text the field shows for its value is taken as that value, without
+///   reading it again: "2.375", a unit price's own text, would be refused as
+///   ambiguous.
 /// - A value set from outside the field replaces the text.
 ///
 /// An empty field means no value when the binding is optional, and is refused
@@ -130,6 +133,14 @@ struct SwissNumberField: View {
     }
 
     private func take(_ text: String) {
+        // The text that the field shows for its value is not read again: an
+        // amount with three decimals, such as a unit price of 2.375, shows as
+        // "2.375", which the rule refuses as ambiguous when it is typed.
+        // Typed or pasted text over another value still meets the rule.
+        if let value, text == style.format(value) {
+            refusal = nil
+            return
+        }
         do {
             let number = try parse(text)
             refusal = nil

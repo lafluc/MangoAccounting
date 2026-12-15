@@ -272,23 +272,44 @@ struct CategoryManagementSheet: View {
     private func commitRename() {
         guard let target = renaming else { return }
         renaming = nil
-        // Renaming changes every entry that uses the category, closed fiscal
-        // years included; say so before touching books that are already closed.
-        let closed = CategoryManager.closedYearImpact(of: target.name, kind: target.kind, in: viewContext)
         let newName = CategoryRules.cleaned(renamedText)
-        guard !closed.isEmpty, newName != target.name,
+        guard newName != target.name,
               CategoryRules.validate(renamedText, existing: categoryManager.categories(for: target.kind),
                                      renaming: target.name) == .success(newName) else {
             performRename(target, afterConfirmation: false)
             return
         }
-        let count = closed.values.reduce(0, +)
-        let years = closed.keys.sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
-        alert = .confirm(
-            title: "Rename in a Closed Fiscal Year?",
-            message: count == 1
+        // Renaming changes every entry that uses the category, closed fiscal
+        // years included; say so before touching books that are already closed.
+        let closed = CategoryManager.closedYearImpact(of: target.name, kind: target.kind, in: viewContext)
+        // The mark goes with the new name, also to the entries that carry
+        // that name already, such as those of a deleted category.
+        let marked = categoryManager.closedYearsMarked(byRenaming: target.name, to: newName,
+                                                       kind: target.kind, in: viewContext)
+        guard !closed.isEmpty || marked != nil else {
+            performRename(target, afterConfirmation: false)
+            return
+        }
+        var sentences: [Text] = []
+        if !closed.isEmpty {
+            let count = closed.values.reduce(0, +)
+            let years = closed.keys.sorted().map(FiscalCalendar.yearText).joined(separator: ", ")
+            sentences.append(count == 1
                 ? Text("Renames 1 transaction in closed fiscal year \(years). The change is logged.")
-                : Text("Renames \(SwissFormat.count(count)) transactions in closed fiscal year \(years). The change is logged."),
+                : Text("Renames \(SwissFormat.count(count)) transactions in closed fiscal year \(years). The change is logged."))
+        }
+        if let marked {
+            switch marked.mark {
+            case .goodsAndMaterials:
+                sentences.append(Text("The mark “Goods and materials” goes with the new name, so the transactions already in “\(newName)” count for Form 15a, item 2 b."))
+            case .notVATTurnover:
+                sentences.append(Text("The mark “Not VAT turnover” goes with the new name, so the income already in “\(newName)” no longer counts towards the VAT threshold."))
+            }
+            sentences.append(closedYearsText(marked.years))
+        }
+        alert = .confirm(
+            title: closed.isEmpty ? "Change a Closed Year?" : "Rename in a Closed Fiscal Year?",
+            message: sentences.dropFirst().reduce(sentences[0]) { $0 + Text(verbatim: " ") + $1 },
             label: "Rename",
             role: nil
         ) { performRename(target, afterConfirmation: true) }

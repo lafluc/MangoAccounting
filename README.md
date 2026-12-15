@@ -36,9 +36,9 @@ Built with SwiftUI and Core Data. Needs macOS 15.5 or later. See the
   items 8 m, 8 n and 9 (depreciation) and, once you mark the expense categories
   in which you buy goods, items 2 and 3 (cost of goods and gross profit). It
   lists checks that name missing or doubtful entries.
-- **Closed fiscal years.** Once a year's report is filed, you can close the
-  year. The year-end figures that you entered for it on the Annual Report tab
-  are then locked until you reopen the year. Its transactions, assets and
+- **Closed fiscal years.** Once a year's statements are final, you can close
+  the year. The year-end figures that you entered for it on the Annual Report
+  tab are then locked until you reopen the year. Its transactions, assets and
   archived invoices stay changeable, but the app asks for a confirmation or
   shows a warning first, and the change log records every change.
 - **Invoices.** Swiss business letters in German, English, French or Italian,
@@ -68,7 +68,7 @@ figures and the rules behind them in more detail.
 
 MangoAccounting is a personal project that one person builds and uses. It is
 written to follow the rules named in [How the app works](#how-the-app-works),
-and its authors have not had it audited by a tax adviser or a court.
+and nobody has audited it against the law.
 MangoAccounting is not tax or legal advice. Check the annual report with your
 tax adviser or your tax office before you file it.
 
@@ -391,12 +391,13 @@ next year's VAT turnover is too low by its amount.
 **First year.** When a business starts during a year, the VAT turnover of that
 first year is converted to a full year (Art. 9 Abs. 3 MWSTV). Enter the date
 under "Business started on" in Settings. The app then counts the months in
-which the business was active and multiplies the VAT turnover by 12 divided by
-these months: a start on 1 July, for example, doubles it. The dashboard and the
-report show both the recorded and the converted figure. When the business
-starts, the VAT turnover expected in its first 12 months also decides whether it
-is liable for VAT from the beginning (Art. 9 Abs. 1 MWSTV); the app cannot judge
-that.
+which the business was active, the month of the start by its days, and
+multiplies the VAT turnover by 12 divided by these months: a start on 1 July,
+for example, doubles it, and a start on 16 April counts 8.5 months (15 of the
+30 days of April, then May to December). The dashboard and the report show both
+the recorded and the converted figure. When the business starts, the VAT
+turnover expected in its first 12 months also decides whether it is liable for
+VAT from the beginning (Art. 9 Abs. 1 MWSTV); the app cannot judge that.
 
 **VAT liability from 1 January.** For a business that is not registered for
 VAT, the report warns when the VAT turnover of the year before reached CHF

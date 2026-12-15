@@ -103,6 +103,27 @@ struct Form15aAssetSummaryTests {
         #expect(!paragraphs.contains { $0.contains("9.8 bis 9.14") })
     }
 
+    @Test("the note on the unassigned assets marks the derived class with ° only when the asset schedule explains °")
+    func derivedClassMark() {
+        let scenario = TwoYearScenario()
+        func unassignedNote(_ paragraphs: [String]) -> String? {
+            paragraphs.first { $0.hasPrefix("«nicht zugeordnet»: Anlagen, deren Klasse keiner Spalte") }
+        }
+        let legendStart = "° Anlageklasse aus dem Abschreibungssatz abgeleitet"
+
+        let classesChosen = PrintedReport.paragraphs(scenario.report(2026))
+        #expect(unassignedNote(classesChosen)?.contains("aus dem Satz abgeleitete Klasse). ") == true,
+                "the laptop's class is chosen: no ° and no note on °")
+        #expect(!classesChosen.contains { $0.hasPrefix(legendStart) })
+
+        // An asset recorded before 2.0, without a class: the class is derived from its rate.
+        scenario.assets.append(DepreciableAsset(id: "printer", name: "Drucker", purchaseDate: day(2025, 4, 1),
+                                                purchasePrice: 900, depreciationRate: 40, rule: .fullYear))
+        let classDerived = PrintedReport.paragraphs(scenario.report(2026))
+        #expect(unassignedNote(classDerived)?.contains("aus dem Satz abgeleitete Klasse °). ") == true)
+        #expect(classDerived.contains { $0.hasPrefix(legendStart) })
+    }
+
     @Test("furniture adds the note on 9.8 to 9.14; books without assets print no table")
     func furnitureAndNoAssets() {
         let scenario = TwoYearScenario()

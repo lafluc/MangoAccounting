@@ -9,7 +9,7 @@
   },
   "%@ has no year-end figures. Enter the opening values on 1 January so the equity can be reconciled.": {
     "de": "%@ hat keine Jahresendwerte. Erfasse die Eröffnungswerte per 1. Januar, damit sich das Eigenkapital abstimmen lässt.",
-    "frk": "%@ hot kaane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
+    "frk": "%@ hot kane Johresendwerte. Gib die Eröffnungswerte zum 1. Januar ei, dass mer des Eigenkapital abstimma konn."
   },
   "%@ has not ended yet.": {
     "de": "%@ ist noch nicht zu Ende.",
@@ -389,11 +389,11 @@
   },
   "No assets in this fiscal year.": {
     "de": "Keine Anlagen in diesem Geschäftsjahr.",
-    "frk": "Kaane Anlagn in dem Gschäftsjohr."
+    "frk": "Kane Anlagn in dem Gschäftsjohr."
   },
   "No customer receivables on 31 December %@.": {
     "de": "Keine Kundenguthaben per 31. Dezember %@.",
-    "frk": "Kaane Kundnguthabn zum 31. Dezember %@."
+    "frk": "Kane Kundnguthabn zum 31. Dezember %@."
   },
   "No previous year": {
     "de": "Kein Vorjahr",

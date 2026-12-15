@@ -790,11 +790,14 @@ struct ReportBlockBuilder {
             notes.append("Einrichtungen und Mobilien stehen im Formular unter den Ziffern 9.8 bis 9.14.")
         }
         if summary.column(.unassigned) != nil {
+            // "°" refers to the note of the asset schedule, which only an
+            // asset with a class derived from its rate brings.
+            let derivedMark = report.schedule.contains(where: \.classIsInferred) ? " °" : ""
             notes.append(
                 "«\(Form15aAssetColumn.unassigned.germanTitle)»: Anlagen, deren Klasse keiner Spalte des Formulars "
                     + "eindeutig entspricht (Informatik, Software und immaterielle Anlagen, eigener Satz, aus dem Satz "
-                    + "abgeleitete Klasse °). Sie sind im Formular selbst einer Spalte zuzuordnen; ihre Abschreibung "
-                    + "ist hier in Ziffer 8 n gezählt."
+                    + "abgeleitete Klasse\(derivedMark)). Sie sind im Formular selbst einer Spalte zuzuordnen; ihre "
+                    + "Abschreibung ist hier in Ziffer 8 n gezählt."
             )
         }
         return [subheadingBlock(Self.assetSummaryTitle, keepWithNext: true)]

@@ -383,3 +383,56 @@ struct CategoryMarkImpactTests {
         }
     }
 }
+
+@Suite("Renaming a marked category to the name of entries in a closed year", .serialized)
+@MainActor
+struct CategoryRenameMarkTests {
+
+    private let day = ReportTestSupport.day
+
+    @Test(
+        "the mark goes to the entries of a deleted category that carry the new name, and Manage Categories asks for their closed years",
+        arguments: [
+            (TransactionKind.expense, "Waren", "Material", CategoryMark.goodsAndMaterials),
+            (TransactionKind.income, "Unterricht", "Kurse", CategoryMark.notVATTurnover),
+        ]
+    )
+    func entriesOfTheNewName(kind: TransactionKind, marked: String, deleted: String, mark: CategoryMark) throws {
+        let names = [marked, deleted, "Diverses"]
+        let categories = try IsolatedCategories(expense: kind == .expense ? names : [],
+                                                income: kind == .income ? names : [])
+        let manager = categories.manager
+        let container = try makeAuditedContainer()
+        let context = container.viewContext
+        defer { AuditTrail.uninstall(from: context) }
+        booking(kind, deleted, on: day(2024, 5, 1), amount: 1_000, in: context)
+        booking(kind, marked, on: day(2026, 3, 1), amount: 2_000, in: context)
+        try context.save()
+        manager.setMark(mark, on: marked, true)
+        // The entries of a deleted category keep its name.
+        #expect(manager.delete(deleted, kind: kind) == .done)
+
+        let suite = "MangoCategoryRenameMark.\(UUID().uuidString)"
+        let lockDefaults = try #require(UserDefaults(suiteName: suite))
+        defer { lockDefaults.removePersistentDomain(forName: suite) }
+        let lock = FiscalYearLock(defaults: lockDefaults)
+        let balance = IsolatedBalanceStore()
+        func asked(renaming old: String, to new: String) -> (mark: CategoryMark, years: [Int])? {
+            manager.closedYearsMarked(byRenaming: old, to: new, kind: kind, in: context,
+                                      documents: { [] }, balanceStore: balance.store, lock: lock)
+        }
+
+        #expect(asked(renaming: marked, to: deleted) == nil, "no year is closed")
+        lock.close(2024, context: nil)
+        let changed = try #require(asked(renaming: marked, to: deleted), "the entries of 2024 get the mark")
+        #expect(changed.mark == mark)
+        #expect(changed.years == [2024])
+        #expect(asked(renaming: marked, to: "Neu") == nil, "no entry carries the new name")
+        #expect(asked(renaming: "Diverses", to: deleted) == nil, "a category without a mark moves none")
+
+        // The rename then gives the 2024 entry the mark.
+        #expect(manager.rename(marked, to: deleted, kind: kind, in: context) == .success(deleted))
+        #expect(manager.mark(of: deleted, kind: kind) == mark)
+        #expect(manager.mark(of: marked, kind: kind) == nil)
+    }
+}
