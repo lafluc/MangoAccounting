@@ -308,6 +308,7 @@ extension NumberFieldEditingTests {
             try await host.type("2.375", into: field)
             #expect(model.unitPrice == 100)
             #expect(model.unitPriceRefusal?.failure == .ambiguous)
+            #expect(model.unitPriceRefusal?.takesThreeDecimals == true)
 
             // "2.3750" is 2.375, shown as "2.375" once the typing ends. The
             // field refused that text before, as typed, so the price could
@@ -398,6 +399,9 @@ extension NumberFieldEditingTests {
             #expect(message(.ambiguous, isAmount: true) == "Thousands or decimals? Write 12’500 or 12.50.")
             #expect(message(.ambiguous, isAmount: false) == "Thousands or decimals? Write 1’500 or 1.5.")
             #expect(message(.tooManyDecimals, isAmount: false) == "Too many decimals for this field.")
+            // A field that takes three or more decimals says how to write a price with three.
+            #expect(NumberFieldRefusal(failure: .ambiguous, isAmount: true, takesThreeDecimals: true).message
+                    == "Thousands or decimals? Write 12’500, or 2.3750 for a price with three decimals.")
             // A whole number: one reason, whatever the failure.
             for failure in [SwissNumberParser.Failure.empty, .invalid, .tooManyDecimals, .ambiguous] {
                 #expect(NumberFieldRefusal(failure: failure, isAmount: false, isWholeNumber: true).message

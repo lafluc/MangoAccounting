@@ -16,6 +16,10 @@ struct NumberFieldRefusal: Hashable {
     var isShown = false
     /// The field takes whole numbers only, such as a payment term in days.
     var isWholeNumber = false
+    /// The field takes three or more decimals (an invoice's unit price). An
+    /// amount such as "2.375" is still refused there as ambiguous, so the
+    /// reason says how to write a price with three decimals.
+    var takesThreeDecimals = false
 
     /// Why the text was refused, for the line under the field.
     var message: LocalizedStringKey {
@@ -27,6 +31,9 @@ struct NumberFieldRefusal: Hashable {
         case .tooManyDecimals:
             return "Too many decimals for this field."
         case .ambiguous:
+            if isAmount, takesThreeDecimals {
+                return "Thousands or decimals? Write 12’500, or 2.3750 for a price with three decimals."
+            }
             return isAmount ? "Thousands or decimals? Write 12’500 or 12.50." : "Thousands or decimals? Write 1’500 or 1.5."
         }
     }
@@ -160,7 +167,8 @@ struct SwissNumberField: View {
         } catch {
             let failure = error as? SwissNumberParser.Failure ?? .invalid
             refusal = NumberFieldRefusal(failure: failure, isAmount: style.isAmount, isShown: refusal?.isShown ?? false,
-                                         isWholeNumber: style.maxFractionDigits == 0)
+                                         isWholeNumber: style.maxFractionDigits == 0,
+                                         takesThreeDecimals: style.isAmount && (style.maxFractionDigits ?? 0) >= 3)
             if value != committed { write(committed) }
         }
     }
