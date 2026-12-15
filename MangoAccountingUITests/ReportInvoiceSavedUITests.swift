@@ -55,9 +55,12 @@ final class AnnualReportUITests: UITestCase {
         openTab("Dashboard")
         openTab("Annual Report")
 
-        // A static text carries its string as label or, on macOS, as value.
-        let line = app.staticTexts.matching(NSPredicate(format: "label == 'UBS' OR value == 'UBS'")).firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 5), "the saved list line was lost on a tab switch")
+        // A list line is one accessibility element that combines its name and
+        // its amount, in Swiss format: "UBS, 1’234.00".
+        XCTAssertTrue(
+            showsText(timeout: 5) { $0.hasPrefix("UBS, ") && $0.hasSuffix("1’234.00") },
+            "the saved list line was lost on a tab switch"
+        )
         XCTAssertEqual(liquidAssetsListButton.label, "Edit List…", "a saved list does not offer to edit it")
     }
 
