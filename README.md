@@ -391,12 +391,13 @@ next year's VAT turnover is too low by its amount.
 **First year.** When a business starts during a year, the VAT turnover of that
 first year is converted to a full year (Art. 9 Abs. 3 MWSTV). Enter the date
 under "Business started on" in Settings. The app then counts the months in
-which the business was active and multiplies the VAT turnover by 12 divided by
-these months: a start on 1 July, for example, doubles it. The dashboard and the
-report show both the recorded and the converted figure. When the business
-starts, the VAT turnover expected in its first 12 months also decides whether it
-is liable for VAT from the beginning (Art. 9 Abs. 1 MWSTV); the app cannot judge
-that.
+which the business was active, the month of the start by its days, and
+multiplies the VAT turnover by 12 divided by these months: a start on 1 July,
+for example, doubles it, and a start on 16 April counts 8.5 months (15 of the
+30 days of April, then May to December). The dashboard and the report show both
+the recorded and the converted figure. When the business starts, the VAT
+turnover expected in its first 12 months also decides whether it is liable for
+VAT from the beginning (Art. 9 Abs. 1 MWSTV); the app cannot judge that.
 
 **VAT liability from 1 January.** For a business that is not registered for
 VAT, the report warns when the VAT turnover of the year before reached CHF
