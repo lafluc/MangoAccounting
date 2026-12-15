@@ -136,12 +136,12 @@ final class InvoiceUITests: UITestCase {
     func testInvoiceFormHasEverySection() throws {
         for section in ["Client information", "Invoice details", "Line items", "Texts", "Your information"] {
             XCTAssertTrue(
-                text(section).waitForExistence(timeout: 10),
+                showsText(section, timeout: 10),
                 "the '\(section)' section is missing from the invoice form"
             )
         }
         XCTAssertTrue(app.buttons["Add Item"].firstMatch.exists, "Add Item is missing")
-        XCTAssertTrue(text("Total").exists, "the total is missing")
+        XCTAssertTrue(showsText("Total"), "the total is missing")
         attachScreenshot("invoice-form")
     }
 
@@ -353,7 +353,7 @@ final class SavedFilesUITests: UITestCase {
         let record = app.buttons["Record Payment…"].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 10), "Record Payment… is missing from the detail header")
         record.click()
-        XCTAssertTrue(text("Transaction").waitForExistence(timeout: 5),
+        XCTAssertTrue(showsText("Transaction", timeout: 5),
                       "the payment sheet shows no booking section")
         attachScreenshot("saved-record-payment")
         app.buttons["Record Payment"].firstMatch.click()

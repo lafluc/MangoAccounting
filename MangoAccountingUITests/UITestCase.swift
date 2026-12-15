@@ -220,10 +220,40 @@ class UITestCase: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// A static text showing exactly `string`. A section header carries its
-    /// string as label; other text, on macOS, as value.
-    func text(_ string: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", string, string)).firstMatch
+    /// Whether the app shows a static text reading exactly `string`, waiting
+    /// up to `timeout` seconds for one to appear.
+    func showsText(_ string: String, timeout: TimeInterval = 0) -> Bool {
+        showsText(timeout: timeout) { $0 == string }
+    }
+
+    /// Whether the app shows a static text whose string `matches`, waiting up
+    /// to `timeout` seconds for one to appear. A section header carries its
+    /// string as label; other text, on macOS, as value. The menu bar is not
+    /// searched.
+    ///
+    /// This walks a snapshot of the app instead of running a query. XCTest
+    /// evaluates a query inside the app, and there a predicate on `label`
+    /// did not match SwiftUI section headers such as "In use" or "Client
+    /// information", although the snapshot that hierarchy dumps and failure
+    /// reports print carries that label.
+    func showsText(timeout: TimeInterval = 0, where matches: (String) -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            if let snapshot = try? app.snapshot(), Self.containsText(snapshot, where: matches) {
+                return true
+            }
+            if Date() >= deadline { return false }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
+    private static func containsText(_ node: XCUIElementSnapshot, where matches: (String) -> Bool) -> Bool {
+        if node.elementType == .menuBar { return false }
+        if node.elementType == .staticText,
+           matches(node.label) || (node.value as? String).map(matches) == true {
+            return true
+        }
+        return node.children.contains { containsText($0, where: matches) }
     }
 
     /// Any element with the accessibility identifier `identifier`.

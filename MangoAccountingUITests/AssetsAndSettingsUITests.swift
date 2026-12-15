@@ -19,7 +19,7 @@ final class AssetsUITests: UITestCase {
             "the seeded asset is not listed"
         )
         assertUsable(app.buttons["Add"].firstMatch, "the Add asset button")
-        XCTAssertTrue(text("In use").exists, "the list has no In use section")
+        XCTAssertTrue(showsText("In use", timeout: 5), "the list has no In use section")
         attachScreenshot("assets-list")
     }
 
