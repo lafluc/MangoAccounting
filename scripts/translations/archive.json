@@ -13,7 +13,7 @@
   },
   "No open invoices.": {
     "de": "Keine offenen Rechnungen.",
-    "frk": "Kaa offne Rechnunga."
+    "frk": "Kane offne Rechnunga."
   },
   "Overdue": {
     "de": "Überfällig",
@@ -49,11 +49,11 @@
   },
   "No income or expenses booked this year.": {
     "de": "Dieses Jahr sind keine Einnahmen oder Ausgaben gebucht.",
-    "frk": "Dieses Johr sin kaa Einnahma oder Ausgabn gebucht."
+    "frk": "Dieses Johr sin kane Einnahma oder Ausgabn gebucht."
   },
   "No expenses in this period.": {
     "de": "Keine Ausgaben in diesem Zeitraum.",
-    "frk": "Kaa Ausgabn in dem Zeitraum."
+    "frk": "Kane Ausgabn in dem Zeitraum."
   },
   "Other categories": {
     "de": "Übrige Kategorien",
@@ -133,7 +133,7 @@
   },
   "No File Selected": {
     "de": "Keine Datei ausgewählt",
-    "frk": "Kaa Datei ausgwählt"
+    "frk": "Ka Datei ausgwählt"
   },
   "The PDF file is missing": {
     "de": "Die PDF-Datei fehlt",
@@ -153,7 +153,7 @@
   },
   "The file exists but is not a valid PDF. Restore it from a backup or export.": {
     "de": "Die Datei ist vorhanden, aber kein gültiges PDF. Stelle sie aus einer Sicherung oder einem Export wieder her.",
-    "frk": "Die Datei is da, aber kaa gültiges PDF. Stell sie aus a Sicherung oder aam Export widda her."
+    "frk": "Die Datei is da, aber ka gültiges PDF. Stell sie aus a Sicherung oder aam Export widda her."
   },
   "Show in Finder": {
     "de": "Im Finder anzeigen",
@@ -269,7 +269,7 @@
   },
   "No checksum": {
     "de": "Keine Prüfsumme",
-    "frk": "Kaa Prüfsumm"
+    "frk": "Ka Prüfsumm"
   },
   "Archived before checksums were recorded, so it cannot be verified.": {
     "de": "Archiviert, bevor Prüfsummen erfasst wurden; daher nicht prüfbar.",

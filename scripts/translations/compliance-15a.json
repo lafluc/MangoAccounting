@@ -153,7 +153,7 @@
   },
   "The previous-year column shows the stock entered for 1 January %@: the year-end figures of %@ have no stock.": {
     "de": "Die Vorjahresspalte zeigt die per 1. Januar %@ erfassten Vorräte: Die Jahresendwerte %@ enthalten keine Vorräte.",
-    "frk": "Die Vorjohresspaltn zeicht die zum 1. Januar %@ eigebna Vorrät: In de Johresendwerte %@ sin kaane Vorrät."
+    "frk": "Die Vorjohresspaltn zeicht die zum 1. Januar %@ eigebna Vorrät: In de Johresendwerte %@ sin kane Vorrät."
   },
   "The stock of goods and materials on 1 January, valued as on 31 December of the year before.": {
     "de": "Die Waren- und Materialvorräte am 1. Januar, bewertet wie am 31. Dezember des Vorjahres.",
@@ -177,7 +177,7 @@
   },
   "The year-end figures of %@ have no stock of goods and materials. If the business had goods or materials then, enter them here: %@ starts from this stock, and the statements of %@ stay as they are.": {
     "de": "Die Jahresendwerte %@ enthalten keine Waren- und Materialvorräte. Hatte das Geschäft damals Waren oder Material, erfasse sie hier: %@ beginnt mit diesem Bestand, und die Abschlüsse %@ bleiben, wie sie sind.",
-    "frk": "In de Johresendwerte %@ sin kaane Waar- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
+    "frk": "In de Johresendwerte %@ sin kane Waar- und Materialvorrät. Hot's Gschäft damals Waar oder Material ghabt, dann gib's do ei: %@ fängt mit dem Bestand o, und die Abschlüss vo %@ bleibn, wie's sin."
   },
   "The year-end figures on %@ cannot be read by this version of the app, so their receivables count as zero and the revenue is incomplete. They are kept unchanged.": {
     "de": "Diese Version der App kann die Jahresendwerte per %@ nicht lesen. Die Forderungen darin zählen darum als null, und der Umsatz ist unvollständig. Die Werte bleiben unverändert erhalten.",
@@ -213,10 +213,10 @@
   },
   "Opening values come from the year-end figures of %@. Those have no stock, so the stock on 1 January is listed below.": {
     "de": "Die Eröffnungswerte stammen aus den Jahresendwerten %@. Diese enthalten keine Vorräte, deshalb stehen die Vorräte per 1. Januar unten.",
-    "frk": "Die Eröffnungswerte kumma vo de Johresendwerte %@. Do sin kaane Vorrät drin, drum stehn die Vorrät zum 1. Januar unten."
+    "frk": "Die Eröffnungswerte kumma vo de Johresendwerte %@. Do sin kane Vorrät drin, drum stehn die Vorrät zum 1. Januar unten."
   },
   "VAT shown on the invoices from the app dated %@, cancelled ones left out: not known. None of these invoices has stored invoice data in CHF (invoices: %@).": {
     "de": "Ausgewiesene MWST der Rechnungen aus der App mit Rechnungsdatum %@, ohne stornierte: nicht bekannt. Keine dieser Rechnungen hat gespeicherte Rechnungsdaten in CHF (Rechnungen: %@).",
-    "frk": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kaane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
+    "frk": "Ausgwiesne MWST vo de Rechnunga aus der App mit Rechnungsdatum %@, ohne stornierte: ned bekannt. Kane vo dene Rechnunga hot gspeicherte Rechnungsdaten in CHF (Rechnunga: %@)."
   }
 }

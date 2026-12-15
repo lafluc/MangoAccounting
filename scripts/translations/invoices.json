@@ -241,7 +241,7 @@
   },
   "None (invoice number in the message)": {
     "de": "Keine (Rechnungsnummer in der Mitteilung)",
-    "frk": "Ka (Rechnungsnummer in der Mitteilung)"
+    "frk": "Kane (Rechnungsnummer in der Mitteilung)"
   },
   "Not registered": {
     "de": "Nicht registriert",
@@ -325,11 +325,11 @@
   },
   "With a QR-IBAN the payment reference is made from the digits of the invoice number, and this number has none.": {
     "de": "Mit einer QR-IBAN wird die Zahlungsreferenz aus den Ziffern der Rechnungsnummer gebildet, und diese Nummer enthält keine.",
-    "frk": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat ka."
+    "frk": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
   },
   "The creditor reference is made from the letters and digits of the invoice number, and this number has none.": {
     "de": "Die Creditor Reference wird aus den Buchstaben und Ziffern der Rechnungsnummer gebildet, und diese Nummer enthält keine.",
-    "frk": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat ka."
+    "frk": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
   },
   "The QR reference prefix in Settings may only contain digits.": {
     "de": "Das QR-Referenz-Präfix in den Einstellungen darf nur Ziffern enthalten.",

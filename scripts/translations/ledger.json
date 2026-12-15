@@ -109,15 +109,15 @@
   },
   "No Transaction Selected": {
     "de": "Keine Buchung ausgewählt",
-    "frk": "Kane Buchung ausgwählt"
+    "frk": "Ka Buchung ausgwählt"
   },
   "No receipt": {
     "de": "Kein Beleg",
-    "frk": "Kei Beleg"
+    "frk": "Ka Beleg"
   },
   "No receipt attached. Use Edit to add one.": {
     "de": "Kein Beleg angehängt. Mit «Bearbeiten» kannst du einen hinzufügen.",
-    "frk": "Kei Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
+    "frk": "Ka Beleg dranghängt. Mit Bearbeitn kannst oan dazuduan."
   },
   "Open in Preview": {
     "de": "In Vorschau öffnen",
@@ -349,7 +349,7 @@
   },
   "No changes recorded for this transaction.": {
     "de": "Für diese Buchung sind keine Änderungen protokolliert.",
-    "frk": "Für die Buchung sin kei Änderunga protokolliert."
+    "frk": "Für die Buchung sin kane Änderunga protokolliert."
   },
   "No transactions use this category.": {
     "de": "Keine Buchungen verwenden diese Kategorie.",
@@ -373,7 +373,7 @@
   },
   "No receipt attached. You can still save, but every transaction should be backed by a receipt.": {
     "de": "Kein Beleg angehängt. Du kannst trotzdem speichern, aber jede Buchung sollte durch einen Beleg belegt sein.",
-    "frk": "Kei Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
+    "frk": "Ka Beleg dranghängt. Du kannst trotzdem speichern, aber jede Buchung sollt an Beleg hobn."
   },
   "%@ Transactions Selected": {
     "de": "%@ Buchungen ausgewählt",

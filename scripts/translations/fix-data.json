@@ -97,6 +97,6 @@
   },
   "%@ is closed and has no year-end figures of its own, so its revenue counts the receivables on 1 January %@ as unpaid on 31 December %@. Reopen %@ to change them.": {
     "de": "%@ ist abgeschlossen und hat keine eigenen Jahresendwerte. Sein Umsatz zählt darum die Forderungen per 1. Januar %@ als am 31. Dezember %@ offen. Öffne %@ wieder, um sie zu ändern.",
-    "frk": "%@ is abgschlossn und hot ka eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
+    "frk": "%@ is abgschlossn und hot kane eigne Johresendwerte. Sei Umsatz zählt drum die Forderunga zum 1. Januar %@ als offn am 31. Dezember %@. Mach %@ wieder auf, wennst die ändern willst."
   }
 }

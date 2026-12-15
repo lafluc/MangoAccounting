@@ -1,7 +1,7 @@
 {
   "%@ has no year-end figures in the app, so %@ starts from these values. Once %@ has its own figures, they are used instead and these lists disappear.": {
     "de": "%@ hat in der App keine Jahresendwerte, darum beginnt %@ mit diesen Werten. Sobald %@ eigene Werte hat, gelten diese, und die Aufstellungen hier verschwinden.",
-    "frk": "%@ hot in der App kaane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Aufstellunga do sin weg."
+    "frk": "%@ hot in der App kane Johresendwerte, drum fängt %@ mit dene Werte o. Sobald %@ eichene Werte hot, gelten die, und die Aufstellunga do sin weg."
   },
   "Account or cash": {
     "de": "Konto oder Kasse",
@@ -53,7 +53,7 @@
   },
   "Enter the lists of unpaid supplier invoices and loans on 31 December first (an empty list if there are none).": {
     "de": "Erfasse zuerst die Aufstellungen der unbezahlten Lieferantenrechnungen und der Darlehen per 31. Dezember (eine leere Aufstellung, wenn es keine gibt).",
-    "frk": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kaane gibt)."
+    "frk": "Gib zerst die Aufstellunga vo de unzahltn Lieferantnrechnunga und de Darlehn zum 31. Dezember ei (a leere Aufstellung, wenn's kane gibt)."
   },
   "Entered as one total before lists existed. Itemise it so the report lists each item.": {
     "de": "Als ein Betrag erfasst, bevor es Aufstellungen gab. Schlüssle ihn auf, damit die Jahresrechnung jede Position aufführt.",
@@ -177,7 +177,7 @@
   },
   "The PDF shows them as “nicht erfasst”. Save an empty list if there are none.": {
     "de": "Das PDF zeigt sie als «nicht erfasst». Speichere eine leere Aufstellung, wenn es keine gibt.",
-    "frk": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kaane gibt."
+    "frk": "Des PDF zeicht's als «nicht erfasst». Speicher a leere Aufstellung, wenn's kane gibt."
   },
   "They were entered as one total. With simplified bookkeeping, the tax office expects lists of bank and cash, receivables and debts on 31 December. Open each figure marked “Not itemised” and enter its items.": {
     "de": "Sie wurden als ein Betrag erfasst. Bei der vereinfachten Buchführung erwartet die Steuerverwaltung Aufstellungen der Bank- und Kassenbestände, der Forderungen und der Schulden per 31. Dezember. Öffne jeden Wert mit «Nicht aufgeschlüsselt» und erfasse seine Positionen.",
@@ -189,7 +189,7 @@
   },
   "Without lines, the list is saved as having none: CHF 0.00.": {
     "de": "Ohne Positionen wird gespeichert, dass es keine gibt: CHF 0.00.",
-    "frk": "Ohne Postn wird gspeichert, dass es kaane gibt: CHF 0.00."
+    "frk": "Ohne Postn wird gspeichert, dass es kane gibt: CHF 0.00."
   },
   "Work in progress": {
     "de": "Angefangene Arbeiten",

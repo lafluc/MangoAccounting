@@ -65,3 +65,4 @@ One spelling per word in every `frk` value. These are the spellings of version 1
 | nicht | ned | net |
 | Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |
 | Änderung (also in compounds) | Änderung / Änderunga (plural); Änderungsprotokoll, Belegänderung | Ändrung, Ändrunga, Ändrungsprotokoll, Belegändrung, Änderungen |
+| kein, keine, keiner | ka before a singular noun (Ka Beleg, ka gültiges PDF); kane before a plural noun or on its own (Kane Buchunga; wenn's kane gibt; None: Kane); kaner for keiner, by the same pattern (mit kaner Rechnung) | Kei, Kaa, Kaane, Kaaner |
