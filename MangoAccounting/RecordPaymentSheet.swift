@@ -216,11 +216,13 @@ extension SavedDocument {
 struct RecordPaymentSheet: View {
     let document: SavedDocument
     let store: DocumentStore
+    /// Which fiscal years are closed.
+    let yearLock: FiscalYearLock
     let onRecorded: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
-    @ObservedObject private var categories = CategoryManager.shared
+    @ObservedObject private var categories: CategoryManager
 
     @State private var paidDate = Date()
     /// An invoice archived before 2.0 starts without a payment date: "today"
@@ -239,14 +241,25 @@ struct RecordPaymentSheet: View {
     @State private var linkedBookingID: NSManagedObjectID?
     @State private var errorMessage: String?
 
-    init(document: SavedDocument, store: DocumentStore, onRecorded: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - initial: A booking among the candidates to link from the start,
+    ///     as if it had been chosen under "Existing transaction".
+    ///   - yearLock: Which fiscal years are closed.
+    ///   - categories: The income categories and their marks.
+    init(document: SavedDocument, store: DocumentStore, linking initial: TransactionItem? = nil,
+         yearLock: FiscalYearLock = .shared, categories: CategoryManager = .shared,
+         onRecorded: @escaping () -> Void) {
         self.document = document
         self.store = store
+        self.yearLock = yearLock
+        _categories = ObservedObject(wrappedValue: categories)
         self.onRecorded = onRecorded
         let legacy = !document.isTracked
-        _dateChosen = State(initialValue: !legacy)
+        _dateChosen = State(initialValue: !legacy || initial?.date != nil)
         _createsBooking = State(initialValue: PaymentRecording.defaultCreatesBooking(isLegacy: legacy, hasBooking: false))
         _amountText = State(initialValue: (document.total ?? 0) > 0 ? SwissFormat.plain(document.total ?? 0) : "")
+        _linkedBookingID = State(initialValue: initial?.objectID)
+        if let date = initial?.date { _paidDate = State(initialValue: date) }
     }
 
     private var isLegacy: Bool { !document.isTracked }
@@ -263,10 +276,17 @@ struct RecordPaymentSheet: View {
         parsedAmount.flatMap { PaymentRecording.shortfall(amount: $0, total: knownTotal) }
     }
 
+    /// The date the archive records: the linked booking's, or the one chosen
+    /// (`PaymentRecording.record`).
+    private var paymentDate: Date { linkedBookingDate ?? paidDate }
+
     /// The closed fiscal years whose year-end receivables this payment changes.
     private var closedYearsAffected: [Int] {
         guard let amount = parsedAmount, amount > 0 else { return [] }
-        return ReceivableImpact.closedYearsChanged(from: document, to: document.afterPayment(on: paidDate, amount: amount))
+        return ReceivableImpact.closedYearsChanged(
+            from: document, to: document.afterPayment(on: paymentDate, amount: amount),
+            isClosed: { yearLock.isClosed($0) }
+        )
     }
 
     private var canRecord: Bool {
@@ -390,7 +410,7 @@ struct RecordPaymentSheet: View {
                     }
                     if let linked = linkedBooking {
                         FieldMessage("The payment is linked to this transaction. No new transaction is recorded.", kind: .info)
-                        if FiscalYearLock.shared.isClosed(date: linked.date ?? paidDate) {
+                        if yearLock.isClosed(date: linked.date ?? paidDate) {
                             FieldMessage("This transaction is in a closed fiscal year. The link shows up in the change log.", kind: .warning)
                         }
                     } else {
@@ -413,7 +433,7 @@ struct RecordPaymentSheet: View {
                         if existingBooking {
                             FieldMessage("An income transaction for this invoice already exists. Recording another one counts the payment twice.", kind: .warning)
                         }
-                        if FiscalYearLock.shared.isClosed(date: paidDate) {
+                        if yearLock.isClosed(date: paidDate) {
                             FieldMessage("This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.", kind: .warning)
                         }
                     } else {
