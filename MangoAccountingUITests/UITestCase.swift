@@ -19,11 +19,18 @@ class UITestCase: XCTestCase {
     ]
     static let seededAssetName = "RED Komodo"
 
+    /// Switches the app onto its disposable store (`UITestSupport` in the
+    /// app). Passed with a value, like every launch argument: AppKit takes
+    /// the argument after a bare flag as the flag's value, so a bare flag
+    /// followed by `-name "Test Issuer"` leaves "Test Issuer" over as a
+    /// document to open, and a launch that opens a document opens no window.
+    static let storeArguments = ["-MangoUITestStore", "YES"]
+
     /// Arguments of the launch in `setUp`. A class whose every test needs
     /// more, such as business details for the invoice form, overrides this
     /// instead of relaunching, which would kill the first launch while it
     /// is still opening.
-    var setUpLaunchArguments: [String] { ["-MangoUITestStore"] }
+    var setUpLaunchArguments: [String] { Self.storeArguments }
 
     /// Arguments that every launch carries. `-ApplePersistenceIgnoreState`
     /// makes AppKit skip the saved window state, so a launch opens the
@@ -53,7 +60,13 @@ class UITestCase: XCTestCase {
     /// window keeps its default size: tests reveal what they use by scrolling,
     /// as a user would (see `reveal`).
     func launch(arguments: [String]) {
-        app.launchArguments = Self.launchArgumentsForEveryLaunch + arguments
+        let all = Self.launchArgumentsForEveryLaunch + arguments
+        let pairs = stride(from: 0, to: all.count, by: 2).map { all[$0..<min($0 + 2, all.count)] }
+        XCTAssertTrue(
+            pairs.allSatisfy { $0.count == 2 && $0.first!.hasPrefix("-") && !$0.last!.hasPrefix("-") },
+            "launch arguments must be -key value pairs (see storeArguments): \(all)"
+        )
+        app.launchArguments = all
         app.launch()
         if !app.wait(for: .runningForeground, timeout: 20) {
             app.activate()

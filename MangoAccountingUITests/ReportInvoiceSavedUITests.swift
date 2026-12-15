@@ -242,7 +242,7 @@ extension UITestCase {
     /// opens the New Invoice tab.
     func relaunchWithInvoiceSettings() {
         app.terminate()
-        launch(arguments: ["-MangoUITestStore"] + Self.invoiceSettingsArguments)
+        launch(arguments: Self.storeArguments + Self.invoiceSettingsArguments)
         openTab("New Invoice")
     }
 
