@@ -247,7 +247,7 @@ final class ScreenSnapshotTests: XCTestCase {
                                       categories: categories(markingAsNotVATTurnover: "Teaching"))
         })
         // The reasons a number field gives for text it refused.
-        list.append(Screen(name: "number-field-messages", size: CGSize(width: 520, height: 320)) { _ in
+        list.append(Screen(name: "number-field-messages", size: CGSize(width: 520, height: 380)) { _ in
             let refusals: [(SwissNumberParser.Failure, Bool)] = [
                 (.invalid, true), (.ambiguous, true), (.invalid, false), (.ambiguous, false), (.tooManyDecimals, false),
             ]
@@ -260,6 +260,9 @@ final class ScreenSnapshotTests: XCTestCase {
                     // The payment term, which takes whole days.
                     NumberFieldMessage(refusal: NumberFieldRefusal(
                         failure: .invalid, isAmount: false, isShown: true, isWholeNumber: true))
+                    // The unit price of an invoice, which takes up to four decimals.
+                    NumberFieldMessage(refusal: NumberFieldRefusal(
+                        failure: .ambiguous, isAmount: true, isShown: true, takesThreeDecimals: true))
                 }
             }
             .formStyle(.grouped))
