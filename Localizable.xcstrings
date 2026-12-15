@@ -6045,6 +6045,38 @@
         }
       }
     },
+    "Fiscal years %@ are closed. Saving changes the closed books. The change is logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geschäftsjahre %@ sind abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Gschäftsjohr %@ sin abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung werd protokolliert."
+          }
+        }
+      }
+    },
+    "Fiscal years %@ are closed. You can still save; the change is logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geschäftsjahre %@ sind abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert."
+          }
+        },
+        "frk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Gschäftsjohr %@ sin abgschlossn. Du kannst trotzdem speichern; die Änderung werd protokolliert."
+          }
+        }
+      }
+    },
     "For a business vehicle also used privately, the tax office accepts %@ of the purchase price (excluding VAT) per month, at least %@, as the private share of the vehicle costs. It is shown as a reduction of vehicle costs and as a private withdrawal.": {
       "localizations": {
         "de": {
