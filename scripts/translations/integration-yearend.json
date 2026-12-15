@@ -73,7 +73,7 @@
   },
   "Its lines are removed and the figure is “not entered” again. The change is logged.": {
     "de": "Die Positionen der Aufstellung werden entfernt, und der Wert ist wieder «nicht erfasst». Die Änderung wird protokolliert.",
-    "frk": "Die Postn vo dera Aufstellung wern weggmacht, und der Wert is wieder «ned erfasst». Die Änderung wird protokolliert."
+    "frk": "Die Postn vo dera Aufstellung wern weggmacht, und der Wert is wieder «ned erfasst». Die Änderung werd protokolliert."
   },
   "Kind": {
     "de": "Art",
@@ -189,7 +189,7 @@
   },
   "Without lines, the list is saved as having none: CHF 0.00.": {
     "de": "Ohne Positionen wird gespeichert, dass es keine gibt: CHF 0.00.",
-    "frk": "Ohne Postn wird gspeichert, dass es kane gibt: CHF 0.00."
+    "frk": "Ohne Postn werd gspeichert, dass es kane gibt: CHF 0.00."
   },
   "Work in progress": {
     "de": "Angefangene Arbeiten",
@@ -201,7 +201,7 @@
   },
   "List what the transactions cannot show, item by item; each figure is the total of its list. Lists are saved for %@ only, and each change is logged.": {
     "de": "Erfasse Position für Position, was die Buchungen nicht zeigen; jeder Wert ist das Total seiner Aufstellung. Die Aufstellungen werden nur für %@ gespeichert, und jede Änderung wird protokolliert.",
-    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung wird protokolliert."
+    "frk": "Gib Postn für Postn ei, was die Buchunga ned zeign; jeder Wert is des Total vo seiner Aufstellung. Die Aufstellunga wern bloss für %@ gspeichert, und jede Änderung werd protokolliert."
   },
   "Year-end figures without a list: %@": {
     "de": "Jahresendwerte ohne Aufstellung: %@",

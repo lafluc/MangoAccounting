@@ -25,7 +25,7 @@
   },
   "Assigned on save": {
     "de": "Wird beim Speichern vergeben",
-    "frk": "Wärd beim Speichern vergebn"
+    "frk": "Werd beim Speichern vergebn"
   },
   "Balance %@": {
     "de": "Saldo %@",
@@ -85,11 +85,11 @@
   },
   "Fiscal year %@ is closed. Saving changes the closed books. The change is logged.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen. Das Speichern ändert die abgeschlossene Buchführung. Die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung wärd protokolliert."
+    "frk": "Des Gschäftsjohr %@ is abgschlossn. Des Speichern ändert die abgschlossne Buchführung. Die Änderung werd protokolliert."
   },
   "Fiscal year %@ is closed. You can still save; the change is logged.": {
     "de": "Das Geschäftsjahr %@ ist abgeschlossen. Du kannst trotzdem speichern; die Änderung wird protokolliert.",
-    "frk": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung wärd protokolliert."
+    "frk": "Des Gschäftsjohr %@ is abgschlossn. Du kannst trotzdem speichern; die Änderung werd protokolliert."
   },
   "From – to, purpose (e.g. Zurich – Lucerne, client shoot)": {
     "de": "Von – nach, Zweck (z. B. Zürich – Luzern, Kundenshooting)",
@@ -237,7 +237,7 @@
   },
   "This name is used by the app itself. Choose another one.": {
     "de": "Dieser Name wird von der App selbst verwendet. Wähle einen anderen.",
-    "frk": "Der Name wärd vo der App selber verwendt. Such dir an andern aus."
+    "frk": "Der Name werd vo der App selber verwendt. Such dir an andern aus."
   },
   "Total in CHF": {
     "de": "Total in CHF",
@@ -301,7 +301,7 @@
   },
   "Rename in a Closed Fiscal Year?": {
     "de": "Im abgeschlossenen Geschäftsjahr umbenennen?",
-    "frk": "Im abgschlossenen Gschäftsjohr umbenenna?"
+    "frk": "Im abgschlossna Gschäftsjohr umbenenna?"
   },
   "Rename": {
     "de": "Umbenennen",
@@ -309,7 +309,7 @@
   },
   "The 10-year retention period for these records ended on %@. The deletion is logged and the receipt is kept in the change log.": {
     "de": "Die 10-jährige Aufbewahrungsfrist für diese Unterlagen ist am %@ abgelaufen. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
-    "frk": "Die 10-jährige Aufbewahrungsfrist für die Unterlagn is am %@ abgloufn. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+    "frk": "Die 10-jährige Aufbewahrungsfrist für die Unterlagn is am %@ abgloufn. Die Löschung werd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
   },
   "1 transaction": {
     "de": "1 Buchung",
@@ -361,15 +361,15 @@
   },
   "Used by 1 transaction. It keeps this category name and still appears under it in reports, but it will no longer be offered for new transactions.": {
     "de": "Von 1 Buchung verwendet. Sie behält diesen Kategorienamen und erscheint weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
-    "frk": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+    "frk": "Vo 1 Buchung verwendt. Die behält den Kategorienamen und erscheint weiter drunter in dä Johresrechnung, aber die Kategorie werd für neue Buchunga nimmer angebotn."
   },
   "Renames 1 transaction in closed fiscal year %@. The change is logged.": {
     "de": "Benennt 1 Buchung im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt 1 Buchung im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
+    "frk": "Benennt 1 Buchung im abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
   },
   "Records must be kept until %@ (Art. 958f OR). Delete only transactions recorded in error. The deletion is logged and the receipt is kept in the change log.": {
     "de": "Geschäftsunterlagen müssen bis %@ aufbewahrt werden (Art. 958f OR). Lösche nur irrtümlich erfasste Buchungen. Die Löschung wird protokolliert, und der Beleg bleibt im Änderungsprotokoll erhalten.",
-    "frk": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Buchunga. Die Löschung wärd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
+    "frk": "Gschäftsunterlagn müssn bis %@ aufbewahrt wärn (Art. 958f OR). Lösch nur irrtümlich erfasste Buchunga. Die Löschung werd protokolliert, und der Beleg bleibt im Änderungsprotokoll erhaltn."
   },
   "No receipt attached. You can still save, but every transaction should be backed by a receipt.": {
     "de": "Kein Beleg angehängt. Du kannst trotzdem speichern, aber jede Buchung sollte durch einen Beleg belegt sein.",
@@ -389,10 +389,10 @@
   },
   "Renames %@ transactions in closed fiscal year %@. The change is logged.": {
     "de": "Benennt %@ Buchungen im abgeschlossenen Geschäftsjahr %@ um. Die Änderung wird protokolliert.",
-    "frk": "Benennt %@ Buchunga im abgschlossnen Gschäftsjohr %@ um. Die Änderung wärd protokolliert."
+    "frk": "Benennt %@ Buchunga im abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
   },
   "Used by %@ transactions. They keep this category name and still appear under it in reports, but it will no longer be offered for new transactions.": {
     "de": "Von %@ Buchungen verwendet. Sie behalten diesen Kategorienamen und erscheinen weiterhin darunter in der Jahresrechnung, aber die Kategorie wird für neue Buchungen nicht mehr angeboten.",
-    "frk": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie wärd für neue Buchunga nimmer angebotn."
+    "frk": "Vo %@ Buchunga verwendt. Die behaltn den Kategorienamen und erscheinen weiter drunter in dä Johresrechnung, aber die Kategorie werd für neue Buchunga nimmer angebotn."
   }
 }

@@ -53,15 +53,11 @@
   },
   "This rate is above the ESTV standard rate for the class. A higher rate is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
     "de": "Dieser Satz liegt über dem ESTV-Normalsatz der Klasse. Ein höherer Satz ist nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG).",
-    "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
+    "frk": "Der Satz liegt über'm ESTV-Normalsatz der Klasse. A höherer Satz is nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn werd; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
   },
   "Changing the rule changes the figures of past years for this asset.": {
     "de": "Eine andere Regel ändert die Zahlen vergangener Jahre dieser Anlage.",
-    "frk": "A andere Regel ändert die Zahln vergangener Johr von dera Anlach."
-  },
-  "Fiscal year(s) %@ are closed. Reopen them before changing the rule.": {
-    "de": "Geschäftsjahr(e) %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst.",
-    "frk": "Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
+    "frk": "A andere Regel ändert die Zahln vergangener Johr vo dera Anlach."
   },
   "Private share per month": {
     "de": "Privatanteil pro Monat",
@@ -119,10 +115,6 @@
     "de": "Markiere die Anlage als verkauft, entsorgt oder ins Privatvermögen überführt. Sie verlässt dann die Bilanz und die Abschreibungstabelle.",
     "frk": "Markier die Anlach als verkaaft, entsorcht oder ins Privatvermögn überführt. Sie verlässt dann die Bilanz und die Abschreibungstabelle."
   },
-  "Saving changes the figures of the closed fiscal year(s) %@. You will be asked to confirm.": {
-    "de": "Speichern ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Du musst das bestätigen.",
-    "frk": "Speichern ändert die Zahln von die abgschlossna Gschäftsjohr %@. Du musst des bestätign."
-  },
   "Linear: %@ of the purchase price every year.": {
     "de": "Linear: %@ des Kaufpreises pro Jahr.",
     "frk": "Linear: %@ vom Kaufpreis pro Johr."
@@ -134,10 +126,6 @@
   "Change a Closed Year?": {
     "de": "Abgeschlossenes Jahr ändern?",
     "frk": "Abgschlossnes Johr ändern?"
-  },
-  "This changes the figures of the closed fiscal year(s) %@. The change is recorded in the change log.": {
-    "de": "Dies ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Die Änderung wird im Änderungsprotokoll festgehalten.",
-    "frk": "Des ändert die Zahln von die abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
   },
   "Save Anyway": {
     "de": "Trotzdem speichern",
@@ -211,10 +199,6 @@
     "de": "Dies entfernt «%@» aus allen Abschreibungstabellen. Die Löschung bleibt im Änderungsprotokoll und kann nicht rückgängig gemacht werden.",
     "frk": "Des entfernt «%@» aus alle Abschreibungstabelln. Die Löschung bleibt im Änderungsprotokoll und konn ned rückgängich gmacht wern."
   },
-  "This changes the closed fiscal year(s) %@.": {
-    "de": "Dies ändert die abgeschlossenen Geschäftsjahre %@.",
-    "frk": "Des ändert die abgschlossna Gschäftsjohr %@."
-  },
   "Enter a currency code and confirm it with OK.": {
     "de": "Gib einen Währungscode ein und bestätige ihn mit OK.",
     "frk": "Gib an Währungscode ei und bestätich'n mit OK."
@@ -233,7 +217,7 @@
   },
   "Class inferred from the rate — please confirm. It is stored once you confirm it.": {
     "de": "Klasse aus dem Satz abgeleitet – bitte bestätigen. Sie wird erst nach deiner Bestätigung festgehalten.",
-    "frk": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie wird erst nach deiner Bestätichung festgehaltn."
+    "frk": "Klasse aus'm Satz abgleitet – bitte bestätign. Sie werd erst nach deiner Bestätichung festgehaltn."
   },
   "Saving changes the figures of %@, which may already be filed. You will be asked to confirm.": {
     "de": "Speichern ändert die Zahlen von %@, die möglicherweise schon eingereicht sind. Du musst das bestätigen.",
@@ -245,7 +229,7 @@
   },
   "This changes the figures of %@, which may already be filed. The change is recorded in the change log. Close filed years in the Annual Report to protect them.": {
     "de": "Dies ändert die Zahlen von %@, die möglicherweise schon eingereicht sind. Die Änderung wird im Änderungsprotokoll festgehalten. Schliesse eingereichte Jahre in der Jahresrechnung ab, um sie zu schützen.",
-    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung wird im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
+    "frk": "Des ändert die Zahln vo %@, die vielleicht schon eingereicht sin. Die Änderung werd im Änderungsprotokoll festgehaltn. Schliess eingereichte Johr in der Johresrechnung ab, um sie zu schützn."
   },
   "Disposed in %@": {
     "de": "Abgegangen in %@",

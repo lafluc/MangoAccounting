@@ -165,7 +165,7 @@
   },
   "Saves an empty list: there are none. The report then says so, and the change is logged.": {
     "de": "Speichert eine leere Aufstellung: Es gibt keine. Die Jahresrechnung hält das dann fest, und die Änderung wird protokolliert.",
-    "frk": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung wird protokolliert."
+    "frk": "Speichert a leere Aufstellung: Es gibt kane. Die Johresrechnung schreibt des dann nei, und die Änderung werd protokolliert."
   },
   "The app does not split off the input VAT: the payments (b) and the debts (c, d) count with the VAT they contained.": {
     "de": "Die App trennt die Vorsteuer nicht ab: Die Zahlungen (b) und die Schulden (c, d) zählen mit der MWST, die sie enthalten.",

@@ -1,7 +1,7 @@
 {
   "Saving replaces the archived PDF of this invoice. The previous version is kept in the change log.": {
     "de": "Beim Speichern wird das archivierte PDF dieser Rechnung ersetzt. Die bisherige Fassung bleibt im Änderungsprotokoll erhalten.",
-    "frk": "Beim Speichern wird des archivierte PDF vo dera Rechnung ersetzt. Die alte Fassung bleibt im Änderungsprotokoll."
+    "frk": "Beim Speichern werd des archivierte PDF vo dera Rechnung ersetzt. Die alte Fassung bleibt im Änderungsprotokoll."
   },
   "Required": {
     "de": "Erforderlich",
@@ -97,7 +97,7 @@
   },
   "An invoice with this number is already in the archive. Saving asks before replacing it.": {
     "de": "Eine Rechnung mit dieser Nummer ist bereits im Archiv. Beim Speichern wirst du gefragt, bevor sie ersetzt wird.",
-    "frk": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt wird."
+    "frk": "A Rechnung mit dera Nummer is scho im Archiv. Beim Speichern wirst gfragt, bevor se ersetzt werd."
   },
   "This number was already used for an invoice, which may have been deleted since. Use a new number so your records stay unambiguous.": {
     "de": "Diese Nummer wurde schon für eine Rechnung verwendet, die inzwischen vielleicht gelöscht ist. Verwende eine neue Nummer, damit deine Unterlagen eindeutig bleiben.",
@@ -281,7 +281,7 @@
   },
   "The invoice in progress will be discarded.": {
     "de": "Die angefangene Rechnung wird verworfen.",
-    "frk": "Die angfangene Rechnung wird weggschmissn."
+    "frk": "Die angfangene Rechnung werd weggschmissn."
   },
   "Discard": {
     "de": "Verwerfen",
@@ -289,7 +289,7 @@
   },
   "An invoice with the number “%@” is already in the archive. Overwriting replaces its PDF; the previous version is kept in the change log. Issued invoices must be kept for 10 years (Art. 958f OR).": {
     "de": "Eine Rechnung mit der Nummer «%@» ist bereits im Archiv. Beim Überschreiben wird ihr PDF ersetzt; die bisherige Fassung bleibt im Änderungsprotokoll erhalten. Ausgestellte Rechnungen müssen 10 Jahre aufbewahrt werden (Art. 958f OR).",
-    "frk": "A Rechnung mit der Nummer «%@» is scho im Archiv. Beim Überschreibn wird ihr PDF ersetzt; die alte Fassung bleibt im Änderungsprotokoll. Ausgstellte Rechnunga muss mer 10 Johr aufhebn (Art. 958f OR)."
+    "frk": "A Rechnung mit der Nummer «%@» is scho im Archiv. Beim Überschreibn werd ihr PDF ersetzt; die alte Fassung bleibt im Änderungsprotokoll. Ausgstellte Rechnunga muss mer 10 Johr aufhebn (Art. 958f OR)."
   },
   "Save the invoice to the archive (⌘S)": {
     "de": "Rechnung im Archiv speichern (⌘S)",
@@ -325,11 +325,11 @@
   },
   "With a QR-IBAN the payment reference is made from the digits of the invoice number, and this number has none.": {
     "de": "Mit einer QR-IBAN wird die Zahlungsreferenz aus den Ziffern der Rechnungsnummer gebildet, und diese Nummer enthält keine.",
-    "frk": "Mit ana QR-IBAN wird die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
+    "frk": "Mit ana QR-IBAN werd die Zahlungsreferenz aus die Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
   },
   "The creditor reference is made from the letters and digits of the invoice number, and this number has none.": {
     "de": "Die Creditor Reference wird aus den Buchstaben und Ziffern der Rechnungsnummer gebildet, und diese Nummer enthält keine.",
-    "frk": "Die Creditor Reference wird aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
+    "frk": "Die Creditor Reference werd aus die Buchstabn und Ziffern vo der Rechnungsnummer gmacht, und die Nummer hat kane."
   },
   "The QR reference prefix in Settings may only contain digits.": {
     "de": "Das QR-Referenz-Präfix in den Einstellungen darf nur Ziffern enthalten.",

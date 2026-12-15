@@ -84,6 +84,12 @@ struct TextPassTests {
                 #expect(!value.contains(variant), "\(variant) in: \(key.prefix(60))")
             }
             #expect(value.range(of: #"\bnet\b"#, options: .regularExpression) == nil, "net in: \(key.prefix(60))")
+            // One dialect form of "wird", "abgeschlossen" and "von" in every value.
+            for pattern in [#"\b[Ww]ird\b"#, #"\b[Ww]ärd\b"#, #"[Aa]bgeschlossen"#, #"[Aa]bgschlossnen\b"#,
+                            #"\bvo dä\b"#, #"\bvon die\b"#] {
+                #expect(value.range(of: pattern, options: .regularExpression) == nil,
+                        "\(pattern) in: \(key.prefix(60))")
+            }
         }
     }
 }

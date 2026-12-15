@@ -41,7 +41,7 @@
   },
   "Allow changes to %@ again; reopening is logged": {
     "de": "Änderungen an %@ wieder zulassen; das Wiedereröffnen wird protokolliert",
-    "frk": "Änderunga an %@ widda zulassn; des Widdaaufmacha wird protokolliert"
+    "frk": "Änderunga an %@ widda zulassn; des Widdaaufmacha werd protokolliert"
   },
   "An expense matches the price of an asset bought within a month, or an income matches what an asset was sold for. Assets count through depreciation and sales through their gain or loss, so recording them as transactions as well counts the amount twice.": {
     "de": "Eine Ausgabe entspricht dem Preis einer Anlage, die innerhalb eines Monats gekauft wurde, oder eine Einnahme dem Erlös aus einem Anlagenverkauf. Anlagen zählen über die Abschreibungen und Verkäufe über ihren Gewinn oder Verlust; zusätzlich gebucht, zählt der Betrag doppelt.",
@@ -313,7 +313,7 @@
   },
   "German, as filed with the tax return": {
     "de": "Deutsch, wie mit der Steuererklärung eingereicht",
-    "frk": "Deutsch, wie's mit der Steuererklärung eigreicht wird"
+    "frk": "Deutsch, wie's mit der Steuererklärung eigreicht werd"
   },
   "Include journal": {
     "de": "Journal beilegen",
@@ -601,7 +601,7 @@
   },
   "Depreciation above the ESTV standard rates (Merkblatt A 1995) is deductible only if a higher loss in value is shown; otherwise the tax office may add the excess back (Art. 28 DBG).": {
     "de": "Abschreibungen über den ESTV-Normalsätzen (Merkblatt A 1995) sind nur abzugsfähig, wenn ein höherer Wertverlust nachgewiesen wird; sonst kann die Steuerverwaltung den Mehrbetrag aufrechnen (Art. 28 DBG).",
-    "frk": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn wird; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
+    "frk": "Abschreibunga über de ESTV-Normalsätz (Merkblatt A 1995) sin nur abzugsfähich, wenn a höherer Wertverlust nachgwiesn werd; sonst konn die Steuerverwaltung den Mehrbetrag aufrechna (Art. 28 DBG)."
   },
   "They are left out of the report. Open them in Transactions and choose a type.": {
     "de": "Sie fehlen in der Jahresrechnung. Öffne sie unter «Buchungen» und wähle eine Art.",
@@ -687,13 +687,9 @@
     "de": "Jede Buchung braucht einen Beleg (Art. 957a OR). Hänge die Belege an oder bewahre die Papierbelege auf.",
     "frk": "Jede Buchung braucht an Beleg (Art. 957a OR). Häng die Beleg dro oder heb die Papierbeleg auf."
   },
-  "Close the year once its report is filed. Transactions stay editable, but changes need a confirmation and are logged.": {
-    "de": "Schliesse das Jahr ab, sobald die Jahresrechnung eingereicht ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert.",
-    "frk": "Schliess des Johr ab, sobald die Johresrechnung eigreicht is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
-  },
   "Closing records that the %@ statements are final. Transactions stay editable, but every change in %@ asks for a confirmation and is logged.": {
     "de": "Mit dem Abschluss hältst du fest, dass die Jahresrechnung %@ endgültig ist. Buchungen bleiben bearbeitbar, aber jede Änderung in %@ muss bestätigt werden und wird protokolliert.",
-    "frk": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die wird protokolliert."
+    "frk": "Mit'm Abschluss hältst fest, dass die Johresrechnung %@ fertich is. D'Buchunga bleim bearbeitbar, aber jede Änderung in %@ musst bestätign, und die werd protokolliert."
   },
   "%@ km in %@ trips": {
     "de": "%@ km in %@ Fahrten",

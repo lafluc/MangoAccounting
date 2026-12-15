@@ -5,7 +5,7 @@
   },
   "The list of saved files could not be read, so nothing was changed: %@": {
     "de": "Die Liste der gespeicherten Dateien konnte nicht gelesen werden, darum wurde nichts geändert: %@",
-    "frk": "Die Listn vo dä gspeicherdn Datein hods ned lesn könna, drum is nix gändert worn: %@"
+    "frk": "Die Listn vo de gspeicherdn Datein hods ned lesn könna, drum is nix gändert worn: %@"
   },
   "The file could not be saved: %@": {
     "de": "Die Datei konnte nicht gespeichert werden: %@",
@@ -17,7 +17,7 @@
   },
   "Before the database is updated for this version, a copy of it is made. The copy could not be written, so nothing was changed: %@": {
     "de": "Bevor die Datenbank für diese Version aktualisiert wird, wird eine Kopie davon angelegt. Die Kopie konnte nicht geschrieben werden, darum wurde nichts geändert: %@",
-    "frk": "Bevor die Datenbank für die Version aktualisiert wird, werd a Kopie davo gmacht. Die Kopie hods ned schreibn könna, drum is nix gändert worn: %@"
+    "frk": "Bevor die Datenbank für die Version aktualisiert werd, werd a Kopie davo gmacht. Die Kopie hods ned schreibn könna, drum is nix gändert worn: %@"
   },
   "The location of the database could not be determined.": {
     "de": "Der Speicherort der Datenbank konnte nicht ermittelt werden.",

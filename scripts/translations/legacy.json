@@ -365,7 +365,7 @@
   },
   "Your existing database is renamed, never deleted. You can send it to support or restore it later.": {
     "de": "Deine bestehende Datenbank wird umbenannt, nie gelöscht. Du kannst sie später wiederherstellen oder einsenden.",
-    "frk": "Dei bestehende Datnbank wird umbenannt, nie glöscht. Du konnst se später widda hulln."
+    "frk": "Dei bestehende Datnbank werd umbenannt, nie glöscht. Du konnst se später widda hulln."
   },
   "The database file could not be read. This is often temporary — a full disk, a file still in use, or missing permissions. Nothing has been changed on disk.": {
     "de": "Die Datenbankdatei konnte nicht gelesen werden. Das ist oft vorübergehend – volle Festplatte, Datei noch in Benutzung oder fehlende Rechte. Auf der Festplatte wurde nichts verändert.",

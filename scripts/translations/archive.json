@@ -474,9 +474,5 @@
   "Payments received before version 2.0 were entered by hand. Switch the transaction on only if this payment is not in your journal yet.": {
     "de": "Zahlungen vor Version 2.0 wurden von Hand erfasst. Schalte die Buchung nur ein, wenn diese Zahlung noch nicht im Journal steht.",
     "frk": "Zahlunga vor Version 2.0 sin vo Hand erfasst worn. Schalt die Buchung bloss ei, wenn die Zahlung no ned im Journal stehd."
-  },
-  "This fiscal year is closed. The transaction is added to a closed year and shows up in the change log.": {
-    "de": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und erscheint im Änderungsprotokoll.",
-    "frk": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und erscheind im Änderungsprotokoll."
   }
 }

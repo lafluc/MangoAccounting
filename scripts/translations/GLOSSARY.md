@@ -66,3 +66,6 @@ One spelling per word in every `frk` value. These are the spellings of version 1
 | Ware, Waren- | Waar, Waar- (Waar- und Materialaufwand) | Warn-, Waren |
 | Änderung (also in compounds) | Änderung / Änderunga (plural); Änderungsprotokoll, Belegänderung | Ändrung, Ändrunga, Ändrungsprotokoll, Belegändrung, Änderungen |
 | kein, keine, keiner | ka before a singular noun (Ka Beleg, ka gültiges PDF); kane before a plural noun or on its own (Kane Buchunga; wenn's kane gibt; None: Kane); kaner for keiner, by the same pattern (mit kaner Rechnung) | Kei, Kaa, Kaane, Kaaner |
+| wird, wurde (singular, present) | werd (Die Änderung werd protokolliert) | wird, wärd |
+| abgeschlossen (plural and after an article or "in am": abgschlossna; predicative: abgschlossn; neuter after "a": abgschlossens) | abgschlossna Gschäftsjohr, vo de abgschlossna Gschäftsjohr, im abgschlossna Gschäftsjohr | abgeschlossen, abgeschlossenen, abgschlossnen |
+| von (before an article) | vo de (plural), vo der / vo da / vo dera (singular) | von, von die, vo dä |

@@ -1,6 +1,1 @@
-{
-  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change appears in the change log.": {
-    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung erscheint im Änderungsprotokoll.",
-    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo dä abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung erscheind im Änderungsprotokoll."
-  }
-}
+{}

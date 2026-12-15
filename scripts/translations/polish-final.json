@@ -1,0 +1,66 @@
+{
+  "This changes the open invoices at the start or at the end of the closed fiscal year %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende des abgeschlossenen Geschäftsjahres %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vom abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung werd im Änderungsprotokoll festgehaltn."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal years %@. Their customer receivables and their revenue figures change, and the change is recorded in the change log.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende der abgeschlossenen Geschäftsjahre %@. Deren Kundenguthaben und Umsatzzahlen ändern sich, und die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vo de abgschlossna Gschäftsjohr %@. Deren Kundnguthabn und Umsatzzahla ändern sich, und die Änderung werd im Änderungsprotokoll festgehaltn."
+  },
+  "This changes the open invoices at the start or at the end of the closed fiscal year %@. Reopen it in the Annual Report first.": {
+    "de": "Dadurch ändern sich die offenen Rechnungen am Anfang oder am Ende des abgeschlossenen Geschäftsjahres %@. Öffne es zuerst in der Jahresrechnung wieder.",
+    "frk": "Dadurch ändern sich die offna Rechnunga am Anfang oder am End vom abgschlossna Gschäftsjohr %@. Mach's erst in der Johresrechnung wieder auf."
+  },
+  "This changes the figures of the closed fiscal year %@. The change is recorded in the change log.": {
+    "de": "Dies ändert die Zahlen des abgeschlossenen Geschäftsjahres %@. Die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Des ändert die Zahln vom abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+  },
+  "This changes the figures of the closed fiscal years %@. The change is recorded in the change log.": {
+    "de": "Dies ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Die Änderung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Des ändert die Zahln vo de abgschlossna Gschäftsjohr %@. Die Änderung werd im Änderungsprotokoll festgehaltn."
+  },
+  "Saving changes the figures of the closed fiscal year %@. You will be asked to confirm.": {
+    "de": "Speichern ändert die Zahlen des abgeschlossenen Geschäftsjahres %@. Du musst das bestätigen.",
+    "frk": "Speichern ändert die Zahln vom abgschlossna Gschäftsjohr %@. Du musst des bestätign."
+  },
+  "Saving changes the figures of the closed fiscal years %@. You will be asked to confirm.": {
+    "de": "Speichern ändert die Zahlen der abgeschlossenen Geschäftsjahre %@. Du musst das bestätigen.",
+    "frk": "Speichern ändert die Zahln vo de abgschlossna Gschäftsjohr %@. Du musst des bestätign."
+  },
+  "This changes the closed fiscal year %@.": {
+    "de": "Dies ändert das abgeschlossene Geschäftsjahr %@.",
+    "frk": "Des ändert des abgschlossne Gschäftsjohr %@."
+  },
+  "This changes the closed fiscal years %@.": {
+    "de": "Dies ändert die abgeschlossenen Geschäftsjahre %@.",
+    "frk": "Des ändert die abgschlossna Gschäftsjohr %@."
+  },
+  "Fiscal year %@ is closed. Reopen it before changing the rule.": {
+    "de": "Das Geschäftsjahr %@ ist abgeschlossen. Öffne es wieder, bevor du die Regel änderst.",
+    "frk": "Des Gschäftsjohr %@ is abgschlossn. Mach's wieder auf, bevor du die Regel änderst."
+  },
+  "Fiscal years %@ are closed. Reopen them before changing the rule.": {
+    "de": "Die Geschäftsjahre %@ sind abgeschlossen. Öffne sie wieder, bevor du die Regel änderst.",
+    "frk": "Die Gschäftsjohr %@ sin abgschlossn. Mach sie wieder auf, bevor du die Regel änderst."
+  },
+  "Renames %@ transactions in closed fiscal years %@. The change is logged.": {
+    "de": "Benennt %@ Buchungen in den abgeschlossenen Geschäftsjahren %@ um. Die Änderung wird protokolliert.",
+    "frk": "Benennt %@ Buchunga in de abgschlossna Gschäftsjohr %@ um. Die Änderung werd protokolliert."
+  },
+  "This transaction is in a closed fiscal year. The link is recorded in the change log.": {
+    "de": "Diese Buchung liegt in einem abgeschlossenen Geschäftsjahr. Die Verknüpfung wird im Änderungsprotokoll festgehalten.",
+    "frk": "Die Buchung is in am abgschlossna Gschäftsjohr. Die Verknüpfung werd im Änderungsprotokoll festgehaltn."
+  },
+  "This fiscal year is closed. The transaction is added to a closed year and is recorded in the change log.": {
+    "de": "Dieses Geschäftsjahr ist abgeschlossen. Die Buchung wird einem abgeschlossenen Jahr hinzugefügt und im Änderungsprotokoll festgehalten.",
+    "frk": "Des Gschäftsjohr is abgschlossn. Die Buchung kummd in a abgschlossens Johr und werd im Änderungsprotokoll festgehaltn."
+  },
+  "Thousands or decimals? Write 12’500, or 2.3750 for a price with three decimals.": {
+    "de": "Tausender oder Dezimalstellen? Schreib 12’500, oder 2.3750 für einen Preis mit drei Dezimalstellen.",
+    "frk": "Tausender oder Kommastelln? Schreib 12’500, oder 2.3750 für an Preis mit drei Kommastelln."
+  },
+  "Close the year once its statements are final. Transactions stay editable, but changes need a confirmation and are logged.": {
+    "de": "Schliesse das Jahr ab, sobald die Jahresrechnung endgültig ist. Buchungen bleiben bearbeitbar, Änderungen müssen aber bestätigt werden und werden protokolliert.",
+    "frk": "Schliess des Johr ab, sobald die Johresrechnung fertich is. D'Buchunga bleim bearbeitbar, aber Änderunga mussd bestätign, und die wern protokolliert."
+  }
+}
