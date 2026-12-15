@@ -379,11 +379,22 @@ struct InvoicePayments: Equatable {
     /// without an invoice number are left out.
     init(_ payments: [(number: String, category: String, amount: Double)]) {
         for payment in payments {
-            let number = payment.number.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !number.isEmpty else { continue }
-            let category = CategoryMarks.key(payment.category)
-            byInvoice[number, default: [:]][category, default: 0] += Money.roundToCents(payment.amount)
+            add(payment.amount, in: payment.category, to: payment.number)
         }
+    }
+
+    /// These payments and one more income booking of `amount` in `category`,
+    /// linked to the invoice `number`: what recording a payment links.
+    func adding(_ amount: Double, in category: String, to number: String) -> InvoicePayments {
+        var payments = self
+        payments.add(amount, in: category, to: number)
+        return payments
+    }
+
+    private mutating func add(_ amount: Double, in category: String, to number: String) {
+        let number = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !number.isEmpty else { return }
+        byInvoice[number, default: [:]][CategoryMarks.key(category), default: 0] += Money.roundToCents(amount)
     }
 
     /// The income bookings of `bookings` (every year) linked to an invoice.
