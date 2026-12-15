@@ -178,6 +178,7 @@ struct AddTransactionView: View {
                     Text(kind.label).tag(kind)
                 }
             }
+            .accessibilityIdentifier("transaction-type")
 
             TextField("Description", text: $form.details, prompt: Text("Description (e.g., Lunch with client)"))
             if !titleSuggestions.isEmpty {
@@ -225,6 +226,7 @@ struct AddTransactionView: View {
                     CategoryDisplay.text(name).tag(name)
                 }
             }
+            .accessibilityIdentifier("transaction-category")
             Button {
                 renameLogMark = categoryManager.renameLog.count
                 showCategorySheet = true

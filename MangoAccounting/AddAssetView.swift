@@ -252,6 +252,7 @@ struct AddAssetView: View {
             }
 
             Toggle("Linear depreciation", isOn: linearBinding)
+                .accessibilityIdentifier("asset-linear-depreciation")
             Text(methodExplanation).font(.caption).foregroundStyle(.secondary)
 
             LabeledContent("Yearly rate (%)") {

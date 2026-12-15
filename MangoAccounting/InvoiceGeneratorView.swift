@@ -143,14 +143,20 @@ struct InvoiceGeneratorView: View {
             TextField(SwissAddress.Field.name.label, text: $draft.client.name, prompt: Text("Required"))
                 .focused($clientNameFocused)
                 .reportsHorizontalSpan(to: $rowSpan)
+                .accessibilityIdentifier("invoice-client-name")
             TextField(SwissAddress.Field.street.label, text: $draft.client.street, prompt: Text("Optional"))
+                .accessibilityIdentifier("invoice-client-street")
             TextField(SwissAddress.Field.buildingNumber.label, text: $draft.client.buildingNumber,
                       prompt: Text("Optional"))
+                .accessibilityIdentifier("invoice-client-building-number")
             TextField(SwissAddress.Field.postalCode.label, text: $draft.client.postalCode,
                       prompt: Text("Recommended"))
+                .accessibilityIdentifier("invoice-client-postal-code")
             TextField(SwissAddress.Field.town.label, text: $draft.client.town, prompt: Text("Recommended"))
+                .accessibilityIdentifier("invoice-client-town")
             TextField(SwissAddress.Field.countryCode.label, text: countryCode, prompt: Text(verbatim: "CH"))
                 .help(Text("Two-letter country code, e.g. CH or LI"))
+                .accessibilityIdentifier("invoice-client-country")
 
             if check.blockers.contains(.clientNameMissing) {
                 FieldMessage("Enter the client's name.", kind: .info)

@@ -73,18 +73,25 @@ struct BusinessSettingsSection: View {
     var body: some View {
         Section {
             TextField("Name", text: $name, prompt: Text("Your full name"))
+                .accessibilityIdentifier("settings-name")
             TextField("Company name", text: $firmName, prompt: Text("Only if in the commercial register"))
+                .accessibilityIdentifier("settings-company-name")
             if hasNoName {
                 FieldMessage("The QR-bill needs your name or company name.", kind: .warning)
             }
-            SwissAddressFields(address: address, includesName: false, includesCountry: true, showsQRValidation: true)
+            SwissAddressFields(address: address, includesName: false, includesCountry: true, showsQRValidation: true,
+                               identifierPrefix: "settings-address")
             legacyAddressNotice
 
             TextField("UID", text: $uid, prompt: Text(verbatim: "CHE-123.456.789"))
+                .accessibilityIdentifier("settings-uid")
             uidMessage
             TextField("Email", text: $email)
+                .accessibilityIdentifier("settings-email")
             TextField("Phone", text: $phone)
+                .accessibilityIdentifier("settings-phone")
             TextField("Website", text: $website)
+                .accessibilityIdentifier("settings-website")
             businessStartRow
         } header: {
             Text("Business")
@@ -159,6 +166,7 @@ struct PaymentSettingsSection: View {
     var body: some View {
         Section {
             TextField("IBAN", text: $iban, prompt: Text(verbatim: "CH93 0076 2011 6238 5295 7"))
+                .accessibilityIdentifier("settings-iban")
                 .autocorrectionDisabled()
             ibanMessage
 

@@ -394,19 +394,29 @@ struct SwissAddressFields: View {
     var includesName = true
     var includesCountry = true
     var showsQRValidation = false
+    /// Start of the fields' accessibility identifiers, e.g. "settings-address"
+    /// gives "settings-address-street". A grouped form shows a field's title
+    /// beside it, so the field itself carries no label to find it by.
+    var identifierPrefix = "address"
 
     var body: some View {
         Group {
             if includesName {
                 TextField(SwissAddress.Field.name.label, text: $address.name)
+                    .accessibilityIdentifier("\(identifierPrefix)-name")
             }
             TextField(SwissAddress.Field.street.label, text: $address.street)
+                .accessibilityIdentifier("\(identifierPrefix)-street")
             TextField(SwissAddress.Field.buildingNumber.label, text: $address.buildingNumber)
+                .accessibilityIdentifier("\(identifierPrefix)-building-number")
             TextField(SwissAddress.Field.postalCode.label, text: $address.postalCode)
+                .accessibilityIdentifier("\(identifierPrefix)-postal-code")
             TextField(SwissAddress.Field.town.label, text: $address.town)
+                .accessibilityIdentifier("\(identifierPrefix)-town")
             if includesCountry {
                 TextField(SwissAddress.Field.countryCode.label, text: $address.countryCode)
                     .help(Text("Two-letter country code, e.g. CH or LI"))
+                    .accessibilityIdentifier("\(identifierPrefix)-country")
             }
             if showsQRValidation, let message = qrMessage {
                 FieldMessage(message, kind: .error)

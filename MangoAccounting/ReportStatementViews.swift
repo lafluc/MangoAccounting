@@ -655,6 +655,7 @@ struct ReportEquityCard: View {
                 }
                 .toggleStyle(.checkbox)
                 .disabled(!canChooseTreatment)
+                .accessibilityIdentifier("report-difference-as-private")
             }
         }
     }

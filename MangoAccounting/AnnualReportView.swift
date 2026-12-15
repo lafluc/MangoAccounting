@@ -233,6 +233,7 @@ struct AnnualReportView: View {
             .pickerStyle(.menu)
             .fixedSize()
             .help(Text("The fiscal year the report covers"))
+            .accessibilityIdentifier("report-fiscal-year")
         }
     }
 
