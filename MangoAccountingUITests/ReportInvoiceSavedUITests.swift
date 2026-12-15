@@ -124,9 +124,13 @@ final class AnnualReportUITests: UITestCase {
 
 final class InvoiceUITests: UITestCase {
 
+    override var setUpLaunchArguments: [String] {
+        super.setUpLaunchArguments + Self.invoiceSettingsArguments
+    }
+
     override func setUpWithError() throws {
         try super.setUpWithError()
-        relaunchWithInvoiceSettings()
+        openTab("New Invoice")
     }
 
     func testInvoiceFormHasEverySection() throws {

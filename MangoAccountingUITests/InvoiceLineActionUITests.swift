@@ -10,9 +10,13 @@ import XCTest
 
 final class InvoiceLineActionUITests: UITestCase {
 
+    override var setUpLaunchArguments: [String] {
+        super.setUpLaunchArguments + Self.invoiceSettingsArguments
+    }
+
     override func setUpWithError() throws {
         try super.setUpWithError()
-        relaunchWithInvoiceSettings()
+        openTab("New Invoice")
     }
 
     /// The description fields of the lines, top to bottom.

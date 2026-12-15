@@ -19,10 +19,22 @@ class UITestCase: XCTestCase {
     ]
     static let seededAssetName = "RED Komodo"
 
+    /// Arguments of the launch in `setUp`. A class whose every test needs
+    /// more, such as business details for the invoice form, overrides this
+    /// instead of relaunching, which would kill the first launch while it
+    /// is still opening.
+    var setUpLaunchArguments: [String] { ["-MangoUITestStore"] }
+
+    /// Arguments that every launch carries. `-ApplePersistenceIgnoreState`
+    /// makes AppKit skip the saved window state, so a launch opens the
+    /// default window instead of restoring whatever the previous launch,
+    /// killed by a relaunch or by the next test, left behind.
+    static let launchArgumentsForEveryLaunch = ["-ApplePersistenceIgnoreState", "YES"]
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        launch(arguments: ["-MangoUITestStore"])
+        launch(arguments: setUpLaunchArguments)
     }
 
     override func tearDownWithError() throws {
@@ -41,7 +53,7 @@ class UITestCase: XCTestCase {
     /// window keeps its default size: tests reveal what they use by scrolling,
     /// as a user would (see `reveal`).
     func launch(arguments: [String]) {
-        app.launchArguments = arguments
+        app.launchArguments = Self.launchArgumentsForEveryLaunch + arguments
         app.launch()
         if !app.wait(for: .runningForeground, timeout: 20) {
             app.activate()
