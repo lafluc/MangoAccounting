@@ -11,7 +11,7 @@ follow that rule as the project has read it. The app does not give tax or legal
 advice, and nobody has audited it against the law. Check the figures with your
 tax adviser or your tax office.
 
-## [2.0] - 2026-12
+## [2.0] - 2026-12-17
 
 Version 2.0 rebuilds MangoAccounting around the annual report that you attach to
 your tax return. MangoAccounting is a bookkeeping aid, not tax or legal advice:
